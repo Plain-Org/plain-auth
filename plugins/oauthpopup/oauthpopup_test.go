@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -325,5 +326,36 @@ func TestHostSelectsPopupMessageProtocol(t *testing.T) {
 		if m := message(t, done); m["type"] != expected || m["nonce"] != "nonce" || m["targetOrigin"] != opener || m["token"] == nil {
 			t.Fatal("popup message type lost its marker binding")
 		}
+	}
+}
+
+// A start with too much additionalData answers a failure page for the
+// opener and sets no cookie; a start with scopes and a sign-up request
+// redirects to the provider with PKCE, the callback and both scopes.
+func TestPopupStartBranches(t *testing.T) {
+	a := service(t, true)
+	w := get(a, start("big")+"&additionalData="+url.QueryEscape(`{"note":"`+strings.Repeat("a", 9000)+`"}`))
+	m := message(t, w)
+	failure, _ := m["error"].(map[string]any)
+	if m["token"] != nil || m["targetOrigin"] != opener || failure["code"] != "popup_sign_in_failed" {
+		t.Fatal("oversized additional data did not answer a failure page", m)
+	}
+	for _, c := range w.Result().Cookies() {
+		if strings.HasSuffix(c.Name, ".oauth_state") || strings.HasSuffix(c.Name, ".oauth_popup") {
+			t.Fatal("a failed start set a cookie", c.Name)
+		}
+	}
+	w = get(a, start("scoped")+"&scopes=read,email&requestSignUp=true")
+	if w.Code != 302 {
+		t.Fatal("a start with scopes did not redirect", w.Code, w.Body.String())
+	}
+	dest, err := url.Parse(w.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := dest.Query()
+	scopes := strings.Fields(q.Get("scope"))
+	if q.Get("redirect_uri") != authBase+"/identity/callback/work" || q.Get("code_challenge_method") != "S256" || !slices.Contains(scopes, "read") || !slices.Contains(scopes, "email") {
+		t.Fatal("the provider redirect was wrong", dest)
 	}
 }

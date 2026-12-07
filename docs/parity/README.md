@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,616 of 6,312 inventory entries are fully verified (57.3%).**
+**3,617 of 6,312 inventory entries are fully verified (57.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,616 |
-| Partially verified | 1,386 |
+| Fully verified | 3,617 |
+| Partially verified | 1,385 |
 | No linked test evidence | 1,310 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,140 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,141 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -111,7 +111,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
 | [Model Context Protocol](plugins/mcp.md) | 205 | 30 | 0 |
 | [Multi session](plugins/multi-session.md) | 67 | 0 | 0 |
-| [OAuth popup](plugins/oauth-popup.md) | 59 | 4 | 0 |
+| [OAuth popup](plugins/oauth-popup.md) | 61 | 3 | 0 |
 | [OAuth provider](plugins/oauth-provider.md) | 1186 | 168 | 20 |
 | [OAuth proxy](plugins/oauth-proxy.md) | 29 | 5 | 1 |
 | [One tap](plugins/one-tap.md) | 82 | 9 | 0 |

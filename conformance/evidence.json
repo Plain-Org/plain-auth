@@ -13767,6 +13767,12 @@
       "label": "Describe the active navigation and callback formats in the generated HTTP contract",
       "test": "plugins/oauthpopup/oauthpopup_test.go",
       "marker": "func TestPopupDescribesNavigationAndCompletion("
+    },
+    {
+      "label": "Answer oversized additional data with a failure page and no cookie, and redirect a start with scopes and a sign-up request to the provider with PKCE, the callback and the scopes",
+      "test": "plugins/oauthpopup/oauthpopup_test.go",
+      "marker": "func TestPopupStartBranches(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-popup/OAUTH_POPUP_COMPLETE_SCRIPT": [
