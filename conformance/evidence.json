@@ -42337,6 +42337,12 @@
       "label": "Read a stored key without an algorithm as the configured algorithm",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "the legacy key is not published as EdDSA"
+    },
+    {
+      "label": "Store each key with its algorithm, its curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "%s key row is alg %q crv %q created %v expires %v",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/createJwk": [

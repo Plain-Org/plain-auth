@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -277,6 +278,18 @@ func TestServerJWTProfiles(t *testing.T) {
 							t.Fatalf("%s key is not 2048 bits by default", algorithm)
 						}
 					}
+				}
+				// The stored row records the algorithm and, for curves, the
+				// curve; it has a creation time and no expiry without rotation.
+				var storedAlg string
+				var curve, expires sql.NullString
+				var created time.Time
+				if err := store.db.QueryRowContext(ctx, store.bind(`SELECT "alg","crv","createdAt","expiresAt" FROM "jwks" WHERE "id"=?`), token.Header["kid"]).Scan(&storedAlg, &curve, &created, &expires); err != nil {
+					t.Fatal(err)
+				}
+				wantCurve := map[string]string{"EdDSA": "Ed25519", "ES256": "P-256", "ES512": "P-521"}[algorithm]
+				if storedAlg != algorithm || curve.String != wantCurve || created.IsZero() || expires.Valid {
+					t.Fatalf("%s key row is alg %q crv %q created %v expires %v", algorithm, storedAlg, curve.String, created, expires)
 				}
 				claims, err := a.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{Subject: "service-account"})
 				if err != nil || claims["event"] != "refresh" || claims["sub"] != "service-account" {
