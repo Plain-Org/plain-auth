@@ -14,6 +14,7 @@ import (
 	authn "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
 	"github.com/Plain-Org/plain-auth/providers"
+	"golang.org/x/oauth2"
 )
 
 // A preset's fields are plain data: replacing VerifyIDToken replaces its
@@ -327,5 +328,45 @@ func TestReservedAuthorizationParams(t *testing.T) {
 	}
 	if err := build(url.Values{"response_type": {"code id_token"}, "response_mode": {"form_post"}, "prompt": {"consent"}}); err != nil {
 		t.Fatal("allowed AuthorizationParams were refused:", err)
+	}
+}
+
+// A hand-configured provider's authorization URL asks for response_type
+// code by default, and AuthorizationParams replaces it on both sign-in and
+// link authorization URLs.
+func TestAuthorizationResponseType(t *testing.T) {
+	for _, tc := range []struct {
+		params url.Values
+		want   string
+	}{{nil, "code"}, {url.Values{"response_type": {"code id_token"}}, "code id_token"}} {
+		store, err := sqlite.Open(":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		provider := authn.OAuthProvider{Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: "https://id.example/authorize", TokenURL: "https://id.example/token"}},
+			AuthorizationParams: tc.params,
+			Resolve: func(context.Context, *oauth2.Token, string) (authn.OAuthProfile, error) {
+				return authn.OAuthProfile{}, errors.New("unused")
+			}}
+		auth, err := authn.New(authn.Options{BaseURL: "https://auth.example", Store: store, Secret: strings.Repeat("s", 32), RateLimit: new(bool), EmailAndPassword: true,
+			SocialProviders: map[string]authn.OAuthProvider{"local": provider}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := sessionClient{t, auth}
+		c.post("/sign-up/email", `{"name":"Dana","email":"dana@example.test","password":"`+sessionEndpointPassword+`"}`, "", 200)
+		cookie, _ := c.signIn("dana@example.test")
+		for _, start := range []struct{ path, cookie string }{{"/sign-in/social", ""}, {"/link-social", cookie}} {
+			var started struct{ URL string }
+			r := c.post(start.path, `{"provider":"local","callbackURL":"/","disableRedirect":true}`, start.cookie, 200)
+			if err := json.NewDecoder(r.Body).Decode(&started); err != nil {
+				t.Fatal(err)
+			}
+			u, err := url.Parse(started.URL)
+			if err != nil || u.Query().Get("response_type") != tc.want {
+				t.Fatalf("%s asked for response_type %q, want %q", start.path, u.Query().Get("response_type"), tc.want)
+			}
+		}
+		store.Close()
 	}
 }

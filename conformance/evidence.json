@@ -35874,6 +35874,12 @@
       "label": "Send the Apple preset's configured response_type of code id_token in place of the default code",
       "test": "providers/apple_microsoft_test.go",
       "marker": "if u.Host != \"appleid.apple.com\" || q.Get(\"scope\") != \"email name\" || q.Get(\"response_type\") != \"code id_token\" || q.Get(\"response_mode\") != \"form_post\" || challenge == \"\" {"
+    },
+    {
+      "label": "Ask for response_type code by default and let AuthorizationParams replace it on sign-in and link authorization URLs",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "%s asked for response_type %q, want %q",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L296/responseMode": [
