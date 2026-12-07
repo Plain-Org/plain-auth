@@ -69,10 +69,12 @@
   - [ ] `Passkey`
     - [x] Return a registered passkey with its own record ID, the base64url credential ID and the owner's user ID ([test](../../../adapters/sqlstore/passkey_test.go#L203))
   - [ ] `PasskeyOptions`
-    - [ ] `rpID`
+    - [x] `rpID` ([test](../../../adapters/sqlstore/passkey_options_test.go#L478))
       - [x] Return the configured relying-party ID in sign-in options, on both servers ([test](../../../conformance/core.test.mjs#L414))
-    - [ ] `rpName`
+      - [x] Require the relying-party ID, a documented deviation, and refuse a registration or sign-in whose authenticator data names another relying party ([test](../../../adapters/sqlstore/passkey_options_test.go#L478))
+    - [x] `rpName` ([test](../../../adapters/sqlstore/passkey_options_test.go#L454))
       - [x] Return the configured relying-party name and ID in registration options, on both servers ([test](../../../conformance/core.test.mjs#L420))
+      - [x] Require the relying-party name rather than defaulting to the app name, a documented deviation ([test](../../../adapters/sqlstore/passkey_options_test.go#L454))
     - [ ] `origin`
       - [x] Require explicitly configured secure origins within the relying-party ID ([test](../../../plugins/passkey/passkey_test.go#L14))
       - [x] Refuse a signed assertion whose client data names an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L261))

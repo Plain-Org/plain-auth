@@ -441,3 +441,45 @@ func TestPasskeyUserVerificationEnforced(t *testing.T) {
 		})
 	}
 }
+
+// A registration or sign-in whose authenticator data names another relying
+// party is refused, and nothing is stored or issued. The relying-party ID
+// and name are required rather than derived from the deployment.
+func TestPasskeyRefusesAnotherRPID(t *testing.T) {
+	for _, missing := range []pk.Options{
+		{RPName: "Test", Origins: []string{passkeyPeerOrigin}},
+		{RPID: "example.test", Origins: []string{passkeyPeerOrigin}},
+	} {
+		if _, err := pk.New(missing); err == nil {
+			t.Fatalf("passkey.New accepted %+v", missing)
+		}
+	}
+	p := newPasskeyPeers(t, "sqlite", pk.Options{}, auth.Options{})
+	register := func(k *softwareKey, rp string, status int) map[string]any {
+		t.Helper()
+		options, set := p.call(t, p.first, "generate-register-options", nil, 200, p.session)
+		k.handle = options["user"].(map[string]any)["id"].(string)
+		resp := k.response(t, options["challenge"].(string), passkeyPeerOrigin, rp, 0, true)
+		body, _ := p.call(t, p.second, "verify-registration", map[string]any{"response": resp}, status, set[0], p.session)
+		return body
+	}
+	if body := register(newSoftwareKey(t), "other.test", 400); body["code"] != "FAILED_TO_VERIFY_REGISTRATION" {
+		t.Fatal("a registration for another relying party answered", body)
+	}
+	if listed, _ := p.call(t, p.first, "list-user-passkeys", nil, 200, p.session); len(listed["items"].([]any)) != 0 {
+		t.Fatal("a registration for another relying party stored a passkey")
+	}
+	key := newSoftwareKey(t)
+	register(key, "example.test", 200)
+	options, set := p.call(t, p.first, "generate-authenticate-options", nil, 200)
+	resp := key.response(t, options["challenge"].(string), passkeyPeerOrigin, "other.test", 1, false)
+	body, cookies := p.call(t, p.second, "verify-authentication", map[string]any{"response": resp}, 400, set[0])
+	if body["code"] != "AUTHENTICATION_FAILED" {
+		t.Fatal("a sign-in for another relying party answered", body)
+	}
+	for _, c := range cookies {
+		if strings.HasSuffix(c.Name, "session_token") && c.MaxAge >= 0 {
+			t.Fatal("a sign-in for another relying party issued a session")
+		}
+	}
+}

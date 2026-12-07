@@ -198,6 +198,9 @@ var (
 // of allowed browser origins. Loopback HTTP is supported for local development.
 func New(o Options) (authn.Plugin, error) {
 	// Origins are required, so no request finds its origin unconfigured.
+	// The RP ID and name are required too, where another runtime derives
+	// them from its base URL and app name: the RP ID binds every passkey to
+	// a domain, so it is never guessed from the deployment.
 	if o.RPID == "" || o.RPName == "" || len(o.Origins) == 0 {
 		return authn.Plugin{}, errors.New("passkey: RPID, RPName and Origins are required")
 	}

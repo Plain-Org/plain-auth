@@ -39553,6 +39553,12 @@
       "label": "Return the configured relying-party ID in sign-in options, on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(login.data.rpId, config.rpID);"
+    },
+    {
+      "label": "Require the relying-party ID, a documented deviation, and refuse a registration or sign-in whose authenticator data names another relying party",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "a sign-in for another relying party answered",
+      "complete": true
     }
   ],
   "plugin-symbol/passkey/PasskeyOptions/rpName": [
@@ -39560,6 +39566,12 @@
       "label": "Return the configured relying-party name and ID in registration options, on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.deepEqual(creation.data.rp, { id: config.rpID, name: config.rpName });"
+    },
+    {
+      "label": "Require the relying-party name rather than defaulting to the app name, a documented deviation",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "passkey.New accepted %+v",
+      "complete": true
     }
   ],
   "plugin-symbol/passkey/PasskeyOptions/authenticatorSelection": [
