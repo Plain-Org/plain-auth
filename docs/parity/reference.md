@@ -802,9 +802,10 @@
       - [x] Options.TrustedOriginsForRequest returns the trusted origins for each request; a returned APIError with an error status is the response, and any other error or an invalid pattern fails the request with a generic 500 ([test](../../conformance/goapi/request_origins_test.go#L57))
       - [x] Important ([test](../../conformance/goapi/request_origins_test.go#L143))
         - [x] The host function runs once per request, for both the origin check and the callbacks ([test](../../conformance/goapi/request_origins_test.go#L143))
-  - [ ] Outbound OAuth Requests
+  - [x] Outbound OAuth Requests ([test](../../plugins/oauthprovider/access_token_verifier_test.go#L511))
     - [x] Provider discovery and signing-key requests do not follow redirects, so a redirected key set fails the sign-in and the redirect target is never contacted ([test](../../providers/redirects_test.go#L55))
     - [x] A provider token endpoint's redirect is not followed on the code exchange or a refresh, so credentials never reach its target ([test](../../conformance/goapi/provider_redirects_test.go#L118))
+    - [x] A token introspection endpoint's redirect is not followed and the verification fails; with the token exchange, refresh and key-set requests above, every outbound provider request refuses redirects ([test](../../plugins/oauthprovider/access_token_verifier_test.go#L511))
   - [ ] Email Enumeration Protection
     - [x] change-email does not reveal whether the target address is registered: the same 200 {"status":true}, no mail and no change ([test](../../conformance/goapi/change_email_test.go#L181))
   - [ ] Reporting Vulnerabilities

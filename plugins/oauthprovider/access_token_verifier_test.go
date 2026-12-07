@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -480,5 +481,33 @@ func TestAccessTokenVerifierRemote(t *testing.T) {
 	}
 	if _, err := NewAccessTokenVerifier(AccessTokenVerifierOptions{Issuer: iss, Audience: []string{aud}}); err == nil {
 		t.Fatal("a verifier without a key source or introspection was accepted")
+	}
+}
+
+// An introspection endpoint that answers with a redirect is not followed,
+// so the API's client credentials and the token stay at the configured
+// endpoint, and the verification fails.
+func TestRemoteIntrospectionRedirectRefused(t *testing.T) {
+	var followed atomic.Int32
+	stub := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/elsewhere" {
+			followed.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"active":true}`))
+			return
+		}
+		http.Redirect(w, r, "/elsewhere", http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(stub.Close)
+	v, err := NewAccessTokenVerifier(AccessTokenVerifierOptions{Issuer: "https://issuer.example.test/api/auth", Audience: []string{"https://api.example.test"},
+		Remote: &RemoteVerification{IntrospectionURL: stub.URL + "/introspect", ClientID: "api", ClientSecret: "api-secret"}, Transport: stub.Client().Transport})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.VerifyBearer(t.Context(), "access_opaque"); err == nil {
+		t.Fatal("a redirected introspection verified the token")
+	}
+	if followed.Load() != 0 {
+		t.Fatal("the introspection followed the redirect")
 	}
 }

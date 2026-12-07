@@ -26984,6 +26984,12 @@
       "label": "A provider token endpoint's redirect is not followed on the code exchange or a refresh, so credentials never reach its target",
       "test": "conformance/goapi/provider_redirects_test.go",
       "marker": "t.Fatalf(\"a redirected refresh answered %d and reached the target %d times\", w.Code, elsewhere.Load())"
+    },
+    {
+      "label": "A token introspection endpoint's redirect is not followed and the verification fails; with the token exchange, refresh and key-set requests above, every outbound provider request refuses redirects",
+      "test": "plugins/oauthprovider/access_token_verifier_test.go",
+      "marker": "t.Fatal(\"the introspection followed the redirect\")",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/users-accounts.mdx#L255": [
