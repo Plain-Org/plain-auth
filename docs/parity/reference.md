@@ -335,8 +335,8 @@
 ## Options
 
 - [ ] Options
-  - [x] `appName` ([test](../../conformance/goapi/freshness_test.go#L94))
-    - [x] Name the application as the default authenticator issuer ([test](../../conformance/goapi/freshness_test.go#L94))
+  - [x] `appName` ([test](../../conformance/goapi/freshness_test.go#L96))
+    - [x] Name the application as the default authenticator issuer ([test](../../conformance/goapi/freshness_test.go#L96))
   - [x] `baseURL` ([test](../../env_test.go#L63))
     - [x] Resolve public URL and mount path from explicit options and process settings ([test](../../env_test.go#L20))
     - [x] Without Options.BaseURL or AUTH_URL, startup fails instead of inferring the public URL from requests. Other frameworks' URL variables are ignored, and AUTH_URL alone then configures the instance ([test](../../env_test.go#L63))
@@ -434,8 +434,8 @@
       - [x] Verify inclusive UTF-16 limits on registration, password changes and link recovery, and sign in with an existing shorter password ([test](../../conformance/email-password-options.mjs#L18))
     - [x] `maxPasswordLength` ([test](../../conformance/email-password-options.mjs#L18))
       - [x] Verify inclusive UTF-16 limits on registration, password changes and link recovery, and sign in with an existing shorter password ([test](../../conformance/email-password-options.mjs#L18))
-    - [x] `autoSignIn` ([test](../../conformance/goapi/account_lifecycle_test.go#L54))
-      - [x] With DisableAutoSignIn, registration returns no session token, while a later manual sign-in succeeds ([test](../../conformance/goapi/account_lifecycle_test.go#L54))
+    - [x] `autoSignIn` ([test](../../conformance/goapi/account_lifecycle_test.go#L57))
+      - [x] With DisableAutoSignIn, registration returns no session token, while a later manual sign-in succeeds ([test](../../conformance/goapi/account_lifecycle_test.go#L57))
     - [x] `sendResetPassword` ([test](../../conformance/goapi/account_test.go#L76))
       - [x] SendResetPassword receives exactly one link for a registered address, with the same response as for an unknown address ([test](../../conformance/goapi/account_test.go#L76))
     - [x] `onPasswordReset` ([test](../../conformance/password-reset-hook.mjs#L8))
@@ -511,10 +511,10 @@
       - [x] Compute server-owned profile defaults on creation and roll back invalid generated values across four stores ([test](../../adapters/sqlstore/computed_fields_test.go#L17))
       - [x] On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session: required fields are enforced, defaults apply, hidden fields stay out of responses, the renamed column persists and client writes to server-owned fields are refused ([test](../../conformance/user-fields.mjs#L32))
       - [x] On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session, with required fields, defaults, hidden values, a renamed column and refused client writes to server-owned fields ([test](../../conformance/user-fields.mjs#L61))
-    - [x] `changeEmail` ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
-      - [x] With ChangeEmailEnabled and SendChangeEmailConfirmation, POST /change-email sends the confirmation to the current inbox, the new inbox is then verified, and the change persists ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
-    - [x] `deleteUser` ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
-      - [x] With DeleteUserEnabled and SendDeleteAccountVerification, POST /delete-user mails an owner-bound link, another user cannot redeem it, and the owner's redemption deletes the account and its session ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
+    - [x] `changeEmail` ([test](../../conformance/goapi/account_lifecycle_test.go#L97))
+      - [x] With ChangeEmailEnabled and SendChangeEmailConfirmation, POST /change-email sends the confirmation to the current inbox, the new inbox is then verified, and the change persists ([test](../../conformance/goapi/account_lifecycle_test.go#L97))
+    - [x] `deleteUser` ([test](../../conformance/goapi/account_lifecycle_test.go#L119))
+      - [x] With DeleteUserEnabled and SendDeleteAccountVerification, POST /delete-user mails an owner-bound link, another user cannot redeem it, and the owner's redemption deletes the account and its session ([test](../../conformance/goapi/account_lifecycle_test.go#L119))
   - [ ] `session`
     - [ ] `modelName`
     - [ ] `fields`

@@ -129,7 +129,7 @@
     - [x] Configure eight digits and a 45-second period, see both in the provisioning URI and get an eight-digit code from GenerateTOTP ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L165))
     - [ ] `issuer`
       - [x] Return the same URI, with the configured issuer, from /two-factor/get-totp-uri as enrollment did ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
-      - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L123))
+      - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L125))
     - [x] `digits` ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
       - [x] Provision and verify an eight-digit authenticator ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L218))
       - [x] Accept a six-digit, 30-second code from a standard generator under the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
@@ -153,8 +153,8 @@
   - [ ] `TwoFactorOptions`
     - [x] Configure the trusted-browser lifetime and the challenge lifetime and observe each as a cookie max age ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L155))
     - [x] Configure authenticator, backup-code, lockout and skip-verification settings and observe each ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L162))
-    - [x] `issuer` ([test](../../../conformance/goapi/freshness_test.go#L123))
-      - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L123))
+    - [x] `issuer` ([test](../../../conformance/goapi/freshness_test.go#L125))
+      - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L125))
     - [ ] `twoFactorTable`
     - [ ] `totpOptions`
       - [x] Exercise configurable digits, period, provisioning and server-only generation on SQL ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L162))
@@ -223,7 +223,7 @@
           - [x] Enroll an authenticator when no method is sent ([test](../../../adapters/sqlstore/twofactor_test.go#L122))
         - [x] Parameter `issuer` (optional) ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
           - [x] Put the issuer from the request body and the configured digits and period in the provisioning URI ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
-          - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L123))
+          - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L125))
     - [ ] Sign In with 2FA
       - [x] List totp and otp in twoFactorMethods for an email sign-in once both factors are active ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L149))
       - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L494))
@@ -328,8 +328,8 @@
       - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L747))
       - [x] Set the trust_device cookie after an authenticator code with trustDevice, and issue a session without a challenge at the next sign-in from that browser ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L274))
       - [x] Remember the browser for thirty days in the cookie and the store after an authenticator code with trustDevice, skip the challenge at the next sign-in, and renew the cookie for thirty days ([test](../../../adapters/sqlstore/twofactor_options_test.go#L352))
-    - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L94))
-      - [x] Use the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L94))
+    - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L96))
+      - [x] Use the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L96))
   - [x] Schema ([test](../../../conformance/schema.test.mjs#L116))
     - [x] Generate and migrate enrollment, factor, recovery and lockout fields ([test](../../../conformance/schema.test.mjs#L129))
     - [x] Upgrade existing PostgreSQL and MySQL schemas with combined team, billing and factor profiles ([test](../../../adapters/sqlstore/profiles_test.go#L14))
@@ -358,16 +358,16 @@
   - [ ] Options
     - [ ] Server
       - [ ] twoFactorTable
-      - [x] issuer ([test](../../../conformance/goapi/freshness_test.go#L94))
-        - [x] Use the configured issuer in the provisioning URI, and the application name when none is set ([test](../../../conformance/goapi/freshness_test.go#L94))
+      - [x] issuer ([test](../../../conformance/goapi/freshness_test.go#L96))
+        - [x] Use the configured issuer in the provisioning URI, and the application name when none is set ([test](../../../conformance/goapi/freshness_test.go#L96))
       - [x] skipVerificationOnEnable ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L165))
         - [x] With the option set, enrollment activates the authenticator at once, so the next password sign-in is challenged ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L165))
         - [x] Without the option, a pending authenticator is not offered at sign-in until its enrollment code is verified ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L149))
       - [ ] allowPasswordless
         - [x] Enroll an account that has no credential password without one, and still require the password from an account that has one ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L304))
         - [x] Enable, read the URI, replace backup codes and disable two-factor without a password for an account that has no credential password, and refuse a missing or wrong password from an account that has one ([test](../../../adapters/sqlstore/twofactor_options_test.go#L98))
-      - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L94))
-        - [x] Name the application, or the configured issuer, in the provisioning URI shown by authenticator apps ([test](../../../conformance/goapi/freshness_test.go#L94))
+      - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L96))
+        - [x] Name the application, or the configured issuer, in the provisioning URI shown by authenticator apps ([test](../../../conformance/goapi/freshness_test.go#L96))
       - [x] TOTP options ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
         - [x] Configure eight digits and a 45-second period, find both in the provisioning URI, and verify an eight-digit code generated with them at sign-in ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
       - [x] `twoFactorTotpOptionsType.digits` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))

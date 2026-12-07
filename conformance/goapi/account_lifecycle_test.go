@@ -33,6 +33,9 @@ func TestVerificationGatedSignUpAndSignIn(t *testing.T) {
 	if _, err = auth.SignInEmail(ctx, login, authn.RequestMeta{}); !errors.As(err, &e) || e.Code != "EMAIL_NOT_VERIFIED" || len(messages) != 2 {
 		t.Fatalf("unverified login: %v", err)
 	}
+	if e.Status != 403 || e.Message != "Email not verified" {
+		t.Fatalf("an unverified login answered %d %q", e.Status, e.Message)
+	}
 	u, err := url.Parse(messages[0].URL)
 	if err != nil {
 		t.Fatal(err)

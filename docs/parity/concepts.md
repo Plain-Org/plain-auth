@@ -7,8 +7,8 @@
 - [ ] API
   - [ ] Calling API Endpoints on the Server
     - [x] Calls SignUpEmail, GetSession with request headers carrying the session cookie, and SignOut directly on an Auth instance from server code ([test](../../adapters/memory/memory_test.go#L47))
-    - [x] Body, Headers, Query ([test](../../conformance/goapi/account_lifecycle_test.go#L89))
-      - [x] Direct Go calls take the body as a typed input (SignUpEmail), the query token as an argument (VerifyEmail) and the request headers carrying the session (GetSession, SetPassword) ([test](../../conformance/goapi/account_lifecycle_test.go#L89))
+    - [x] Body, Headers, Query ([test](../../conformance/goapi/account_lifecycle_test.go#L92))
+      - [x] Direct Go calls take the body as a typed input (SignUpEmail), the query token as an argument (VerifyEmail) and the request headers carrying the session (GetSession, SetPassword) ([test](../../conformance/goapi/account_lifecycle_test.go#L92))
     - [ ] Getting `headers` and `Response` Object
       - [ ] Getting `headers`
       - [ ] Getting `Response` Object
@@ -789,8 +789,8 @@
     - [ ] Endpoints
       - [x] Register a Go plugin endpoint and detect duplicate registrations ([test](../../conformance/goapi/plugins_test.go#L15))
       - [ ] Context Object
-      - [x] `appName` ([test](../../conformance/goapi/freshness_test.go#L106))
-        - [x] Read the configured application name from the instance in a plugin ([test](../../conformance/goapi/freshness_test.go#L106))
+      - [x] `appName` ([test](../../conformance/goapi/freshness_test.go#L108))
+        - [x] Read the configured application name from the instance in a plugin ([test](../../conformance/goapi/freshness_test.go#L108))
       - [ ] `options`
       - [ ] `tables`
         - [x] schema.Tables lists the core tables and columns, and a profile adds its tables and columns ([test](../../schema/schema_test.go#L68))
@@ -1065,12 +1065,12 @@
   - [ ] Update User
     - [x] Update User Information ([test](../../conformance/goapi/account_test.go#L40))
       - [x] TestAccountRecoveryAndProfile posts update-user with name and image, then reads the session to confirm both were stored ([test](../../conformance/goapi/account_test.go#L40))
-    - [x] Change Email ([test](../../conformance/goapi/account_lifecycle_test.go#L107))
-      - [x] TestConfirmedEmailChangeAndDeletion (ChangeEmailEnabled) checks four things: the new inbox gets its own verification link, another user's session is refused with 401, the email changes only after that link is used and stays verified, and the link cannot be used twice ([test](../../conformance/goapi/account_lifecycle_test.go#L107))
-      - [x] Confirming with Current Email ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
-        - [x] With SendChangeEmailConfirmation set and the current email verified, change-email sends the confirmation to the current address and names the new one ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
-      - [x] Updating Without Verification ([test](../../conformance/goapi/account_lifecycle_test.go#L154))
-        - [x] TestFreshDeletionAndUnverifiedAddressChange sets UpdateEmailWithoutVerification on an unverified user ([test](../../conformance/goapi/account_lifecycle_test.go#L154))
+    - [x] Change Email ([test](../../conformance/goapi/account_lifecycle_test.go#L110))
+      - [x] TestConfirmedEmailChangeAndDeletion (ChangeEmailEnabled) checks four things: the new inbox gets its own verification link, another user's session is refused with 401, the email changes only after that link is used and stays verified, and the link cannot be used twice ([test](../../conformance/goapi/account_lifecycle_test.go#L110))
+      - [x] Confirming with Current Email ([test](../../conformance/goapi/account_lifecycle_test.go#L97))
+        - [x] With SendChangeEmailConfirmation set and the current email verified, change-email sends the confirmation to the current address and names the new one ([test](../../conformance/goapi/account_lifecycle_test.go#L97))
+      - [x] Updating Without Verification ([test](../../conformance/goapi/account_lifecycle_test.go#L157))
+        - [x] TestFreshDeletionAndUnverifiedAddressChange sets UpdateEmailWithoutVerification on an unverified user ([test](../../conformance/goapi/account_lifecycle_test.go#L157))
       - [x] Client Usage ([test](../../client/account_test.go#L134))
         - [x] The Go client's ChangeEmail(newEmail, callbackURL) starts the change over HTTP ([test](../../client/account_test.go#L134))
     - [x] Change Password ([test](../../conformance/goapi/account_test.go#L18))
@@ -1089,16 +1089,16 @@
       - [x] verify-password returns 200 for the signed-in user's correct password and 400 for a wrong one ([test](../../conformance/goapi/account_test.go#L36))
   - [ ] Delete User
     - [x] Without DeleteUserEnabled, delete-user answers 404 NOT_FOUND to callers with or without a session; once enabled, the signed-in owner's account is deleted through the mailed link or token ([test](../../conformance/goapi/delete_user_test.go#L191))
-    - [x] Adding Verification Before Deletion ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
-      - [x] With SendDeleteAccountVerification set, delete-user sends a deletion link and token to the account owner instead of deleting at once ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
+    - [x] Adding Verification Before Deletion ([test](../../conformance/goapi/account_lifecycle_test.go#L119))
+      - [x] With SendDeleteAccountVerification set, delete-user sends a deletion link and token to the account owner instead of deleting at once ([test](../../conformance/goapi/account_lifecycle_test.go#L119))
       - [x] How callback verification works: ([test](../../conformance/goapi/delete_user_test.go#L184))
         - [x] Opening the mailed link as the signed-in owner deletes the account and redirects to callbackURL, a request without a session or from another account is refused, and posting the mailed token to delete-user deletes the signed-in owner's account ([test](../../conformance/goapi/delete_user_test.go#L184))
-      - [x] Callback URL ([test](../../conformance/goapi/account_lifecycle_test.go#L135))
-        - [x] Opening the emailed /delete-user/callback link while signed in as the owner returns a 302 redirect (callbackURL /goodbye) and deletes the account ([test](../../conformance/goapi/account_lifecycle_test.go#L135))
+      - [x] Callback URL ([test](../../conformance/goapi/account_lifecycle_test.go#L138))
+        - [x] Opening the emailed /delete-user/callback link while signed in as the owner returns a 302 redirect (callbackURL /goodbye) and deletes the account ([test](../../conformance/goapi/account_lifecycle_test.go#L138))
       - [x] Authentication Check ([test](../../conformance/goapi/delete_user_test.go#L126))
         - [x] Opening a deletion link without a session answers 404 FAILED_TO_GET_USER_INFO and keeps the account and the link ([test](../../conformance/goapi/delete_user_test.go#L126))
-    - [x] Authentication Requirements ([test](../../conformance/goapi/freshness_test.go#L88))
-      - [x] delete-user deletes from a stale session with the correct password, refuses one without it, and with the freshness check off deletes without proof ([test](../../conformance/goapi/freshness_test.go#L88))
+    - [x] Authentication Requirements ([test](../../conformance/goapi/freshness_test.go#L90))
+      - [x] delete-user deletes from a stale session with the correct password, refuses one without it, and with the freshness check off deletes without proof ([test](../../conformance/goapi/freshness_test.go#L90))
     - [ ] Callbacks
       - [ ] validateUserInfo
         - [x] ValidateUserInfo admits or refuses email sign-ups before the user create hooks with a 403 carrying the app's code, sees a body-free request, and keeps protected sign-ups private ([test](../../conformance/goapi/user_validation_test.go#L62))

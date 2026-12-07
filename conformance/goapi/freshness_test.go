@@ -40,6 +40,7 @@ func TestSessionFreshness(t *testing.T) {
 	if err := store.CreateSession(t.Context(), stale); err != nil {
 		t.Fatal(err)
 	}
+	var message string
 	call := func(a *authn.Auth, path, body string) (int, string) {
 		r := httptest.NewRequest("POST", "https://auth.example/api/auth"+path, strings.NewReader(body))
 		r.Header = http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}
@@ -49,6 +50,7 @@ func TestSessionFreshness(t *testing.T) {
 		var out map[string]any
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
 		code, _ := out["code"].(string)
+		message, _ = out["message"].(string)
 		return w.Code, code
 	}
 
@@ -56,8 +58,8 @@ func TestSessionFreshness(t *testing.T) {
 	if status, code := call(strict, "/unlink-account", `{"accountId":"missing"}`); status != 403 || code != "SESSION_NOT_FRESH" {
 		t.Fatal("a stale session unlinked an account", status, code)
 	}
-	if status, code := call(strict, "/delete-user", `{}`); status != 400 || code != "SESSION_EXPIRED" {
-		t.Fatal("a stale session deleted the user", status, code)
+	if status, code := call(strict, "/delete-user", `{}`); status != 400 || code != "SESSION_EXPIRED" || message != "Session expired. Re-authenticate to perform this action." {
+		t.Fatal("a stale session deleted the user", status, code, message)
 	}
 	// A negative FreshAge skips the check, so the request reaches its own validation.
 	if status, code := call(relaxed, "/unlink-account", `{"accountId":"missing"}`); status != 400 || code != "FAILED_TO_UNLINK_LAST_ACCOUNT" {

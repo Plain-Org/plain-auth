@@ -9303,6 +9303,12 @@
       "label": "Refuse an unverified email sign-in with the EMAIL_NOT_VERIFIED code",
       "test": "conformance/goapi/account_lifecycle_test.go",
       "marker": "e.Code != \"EMAIL_NOT_VERIFIED\""
+    },
+    {
+      "label": "Refuse an unverified sign-in with 403 EMAIL_NOT_VERIFIED and its default message",
+      "test": "conformance/goapi/account_lifecycle_test.go",
+      "marker": "an unverified login answered %d %q",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/i18n.mdx#L272/`SESSION_EXPIRED`": [
@@ -9315,6 +9321,12 @@
       "label": "Refuse account deletion from a stale session with the SESSION_EXPIRED code",
       "test": "conformance/goapi/freshness_test.go",
       "marker": "code != \"SESSION_EXPIRED\""
+    },
+    {
+      "label": "Refuse a stale account deletion with 400 SESSION_EXPIRED and its default message",
+      "test": "conformance/goapi/freshness_test.go",
+      "marker": "message != \"Session expired. Re-authenticate to perform this action.\"",
+      "complete": true
     }
   ],
   "plugin-symbol/i18n/i18nClient": [
