@@ -87,10 +87,10 @@
       - [x] In the cloudflare subtest, sign-in requests only user-details.read, so offline_access is not requested by default ([test](../../providers/catalog_test.go#L163))
       - [x] Each catalog provider with a refresh contract, cloudflare included, refreshes at its token URL with grant_type refresh_token and exactly its listed fields, and returns the new access and refresh tokens ([test](../../providers/catalog_test.go#L294))
       - [x] With offline_access requested, the refresh token from the code exchange refreshes through /refresh-token with the chosen authentication ([test](../../providers/token_auth_test.go#L43))
-    - [x] Profile and email verification ([test](../../providers/preset_cases_test.go#L139))
+    - [x] Profile and email verification ([test](../../providers/preset_cases_test.go#L143))
       - [x] In the cloudflare subtest, the /user result maps to a session user named "A Person" from first_name and last_name, with the email, no image and emailVerified false ([test](../../providers/catalog_test.go#L214))
       - [x] In the cloudflare subtest, account-info returns the /user result object as the account data ([test](../../providers/catalog_test.go#L241))
-      - [x] Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email ([test](../../providers/preset_cases_test.go#L139))
+      - [x] Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email ([test](../../providers/preset_cases_test.go#L143))
 
 ## Cognito
 
@@ -144,10 +144,10 @@
     - [x] For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri ([test](../../providers/profile_presets_test.go#L125))
     - [x] The Discord preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange ([test](../../providers/catalog_test.go#L184))
     - [x] Under a custom mount the Discord preset sends that mount's callback route ([test](../../providers/catalog_test.go#L380))
-  - [x] Configure the provider ([test](../../providers/preset_cases_test.go#L188))
+  - [x] Configure the provider ([test](../../providers/preset_cases_test.go#L192))
     - [x] In the discord subtest, providers.New("discord", id, secret) sends that client ID and secret with the code to the token endpoint ([test](../../providers/catalog_test.go#L79))
     - [x] A provider profile without an email sends the browser to the error callback with error=email_not_found ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
-    - [x] A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email ([test](../../providers/preset_cases_test.go#L188))
+    - [x] A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email ([test](../../providers/preset_cases_test.go#L192))
   - [ ] Usage
     - [x] Sign In with Discord ([test](../../providers/catalog_test.go#L214))
       - [x] In the discord subtest, sign-in answers with discord.com's authorization URL asking for identify email with prompt none, and after the callback the session user has the global name, the animated avatar URL and the verified email ([test](../../providers/catalog_test.go#L214))
@@ -799,12 +799,15 @@
       - [x] Each catalog preset's authorization URL asks for exactly its own scope list. PayPal's list is empty, so no scope is requested by default ([test](../../providers/catalog_test.go#L163))
       - [x] On both runtimes, scopes passed at sign-in are added to the provider's configured scopes ([test](../../conformance/social-signup.mjs#L54))
       - [x] PayPal sends no scope by default ([test](../../providers/catalog_options_test.go#L201))
-    - [ ] `mapProfileToUser`
+    - [x] `mapProfileToUser` ([test](../../providers/preset_cases_test.go#L341))
       - [x] A Resolve that maps the provider profile into OAuthProfile.AdditionalFields gives the new user the same mapped locale, count and flag on both runtimes. A mapped field marked not returned is stored but left out of the session, and mapped values for fields that take no input are ignored ([test](../../conformance/social-user-fields.mjs#L110))
-    - [ ] `getUserInfo`
+      - [x] Wrapping the PayPal preset's Resolve maps the raw profile, such as a name from given_name and family_name, before the user is stored ([test](../../providers/preset_cases_test.go#L341))
+    - [x] `getUserInfo` ([test](../../providers/preset_cases_test.go#L367))
       - [x] A custom Resolve function that fetches user info with the issued access token supplies the signed-in user's email and a session ([test](../../conformance/goapi/oauth_test.go#L177))
-    - [ ] `verifyIdToken`
+      - [x] Replacing the PayPal preset's Resolve reads the profile from another endpoint with the issued access token ([test](../../providers/preset_cases_test.go#L367))
+    - [x] `verifyIdToken` ([test](../../providers/preset_cases_test.go#L383))
       - [x] A custom VerifyIDToken set on a preset receives the raw token and nonce and decides the ID-token sign-in. Its error answers INVALID_TOKEN without a session (checked on the Google preset) ([test](../../conformance/goapi/provider_contract_test.go#L93))
+      - [x] PayPal answers ID_TOKEN_NOT_SUPPORTED to a submitted ID token, and signs one in with a supplied VerifyIDToken ([test](../../providers/preset_cases_test.go#L383))
 
 ## Polar
 

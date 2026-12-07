@@ -31925,6 +31925,12 @@
       "label": "A Resolve that maps the provider profile into OAuthProfile.AdditionalFields gives the new user the same mapped locale, count and flag on both runtimes. A mapped field marked not returned is stored but left out of the session, and mapped values for fields that take no input are ignored",
       "test": "conformance/social-user-fields.mjs",
       "marker": "export async function compareSocialUserFields("
+    },
+    {
+      "label": "Wrapping the PayPal preset's Resolve maps the raw profile, such as a name from given_name and family_name, before the user is stored",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"a wrapped PayPal Resolve signed in as %+v\", user)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/paypal.mdx#L115/`getUserInfo`": [
@@ -31932,6 +31938,12 @@
       "label": "A custom Resolve function that fetches user info with the issued access token supplies the signed-in user's email and a session",
       "test": "conformance/goapi/oauth_test.go",
       "marker": "session.User.Email != \"person@example.org\" || session.Session.Token == \"\""
+    },
+    {
+      "label": "Replacing the PayPal preset's Resolve reads the profile from another endpoint with the issued access token",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"a replaced PayPal Resolve signed in as %+v\", user)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/paypal.mdx#L117/`verifyIdToken`": [
@@ -31939,6 +31951,12 @@
       "label": "A custom VerifyIDToken set on a preset receives the raw token and nonce and decides the ID-token sign-in. Its error answers INVALID_TOKEN without a session (checked on the Google preset)",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "t.Fatal(\"the custom verifier saw\", seen)"
+    },
+    {
+      "label": "PayPal answers ID_TOKEN_NOT_SUPPORTED to a submitted ID token, and signs one in with a supplied VerifyIDToken",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatal(\"PayPal with a verifier answered\", res.Code, res.Body)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/polar.mdx#L20/Redirect URIs": [

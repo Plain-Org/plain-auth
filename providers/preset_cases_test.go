@@ -2,11 +2,15 @@ package providers
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
@@ -302,4 +306,80 @@ func TestGitHubTokenCases(t *testing.T) {
 	failing := GitHub("client", "secret")
 	failing.HTTPClient = newFake(t, map[string]func(*http.Request) (int, string){token: fixed(200, `{"error":"bad_verification_code","error_description":"The code passed is incorrect or expired."}`)}).client()
 	refused(t, runBrowserFlow(t, "github", failing), "invalid_code", "a GitHub error in a successful status")
+}
+
+// A PayPal preset's Resolve can be wrapped to map the profile, as
+// mapProfileToUser does, or replaced to read another endpoint, as
+// getUserInfo does; PayPal has no direct ID-token sign-in unless a
+// VerifyIDToken is supplied.
+func TestPayPalPresetData(t *testing.T) {
+	const token, profile = "https://api-m.sandbox.paypal.com/v1/oauth2/token", "https://api-m.sandbox.paypal.com/v1/identity/oauth2/userinfo?schema=paypalv1.1"
+	fake := func(extra map[string]func(*http.Request) (int, string)) *fakeProvider {
+		routes := map[string]func(*http.Request) (int, string){
+			token:   fixed(200, `{"access_token":"a","token_type":"bearer","expires_in":3600}`),
+			profile: fixed(200, `{"user_id":"pp-1","email":"p@example.org","email_verified":true,"name":"P","given_name":"Pat","family_name":"Payer"}`),
+		}
+		for k, v := range extra {
+			routes[k] = v
+		}
+		return newFake(t, routes)
+	}
+	mapped := preset(t, "paypal", "secret", fake(nil))
+	resolve := mapped.Resolve
+	mapped.Resolve = func(ctx context.Context, tok *oauth2.Token, nonce string) (auth.OAuthProfile, error) {
+		p, err := resolve(ctx, tok, nonce)
+		var names struct {
+			Given  string `json:"given_name"`
+			Family string `json:"family_name"`
+		}
+		if raw, _ := json.Marshal(p.Data); err == nil && json.Unmarshal(raw, &names) == nil {
+			p.Name = fmt.Sprint(names.Given, " ", names.Family)
+		}
+		return p, err
+	}
+	if user := signedInUser(t, runBrowserFlow(t, "paypal", mapped)); user.Name != "Pat Payer" || user.Email != "p@example.org" {
+		t.Fatalf("a wrapped PayPal Resolve signed in as %+v", user)
+	}
+	const custom = "https://profile.example.org/paypal"
+	replaced := preset(t, "paypal", "secret", fake(map[string]func(*http.Request) (int, string){
+		custom: func(r *http.Request) (int, string) {
+			if r.Header.Get("Authorization") != "Bearer a" {
+				return 401, `{}`
+			}
+			return 200, `{"id":"custom-1","mail":"custom@example.org"}`
+		},
+	}))
+	replaced.Resolve = func(ctx context.Context, tok *oauth2.Token, _ string) (auth.OAuthProfile, error) {
+		req, _ := http.NewRequestWithContext(ctx, "GET", custom, nil)
+		tok.SetAuthHeader(req)
+		res, err := ctx.Value(oauth2.HTTPClient).(*http.Client).Do(req)
+		if err != nil {
+			return auth.OAuthProfile{}, err
+		}
+		defer res.Body.Close()
+		var out struct{ ID, Mail string }
+		if err := json.NewDecoder(res.Body).Decode(&out); err != nil || out.ID == "" {
+			return auth.OAuthProfile{}, errors.New("no profile")
+		}
+		return auth.OAuthProfile{Subject: out.ID, Email: out.Mail, EmailVerified: true, Name: "Custom"}, nil
+	}
+	if user := signedInUser(t, runBrowserFlow(t, "paypal", replaced)); user.Email != "custom@example.org" {
+		t.Fatalf("a replaced PayPal Resolve signed in as %+v", user)
+	}
+	direct := func(p auth.OAuthProvider) *httptest.ResponseRecorder {
+		return newGenericHost(t, "paypal", p).post("/sign-in/social", `{"provider":"paypal","idToken":{"token":"t.o.k","nonce":"n"}}`, nil)
+	}
+	if res := direct(preset(t, "paypal", "secret", fake(nil))); res.Code != 404 || !strings.Contains(res.Body.String(), "ID_TOKEN_NOT_SUPPORTED") {
+		t.Fatal("PayPal without a verifier answered an ID token with", res.Code, res.Body)
+	}
+	verified := preset(t, "paypal", "secret", fake(nil))
+	verified.VerifyIDToken = func(_ context.Context, raw, nonce string) (auth.OAuthProfile, time.Time, error) {
+		if raw != "t.o.k" || nonce != "n" {
+			return auth.OAuthProfile{}, time.Time{}, errors.New("not ours")
+		}
+		return auth.OAuthProfile{Subject: "pp-direct", Email: "direct@example.org", EmailVerified: true, Name: "Direct"}, time.Now().Add(time.Hour), nil
+	}
+	if res := direct(verified); res.Code != 200 {
+		t.Fatal("PayPal with a verifier answered", res.Code, res.Body)
+	}
 }

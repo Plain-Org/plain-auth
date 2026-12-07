@@ -702,7 +702,7 @@
       - [x] A browser sign-in through the Roblox preset with a profile that has no email gives the same <sub>@roblox.placeholder.invalid address, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L214))
       - [x] The catalog's Roblox profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] Create a placeholder email with `mapProfileToUser`
-      - [x] A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found ([test](../../providers/preset_cases_test.go#L188))
+      - [x] A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found ([test](../../providers/preset_cases_test.go#L192))
     - [ ] Provider-specific notes
       - [x] Apple ([test](../../providers/apple_microsoft_test.go#L162))
         - [x] A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field ([test](../../providers/apple_microsoft_test.go#L40))
