@@ -53549,6 +53549,11 @@
       "label": "Forward customAccessTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check",
       "test": "plugins/mcp/forward_test.go",
       "marker": "func TestProviderOptionsForwarded("
+    },
+    {
+      "label": "The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "the host's callback ran %d times at introspection"
     }
   ],
   "plugin-symbol/mcp/McpOptions/disableJwtPlugin": [
