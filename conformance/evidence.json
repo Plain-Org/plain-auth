@@ -56870,6 +56870,11 @@
       "test": "conformance/goapi/tracing_test.go",
       "marker": "t.Fatalf(\"sign-up spans: endpoint %+v handler %+v\", endpoint, handler)",
       "complete": true
+    },
+    {
+      "label": "A span reports only what the client is shown: a refusal joined with a store error carries the refusal alone, an HTML page its status, and an error the client gets as a 500 fails the endpoint span as an internal error; a hook's context value reaches the handler without moving its span",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"a joined refusal was reported as %+v\", s)"
     }
   ],
   "docs/content/docs/reference/instrumentation.mdx#L50/`handler {route}`": [
@@ -56898,7 +56903,7 @@
   ],
   "docs/content/docs/reference/instrumentation.mdx#L62/`hook after {route} {source}`": [
     {
-      "label": "A matching after hook reports a hook after {route} {source} span under the endpoint span, and work it starts nests under it",
+      "label": "A matching after hook reports a hook after {route} {source} span under the endpoint span, with no children of its own",
       "test": "conformance/goapi/tracing_test.go",
       "marker": "t.Fatalf(\"span %q is %+v\", name, s)",
       "complete": true
@@ -57002,7 +57007,7 @@
   ],
   "docs/content/docs/concepts/plugins.mdx#L191/Fields": [
     {
-      "label": "A plugin's fields behave like the host's: required at sign-up, a server-only one keeps its default and cannot be updated, a hidden one is never returned, the session field comes back with the session",
+      "label": "A plugin's fields behave like the host's: required at sign-up, a server-only one keeps its default and cannot be updated, a hidden one is left out of the sign-up and session responses, and the session field comes back with the session",
       "test": "conformance/goapi/plugin_fields_test.go",
       "marker": "t.Fatal(\"updating a server-only plugin field answered\", out)",
       "complete": true
@@ -57010,7 +57015,7 @@
   ],
   "docs/content/docs/concepts/plugins.mdx#L197/`type`": [
     {
-      "label": "A plugin field's Type sets how it is accepted, stored and returned, on three engines",
+      "label": "A plugin field's Type sets how it is accepted, stored and returned for string, boolean, number and date fields, on three engines",
       "test": "adapters/sqlstore/plugin_fields_test.go",
       "marker": "t.Fatal(\"a sign-up with the plugin's field answered\", w.Code, w.Body)",
       "complete": true

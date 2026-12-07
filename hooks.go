@@ -207,17 +207,10 @@ func (a *Auth) runHook(h boundHook, c *HookContext) (matched bool, err error) {
 		name = "middleware " + h.pattern + " " + strings.TrimPrefix(h.source, "plugin:")
 		attrs = []slog.Attr{slog.String(attrHookType, "middleware"), slog.String(attrRoute, h.pattern), slog.String(attrContext, h.source)}
 	}
-	// The hook's own calls nest under its span; the request gets its
-	// context back afterwards unless the hook replaced it.
-	parent := c.Request.Context()
-	return true, a.traced(parent, name, attrs, func(ctx context.Context) error {
-		c.Request = c.Request.WithContext(ctx)
-		err := h.Run(c)
-		if c.Request.Context() == ctx {
-			c.Request = c.Request.WithContext(parent)
-		}
-		return err
-	})
+	// A hook span has no children: the request keeps the endpoint's
+	// context, so a hook that adds a value to it never carries an ended
+	// span into later work.
+	return true, a.traced(c.Request.Context(), name, attrs, func(context.Context) error { return h.Run(c) })
 }
 
 // publicError reports whether writeAuthError answers err with its own status
@@ -238,27 +231,39 @@ func (a *Auth) callEndpoint(w http.ResponseWriter, r *http.Request, path, actual
 	if a.opts.Tracer == nil {
 		return a.dispatchEndpoint(w, r, path, actual, body, endpoint, nil)
 	}
-	route := []slog.Attr{slog.String(attrRoute, path)}
-	handler := func(r *http.Request, b wireBody) (out any, err error) {
-		err = a.traced(r.Context(), "handler "+path, route, func(ctx context.Context) error {
-			out, err = endpoint(r.WithContext(ctx), b)
-			return err
-		})
-		return out, err
-	}
 	var out any
 	var outErr error
-	_ = a.traced(r.Context(), r.Method+" "+path, route, func(ctx context.Context) error {
+	_ = a.traced(r.Context(), r.Method+" "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
 		// The span fails, as in another runtime, when a before hook refuses
-		// the call or the outcome is not an answer the client sees.
+		// the call or the client is not shown an answer for the error.
 		rejected := false
-		out, outErr = a.dispatchEndpoint(w, r.WithContext(ctx), path, actual, body, handler, &rejected)
-		if outErr != nil && (rejected || !publicError(outErr)) {
+		out, outErr = a.dispatchEndpoint(w, r.WithContext(ctx), path, actual, body, endpoint, &rejected)
+		if outErr != nil && (rejected || shownError(outErr) == nil) {
 			return outErr
 		}
 		return nil
 	})
 	return out, outErr
+}
+
+// runHandler calls endpoint on req, in a "handler {route}" span with a
+// Tracer. The handler gets the span's context on req itself, and the
+// request returned has the caller's context back with everything else the
+// handler changed, so after hooks see the same request.
+func (a *Auth) runHandler(req *http.Request, path string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (*http.Request, any, error) {
+	if a.opts.Tracer == nil {
+		out, err := endpoint(req, body)
+		return req, out, err
+	}
+	parent := req.Context()
+	var out any
+	var err error
+	_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
+		req = req.WithContext(ctx)
+		out, err = endpoint(req, body)
+		return err
+	})
+	return req.WithContext(parent), out, err
 }
 
 // dispatchEndpoint is callEndpoint without its spans. rejected, when not
@@ -274,7 +279,8 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		}
 	}
 	if len(a.beforeHooks) == 0 && len(a.afterHooks) == 0 && !a.dbHooks.set() && a.opts.ValidateUserInfo == nil {
-		return endpoint(r, body)
+		_, out, err := a.runHandler(r, path, body, endpoint)
+		return out, err
 	}
 	c := &HookContext{
 		EndpointContext: EndpointContext{Auth: a, Body: body, ResponseHeader: w.Header()},
@@ -304,7 +310,7 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 			return nil, err
 		}
 	}
-	c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
+	c.Request, c.Result, c.Err = a.runHandler(c.Request, path, wireBody(c.Body), endpoint)
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err
 	}

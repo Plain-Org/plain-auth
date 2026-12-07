@@ -1406,10 +1406,6 @@
       "page": "concepts.md",
       "within": "Schema",
       "labels": [
-        "`references`",
-        "`model`",
-        "`field`",
-        "`onDelete`",
         "Other Schema Properties",
         "`disableMigration`"
       ],

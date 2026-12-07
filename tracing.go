@@ -16,10 +16,11 @@ type Tracer interface {
 }
 
 // Span is a span a Tracer started. End is called exactly once, with nil
-// for success. The error's text is the error's own message only for errors
-// the response shows, such as an *APIError; any other error is reported as
-// "auth: internal error", and a panic as "auth: panic", so stored values in
-// store or driver errors never reach a trace.
+// for success. A failure is reported as what the response shows the client,
+// such as a copy of the *APIError it answers with, never the error chain
+// behind it; any other error is reported as "auth: internal error", and a
+// panic as "auth: panic", so stored values in store or driver errors never
+// reach a trace.
 type Span interface {
 	End(err error)
 }
@@ -40,15 +41,40 @@ var (
 )
 
 // spanError is the error a span ends with: nil for success or a skipped
-// write, a public error itself, and a fixed error otherwise.
+// write, a copy of what the client is shown, or a fixed error otherwise.
 func spanError(err error) error {
 	switch {
 	case err == nil || errors.Is(err, ErrSkipWrite):
 		return nil
-	case err == errSpanPanicked || publicError(err):
+	case err == errSpanPanicked:
 		return err
 	}
+	if shown := shownError(err); shown != nil {
+		return shown
+	}
 	return errSpanInternal
+}
+
+// shownError returns a fresh copy of the error writeAuthError answers err
+// with, in the same order, or nil when the client gets a generic 500.
+func shownError(err error) error {
+	var status interface{ statusOnlyCode() int }
+	if errors.As(err, &status) {
+		return StatusOnlyError(status.statusOnlyCode())
+	}
+	var page *HTMLError
+	if errors.As(err, &page) && page.Status >= 400 && page.Status <= 599 {
+		return &HTMLError{Status: page.Status}
+	}
+	var oauthErr *OAuthError
+	if errors.As(err, &oauthErr) && oauthErr.Status >= 400 && oauthErr.Status <= 599 {
+		return &OAuthError{Status: oauthErr.Status, Code: oauthErr.Code, Description: oauthErr.Description}
+	}
+	var apiErr *APIError
+	if errors.As(err, &apiErr) && apiErr != nil && apiErr.Status >= 400 && apiErr.Status <= 599 {
+		return &APIError{Status: apiErr.Status, Code: apiErr.Code, Message: apiErr.Message}
+	}
+	return nil
 }
 
 // traced runs fn inside a span when a Tracer is set and returns fn's error.

@@ -366,7 +366,7 @@ func (a *Auth) hookContext(ctx context.Context) *HookContext {
 func runBefore[T any](ctx context.Context, a *Auth, chain operationChain[T], row *T) error {
 	c := a.hookContext(ctx)
 	for _, h := range chain.before {
-		if err := a.callDatabaseHook(ctx, chain.model, chain.op+".before", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
+		if err := a.callDatabaseHook(ctx, chain.model, chain.op, "before", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
 			return err
 		}
 	}
@@ -376,16 +376,16 @@ func runBefore[T any](ctx context.Context, a *Auth, chain operationChain[T], row
 func runAfter[T any](ctx context.Context, a *Auth, chain operationChain[T], row T) error {
 	c := a.hookContext(ctx)
 	for _, h := range chain.after {
-		if err := a.callDatabaseHook(ctx, chain.model, chain.op+".after", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
+		if err := a.callDatabaseHook(ctx, chain.model, chain.op, "after", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// callDatabaseHook runs one database hook, in a "db {op} {model}" span
-// such as "db create.before user" when a Tracer is set.
-func (a *Auth) callDatabaseHook(ctx context.Context, model, op, source string, run func(context.Context) error) (err error) {
+// callDatabaseHook runs one database hook, in a "db {op}.{phase} {model}"
+// span such as "db create.before user" when a Tracer is set.
+func (a *Auth) callDatabaseHook(ctx context.Context, model, op, phase, source string, run func(context.Context) error) (err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			a.Logger().ErrorContext(ctx, "auth: database hook panicked", "source", source, "panic", p)
@@ -395,7 +395,7 @@ func (a *Auth) callDatabaseHook(ctx context.Context, model, op, source string, r
 	if a.opts.Tracer == nil {
 		return run(ctx)
 	}
-	return a.traced(ctx, "db "+op+" "+model, []slog.Attr{slog.String(attrHookType, op), slog.String(attrModel, model), slog.String(attrContext, source)}, run)
+	return a.traced(ctx, "db "+op+"."+phase+" "+model, []slog.Attr{slog.String(attrHookType, op+"."+phase), slog.String(attrModel, model), slog.String(attrContext, source)}, run)
 }
 
 var (

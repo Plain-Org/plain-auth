@@ -56,9 +56,9 @@ opts.Tracer = otelTracer{otel.Tracer("github.com/Plain-Org/plain-auth")}
 | `onRequest {pluginId}`, `onResponse {pluginId}` | A plugin's `OnRequest` and `OnResponse`, beside the endpoint span | `auth.hook.type`, `auth.context`, and `http.response.status_code` on `onResponse` |
 | `db {operation}.before {model}`, `db {operation}.after {model}` | A database hook, such as `db create.before user` | `auth.hook.type` (such as `create.before`), `db.collection.name`, `auth.context` |
 
-`http.route` is the route template, such as `/reset-password/:token`, so a token in the path never reaches a span. `auth.context` is `user` for the host's hooks and `plugin:{id}` for a plugin's. Work a handler or hook starts with its request context nests under its span. A direct Go call, such as `Auth.SignUpEmail`, reports only its database hook spans, under the caller's span.
+`http.route` is the route template, such as `/reset-password/:token`, so a token in the path never reaches a span. `auth.context` is `user` for the host's hooks and `plugin:{id}` for a plugin's. Work an endpoint handler starts with its request context, database hooks included, nests under its handler span. Hook, middleware, `onRequest` and `onResponse` spans have no children: work a hook starts nests under the endpoint span, and a context value a hook adds to the request still reaches the handler. A direct Go call, such as `Auth.SignUpEmail`, reports only its database hook spans, under the caller's span.
 
-A span ends with an error when its work fails. The endpoint span fails, as in another runtime, when a before hook refuses the call or the outcome is not an answer the client sees; a refusal from the endpoint itself, such as a wrong password, fails only the handler span. The error's text is its own message only for errors the response shows, such as an `*APIError`. Any other error is reported as `auth: internal error` and a panic as `auth: panic`, because store and driver errors can quote stored values such as email addresses, and traces often leave the server. A database hook that skips its write with `ErrSkipWrite` ends its span without an error.
+A span ends with an error when its work fails. The endpoint span fails, as in another runtime, when a before hook refuses the call or the client gets a generic 500; a refusal from the endpoint itself, such as a wrong password, fails only the handler span. A span reports only what the response shows the client: a copy of the `*APIError` or `*OAuthError` it answers with, or the status of an HTML error page, never the error chain behind it. Any other error is reported as `auth: internal error` and a panic as `auth: panic`, because store and driver errors can quote stored values such as email addresses, and traces often leave the server. A database hook that skips its write with `ErrSkipWrite` ends its span without an error.
 
 ## Differences from another runtime
 
@@ -67,7 +67,7 @@ A span ends with an error when its work fails. The endpoint span fails, as in an
 - There is no `operation_id` attribute: the span name and `http.route` identify the operation.
 - There are no `db {operation} {model}` spans for individual store operations. Go stores take high-level, transactional calls rather than create, find and update calls on a model, and the SQL store opens its own connections, so statement timing is not available yet.
 - Database hook spans use `create`, `update` and `delete`, since Go database hooks run once per row.
-- Plugin middleware spans are children of the endpoint span, since middleware runs as the first before hooks.
+- Plugin middleware spans are children of the endpoint span, since middleware runs as the first before hooks, and hook spans have no children.
 - A request answered before routing, such as a rate-limited one, an origin-check failure, an unknown path or one `OnRequest` refuses, gets no endpoint span. A redirect ends its handler span without a status attribute.
 
 [Tracing tests](../conformance/goapi/tracing_test.go)

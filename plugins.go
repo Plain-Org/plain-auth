@@ -129,9 +129,14 @@ func (a *Auth) runRequestHooks(r *http.Request, route string) (*http.Request, er
 		if c.Request == nil {
 			c = RequestContext{Request: r.Clone(r.Context()), Path: route, ClientIP: a.clientIP(r)}
 		}
-		err := a.traced(r.Context(), "onRequest "+plugin.ID, []slog.Attr{slog.String(attrHookType, "onRequest"), slog.String(attrContext, "plugin:"+plugin.ID)}, func(context.Context) error {
-			return plugin.OnRequest(c)
-		})
+		var err error
+		if a.opts.Tracer == nil {
+			err = plugin.OnRequest(c)
+		} else {
+			err = a.traced(r.Context(), "onRequest "+plugin.ID, []slog.Attr{slog.String(attrHookType, "onRequest"), slog.String(attrContext, "plugin:"+plugin.ID)}, func(context.Context) error {
+				return plugin.OnRequest(c)
+			})
+		}
 		if err != nil {
 			return r, err
 		}

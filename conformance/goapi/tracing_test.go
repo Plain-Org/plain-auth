@@ -182,8 +182,9 @@ func TestEndpointSpans(t *testing.T) {
 }
 
 // Endpoint hooks, plugin middleware and database hooks report their own
-// spans under the endpoint's spans, with their type, route and source, and
-// work a hook starts nests under its span. OnRequest and OnResponse spans
+// spans under the endpoint's spans, with their type, route and source. A
+// hook span has no children: work a hook starts nests under the endpoint
+// span. OnRequest and OnResponse spans
 // are siblings of the endpoint span, the latter with the response status.
 // A direct Go call reports database hook spans under the caller's span and
 // no endpoint span; a skipped write ends its span OK and a panicking hook
@@ -268,7 +269,7 @@ func TestHookSpans(t *testing.T) {
 		"db create.after session":                handler,
 		"onRequest probe":                        host.(*recordedSpan),
 		"onResponse probe":                       host.(*recordedSpan),
-		"hook work":                              tracer.named("hook after /sign-up/email plugin:probe"),
+		"hook work":                              endpoint,
 		"POST /sign-up/email":                    host.(*recordedSpan),
 	}
 	for name, parent := range parents {
@@ -312,5 +313,73 @@ func TestHookSpans(t *testing.T) {
 	a.ServeHTTP(w, u)
 	if s := tracer.named("db update.before user"); w.Code != 500 || s == nil || s.err == nil || s.err.Error() != "auth: panic" {
 		t.Fatalf("a panicking hook answered %d with span %+v", w.Code, s)
+	}
+}
+
+type probeKey struct{}
+
+// A span reports only what the client is shown: a refusal joined with a
+// store error carries the refusal alone, an HTML error page its status, and
+// an *APIError without an error status, which the client gets as a 500,
+// fails the endpoint span as an internal error. A before hook that adds a
+// context value passes it to the handler without moving later spans under
+// its own, and after hooks see the request the handler changed.
+func TestSpanErrorsAndRequestSharing(t *testing.T) {
+	tracer := &recordingTracer{}
+	var afterForm, handlerValue string
+	plugin := auth.Plugin{ID: "probe",
+		Endpoints: []auth.Endpoint{
+			{Method: "GET", Path: "/probe/joined", Handler: func(auth.EndpointContext) (any, error) {
+				return nil, errors.Join(&auth.APIError{Status: 500, Code: "FAILED", Message: "Failed"}, errors.New("driver: duplicate key value person@example.test"))
+			}},
+			{Method: "GET", Path: "/probe/page", Handler: func(auth.EndpointContext) (any, error) {
+				return nil, &auth.HTMLError{Status: 401}
+			}},
+			{Method: "GET", Path: "/probe/statusless", Handler: func(auth.EndpointContext) (any, error) {
+				return nil, &auth.APIError{Code: "HIDDEN", Message: "secret detail"}
+			}},
+			{Method: "GET", Path: "/probe/form", Handler: func(c auth.EndpointContext) (any, error) {
+				handlerValue, _ = c.Request.Context().Value(probeKey{}).(string)
+				_ = c.Request.ParseForm()
+				return map[string]bool{"ok": true}, nil
+			}},
+		},
+		Hooks: auth.EndpointHooks{
+			Before: []auth.EndpointHook{{Match: func(c *auth.HookContext) bool { return c.Path == "/probe/form" }, Run: func(c *auth.HookContext) error {
+				c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), probeKey{}, "from hook"))
+				return nil
+			}}},
+			After: []auth.EndpointHook{{Match: func(c *auth.HookContext) bool { return c.Path == "/probe/form" }, Run: func(c *auth.HookContext) error {
+				afterForm = c.Request.Form.Get("q")
+				return nil
+			}}},
+		},
+	}
+	a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) int {
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", "https://auth.example/api/auth"+path, nil))
+		return w.Code
+	}
+	get("/probe/joined")
+	if s := tracer.named("handler /probe/joined"); s == nil || s.err == nil || s.err.Error() != "Failed" || strings.Contains(s.err.Error(), "person@example.test") {
+		t.Fatalf("a joined refusal was reported as %+v", s)
+	}
+	if code := get("/probe/page"); code != 401 || tracer.named("handler /probe/page").err == nil || tracer.named("handler /probe/page").err.Error() != "Unauthorized" || tracer.named("GET /probe/page").err != nil {
+		t.Fatalf("an HTML error page answered %d with spans %+v %+v", code, tracer.named("handler /probe/page"), tracer.named("GET /probe/page"))
+	}
+	if code := get("/probe/statusless"); code != 500 || tracer.named("GET /probe/statusless").err == nil || tracer.named("handler /probe/statusless").err.Error() != "auth: internal error" {
+		t.Fatalf("an APIError without a status answered %d with spans %+v %+v", code, tracer.named("handler /probe/statusless"), tracer.named("GET /probe/statusless"))
+	}
+	get("/probe/form?q=1")
+	endpoint := tracer.named("GET /probe/form")
+	if handler := tracer.named("handler /probe/form"); handler == nil || handler.parent != endpoint {
+		t.Fatalf("a hook's context value moved the handler span under %+v", handler.parent)
+	}
+	if handlerValue != "from hook" || afterForm != "1" {
+		t.Fatalf("the handler saw %q and the after hook the form value %q", handlerValue, afterForm)
 	}
 }

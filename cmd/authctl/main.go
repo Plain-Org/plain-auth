@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"maps"
+	"slices"
 
 	"errors"
 	"flag"
@@ -225,7 +227,8 @@ func loadFieldFiles[F any](paths []string, description string, parse func(io.Rea
 		if err != nil {
 			return nil, err
 		}
-		for name, f := range fields {
+		for _, name := range slices.Sorted(maps.Keys(fields)) {
+			f := fields[name]
 			if _, taken := merged[name]; taken {
 				return nil, fmt.Errorf("read %s: %q is declared in more than one file", description, name)
 			}

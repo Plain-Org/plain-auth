@@ -77,6 +77,9 @@ func TestPluginDeclaredFields(t *testing.T) {
 		t.Fatal("updating a server-only plugin field answered", out)
 	}
 	session := read(serve(t, a, "GET", "/api/auth/get-session", "", signed, 200))
+	if u, _ := session["user"].(map[string]any); u == nil || u["birthday"] != "1990-01-02" || u["secret"] != nil {
+		t.Fatal("get-session returned the user", u)
+	}
 	if s, _ := session["session"].(map[string]any); s == nil || !slices.Contains(slices.Collect(maps.Keys(s)), "device") {
 		t.Fatal("get-session did not include the plugin's session field:", session)
 	}

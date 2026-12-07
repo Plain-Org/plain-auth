@@ -819,16 +819,16 @@
     - [ ] Schema
       - [x] A plugin's UserAdditionalFields and SessionAdditionalFields add fields to every user and session, which New merges with the host's, refusing any clash ([test](../../conformance/goapi/plugin_fields_test.go#L42))
       - [x] Fields ([test](../../conformance/goapi/plugin_fields_test.go#L77))
-        - [x] A plugin's fields behave like the host's: required at sign-up, a server-only one keeps its default and cannot be updated, a hidden one is never returned, the session field comes back with the session ([test](../../conformance/goapi/plugin_fields_test.go#L77))
-      - [x] `type` ([test](../../adapters/sqlstore/plugin_fields_test.go#L61))
-        - [x] A plugin field's Type sets how it is accepted, stored and returned, on three engines ([test](../../adapters/sqlstore/plugin_fields_test.go#L61))
+        - [x] A plugin's fields behave like the host's: required at sign-up, a server-only one keeps its default and cannot be updated, a hidden one is left out of the sign-up and session responses, and the session field comes back with the session ([test](../../conformance/goapi/plugin_fields_test.go#L77))
+      - [x] `type` ([test](../../adapters/sqlstore/plugin_fields_test.go#L68))
+        - [x] A plugin field's Type sets how it is accepted, stored and returned for string, boolean, number and date fields, on three engines ([test](../../adapters/sqlstore/plugin_fields_test.go#L68))
       - [x] `required` ([test](../../conformance/goapi/plugin_fields_test.go#L59))
         - [x] A required plugin field must be sent at sign-up, which otherwise answers MISSING_FIELD ([test](../../conformance/goapi/plugin_fields_test.go#L59))
       - [ ] `unique`
-      - `references` — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
-      - `model` — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
-      - `field` — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
-      - `onDelete` — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
+      - [ ] `references`
+      - [ ] `model`
+      - [ ] `field`
+      - [ ] `onDelete`
       - Other Schema Properties — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
       - `disableMigration` — *not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md*
     - [x] Hooks ([test](../../conformance/goapi/endpoint_hooks_test.go#L137))
@@ -1203,8 +1203,8 @@
   - [ ] Plan your idea
   - [ ] Server plugin first
     - [ ] Creating the server plugin
-    - [x] Defining a schema ([test](../../adapters/sqlstore/plugin_fields_test.go#L41))
-      - [x] A plugin's declared user field needs its column: New refuses a store without it, and reopening the database with Options.UserFields adds it, after which sign-up stores and returns the field, on three engines ([test](../../adapters/sqlstore/plugin_fields_test.go#L41))
+    - [x] Defining a schema ([test](../../adapters/sqlstore/plugin_fields_test.go#L48))
+      - [x] A plugin's declared user field needs its column: New refuses a store without it, and reopening the database with Options.UserFields adds it, after which sign-up stores and returns the field, on three engines ([test](../../adapters/sqlstore/plugin_fields_test.go#L48))
     - [ ] Authorization logic
       - [x] A before hook that checks the sign-up body refuses /sign-up/email with 400 and its message before the matching plugin hooks run, and the address cannot sign in afterwards ([test](../../conformance/goapi/endpoint_hooks_test.go#L179))
   - Client Plugin — *not applicable: JavaScript only*
