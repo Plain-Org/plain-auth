@@ -182,6 +182,13 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				// The preview's state cookie lasts the flow's ten minutes,
+				// since the proxied completion needs it.
+				for _, c := range w.Result().Cookies() {
+					if strings.HasSuffix(c.Name, "oauth_state") && c.MaxAge != 600 {
+						t.Fatalf("the proxied state cookie lives %d seconds", c.MaxAge)
+					}
+				}
 				return callback, append(w.Result().Cookies(), session...)
 			}
 			relay := func(callback *url.URL) *url.URL {

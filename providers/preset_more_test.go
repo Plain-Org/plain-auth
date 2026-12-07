@@ -495,4 +495,30 @@ func TestPresetTokenSettingsWithCustomRefresh(t *testing.T) {
 			t.Errorf("%s with a custom Refresh and its settings cleared: %v", name, err)
 		}
 	}
+	// Microsoft's RefreshParams can stay beside an own ExchangeCode, while
+	// its client assertion refuses an own Refresh whatever else is cleared.
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	build := func(p auth.OAuthProvider) error {
+		_, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: "https://app.example.org", SocialProviders: map[string]auth.OAuthProvider{"microsoft": p}})
+		return err
+	}
+	exchanging := microsoft
+	exchanging.ExchangeCode = func(context.Context, oauth2.Config, string, string, url.Values) (*oauth2.Token, error) {
+		return nil, errors.New("unused")
+	}
+	if err := build(exchanging); err != nil || exchanging.RefreshParams == nil {
+		t.Error("Microsoft with an own ExchangeCode and its RefreshParams:", err)
+	}
+	asserted, err := Microsoft("client", "", MicrosoftOptions{ClientAssertion: func(context.Context, auth.TokenRequest) (string, error) { return "assertion", nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	asserted.Refresh, asserted.RefreshParams = refresh, nil
+	if err := build(asserted); err == nil {
+		t.Error("Microsoft with a client assertion accepted an own Refresh")
+	}
 }

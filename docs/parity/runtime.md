@@ -359,7 +359,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `requireEmailVerification` ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Withhold sessions for unverified social accounts, honor mail delivery settings and accept confirmation by either server ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Check the exact local mailbox before issuing a session on direct ID-token and One Tap sign-in across all SQL engines ([test](../../adapters/sqlstore/oauth_verified_email_test.go#L18))
-    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L383))
+    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L390))
 - [ ] Provider-specific settings and overrides
   - [ ] `apple`
     - [x] `clientId` ([test](../../providers/preset_more_test.go#L417))
@@ -443,10 +443,10 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] GoogleOptions.Display is sent as display on the authorization URL ([test](../../providers/google_test.go#L60))
     - [x] `hd` ([test](../../providers/google_flow_test.go#L313))
       - [x] Reject One Tap Google ID tokens whose hd claim names another Workspace or is missing, and accept any Workspace with *, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/onetap_test.go#L28))
-      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L345))
+      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L352))
       - [x] HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain ([test](../../providers/google_flow_test.go#L198))
       - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L313))
-      - [x] Through the OAuth proxy, production refuses an account without a hosted domain with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L354))
+      - [x] Through the OAuth proxy, production refuses an account without a hosted domain with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L361))
     - [x] `includeGrantedScopes` ([test](../../providers/google_test.go#L60))
       - [x] include_granted_scopes=true is sent by default, DisableIncludeGrantedScopes leaves it out, and a call's additionalParams override it ([test](../../providers/google_test.go#L60))
   - [ ] `huggingface`

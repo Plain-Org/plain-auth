@@ -16067,6 +16067,11 @@
       "label": "Enforce verification required by the production provider when completing sign-in on a separately configured preview",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
       "marker": "preview bypassed the production mailbox policy"
+    },
+    {
+      "label": "A proxied preview's state cookie lasts the flow's ten minutes, since its completion needs the cookie, on three engines",
+      "test": "adapters/sqlstore/oauth_proxy_test.go",
+      "marker": "t.Fatalf(\"the proxied state cookie lives %d seconds\", c.MaxAge)"
     }
   ],
   "plugin/oauth-proxy/GET /oauth-proxy-callback": [

@@ -401,16 +401,16 @@
 
 - [ ] Google
   - [ ] Get your Google credentials
-    - [x] Starting sign-in/social for the provider registered as google on each of two deployments sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L221))
+    - [x] Starting sign-in/social for the provider registered as google on each of two deployments sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L228))
     - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
     - [x] The Google preset sends the application's own callback route under localhost and production base URLs, and exchanges the code there ([test](../../providers/google_flow_test.go#L154))
     - [ ] Creating Your Google OAuth Credentials
     - [x] `http://localhost:3000/api/auth/callback/google` ([test](../../providers/google_flow_test.go#L142))
       - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
-      - [x] Starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L221))
+      - [x] Starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L228))
       - [x] Google sign-in on http://localhost:3000 sends http://localhost:3000/api/auth/callback/google as redirect_uri ([test](../../providers/google_flow_test.go#L142))
     - [x] `https://your-domain.com/api/auth/callback/google` ([test](../../providers/google_flow_test.go#L142))
-      - [x] On HTTPS deployments, starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L221))
+      - [x] On HTTPS deployments, starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L228))
       - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
       - [x] Google sign-in on a production base URL sends its /api/auth/callback/google route as redirect_uri ([test](../../providers/google_flow_test.go#L142))
   - [ ] Configure the provider
@@ -418,7 +418,7 @@
     - [x] With providers.Google("client", "secret") registered as google, sign-in/social answers an authorization URL carrying the configured scope and prompt ([test](../../conformance/goapi/provider_contract_test.go#L67))
     - [x] The Google preset sends users to Google's authorization endpoint with openid email profile, a nonce and state, then verifies the ID token against Google's keys and signs them in ([test](../../providers/google_flow_test.go#L151))
     - [ ] Important: Set Your Base URL
-      - [x] With BaseURL set per deployment, the google authorization request's redirect_uri is that BaseURL plus /identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L221))
+      - [x] With BaseURL set per deployment, the google authorization request's redirect_uri is that BaseURL plus /identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L228))
       - [x] With AUTH_SECRET set but neither BaseURL nor AUTH_URL (other URL variables such as BASE_URL are ignored), New refuses to start ([test](../../env_test.go#L63))
     - [x] Option 1: Environment Variable (Recommended) ([test](../../env_test.go#L31))
       - [x] With BaseURL unset, AUTH_URL=https://auth.test/v1/login sets the base URL https://auth.test and the base path /v1/login ([test](../../env_test.go#L31))
@@ -440,7 +440,7 @@
     - [x] Restrict Sign-In to Google Workspace ([test](../../providers/google_flow_test.go#L313))
       - [x] With GoogleOptions.HostedDomain example.org, One Tap refuses ID tokens whose hd claim is elsewhere.org or missing (among other bad claims) ([test](../../adapters/sqlstore/onetap_test.go#L164))
       - [x] With HostedDomain *, One Tap accepts another Workspace domain and refuses a token without an hd claim ([test](../../adapters/sqlstore/onetap_test.go#L199))
-      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L345))
+      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L352))
       - [x] HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L198))
       - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L313))
     - [x] Always ask to select an account ([test](../../conformance/goapi/provider_contract_test.go#L67))
