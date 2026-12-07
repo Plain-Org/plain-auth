@@ -112,28 +112,33 @@
 - [ ] oauth_provider_not_found
   - [ ] What is it?
   - [ ] Common Causes
+    - [x] A callback without a provider segment is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L175))
   - [ ] How to resolve
     - [x] Use the correct callback route shape ([test](../../providers/line_test.go#L252))
       - [x] Each registration's authorization request names its own callback route, {base}/api/auth/callback/{registration}, and the provider's return there completes that registration's sign-in ([test](../../providers/line_test.go#L252))
     - [ ] Configure infrastructure to preserve the path
     - [ ] Avoid manual access to the base callback route
   - [ ] Debug locally
-  - [ ] Edge cases to consider
+  - [x] Edge cases to consider ([test](../../conformance/goapi/oauth_state_rotation_test.go#L166))
+    - [x] A provider callback with a trailing slash completes with SkipTrailingSlashes and answers 404 without it ([test](../../conformance/goapi/oauth_state_rotation_test.go#L166))
 
 ## signup_disabled
 
 - [ ] signup_disabled
   - [x] With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401) ([test](../../conformance/goapi/oauth_signup_test.go#L131))
   - [ ] How to fix
+    - [x] A user create hook that refuses sign-up stops a social sign-in and stores nothing ([test](../../conformance/goapi/database_decided_hooks_test.go#L404))
 
 ## state_invalid
 
 - [ ] state_invalid
   - [x] What is it? ([test](../../conformance/oauth-callback-state.mjs#L74))
     - [x] An altered sealed state cookie lands on the error page with state_invalid and no session on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L74))
-  - [ ] Common Causes
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L106))
+    - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L106))
   - [ ] How to resolve
-    - [ ] Avoid rotating secrets during active flows
+    - [x] Avoid rotating secrets during active flows ([test](../../conformance/goapi/oauth_state_rotation_test.go#L105))
+      - [x] A key ring that keeps the old secret beside the new one completes an OAuth flow started before the rotation ([test](../../conformance/goapi/oauth_state_rotation_test.go#L105))
     - [ ] Check proxies and middleware
     - [x] Verify cookie names and values ([test](../../conformance/goapi/oauth_state_test.go#L174))
       - [x] Sign-in start sets the <CookiePrefix>.oauth_state cookie (sealed with the cookie strategy). The callback needs it and clears it once used ([test](../../conformance/goapi/oauth_state_test.go#L174))
@@ -170,10 +175,12 @@
     - [ ] How to fix
   - [ ] `state_invalid` - failed to decrypt or parse (cookie strategy)
     - [x] Cookie strategy: a state cookie that cannot be opened lands on the error page with state_invalid on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L74))
-    - [ ] Common causes
+    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L106))
+      - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L106))
     - [ ] How to fix
   - [ ] `state_security_mismatch` - state not persisted correctly (database strategy)
-    - [ ] Common causes
+    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L98))
+      - [x] The OAuth state cookie lives as long as the flow, ten minutes, for both strategies ([test](../../conformance/goapi/oauth_state_rotation_test.go#L98))
     - [ ] How to fix
   - [ ] `state_generation_error` - unable to create verification
     - [x] A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/verification_hooks_test.go#L146))
@@ -206,8 +213,10 @@
 ## unable_to_create_session
 
 - [ ] unable_to_create_session
-  - [ ] What is it?
-  - [ ] Common Causes
+  - [x] What is it? ([test](../../conformance/goapi/database_decided_hooks_test.go#L383))
+    - [x] A skipped session on a social sign-in redirects with unable_to_create_session and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L383))
+  - [x] Common Causes ([test](../../conformance/goapi/database_decided_hooks_test.go#L392))
+    - [x] A failing session hook fails the social callback without a redirect ([test](../../conformance/goapi/database_decided_hooks_test.go#L392))
   - [ ] How to resolve
     - [ ] Verify database and session storage
     - [ ] Check schema and migrations
@@ -218,14 +227,14 @@
 
 - [ ] unable_to_create_user
   - [ ] What is it?
-    - [x] A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L356))
+    - [x] A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L357))
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Verify database connectivity
     - [ ] Validate schema and constraints
     - [ ] Run migrations
     - [ ] Review custom hooks
-      - [x] A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L356))
+      - [x] A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L357))
     - [ ] Inspect logs
 
 ## unable_to_get_user_info
@@ -348,7 +357,7 @@
           - [x] A custom-scheme wildcard without a path trusts every host and path but never user info, a scheme wildcard covers HTTP(S) only, and a host-bearing rule pins its host ([test](../../conformance/goapi/trusted_origins_test.go#L112))
   - [x] `secret` ([test](../../env_test.go#L68))
     - [x] Use Options.Secret ahead of AUTH_SECRET when no key list is configured ([test](../../env_test.go#L42))
-    - [x] Sign with the configured key list ahead of single secrets and prefer the explicit list ([test](../../env_test.go#L194))
+    - [x] Sign with the configured key list ahead of single secrets and prefer the explicit list ([test](../../env_test.go#L226))
     - [x] Without Options.Secret, AUTH_SECRET or a key list, startup fails instead of falling back to a built-in secret, and other frameworks' secret variables are ignored ([test](../../env_test.go#L68))
     - [x] `AUTH_SECRET` ([test](../../env_test.go#L30))
       - [x] Asserts that AUTH_SECRET is read into Options.Secret when no explicit secret is set ([test](../../env_test.go#L30))
@@ -356,7 +365,7 @@
       - [x] An instance configured only by the AUTH_SECRET environment variable signs session cookies ([test](../../env_test.go#L84))
   - [x] `secrets` ([test](../../twofactor_test.go#L22))
     - [x] Sign with the active key and accept cookies from a retained key ([test](../../env_test.go#L80))
-    - [x] Accept an email proof signed by a retained key and reject it after retirement ([test](../../env_test.go#L141))
+    - [x] Accept an email proof signed by a retained key and reject it after retirement ([test](../../env_test.go#L173))
     - [x] AUTH_SECRETS 2:new,0:old opens records sealed under the single secret as version zero, seals new records with the first key, enforces the record purpose and refuses a retired version ([test](../../twofactor_test.go#L22))
   - [x] `database` ([test](../../adapters/sqlstore/engines_test.go#L89))
     - [x] Options.Store backed by SQLite, PostgreSQL or MySQL serves sign-up, sign-in, sessions and revocation over the HTTP API after reopening a populated schema ([test](../../adapters/sqlstore/engines_test.go#L89))
@@ -454,8 +463,8 @@
       - [x] Replacing a preset's Config.Scopes drops its default scopes from the authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L68))
     - [x] `authorizationEndpoint` ([test](../../conformance/goapi/oauth_test.go#L21))
       - [x] A provider whose Config.Endpoint.AuthURL points at a local server sends the browser to that endpoint, and the code flow completes with PKCE and nonce ([test](../../conformance/goapi/oauth_test.go#L21))
-  - [x] `plugins` ([test](../../conformance/goapi/plugins_test.go#L14))
-    - [x] Configured plugins mount endpoints under the auth path, get origin and callback checks, and dispatch once ([test](../../conformance/goapi/plugins_test.go#L14))
+  - [x] `plugins` ([test](../../conformance/goapi/plugins_test.go#L15))
+    - [x] Configured plugins mount endpoints under the auth path, get origin and callback checks, and dispatch once ([test](../../conformance/goapi/plugins_test.go#L15))
   - [ ] `user`
     - [ ] `modelName`
     - [ ] `fields`
@@ -558,6 +567,7 @@
       - [x] On SQLite with SecondaryStorage holding sessions, DPoP replay records stay in the database: a second issuer sharing it refuses a replayed proof and the storage receives no reservation ([test](../../adapters/sqlstore/dpop_secondary_storage_test.go#L26))
   - [ ] `rateLimit`
     - [x] Select the production rate limit by default and honor an explicit override ([test](../../env_test.go#L122))
+    - [x] The limiter is off with AUTH_ENV=development, on for an HTTPS URL when AUTH_ENV is unset, and an explicit RateLimit wins ([test](../../env_test.go#L168))
     - [x] `enabled` ([test](../../conformance/goapi/http_test.go#L145))
       - [x] With RateLimit enabled, the fourth sign-in request in the window gets 429 with X-Retry-After ([test](../../conformance/goapi/http_test.go#L145))
     - [x] `window` ([test](../../ratelimit_test.go#L146))
@@ -733,8 +743,9 @@
       - [x] A cookie-authenticated route refuses a form, multipart or text body with 415, allowing only JSON, while the email routes also accept a form ([test](../../conformance/goapi/http_test.go#L163))
     - [x] Origin Validation ([test](../../conformance/goapi/http_test.go#L197))
       - [x] A null Origin is accepted only with Sec-Fetch-Site same-origin, against the host the request reached; otherwise MISSING_OR_NULL_ORIGIN or INVALID_ORIGIN ([test](../../conformance/goapi/http_test.go#L197))
-    - [ ] Secure Cookie Settings
+    - [x] Secure Cookie Settings ([test](../../conformance/goapi/security_defaults_test.go#L24))
       - [x] DefaultCookieAttributes replaces the Lax default with SameSite=None on the issued session cookie, which stays HttpOnly and Secure ([test](../../conformance/goapi/cookie_options_test.go#L54))
+      - [x] On HTTPS the session cookie is HttpOnly, Secure and SameSite=Lax by default ([test](../../conformance/goapi/security_defaults_test.go#L24))
     - [x] Fetch Metadata Protection for First-Login CSRF ([test](../../conformance/goapi/http_test.go#L109))
       - [x] Without cookies: a cross-site navigation sign-up gets 403 CROSS_SITE_NAVIGATION_LOGIN_BLOCKED, and a sign-in with an untrusted Origin gets 403 INVALID_ORIGIN ([test](../../conformance/goapi/http_test.go#L109))
     - [x] No Mutations on GET Requests (with additional safeguards) ([test](../../conformance/goapi/oauth_test.go#L151))
@@ -766,6 +777,7 @@
     - [x] TrustedProxyHeaders reads X-Forwarded-Host and X-Forwarded-Proto only from ClientIP.TrustedProxies peers, and only with DynamicBaseURL ([test](../../conformance/goapi/dynamic_base_url_test.go#L225))
     - [x] With DynamicBaseURL, links follow the request host or a trusted proxy's X-Forwarded-Host and X-Forwarded-Proto, while other peers' headers, header lists and unlisted hosts are refused ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
   - [ ] Trusted Origins
+    - [x] Relative callback and redirect URLs must start with a single slash: protocol-relative URLs, backslashes, encoded separators and control characters are refused ([test](../../conformance/goapi/security_defaults_test.go#L57))
     - [x] Basic Usage ([test](../../conformance/goapi/request_origins_test.go#L147))
       - [x] An exact static TrustedOrigins entry is admitted as a callback and as the request Origin, while an unlisted origin is refused with INVALID_CALLBACK_URL or INVALID_ORIGIN ([test](../../conformance/goapi/request_origins_test.go#L147))
     - [ ] Wildcard Origins

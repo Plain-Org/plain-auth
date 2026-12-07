@@ -136,6 +136,38 @@ func TestEnvironmentRateLimit(t *testing.T) {
 	if err != nil || *a.opts.RateLimit {
 		t.Fatal("explicit limiter override lost")
 	}
+	// limited reports whether the limiter refuses any of many sign-ins.
+	limited := func(a *Auth) bool {
+		for range 200 {
+			if a.rejectRateLimited(httptest.NewRecorder(), httptest.NewRequest("POST", "/api/auth/sign-in/email", nil), "/sign-in/email") {
+				return true
+			}
+		}
+		return false
+	}
+	on := true
+	for _, tc := range []struct {
+		env, url string
+		explicit *bool
+		want     bool
+	}{
+		{"development", "https://auth.test", nil, false},
+		{"development", "https://auth.test", &on, true},
+		{"", "https://auth.test", nil, true},
+		{"", "http://auth.test", nil, false},
+		{"", "https://auth.test", &off, false},
+		{"", "http://auth.test", &on, true},
+	} {
+		t.Setenv("AUTH_ENV", tc.env)
+		t.Setenv("AUTH_URL", tc.url)
+		a, err := New(Options{Store: &refreshFixture{}, RateLimit: tc.explicit})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := limited(a); got != tc.want {
+			t.Errorf("AUTH_ENV=%q AUTH_URL=%s explicit=%v limited=%v", tc.env, tc.url, tc.explicit, got)
+		}
+	}
 }
 
 func TestRetainedKeyVerifiesEmailProof(t *testing.T) {

@@ -1735,6 +1735,12 @@
       "label": "Select the production rate limit by default and honor an explicit override",
       "test": "env_test.go",
       "marker": "func TestEnvironmentRateLimit("
+    },
+    {
+      "label": "The limiter is off with AUTH_ENV=development, on for an HTTPS URL when AUTH_ENV is unset, and an explicit RateLimit wins",
+      "test": "env_test.go",
+      "marker": "t.Errorf(\"AUTH_ENV=%q AUTH_URL=%s explicit=%v limited=%v\", tc.env, tc.url, tc.explicit, got)",
+      "complete": true
     }
   ],
   "core/listUserAccounts": [
@@ -26320,6 +26326,12 @@
       "label": "A Go call with neither session headers nor a userId answers USER_ID_OR_SESSION_REQUIRED",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "t.Fatal(\"a server call without a session or user answered\", err)"
+    },
+    {
+      "label": "get-access-token takes exactly one selector, accountId or the account cookie, and refuses none, both or an unknown one",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "t.Errorf(\"%s with %s answered %s %q\", path, body, code, message)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L152": [
@@ -26342,6 +26354,12 @@
       "label": "refresh-token refuses another user's account with ACCOUNT_NOT_FOUND",
       "test": "adapters/sqlstore/provider_credentials_test.go",
       "marker": "t.Fatalf(\"account isolation %d %s\", res.Code, res.Body)"
+    },
+    {
+      "label": "refresh-token takes exactly one selector, accountId or the account cookie, and refuses none, both or an unknown one",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "t.Errorf(\"%s with %s answered %s %q\", path, body, code, message)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L173": [
@@ -26701,6 +26719,12 @@
       "label": "DefaultCookieAttributes replaces the Lax default with SameSite=None on the issued session cookie, which stays HttpOnly and Secure",
       "test": "conformance/goapi/cookie_options_test.go",
       "marker": "if session.Path != \"/api\" || session.SameSite != http.SameSiteNoneMode"
+    },
+    {
+      "label": "On HTTPS the session cookie is HttpOnly, Secure and SameSite=Lax by default",
+      "test": "conformance/goapi/security_defaults_test.go",
+      "marker": "t.Fatalf(\"the session cookie is HttpOnly=%v Secure=%v SameSite=%v\", c.HttpOnly, c.Secure, c.SameSite)",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/security.mdx#L155": [
@@ -54408,6 +54432,107 @@
       "test": "providers/preset_cases_test.go",
       "marker": "t.Fatalf(\"a fallback email did not sign in: %+v\", user)",
       "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L68": [
+    {
+      "label": "A plugin needs a non-blank, unique ID, and may set only its ID",
+      "test": "conformance/goapi/plugins_test.go",
+      "marker": "t.Fatal(\"a plugin with only an ID was refused:\", err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L405": [
+    {
+      "label": "A plugin endpoint's RateLimit limits that endpoint, a host RateLimitRules entry for the path replaces it, and a rule without a limit or window is refused",
+      "test": "conformance/goapi/plugins_test.go",
+      "marker": "serve(t, host, \"GET\", \"/api/auth/my-plugin/hello-world\", \"\", h, 429)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L143/`tables`": [
+    {
+      "label": "schema.Tables lists the core tables and columns, and a profile adds its tables and columns",
+      "test": "schema/schema_test.go",
+      "marker": "t.Fatal(\"the two-factor profile did not add its table and user column\")"
+    }
+  ],
+  "docs/content/docs/reference/errors/state_invalid.mdx#L15": [
+    {
+      "label": "A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "\"old secret dropped\": {[]auth.VersionedSecret{next}, base + \"/api/auth/error?error=state_invalid\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_invalid.mdx#L26": [
+    {
+      "label": "A key ring that keeps the old secret beside the new one completes an OAuth flow started before the rotation",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "\"old secret kept\":    {[]auth.VersionedSecret{next, old}, base + \"/home (session)\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_mismatch.mdx#L119": [
+    {
+      "label": "A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "\"old secret dropped\": {[]auth.VersionedSecret{next}, base + \"/api/auth/error?error=state_invalid\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_mismatch.mdx#L138": [
+    {
+      "label": "The OAuth state cookie lives as long as the flow, ten minutes, for both strategies",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want 600\", strategy, maxAge)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L44": [
+    {
+      "label": "A provider callback with a trailing slash completes with SkipTrailingSlashes and answers 404 without it",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Errorf(\"with SkipTrailingSlashes=%v the slashed callback answered %d %q\", skip, done.StatusCode, done.Header.Get(\"Location\"))",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L16": [
+    {
+      "label": "A callback without a provider segment is not a route and answers 404 without a redirect",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Errorf(\"%s answered %d %q\", path, res.StatusCode, res.Header.Get(\"Location\"))"
+    }
+  ],
+  "docs/content/docs/reference/security.mdx#L205": [
+    {
+      "label": "Relative callback and redirect URLs must start with a single slash: protocol-relative URLs, backslashes, encoded separators and control characters are refused",
+      "test": "conformance/goapi/security_defaults_test.go",
+      "marker": "t.Errorf(\"callbackURL %q answered %s\", bad, got)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_create_session.mdx#L6": [
+    {
+      "label": "A skipped session on a social sign-in redirects with unable_to_create_session and stores no user",
+      "test": "conformance/goapi/database_decided_hooks_test.go",
+      "marker": "t.Fatal(\"a skipped social session did not fail the sign-in\", got)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_create_session.mdx#L10": [
+    {
+      "label": "A failing session hook fails the social callback without a redirect",
+      "test": "conformance/goapi/database_decided_hooks_test.go",
+      "marker": "t.Fatal(\"a failing session hook redirected to\", got)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/signup_disabled.mdx#L8": [
+    {
+      "label": "A user create hook that refuses sign-up stops a social sign-in and stores nothing",
+      "test": "conformance/goapi/database_decided_hooks_test.go",
+      "marker": "t.Fatal(\"a refused social sign-up stored its user\")"
     }
   ]
 }

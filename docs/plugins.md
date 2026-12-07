@@ -1,6 +1,6 @@
 # Plugins and Stripe
 
-Pass plugins to `plainauth.Options.Plugins` during startup. A plugin declares an ID and endpoint definitions with a method and a path relative to the auth mount. Registration checks IDs and route conflicts before the application begins serving. Assign an `Endpoint.RateLimit` rule to limit requests to a plugin endpoint. The host application can [override rate rules](authentication.md#set-limits-for-an-application).
+Pass plugins to `plainauth.Options.Plugins` during startup. A plugin declares an ID and endpoint definitions with a method and a path relative to the auth mount. Registration checks IDs and route conflicts before the application begins serving. Assign an `Endpoint.RateLimit` rule, with a positive `Max` and `Window`, to limit requests to a plugin endpoint; a plugin's rules cover only its own endpoints, where another runtime's path matchers may also name other routes. The host application can [override rate rules](authentication.md#set-limits-for-an-application), and a `RateLimitRules` entry for the path replaces the plugin's rule. [Plugin rate limit tests](../conformance/goapi/plugins_test.go)
 
 The i18n plugin localizes coded errors from core and plugin endpoints. [Localization guide](localization.md)
 

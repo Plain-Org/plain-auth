@@ -131,6 +131,18 @@ func TestProviderCredentialErrors(t *testing.T) {
 	if code, _, _ := errorBody(t, c.get("/account-info?accountId="+url.QueryEscape(accounts["google"]), "", 401)); code != "UNAUTHORIZED" {
 		t.Fatal("an anonymous account-info answered", code)
 	}
+	// Token routes take exactly one selector: accountId or the account cookie.
+	for _, path := range []string{"/get-access-token", "/refresh-token"} {
+		for body, want := range map[string]string{
+			`{}`:                      "Select exactly one account",
+			`{"providerId":"google"}`: "Unknown account selector",
+			`{"accountId":"` + accounts["google"] + `","useAccountCookie":true}`: "Select exactly one account",
+		} {
+			if code, message, _ := errorBody(t, c.post(path, body, cookie, 400)); code != "VALIDATION_ERROR" || message != want {
+				t.Errorf("%s with %s answered %s %q", path, body, code, message)
+			}
+		}
+	}
 	for _, tc := range []struct {
 		method, path, account, code string
 	}{

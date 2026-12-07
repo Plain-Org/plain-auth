@@ -36,3 +36,35 @@ func TestGeneratePluginSelection(t *testing.T) {
 		t.Fatal("accepted unknown dialect")
 	}
 }
+
+// Tables lists the core tables with their columns, and a profile adds its
+// own tables and columns.
+func TestTablesListing(t *testing.T) {
+	find := func(tables []schema.Table, name string) []string {
+		for _, table := range tables {
+			if strings.Trim(table.Name, `"`+"`") == name {
+				return table.Columns
+			}
+		}
+		return nil
+	}
+	core, err := schema.Tables("sqlite", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for table, column := range map[string]string{"user": "email", "session": "token", "account": "providerId", "verification": "identifier"} {
+		if columns := find(core, table); !slices.ContainsFunc(columns, func(c string) bool { return strings.Contains(c, column) }) {
+			t.Errorf("the core %s table lacks %s: %v", table, column, columns)
+		}
+	}
+	if find(core, "twoFactor") != nil {
+		t.Fatal("the core schema listed the twoFactor table")
+	}
+	factor, err := schema.Tables("sqlite", []string{"two-factor"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if find(factor, "twoFactor") == nil || !slices.ContainsFunc(find(factor, "user"), func(c string) bool { return strings.Contains(c, "twoFactorEnabled") }) {
+		t.Fatal("the two-factor profile did not add its table and user column")
+	}
+}

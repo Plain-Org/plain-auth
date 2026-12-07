@@ -179,7 +179,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 - [ ] Core authentication contracts
   - Default interface (`.`) — *not applicable: JavaScript only*
   - [ ] Programmatic API (`./api`)
-    - [x] Register a plugin endpoint, dispatch it with request context and response headers, apply origin checks, and refuse duplicate, colliding or invalid registrations ([test](../../conformance/goapi/plugins_test.go#L14))
+    - [x] Register a plugin endpoint, dispatch it with request context and response headers, apply origin checks, and refuse duplicate, colliding or invalid registrations ([test](../../conformance/goapi/plugins_test.go#L15))
   - [ ] Request-local execution context (`./async_hooks`)
     - Runtime target node — *not applicable: JavaScript runtime*
     - Runtime target deno — *not applicable: JavaScript runtime*
@@ -192,10 +192,10 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Ignore unrelated host settings when resolving the signing key, public URL, origins and runtime mode ([test](../../env_test.go#L46))
     - [x] Resolve public URL and mount path from explicit options and process settings ([test](../../env_test.go#L20))
     - [x] Use Options.Secret ahead of AUTH_SECRET when no key list is configured ([test](../../env_test.go#L42))
-    - [x] Sign with the configured key list ahead of single secrets and prefer the explicit list ([test](../../env_test.go#L194))
+    - [x] Sign with the configured key list ahead of single secrets and prefer the explicit list ([test](../../env_test.go#L226))
     - [x] Combine configured origins and environment origins for callback validation ([test](../../env_test.go#L34))
     - [x] Sign with the active key and accept cookies from a retained key ([test](../../env_test.go#L80))
-    - [x] Accept an email proof signed by a retained key and reject it after retirement ([test](../../env_test.go#L141))
+    - [x] Accept an email proof signed by a retained key and reject it after retirement ([test](../../env_test.go#L173))
     - [x] Select the production rate limit by default and honor an explicit override ([test](../../env_test.go#L122))
     - [x] Verify startup key selection, mount, trusted origins and client destination in an isolated Go process ([test](../../conformance/env.test.mjs#L10))
     - [x] Resolve the native client destination from an explicit URL or AUTH_URL while ignoring unrelated host settings ([test](../../client/environment_test.go#L17))

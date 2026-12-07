@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -375,7 +376,34 @@ func TestDatabaseBeforeHooksForDecidedSignIns(t *testing.T) {
 	if got := d.magicLink("magic@example.com"); !strings.Contains(got, "error=failed_to_create_session") {
 		t.Fatal("a skipped magic link session did not fail the sign-in", got)
 	}
+	// A skipped social session redirects with unable_to_create_session, and
+	// every before hook runs before anything is stored, so the user is not.
+	d.providerEmail = "nosession@example.com"
+	if got := d.social(); !strings.Contains(got, "error=unable_to_create_session") {
+		t.Fatal("a skipped social session did not fail the sign-in", got)
+	}
+	if _, err := d.store.FindAccountUser(t.Context(), "nosession@example.com"); err == nil {
+		t.Fatal("a skipped social session stored its user")
+	}
+	// A failing session hook fails the callback without a redirect.
+	d.sessionBefore = func(*authn.SessionRecord) error { return errors.New("session store unavailable") }
+	d.providerEmail = "failing@example.com"
+	if got := d.social(); got != "" {
+		t.Fatal("a failing session hook redirected to", got)
+	}
 	d.sessionBefore = nil
+	// A hook that refuses sign-up answers with its error, and stores nothing.
+	d.userBefore = func(*authn.UserRecord) error {
+		return &authn.APIError{Status: 400, Code: "SIGNUP_DISABLED", Message: "Signup is disabled"}
+	}
+	d.providerEmail = "refused@example.com"
+	if got := d.social(); strings.HasSuffix(got, "/done") {
+		t.Fatal("a refused social sign-up signed in")
+	}
+	if _, err := d.store.FindAccountUser(t.Context(), "refused@example.com"); err == nil {
+		t.Fatal("a refused social sign-up stored its user")
+	}
+	d.userBefore = nil
 	d.seen()
 
 	// A user stored while the hooks run is signed in instead of being created again.

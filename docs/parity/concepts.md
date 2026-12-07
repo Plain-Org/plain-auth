@@ -383,7 +383,7 @@
       - [x] Run hooks around session refreshes, field updates, sign-out, revocation, expired-session cleanup, password changes and multi-session replacement ([test](../../conformance/goapi/database_session_hooks_test.go#L20))
       - [x] Run hooks around profile updates, email changes and email verification ([test](../../conformance/goapi/database_user_hooks_test.go#L19))
       - [x] Run the session and user delete hooks when a user deletes their account ([test](../../conformance/goapi/database_user_hooks_test.go#L160))
-      - [x] Run the create after hooks for social sign-in, magic links, email codes and phone verification, once per new user ([test](../../conformance/goapi/database_decided_hooks_test.go#L264))
+      - [x] Run the create after hooks for social sign-in, magic links, email codes and phone verification, once per new user ([test](../../conformance/goapi/database_decided_hooks_test.go#L265))
       - [x] Run account hooks around the credential a sign-up stores, password changes, first passwords, unlinking and account deletion ([test](../../conformance/goapi/database_user_hooks_test.go#L246))
       - [x] Run the session create hooks for two-factor sign-in, verification and enrollment, device grants and the sign-in after an email link on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/session_hooks_planned_test.go#L20))
       - [x] Run the credential account hooks and the revoked sessions' delete hooks around a password reset link ([test](../../conformance/goapi/database_user_hooks_test.go#L376))
@@ -415,7 +415,7 @@
       - [x] Run verification hooks around SAML logout bindings and requests on SQLite, PostgreSQL and MySQL: the binding's create hooks follow the sign-in's session hooks once, a declined binding signs in without single logout, renewal runs its update after hooks, logout runs the request's create and the binding's delete hooks in one pass, and a declined logout response keeps the request ([test](../../adapters/sqlstore/sso_saml_hooks_test.go#L18))
       - [ ] 1. Before Hook
         - [x] Edit the stored fields of a new user or session, or cancel its creation, before anything is written ([test](../../conformance/goapi/database_hooks_test.go#L122))
-        - [x] Run the create before hooks for social sign-in, magic links, email codes and phone verification outside the store transaction, for new users only ([test](../../conformance/goapi/database_decided_hooks_test.go#L297))
+        - [x] Run the create before hooks for social sign-in, magic links, email codes and phone verification outside the store transaction, for new users only ([test](../../conformance/goapi/database_decided_hooks_test.go#L298))
         - [x] Plan a store-decided sign-in on SQLite, PostgreSQL and MySQL: the dry run stores nothing and a skipped link stays usable ([test](../../adapters/sqlstore/login_plan_test.go#L16))
         - [ ] Purpose
           - [x] Run before a user or session is created ([test](../../conformance/goapi/database_hooks_test.go#L122))
@@ -427,7 +427,7 @@
           - [x] Cancel a creation with ErrSkipWrite, edit the stored fields, and reject edits to other fields ([test](../../conformance/goapi/database_hooks_test.go#L165))
           - [x] Cancel a session update or delete with ErrSkipWrite, let one declined row keep every session of a revocation, and reject edits to fields an update does not store ([test](../../conformance/goapi/database_session_hooks_test.go#L193))
           - [x] Decline a profile update, email change or verification with ErrSkipWrite, and reject edits to fields the update does not store ([test](../../conformance/goapi/database_user_hooks_test.go#L100))
-          - [x] Skip a store-decided sign-in with its usual error, store nothing, and sign in a user stored while the hooks ran ([test](../../conformance/goapi/database_decided_hooks_test.go#L381))
+          - [x] Skip a store-decided sign-in with its usual error, store nothing, and sign in a user stored while the hooks ran ([test](../../conformance/goapi/database_decided_hooks_test.go#L409))
           - [x] Decline a guess at an email code with ErrSkipWrite before the code is compared: the code stays usable and no attempt is counted ([test](../../conformance/goapi/database_verification_code_hooks_test.go#L197))
           - [x] Decline a guess at a phone code with ErrSkipWrite before the provider is asked: no attempt is counted ([test](../../conformance/goapi/database_verification_code_hooks_test.go#L954))
           - [x] Decline a guess at a two-factor challenge or delivered code with ErrSkipWrite before it is compared: nothing is counted and the challenge stays usable ([test](../../adapters/sqlstore/twofactor_hooks_test.go#L365))
@@ -439,7 +439,7 @@
           - [x] Run after a user or session is created, with the stored row visible to the store ([test](../../adapters/sqlstore/database_hooks_test.go#L96))
           - [x] Run after a session is updated or deleted, with the change visible to the store ([test](../../conformance/goapi/database_session_hooks_test.go#L76))
           - [x] Run after a user is updated, with the stored row visible to the store ([test](../../conformance/goapi/database_user_hooks_test.go#L112))
-          - [x] Run after the store creates a user or session during a social, magic link, email code or phone sign-in, with the owner the store chose ([test](../../conformance/goapi/database_decided_hooks_test.go#L92))
+          - [x] Run after the store creates a user or session during a social, magic link, email code or phone sign-in, with the owner the store chose ([test](../../conformance/goapi/database_decided_hooks_test.go#L93))
           - [x] Run after an account is created or updated, with its stored ID ([test](../../conformance/goapi/database_user_hooks_test.go#L345))
           - [x] After hooks run once a change is stored on SQLite, PostgreSQL and MySQL: the user and session create and update hooks read the stored row back through the store, the session delete hook finds the session gone, and the credential account create hook receives the stored account ([test](../../adapters/sqlstore/database_hooks_test.go#L212))
         - [ ] Behavior
@@ -604,21 +604,23 @@
       - [x] POST /sign-in/social with a provider ID answers the authorization URL, and the callback signs that browser in with the provider's user ([test](../../conformance/goapi/oauth_test.go#L178))
     - [ ] Link account
       - [x] The Go client's LinkSocial starts a link for the signed-in browser, and the callback adds the provider account without issuing a new session ([test](../../adapters/sqlstore/oauth_link_session_test.go#L151))
-      - [x] /link-social needs a session and a known provider, and answers the authorization URL, redirecting unless disableRedirect is set ([test](../../conformance/goapi/provider_contract_test.go#L164))
+      - [x] /link-social needs a session and a known provider, and answers the authorization URL, redirecting unless disableRedirect is set ([test](../../conformance/goapi/provider_contract_test.go#L176))
     - [ ] Validate OAuth User Info
       - [x] A browser social sign-up, a returning sign-in and an email link are checked with the provider ID and raw profile, and a refusal returns to the error callback with error and error_description ([test](../../conformance/goapi/user_validation_test.go#L267))
       - [x] ID-token sign-ups and links are checked with the provider ID and raw claims, and a refusal answers 403 with the app's code ([test](../../conformance/goapi/user_validation_test.go#L338))
       - [x] ValidateUserInfo runs on the social callback under both the database and the cookie state strategy ([test](../../conformance/goapi/oauth_additional_data_test.go#L27))
-    - [ ] Get Access Token
+    - [x] Get Access Token ([test](../../conformance/goapi/provider_contract_test.go#L142))
       - [x] get-access-token with useAccountCookie returns the signed-in account's token, and refuses two selectors, another user's or an altered cookie, and no session ([test](../../conformance/goapi/account_cookie_test.go#L195))
       - [x] get-access-token by account record ID returns the stored token and answers 401 without a session, the same on both runtimes ([test](../../conformance/provider-credentials.mjs#L8))
       - [x] Concurrent Go GetAccessToken calls with a userId and no session headers refresh an expiring token once and return the new token ([test](../../adapters/sqlstore/provider_credentials_test.go#L152))
-      - [x] A Go call with neither session headers nor a userId answers USER_ID_OR_SESSION_REQUIRED ([test](../../conformance/goapi/provider_contract_test.go#L155))
-    - [ ] Refresh Access Token
+      - [x] A Go call with neither session headers nor a userId answers USER_ID_OR_SESSION_REQUIRED ([test](../../conformance/goapi/provider_contract_test.go#L167))
+      - [x] get-access-token takes exactly one selector, accountId or the account cookie, and refuses none, both or an unknown one ([test](../../conformance/goapi/provider_contract_test.go#L142))
+    - [x] Refresh Access Token ([test](../../conformance/goapi/provider_contract_test.go#L142))
       - [x] refresh-token with useAccountCookie refreshes the signed-in account's tokens ([test](../../conformance/goapi/account_cookie_test.go#L206))
       - [x] refresh-token by account record ID refreshes right away and returns the rotated tokens, the same on both runtimes ([test](../../conformance/provider-credentials.mjs#L70))
       - [x] refresh-token by accountId returns the rotated refresh token, the stored scope and a refresh-token expiry ([test](../../adapters/sqlstore/provider_credentials_test.go#L160))
       - [x] refresh-token refuses another user's account with ACCOUNT_NOT_FOUND ([test](../../adapters/sqlstore/provider_credentials_test.go#L137))
+      - [x] refresh-token takes exactly one selector, accountId or the account cookie, and refuses none, both or an unknown one ([test](../../conformance/goapi/provider_contract_test.go#L142))
     - [x] Get Account Info Provided by the provider ([test](../../conformance/provider-credentials.mjs#L71))
       - [x] account-info with useAccountCookie returns the signed-in account's provider identity ([test](../../conformance/goapi/account_cookie_test.go#L201))
       - [x] account-info by account record ID returns the same account, user and data object on both runtimes, with the provider key in account.accountId ([test](../../conformance/provider-credentials.mjs#L71))
@@ -764,19 +766,21 @@
 ## Plugins
 
 - [ ] Plugins
-  - [x] Using a Plugin ([test](../../conformance/goapi/plugins_test.go#L29))
-    - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount, with the instance and the decoded body in its context ([test](../../conformance/goapi/plugins_test.go#L29))
+  - [x] Using a Plugin ([test](../../conformance/goapi/plugins_test.go#L30))
+    - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount, with the instance and the decoded body in its context ([test](../../conformance/goapi/plugins_test.go#L30))
   - [ ] Creating a Plugin
     - [ ] What can a plugin do?
   - [ ] Create a Server plugin
+    - [x] A plugin needs a non-blank, unique ID, and may set only its ID ([test](../../conformance/goapi/plugins_test.go#L62))
     - Register a plugin type — *not applicable: JavaScript only*
     - [ ] Endpoints
-      - [x] Register a Go plugin endpoint and detect duplicate registrations ([test](../../conformance/goapi/plugins_test.go#L14))
+      - [x] Register a Go plugin endpoint and detect duplicate registrations ([test](../../conformance/goapi/plugins_test.go#L15))
       - [ ] Context Object
       - [x] `appName` ([test](../../conformance/goapi/freshness_test.go#L106))
         - [x] Read the configured application name from the instance in a plugin ([test](../../conformance/goapi/freshness_test.go#L106))
       - [ ] `options`
       - [ ] `tables`
+        - [x] schema.Tables lists the core tables and columns, and a profile adds its tables and columns ([test](../../schema/schema_test.go#L68))
       - [ ] `baseURL`
         - [x] With a dynamic base URL and a fallback, Auth.PublicURL returns the fallback auth URL including its /identity mount path ([test](../../conformance/goapi/dynamic_base_url_test.go#L170))
       - [x] `session` ([test](../../conformance/goapi/endpoint_hooks_test.go#L91))
@@ -827,7 +831,8 @@
           - [x] Replace the status, headers and body of a response before it is written ([test](../../conformance/goapi/plugin_middleware_test.go#L65))
         - [x] Continue Normally ([test](../../conformance/goapi/plugin_middleware_test.go#L73))
           - [x] Leave a response unchanged when a response hook edits nothing ([test](../../conformance/goapi/plugin_middleware_test.go#L73))
-    - [ ] Rate Limit
+    - [x] Rate Limit ([test](../../conformance/goapi/plugins_test.go#L91))
+      - [x] A plugin endpoint's RateLimit limits that endpoint, a host RateLimitRules entry for the path replaces it, and a rule without a limit or window is refused ([test](../../conformance/goapi/plugins_test.go#L91))
     - [ ] Trusted origins
     - [ ] Server-plugin helper functions
       - [x] `getSessionFromCtx` ([test](../../conformance/goapi/endpoint_hooks_test.go#L202))
@@ -1181,7 +1186,7 @@
       - [x] A before hook that checks the sign-up body refuses /sign-up/email with 400 and its message before the matching plugin hooks run, and the address cannot sign in afterwards ([test](../../conformance/goapi/endpoint_hooks_test.go#L179))
   - Client Plugin — *not applicable: JavaScript only*
   - [ ] Initiate your plugin!
-    - [x] Server initiation ([test](../../conformance/goapi/plugins_test.go#L14))
-      - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount with the usual origin checks, and New refuses duplicate plugin IDs, routes that clash with another plugin or a core route, and invalid paths ([test](../../conformance/goapi/plugins_test.go#L14))
+    - [x] Server initiation ([test](../../conformance/goapi/plugins_test.go#L15))
+      - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount with the usual origin checks, and New refuses duplicate plugin IDs, routes that clash with another plugin or a core route, and invalid paths ([test](../../conformance/goapi/plugins_test.go#L15))
     - Client initiation — *not applicable: JavaScript only*
     - [ ] Oh yeah, the schemas!
