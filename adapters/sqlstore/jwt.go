@@ -93,8 +93,8 @@ func (s *Store) ActiveJWTKey(ctx context.Context, alg string, now time.Time, gen
 // JWTKeyByID resolves an explicit signing key and never generates a replacement.
 func (s *Store) JWTKeyByID(ctx context.Context, id string) (auth.StoredJWTKey, error) {
 	var row auth.StoredJWTKey
-	var curve sql.NullString
-	err := s.db.QueryRowContext(ctx, s.bind(`SELECT "id","publicKey","privateKey","alg","crv","createdAt","expiresAt" FROM "jwks" WHERE "id"=?`), id).Scan(&row.ID, &row.PublicKey, &row.EncryptedPrivateKey, &row.Algorithm, &curve, &row.CreatedAt, &row.ExpiresAt)
-	row.Curve = curve.String
+	var alg, curve sql.NullString
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT "id","publicKey","privateKey","alg","crv","createdAt","expiresAt" FROM "jwks" WHERE "id"=?`), id).Scan(&row.ID, &row.PublicKey, &row.EncryptedPrivateKey, &alg, &curve, &row.CreatedAt, &row.ExpiresAt)
+	row.Algorithm, row.Curve = alg.String, curve.String
 	return row, err
 }

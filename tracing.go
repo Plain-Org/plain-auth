@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 )
 
 // Tracer starts spans for an auth instance, such as an OpenTelemetry tracer
@@ -88,4 +89,31 @@ func (a *Auth) traced(ctx context.Context, name string, attrs []slog.Attr, fn fu
 	defer func() { span.End(spanError(err)) }()
 	err = fn(ctx)
 	return err
+}
+
+// unspanned is the context after a handler span: values come from the
+// handler's final context, except entries the tracer itself added when it
+// started the span, which come from before it. A value the handler or its
+// hooks set over such an entry is kept.
+type unspanned struct {
+	context.Context
+	span, parent context.Context
+}
+
+func (u unspanned) Value(key any) any {
+	v := u.Context.Value(key)
+	if !sameValue(v, u.span.Value(key)) {
+		return v
+	}
+	return u.parent.Value(key)
+}
+
+// sameValue reports whether a and b are equal, treating values that cannot
+// be compared as different.
+func sameValue(a, b any) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	return va.Type() == vb.Type() && va.Comparable() && vb.Comparable() && va.Equal(vb)
 }

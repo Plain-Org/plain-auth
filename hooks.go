@@ -59,16 +59,11 @@ type HookContext struct {
 	requestPath        string
 	responded          bool
 	oauthServerContext map[string]any
-	// carried lists the context values the endpoint hands its after hooks.
-	carried []carriedValue
 }
 
-type carriedValue struct{ key, value any }
-
-// carry adds a context value to the request the after hooks get.
-func (c *HookContext) carry(key, value any) {
+// addRequestValue adds a context value to the request later hooks get.
+func (c *HookContext) addRequestValue(key, value any) {
 	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), key, value))
-	c.carried = append(c.carried, carriedValue{key, value})
 }
 
 // AddOAuthServerContext keeps values with the browser OAuth flow this request
@@ -318,20 +313,19 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
 	} else {
 		// The handler and the database hooks it causes share one request
-		// carrying the handler span. Afterwards the after hooks get that
-		// request with the endpoint's context and the values the endpoint
-		// carried to them, without the ended span.
+		// carrying the handler span. The after hooks then get the request
+		// as the handler and its hooks left it, as without a Tracer, but
+		// with the tracer's own values from before the handler, so work
+		// they start nests under the endpoint span, not the ended one.
 		parent := c.Request.Context()
-		c.carried = nil
+		var spanned context.Context
 		_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
+			spanned = ctx
 			c.Request = c.Request.WithContext(ctx)
 			c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
 			return c.Err
 		})
-		for _, v := range c.carried {
-			parent = context.WithValue(parent, v.key, v.value)
-		}
-		c.Request = c.Request.WithContext(parent)
+		c.Request = c.Request.WithContext(unspanned{c.Request.Context(), spanned, parent})
 	}
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err

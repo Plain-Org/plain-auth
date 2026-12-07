@@ -823,6 +823,20 @@ func TestJWTSubjectAndLegacyKeys(t *testing.T) {
 			if claims, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); err != nil || claims["sub"] != "legacy-subject" {
 				t.Fatal("a token signed by the legacy key did not verify", err)
 			}
+			// A token pinned to the legacy key is signed as the configured
+			// algorithm.
+			for _, alg := range []string{"", "EdDSA"} {
+				pinned, err := plain.SignJWT(ctx, "pinned-subject", auth.JWTSignOptions{KeyID: "legacy-key", Algorithm: alg})
+				if err != nil {
+					t.Fatal("signing with the legacy key failed", err)
+				}
+				if claims, err := plain.VerifyJWT(ctx, pinned, auth.JWTVerifyOptions{}); err != nil || claims["sub"] != "pinned-subject" || !strings.Contains(string(mustHeader(t, pinned)), `"kid":"legacy-key"`) {
+					t.Fatal("the token pinned to the legacy key did not verify", err)
+				}
+			}
+			if _, err := plain.SignJWT(ctx, "pinned-subject", auth.JWTSignOptions{KeyID: "legacy-key", Algorithm: "ES256"}); err == nil {
+				t.Fatal("the legacy key signed as another algorithm")
+			}
 			legacy.Header["kid"] = "unknown-key"
 			if raw, err = legacy.SignedString(private); err != nil {
 				t.Fatal(err)
@@ -847,4 +861,14 @@ func TestJWTSubjectAndLegacyKeys(t *testing.T) {
 			}
 		})
 	}
+}
+
+// mustHeader decodes a compact token's protected header.
+func mustHeader(t *testing.T, token string) []byte {
+	t.Helper()
+	header, err := base64.RawURLEncoding.DecodeString(strings.Split(token, ".")[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return header
 }

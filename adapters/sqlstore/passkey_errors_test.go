@@ -137,6 +137,9 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 				body := map[string]any{"response": attestation, field: map[string]any{"name": 5, "createSession": "yes"}[field]}
 				passkeyError(t, c.Do(ctx, "POST", "/passkey/verify-registration", body, nil), 400, "VALIDATION_ERROR", want)
 			}
+			// Both malformed fields are named, in the schema's order.
+			passkeyError(t, c.Do(ctx, "POST", "/passkey/verify-registration", map[string]any{"response": attestation, "createSession": "yes", "name": 5}, nil), 400, "VALIDATION_ERROR",
+				"[body.name] Invalid input: expected string, received number; [body.createSession] Invalid input: expected boolean, received string")
 			if challenges() != held {
 				t.Fatal("a malformed registration spent its challenge")
 			}

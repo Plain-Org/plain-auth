@@ -326,7 +326,7 @@ type probeKey struct{}
 // its own, and after hooks see the request the handler changed.
 func TestSpanErrorsAndRequestSharing(t *testing.T) {
 	tracer := &recordingTracer{}
-	var afterForm, handlerValue, hookForm string
+	var afterForm, handlerValue, hookForm, afterUser string
 	plugin := auth.Plugin{ID: "probe",
 		Endpoints: []auth.Endpoint{
 			{Method: "GET", Path: "/probe/joined", Handler: func(auth.EndpointContext) (any, error) {
@@ -357,20 +357,35 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 			After: []auth.EndpointHook{{Match: func(c *auth.HookContext) bool { return c.Path == "/probe/form" }, Run: func(c *auth.HookContext) error {
 				afterForm = c.Request.Form.Get("q")
 				return nil
+			}}, {Match: func(c *auth.HookContext) bool { return c.Path == "/probe/signup" }, Run: func(c *auth.HookContext) error {
+				afterUser, _ = c.Request.Context().Value(probeKey{}).(string)
+				_, s := tracer.Start(c.Request.Context(), "after work")
+				s.End(nil)
+				return nil
 			}}},
 		},
 	}
-	a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin},
-		EmailAndPassword: true,
-		DatabaseHooks: auth.DatabaseHooks{User: auth.ModelHooks[auth.UserRecord]{Create: auth.OperationHooks[auth.UserRecord]{Before: func(_ context.Context, _ *auth.UserRecord, hc *auth.HookContext) error {
-			if hc != nil {
-				hookForm = hc.Request.Form.Get("q")
-			}
-			return nil
-		}}}}})
-	if err != nil {
-		t.Fatal(err)
+	build := func(tracer auth.Tracer) *auth.Auth {
+		a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin},
+			EmailAndPassword: true,
+			DatabaseHooks: auth.DatabaseHooks{User: auth.ModelHooks[auth.UserRecord]{Create: auth.OperationHooks[auth.UserRecord]{Before: func(_ context.Context, _ *auth.UserRecord, hc *auth.HookContext) error {
+				if hc != nil {
+					hookForm = hc.Request.Form.Get("q")
+				}
+				return nil
+			}, After: func(_ context.Context, row auth.UserRecord, hc *auth.HookContext) error {
+				// A database hook hands a value to the endpoint's after hooks.
+				if hc != nil {
+					hc.Request = hc.Request.WithContext(context.WithValue(hc.Request.Context(), probeKey{}, "user "+row.Email))
+				}
+				return nil
+			}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
 	}
+	a := build(tracer)
 	get := func(path string) int {
 		w := httptest.NewRecorder()
 		a.ServeHTTP(w, httptest.NewRequest("GET", "https://auth.example/api/auth"+path, nil))
@@ -400,5 +415,18 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 	}
 	if s := tracer.named("db create.before user"); s == nil || s.parent != tracer.named("handler /probe/signup") {
 		t.Fatalf("the database hook span is %+v", s)
+	}
+	// The after hook gets the value the database hook added, as without a
+	// Tracer, and work it starts nests under the endpoint span.
+	if afterUser != "user form@example.test" {
+		t.Fatalf("the after hook read %q", afterUser)
+	}
+	if s := tracer.named("after work"); s == nil || s.parent != tracer.named("GET /probe/signup") {
+		t.Fatalf("work an after hook started is %+v", s)
+	}
+	afterUser = ""
+	a = build(nil)
+	if code := get("/probe/signup"); code != 200 || afterUser != "user form@example.test" {
+		t.Fatalf("without a Tracer the after hook answered %d and read %q", code, afterUser)
 	}
 }

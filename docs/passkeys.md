@@ -163,7 +163,7 @@ options.Authentication.AfterVerification = func(c plainauth.EndpointContext, v p
 
 | Code | Status | When |
 | --- | ---: | --- |
-| `VALIDATION_ERROR` | 400 | An `authenticatorAttachment` query other than `platform` or `cross-platform`, an update or delete whose `id` is missing or not a string, or a rename without a name |
+| `VALIDATION_ERROR` | 400 | An `authenticatorAttachment` query other than `platform` or `cross-platform`; a registration whose `name` is not a string or whose `createSession` is not a boolean; a sign-in whose `response` is missing or not an object; an update or delete whose `id` is missing or not a string; or a rename without a name. The message names every malformed field, and a refused registration or sign-in leaves its challenge usable. |
 | `CHALLENGE_NOT_FOUND` | 400 | The challenge cookie is missing, expired, already spent or from another ceremony |
 | `FAILED_TO_VERIFY_REGISTRATION` | 400 | The attestation does not verify |
 | `PREVIOUSLY_REGISTERED` | 400 | The credential is already stored |

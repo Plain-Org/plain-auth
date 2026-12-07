@@ -478,19 +478,33 @@ func responseBytes(c authn.EndpointContext) ([]byte, error) {
 	return json.Marshal(resp)
 }
 
-// bodyTypeError refuses a body field of the wrong JSON type before the
-// challenge is spent, as another runtime's body schema does; optional
-// fields may be absent.
-func bodyTypeError(c authn.EndpointContext, name, want string, optional bool, ok func(any) bool) error {
-	v, present := c.Body[name]
-	if !present && optional || present && ok(v) {
+// bodyField is a body field the route checks before spending its
+// challenge; an optional field may be absent.
+type bodyField struct {
+	name, want string
+	optional   bool
+	ok         func(any) bool
+}
+
+// bodyTypeError refuses body fields of the wrong JSON type before the
+// challenge is spent, naming each one as another runtime's body schema does.
+func bodyTypeError(c authn.EndpointContext, fields ...bodyField) error {
+	var issues []string
+	for _, f := range fields {
+		v, present := c.Body[f.name]
+		if !present && f.optional || present && f.ok(v) {
+			continue
+		}
+		received := "undefined"
+		if present {
+			received = jsjson.TypeName(v)
+		}
+		issues = append(issues, "[body."+f.name+"] Invalid input: expected "+f.want+", received "+received)
+	}
+	if len(issues) == 0 {
 		return nil
 	}
-	received := "undefined"
-	if present {
-		received = jsjson.TypeName(v)
-	}
-	return problem(400, "VALIDATION_ERROR", "[body."+name+"] Invalid input: expected "+want+", received "+received)
+	return problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
 }
 
 func isString(v any) bool { _, ok := v.(string); return ok }
@@ -498,10 +512,7 @@ func isBool(v any) bool   { _, ok := v.(bool); return ok }
 func isRecord(v any) bool { _, ok := v.(map[string]any); return ok }
 
 func (s service) finishRegistration(c authn.EndpointContext) (any, error) {
-	if err := bodyTypeError(c, "name", "string", true, isString); err != nil {
-		return nil, err
-	}
-	if err := bodyTypeError(c, "createSession", "boolean", true, isBool); err != nil {
+	if err := bodyTypeError(c, bodyField{"name", "string", true, isString}, bodyField{"createSession", "boolean", true, isBool}); err != nil {
 		return nil, err
 	}
 	ss, err := s.registrationSession(c)
@@ -617,7 +628,7 @@ func clientOutputsUnchecked(data wa.SessionData) wa.SessionData {
 }
 
 func (s service) finishLogin(c authn.EndpointContext) (any, error) {
-	if err := bodyTypeError(c, "response", "record", false, isRecord); err != nil {
+	if err := bodyTypeError(c, bodyField{"response", "record", false, isRecord}); err != nil {
 		return nil, err
 	}
 	state, err := s.take(c, "authentication")

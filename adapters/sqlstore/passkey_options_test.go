@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -368,5 +369,75 @@ func TestPasskeyChallengeCookieName(t *testing.T) {
 	}
 	if signed, _ := p.call(t, p.second, "verify-authentication", payload, 200, challenge); signed["user"].(map[string]any)["id"] != p.owner.User.ID {
 		t.Fatal("the renamed challenge cookie did not complete sign-in", signed)
+	}
+}
+
+// With required user verification, set through AuthenticatorSelection or
+// RequireUserVerification, a registration or sign-in without the
+// verification flag is refused and stores or issues nothing; a verified
+// key passes. Preferred and discouraged accept both.
+func TestPasskeyUserVerificationEnforced(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		options  pk.Options
+		required bool
+	}{
+		{"required selection", pk.Options{AuthenticatorSelection: pk.AuthenticatorSelection{UserVerification: protocol.VerificationRequired}}, true},
+		{"require flag", pk.Options{RequireUserVerification: true}, true},
+		{"preferred", pk.Options{}, false},
+		{"discouraged", pk.Options{AuthenticatorSelection: pk.AuthenticatorSelection{UserVerification: protocol.VerificationDiscouraged}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newPasskeyPeers(t, "sqlite", tc.options, auth.Options{})
+			refused := func(status int) int {
+				if tc.required {
+					return 400
+				}
+				return status
+			}
+			register := func(k *softwareKey, status int) map[string]any {
+				t.Helper()
+				options, set := p.call(t, p.first, "generate-register-options", nil, 200, p.session)
+				k.handle = options["user"].(map[string]any)["id"].(string)
+				resp := k.response(t, options["challenge"].(string), passkeyPeerOrigin, "example.test", 0, true)
+				body, _ := p.call(t, p.second, "verify-registration", map[string]any{"response": resp}, status, set[0], p.session)
+				return body
+			}
+			unverified := newSoftwareKey(t)
+			unverified.noUV = true
+			if body := register(unverified, refused(200)); tc.required && body["code"] != "FAILED_TO_VERIFY_REGISTRATION" {
+				t.Fatal("an unverified registration answered", body)
+			}
+			listed, _ := p.call(t, p.first, "list-user-passkeys", nil, 200, p.session)
+			if want := map[bool]int{true: 0, false: 1}[tc.required]; len(listed["items"].([]any)) != want {
+				t.Fatalf("%d passkeys stored, want %d", len(listed["items"].([]any)), want)
+			}
+			key := newSoftwareKey(t)
+			register(key, 200)
+			count := uint32(0)
+			login := func(status int) (map[string]any, []*http.Cookie) {
+				t.Helper()
+				options, set := p.call(t, p.first, "generate-authenticate-options", nil, 200)
+				count++
+				resp := key.response(t, options["challenge"].(string), passkeyPeerOrigin, "example.test", count, false)
+				return p.call(t, p.second, "verify-authentication", map[string]any{"response": resp}, status, set[0])
+			}
+			key.noUV = true
+			body, set := login(refused(200))
+			if tc.required {
+				if body["code"] != "AUTHENTICATION_FAILED" {
+					t.Fatal("an unverified sign-in answered", body)
+				}
+				for _, c := range set {
+					if strings.HasSuffix(c.Name, "session_token") && c.MaxAge >= 0 {
+						t.Fatal("an unverified sign-in issued a session")
+					}
+				}
+			}
+			key.noUV = false
+			if body, _ := login(200); body["user"] == nil {
+				t.Fatal("a verified sign-in returned no user", body)
+			}
+		})
 	}
 }

@@ -161,6 +161,7 @@ func (a *Auth) SignJWT(ctx context.Context, subject string, settings JWTSignOpti
 			return "", errors.New("jwt: store does not support signing by key ID")
 		}
 		row, err = lookup.JWTKeyByID(ctx, settings.KeyID)
+		row.Algorithm = a.storedKeyAlgorithm(row.PublicJWTKey)
 		if err == nil && (row.ID != settings.KeyID || !opts.enablesAlgorithm(row.Algorithm) ||
 			(settings.Algorithm != "" && row.Algorithm != settings.Algorithm) ||
 			(row.ExpiresAt != nil && !now.Before(*row.ExpiresAt))) {

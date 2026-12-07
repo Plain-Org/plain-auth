@@ -38773,6 +38773,11 @@
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "t.Fatalf(\"sign-in options for %s asked for %v\", uv, options[\"userVerification\"])",
       "complete": true
+    },
+    {
+      "label": "Refuse a registration or sign-in without user verification when it is required, and accept it when preferred or discouraged",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "an unverified sign-in issued a session"
     }
   ],
   "plugin-symbol/captcha/Provider": [
@@ -43906,7 +43911,7 @@
   ],
   "docs/content/docs/plugins/passkey.mdx#L498/authenticatorSelection": [
     {
-      "label": "Advertise the configured authenticator attachment and resident-key requirement in registration options, and the defaults when they are unset; user verification stays the required-or-preferred switch",
+      "label": "Advertise the configured authenticator attachment, resident-key requirement and user verification in registration options, and the defaults when they are unset",
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "func TestPasskeyAuthenticatorSelection("
     },
