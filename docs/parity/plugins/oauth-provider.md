@@ -542,7 +542,8 @@
     - [ ] `dpop`
       - [x] Enforce issuer proof algorithms and shared replay storage during machine issuance on all three SQL engines ([test](../../../adapters/sqlstore/oauth_dpop_issuance_test.go#L39))
       - [x] Keep replay records with the verification records in the shared database when SecondaryStorage holds sessions, so a second issuer refuses a replay and the storage receives no reservation ([test](../../../adapters/sqlstore/dpop_secondary_storage_test.go#L26))
-      - [x] Bound the accepted DPoP proof age with ProofMaxAge, refusing a proof 61 seconds old under a one-minute limit and accepting one 59 seconds old ([test](../../../plugins/oauthprovider/dpop_test.go#L145))
+      - [x] Bound the accepted DPoP proof age with ProofMaxAge, refusing a proof 61 seconds old under a one-minute limit and accepting one 59 seconds old ([test](../../../plugins/oauthprovider/dpop_test.go#L146))
+      - [x] Accept EdDSA, ES256, ES512, PS256 and RS256 proofs by default and refuse the 384-bit algorithms ([test](../../../plugins/oauthprovider/dpop_test.go#L259))
   - [ ] `OAuthAuthorizationQuery`
     - [x] Accept resource indicators, up to 64 and without repeats, and a dpop_jkt in thumbprint form, refusing malformed ones with invalid_request ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L54))
     - [x] Refuse a request object, an unsupported request_uri, a non-code response type, unknown scopes and prompts, prompt=none with others, a negative max_age, plain PKCE, a claims request without openid, a resource with a fragment and a malformed dpop_jkt, and keep resource indicators, prompt lists and a thumbprint dpop_jkt ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L51))
@@ -680,7 +681,8 @@
     - [x] Send a callback that fails the HTTPS policy to the error page with invalid_request and the insecure redirect message, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_redirect_transport_test.go#L111))
   - [x] `isInsecureRedirectUriAllowed` ([test](../../../plugins/oauthprovider/registration_test.go#L76))
     - [x] Refuse an HTTP callback with credentials even on an approved host, and accept an approved HTTP web callback ([test](../../../plugins/oauthprovider/registration_test.go#L76))
-  - [ ] `getAuthEndpointUrl`
+  - [x] `getAuthEndpointUrl` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L507))
+    - [x] Publish every endpoint under the mount without a doubled slash when the base URL path ends in slashes ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L507))
   - [x] `isLocalCapacityRefusal` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
     - [x] Treat a transport refusal wrapping ErrFetchCapacity as saying nothing about the host: cached keys keep answering it within five minutes of a transient failure and are never discarded ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
   - [x] `isTransientAbort` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L615))
@@ -1087,8 +1089,8 @@
   - [ ] Provider extensions
     - [x] Resolve discovered clients by their stored discovery ID, failing closed when it is removed or no longer matches, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L456))
     - [x] Dispatch an extension grant whose handler authenticates the client, looks up clients and hashes tokens through the provider API, receive an assertion strategy's confirmation, and list the grant in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L191))
-    - [x] `authorization` ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
-      - [x] Refuse a binding check without an access token or with a scheme other than Bearer or DPoP, require the DPoP scheme and a proof for a key-bound token, and accept a proof bound to the presented token once ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
+    - [x] `authorization` ([test](../../../plugins/oauthprovider/dpop_test.go#L183))
+      - [x] Refuse a binding check without an access token or with a scheme other than Bearer or DPoP, require the DPoP scheme and a proof for a key-bound token, and accept a proof bound to the presented token once ([test](../../../plugins/oauthprovider/dpop_test.go#L183))
     - [ ] `url`
       - [x] Build a request's DPoP target from the API's public origin and the request path, not from the request's own host ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L333))
     - [ ] `replayStore`
@@ -1369,7 +1371,7 @@
     - [x] Resolve public and confidential client PKCE requirements, including offline scopes, OIDC nonces and explicit registration policy ([test](../../../plugins/oauthprovider/authorization_code_test.go#L15))
     - [x] Sign in and register a public client, then obtain a code by GET or form POST and redeem it at either issuer with S256 PKCE ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
   - [x] DPoP ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
-    - [x] Verify signed DPoP proofs, their token hashes, permitted algorithms, normalized targets, validity windows and sender thumbprints ([test](../../../plugins/oauthprovider/dpop_test.go#L59))
+    - [x] Verify signed DPoP proofs, their token hashes, permitted algorithms, normalized targets, validity windows and sender thumbprints ([test](../../../plugins/oauthprovider/dpop_test.go#L60))
     - [x] Exchange proof reservations with an independent runtime and reject reuse in both directions ([test](../../../conformance/dpop-proofs.mjs#L39))
     - [x] Accept a proof only once across independent connections and expire reservations on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/verification_reservation_test.go#L12))
     - [x] Share proof reservations across independent Redis clients without extending their expiry ([test](../../../adapters/redis/storage_test.go#L435))

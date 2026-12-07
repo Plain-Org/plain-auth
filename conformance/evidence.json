@@ -19403,6 +19403,11 @@
       "label": "Bound the accepted DPoP proof age with ProofMaxAge, refusing a proof 61 seconds old under a one-minute limit and accepting one 59 seconds old",
       "test": "plugins/oauthprovider/dpop_test.go",
       "marker": "t.Fatal(\"ProofMaxAge did not bound the proof age\", age, err)"
+    },
+    {
+      "label": "Accept EdDSA, ES256, ES512, PS256 and RS256 proofs by default and refuse the 384-bit algorithms",
+      "test": "plugins/oauthprovider/dpop_test.go",
+      "marker": "the default algorithms refused"
     }
   ],
   "plugin/oauth-provider/GET / POST /oauth2/userinfo": [
@@ -58075,6 +58080,14 @@
       "label": "Verify through introspection: active tokens reach next, inactive ones get the invalid_token challenge, required scopes, a missing audience only when allowed, Force skipping the local check, and failures to OnError without the secret",
       "test": "plugins/mcp/handler_test.go",
       "marker": "func TestProtectedHandlerRemote(",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/oauth-provider/getAuthEndpointUrl": [
+    {
+      "label": "Publish every endpoint under the mount without a doubled slash when the base URL path ends in slashes",
+      "test": "plugins/oauthprovider/issuer_metadata_test.go",
+      "marker": "base %q published the %s endpoint as %q",
       "complete": true
     }
   ]

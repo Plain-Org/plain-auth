@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -247,6 +248,19 @@ func TestDPoPProofSigningAlgorithms(t *testing.T) {
 			}
 			_, err = disabled.Verify(t.Context(), proof, req)
 			expectProofError(t, err, 400, "invalid_dpop_proof")
+			// The default list is EdDSA, ES256, ES512, PS256 and RS256.
+			defaults, err := NewDPoPVerifier(DPoPOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = defaults.Verify(t.Context(), proof, req)
+			if slices.Contains([]jose.SignatureAlgorithm{jose.EdDSA, jose.ES256, jose.ES512, jose.PS256, jose.RS256}, alg) {
+				if err != nil {
+					t.Fatal("the default algorithms refused", alg, err)
+				}
+			} else {
+				expectProofError(t, err, 400, "invalid_dpop_proof")
+			}
 		})
 	}
 	for _, alg := range []string{"HS256", "none"} {

@@ -467,3 +467,45 @@ func TestDiscoveryMetadata(t *testing.T) {
 type undiscovering struct{ *sqlstore.Store }
 
 func (undiscovering) LookupDiscoveredClient() {}
+
+// A base URL whose path ends in one or more slashes publishes every
+// endpoint under the mount without a doubled slash.
+func TestTrailingSlashBaseURL(t *testing.T) {
+	s, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"oauth-provider", "jwt"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	const mount = "https://issuer.example.test/api/auth"
+	for _, base := range []string{mount + "/", mount + "//"} {
+		p, err := op.New(op.Options{Scopes: []string{"openid", "profile"}, Registration: op.RegistrationOptions{Enabled: true}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		signing, err := auth.NewJWT(auth.JWTOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("a", 48), Store: s, Plugins: []auth.Plugin{p, signing}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		server, err := op.GetAuthorizationServerConfig(a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		openid, err := op.GetOpenIDConfig(a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, got := range map[string]string{
+			"authorization": server.AuthorizationEndpoint, "token": server.TokenEndpoint, "introspection": server.IntrospectionEndpoint,
+			"revocation": server.RevocationEndpoint, "registration": server.RegistrationEndpoint, "jwks": server.JWKSURI,
+			"userinfo": openid.UserInfoEndpoint, "end session": openid.EndSessionEndpoint, "openid token": openid.TokenEndpoint,
+		} {
+			if !strings.HasPrefix(got, mount+"/") || strings.Contains(strings.TrimPrefix(got, "https://"), "//") {
+				t.Errorf("base %q published the %s endpoint as %q", base, name, got)
+			}
+		}
+	}
+}
