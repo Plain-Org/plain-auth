@@ -46,6 +46,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - Minimal server initialization (`./minimal`) — *not applicable: JavaScript only*
   - [ ] Social provider registration and profiles (`./social-providers`)
     - [x] Verify the signature and claims of a Google ID token against a test issuer ([test](../../providers/providers_test.go#L19))
+    - [x] Refuse to start a Google browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
+    - [x] A Google configuration without a client secret still signs in with a directly submitted ID token ([test](../../providers/client_secret_test.go#L60))
   - [ ] Client integration (`./client`)
     - [x] Use the typed, cookie-backed client for signup, login and session management ([test](../../client/client_test.go#L23))
     - [x] Preserve caller cancellation and HTTP error status ([test](../../client/client_test.go#L113))

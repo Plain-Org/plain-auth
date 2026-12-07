@@ -16,6 +16,18 @@ import (
 
 func configureProtocol(p *auth.OAuthProvider, name string) {
 	switch name {
+	case "notion":
+		// The profile is the authorizing user's, so a call's
+		// additionalParams cannot change owner, as in another runtime.
+		p.CustomizeAuthorization = func(target *url.URL) {
+			q := target.Query()
+			q.Set("owner", "user")
+			target.RawQuery = q.Encode()
+		}
+	case "reddit":
+		// Reddit refuses generic agents, so the code exchange and every
+		// refresh name this library, as the profile request does.
+		p.TokenHeaders = http.Header{"User-Agent": {redditUserAgent}}
 	case "vk":
 		p.ExchangeCode = func(ctx context.Context, config oauth2.Config, code, verifier string, callback url.Values) (*oauth2.Token, error) {
 			if len(callback["device_id"]) != 1 || callback.Get("device_id") == "" {

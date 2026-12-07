@@ -141,6 +141,10 @@ func Facebook(clientID, secret string, o FacebookOptions) auth.OAuthProvider {
 	return p
 }
 
+// redditUserAgent names this library on Reddit's API, which refuses
+// generic agents.
+const redditUserAgent = "plain-auth"
+
 // RedditOptions configures the Reddit preset.
 type RedditOptions struct {
 	// Duration is sent as duration: temporary or permanent, the latter for a

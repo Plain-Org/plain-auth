@@ -120,6 +120,9 @@ func fromCatalog(name, clientID, secret string, entry catalogEntry) auth.OAuthPr
 		},
 	}
 	configureProtocol(&p, name)
+	// These providers' code exchange needs a client secret; New already
+	// refuses the ones that send it with HTTP Basic, such as Figma and PayPal.
+	p.RequireClientSecret = slices.Contains([]string{"atlassian", "facebook", "figma", "paypal", "salesforce"}, name)
 	p.DisableRefresh = entry.Refresh == nil
 	if entry.Refresh != nil && !entry.Refresh.standard(entry) {
 		p.Refresh = entry.Refresh.exchange
@@ -180,7 +183,7 @@ func (e catalogEntry) resolve(ctx context.Context, name, clientID, secret string
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if name == "reddit" {
-		req.Header.Set("User-Agent", "authn-go")
+		req.Header.Set("User-Agent", redditUserAgent)
 	}
 	p, err := providerJSON(client, req)
 	if err != nil {

@@ -131,6 +131,13 @@ func microsoftProvider(id, secret, tenant string, o MicrosoftOptions, keys oidc.
 	}
 	p := signedProvider(id, secret, oauth2.Endpoint{AuthURL: base + "/oauth2/v2.0/authorize", TokenURL: base + "/oauth2/v2.0/token", AuthStyle: oauth2.AuthStyleInParams}, verifier, o.HTTPClient, idTokenRules{profile: mapProfile})
 	p.Config.Scopes = []string{"openid", "profile", "email", "User.Read", "offline_access"}
+	// A refresh asks for the configured scopes again, as in another runtime.
+	p.RefreshParams = func(_ context.Context, r authn.OAuthRefreshRequest) (url.Values, error) {
+		if len(r.Scopes) == 0 {
+			return nil, nil
+		}
+		return url.Values{"scope": {strings.Join(r.Scopes, " ")}}, nil
+	}
 	p.AllowVerifiedEmailLink = true
 	if o.ClientAssertion != nil {
 		p.TokenEndpointAuth = authn.TokenEndpointAuth{Method: authn.TokenAuthPrivateKeyJWT, ClientAssertion: o.ClientAssertion}

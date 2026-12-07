@@ -269,6 +269,7 @@ func TestMicrosoftClientAssertion(t *testing.T) {
 	tokenURL := microsoftAuthority + "/" + tid + "/oauth2/v2.0/token"
 	const callback = "https://app.example.org/api/auth/callback/microsoft"
 	p := microsoftProvider("client", "", tid, MicrosoftOptions{DisableProfilePhoto: true, ClientAssertion: assertion}, &oidc.StaticKeySet{PublicKeys: []crypto.PublicKey{&key.PublicKey}})
+	p.Config.Scopes = append(p.Config.Scopes, "Calendars.Read")
 	var nonce string
 	p.CustomizeAuthorization = func(u *url.URL) { nonce = u.Query().Get("nonce") }
 	p.HTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
@@ -281,6 +282,10 @@ func TestMicrosoftClientAssertion(t *testing.T) {
 		}
 		if r.PostForm.Get("grant_type") == "authorization_code" && r.PostForm.Get("redirect_uri") != callback {
 			t.Fatal("the code exchange sent redirect_uri", r.PostForm.Get("redirect_uri"))
+		}
+		// A refresh asks for the configured scopes, added ones included.
+		if r.PostForm.Get("grant_type") == "refresh_token" && r.PostForm.Get("scope") != "openid profile email User.Read offline_access Calendars.Read" {
+			t.Fatal("the refresh sent scope", r.PostForm.Get("scope"))
 		}
 		signed, err := jose.ParseSigned(r.PostForm.Get("client_assertion"), []jose.SignatureAlgorithm{jose.RS256})
 		if err != nil {

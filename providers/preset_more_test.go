@@ -352,3 +352,46 @@ func TestLINERedirectAndScopes(t *testing.T) {
 		t.Fatal("LINE did not send only the configured scopes:", q.Get("scope"))
 	}
 }
+
+// Reddit's code exchange, refresh and profile request all name this library
+// in User-Agent, since Reddit refuses generic agents.
+func TestRedditUserAgent(t *testing.T) {
+	e := catalog["reddit"]
+	agents := map[string]string{}
+	f := runBrowserFlow(t, "reddit", preset(t, "reddit", "secret", newFake(t, map[string]func(*http.Request) (int, string){
+		e.Token: func(r *http.Request) (int, string) {
+			_ = r.ParseForm()
+			agents[r.PostForm.Get("grant_type")] = r.Header.Get("User-Agent")
+			return 200, `{"access_token":"a","refresh_token":"r","token_type":"bearer","expires_in":3600}`
+		},
+		e.Profile: func(r *http.Request) (int, string) {
+			agents["profile"] = r.Header.Get("User-Agent")
+			return 200, `{"id":"r-1","name":"redditor"}`
+		},
+	})))
+	signedInUser(t, f)
+	var accounts []struct{ ID string }
+	f.call(t, "GET", "/list-accounts", "", &accounts)
+	if len(accounts) != 1 || f.call(t, "POST", "/refresh-token", `{"accountId":"`+accounts[0].ID+`"}`, nil) != 200 {
+		t.Fatal("the Reddit refresh failed")
+	}
+	for _, step := range []string{"authorization_code", "refresh_token", "profile"} {
+		if agents[step] != "plain-auth" {
+			t.Errorf("the Reddit %s request sent User-Agent %q", step, agents[step])
+		}
+	}
+}
+
+// Notion always authorizes with owner=user, whatever a call's
+// additionalParams say.
+func TestNotionOwnerPinned(t *testing.T) {
+	p, err := New("notion", "client", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, body := range []map[string]any{nil, {"additionalParams": map[string]any{"owner": "workspace"}}} {
+		if q := startAuthorization(t, "notion", p, body).Query(); q.Get("owner") != "user" || len(q["owner"]) != 1 {
+			t.Fatalf("Notion authorized with owner %q for %v", q["owner"], body)
+		}
+	}
+}

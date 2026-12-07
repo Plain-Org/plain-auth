@@ -168,9 +168,11 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Select a native bundle ID or explicit app audiences and keep the browser exchange bound to its own Services ID ([test](../../providers/apple_audiences_test.go#L20))
     - [x] Use the released client with signed native tokens for accepted identities and reject an unlisted app on both runtimes ([test](../../conformance/apple-native.mjs#L19))
     - [x] Generate the ES256 client-secret JWT from the team ID, key ID and Services ID within Apple's six-month limit and keep it as the provider secret ([test](../../providers/apple_secret_test.go#L30))
+    - [x] Refuse to start a Apple browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
   - [x] `atlassian` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] Refuse to start a Atlassian browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
   - [x] `cloudflare` ([test](../../providers/preset_cases_test.go#L128))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -192,6 +194,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Refuse a Facebook access token issued to another app, or a profile whose ID differs from the token's user ([test](../../providers/catalog_test.go#L260))
     - [x] A Limited Login ID token is accepted for the App ID or a listed audience with the request's nonce, within the hour, with an unverified email; another audience, issuer, nonce, key, an old token or a missing nonce is refused (deviation: the nonce is required) ([test](../../providers/facebook_test.go#L73))
     - [x] An access token sent as token and accessToken signs in after debug_token binds it to the app and /me names the same user; a Limited Login token for that user and App ID signs into the same account, one for a listed audience as that app's user, one without its nonce is refused, and account-info reads Graph with the stored access token (deviation: never the stored Limited Login claims) ([test](../../providers/facebook_test.go#L113))
+    - [x] Refuse to start a Facebook browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
   - [x] `figma` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -204,6 +207,8 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] GitLab refuses a blocked or locked account and names a user without a name by username ([test](../../providers/preset_cases_test.go#L201))
   - [ ] `google`
     - [x] Verify the signature and claims of a Google ID token against a test issuer ([test](../../providers/providers_test.go#L19))
+    - [x] Refuse to start a Google browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
+    - [x] A Google configuration without a client secret still signs in with a directly submitted ID token ([test](../../providers/client_secret_test.go#L60))
   - [x] `huggingface` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -229,14 +234,17 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
   - [ ] `microsoft`
     - [x] Verify tenant, issuer and mailbox claims using local issuer fixtures ([test](../../providers/apple_microsoft_test.go#L166))
+    - [x] A Microsoft token refresh sends the configured scopes, an added scope included, in scope ([test](../../providers/microsoft_test.go#L288))
   - [x] `naver` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
   - [ ] `notion`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] Notion always authorizes with owner=user, even when a call's additionalParams name another owner ([test](../../providers/preset_more_test.go#L394))
   - [ ] `paybin`
     - [x] Complete a browser code exchange with a local issuer and its signed claims ([test](../../providers/issuer_test.go#L25))
+    - [x] Refuse to start a Paybin browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
   - [x] `paypal` ([test](../../providers/preset_cases_test.go#L243))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -251,12 +259,14 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `reddit`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] Reddit's code exchange, refresh and profile request all send this library's User-Agent ([test](../../providers/preset_more_test.go#L380))
   - [ ] `roblox`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
   - [ ] `salesforce`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] Refuse to start a Salesforce browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
   - [ ] `slack`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))

@@ -55,7 +55,9 @@ func Paybin(id, secret, issuer string) (auth.OAuthProvider, error) {
 	if !secureEndpoint(issuer) || strings.ContainsAny(issuer, "?#") {
 		return auth.OAuthProvider{}, errors.New("invalid Paybin issuer")
 	}
-	return issuerBrowser("paybin", id, secret, issuer, issuer, "", "", nil), nil
+	p := issuerBrowser("paybin", id, secret, issuer, issuer, "", "", nil)
+	p.RequireClientSecret = true
+	return p, nil
 }
 
 const twitchIssuer = "https://id.twitch.tv/oauth2"

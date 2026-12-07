@@ -194,7 +194,7 @@ func (a *Auth) validCredential(ctx context.Context, h http.Header, store Provide
 	var extra url.Values
 	if p.RefreshParams != nil && row.RefreshToken != "" {
 		var err error
-		extra, err = p.RefreshParams(ctx, OAuthRefreshRequest{Header: h.Clone(), UserID: row.UserID, AccountID: row.ID})
+		extra, err = p.RefreshParams(ctx, OAuthRefreshRequest{Header: h.Clone(), UserID: row.UserID, AccountID: row.ID, Scopes: slices.Clone(p.Config.Scopes)})
 		if err != nil {
 			a.Logger().ErrorContext(ctx, "auth: RefreshParams failed", "provider", row.ProviderID)
 			return row, failure

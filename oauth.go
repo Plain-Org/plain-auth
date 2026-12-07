@@ -96,7 +96,13 @@ type OAuthProvider struct {
 	// TokenEndpointAuth chooses how the code exchange and refresh
 	// authenticate the client. It cannot be combined with ExchangeCode or
 	// Refresh, which replace these requests.
-	TokenEndpointAuth      TokenEndpointAuth
+	TokenEndpointAuth TokenEndpointAuth
+	// RequireClientSecret refuses to start a browser sign-in or link, with a
+	// 500 and a logged error, while Config.ClientID or Config.ClientSecret is
+	// empty and TokenEndpointAuth names no other method. A directly
+	// submitted ID token still signs in. Presets set it for providers whose
+	// code exchange needs a secret.
+	RequireClientSecret    bool
 	DisableRefresh         bool
 	HTTPClient             *http.Client
 	AllowVerifiedEmailLink bool
@@ -130,6 +136,8 @@ type OAuthRefreshRequest struct {
 	Header http.Header
 	// UserID owns the account and AccountID is its local record ID.
 	UserID, AccountID string
+	// Scopes are a copy of the provider's Config.Scopes.
+	Scopes []string
 }
 
 // tokenFields are set by the code exchange or the client authentication,

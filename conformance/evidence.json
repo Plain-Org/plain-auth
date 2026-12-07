@@ -1944,6 +1944,16 @@
       "label": "Verify the signature and claims of a Google ID token against a test issuer",
       "test": "providers/providers_test.go",
       "marker": "func TestGoogleVerifiesIDToken("
+    },
+    {
+      "label": "Refuse to start a Google browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
+    },
+    {
+      "label": "A Google configuration without a client secret still signs in with a directly submitted ID token",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Fatal(\"a secretless Google configuration refused an ID token:\", res.Code, res.Body)"
     }
   ],
   "provider/github": [
@@ -2042,6 +2052,11 @@
       "label": "Generate the ES256 client-secret JWT from the team ID, key ID and Services ID within Apple's six-month limit and keep it as the provider secret",
       "test": "providers/apple_secret_test.go",
       "marker": "func TestAppleClientSecret("
+    },
+    {
+      "label": "Refuse to start a Apple browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
     }
   ],
   "provider/microsoft": [
@@ -2049,6 +2064,11 @@
       "label": "Verify tenant, issuer and mailbox claims using local issuer fixtures",
       "test": "providers/apple_microsoft_test.go",
       "marker": "func TestMicrosoftTenantAndMailboxClaims("
+    },
+    {
+      "label": "A Microsoft token refresh sends the configured scopes, an added scope included, in scope",
+      "test": "providers/microsoft_test.go",
+      "marker": "t.Fatal(\"the refresh sent scope\", r.PostForm.Get(\"scope\"))"
     }
   ],
   "provider/atlassian": [
@@ -2062,6 +2082,11 @@
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts(",
       "complete": true
+    },
+    {
+      "label": "Refuse to start a Atlassian browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
     }
   ],
   "provider/discord": [
@@ -2224,6 +2249,11 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "Reddit's code exchange, refresh and profile request all send this library's User-Agent",
+      "test": "providers/preset_more_test.go",
+      "marker": "t.Errorf(\"the Reddit %s request sent User-Agent %q\", step, agents[step])"
     }
   ],
   "provider/roblox": [
@@ -2248,6 +2278,11 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "Refuse to start a Salesforce browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
     }
   ],
   "provider/slack": [
@@ -3189,6 +3224,11 @@
       "label": "An access token sent as token and accessToken signs in after debug_token binds it to the app and /me names the same user; a Limited Login token for that user and App ID signs into the same account, one for a listed audience as that app's user, one without its nonce is refused, and account-info reads Graph with the stored access token (deviation: never the stored Limited Login claims)",
       "test": "providers/facebook_test.go",
       "marker": "func TestFacebookAccessTokenSignIn(t *testing.T) {"
+    },
+    {
+      "label": "Refuse to start a Facebook browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
     }
   ],
   "provider/twitter": [
@@ -3334,6 +3374,11 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "Notion always authorizes with owner=user, even when a call's additionalParams name another owner",
+      "test": "providers/preset_more_test.go",
+      "marker": "t.Fatalf(\"Notion authorized with owner %q for %v\", q[\"owner\"], body)"
     }
   ],
   "provider/paypal": [
@@ -3382,6 +3427,11 @@
       "label": "Complete a browser code exchange with a local issuer and its signed claims",
       "test": "providers/issuer_test.go",
       "marker": "func TestNamedIssuerFlows("
+    },
+    {
+      "label": "Refuse to start a Paybin browser sign-in without a client secret, logging why, and start it with one",
+      "test": "providers/client_secret_test.go",
+      "marker": "t.Errorf(\"%s started a browser sign-in without a client secret: %d %s\", name, res.Code, res.Body)"
     }
   ],
   "provider/twitch": [

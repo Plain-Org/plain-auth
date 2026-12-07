@@ -70,7 +70,7 @@ func TestGoogleAuthorizationOptions(t *testing.T) {
 			t.Fatalf("%s is %q, want %q", key, q.Get(key), want)
 		}
 	}
-	q = startAuthorization(t, "google", GoogleWithOptions(GoogleOptions{ClientID: "client", DisableIncludeGrantedScopes: true}), nil).Query()
+	q = startAuthorization(t, "google", GoogleWithOptions(GoogleOptions{ClientID: "client", ClientSecret: "secret", DisableIncludeGrantedScopes: true}), nil).Query()
 	if q.Has("include_granted_scopes") {
 		t.Fatal("DisableIncludeGrantedScopes still sent include_granted_scopes")
 	}

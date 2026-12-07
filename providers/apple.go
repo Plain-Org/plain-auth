@@ -62,6 +62,7 @@ func appleProvider(id, secret string, keys oidc.KeySet, client *http.Client, nat
 	endpoint := oauth2.Endpoint{AuthURL: issuer + "/auth/authorize", TokenURL: issuer + "/auth/token", AuthStyle: oauth2.AuthStyleInParams}
 	rules := idTokenRules{allowHashedNonce: true, profile: standardProfile}
 	p := signedProvider(id, secret, endpoint, verifier, client, rules)
+	p.RequireClientSecret = true
 	if len(nativeAudiences) > 0 {
 		// Verify once against Apple's keys, then require an exact configured
 		// audience before exposing the profile. Keep the browser verifier above.

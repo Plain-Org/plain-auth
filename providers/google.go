@@ -76,6 +76,7 @@ func google(id, secret string, keys oidc.KeySet, client *http.Client, more ...st
 	verifier := oidc.NewVerifier("https://accounts.google.com", keys, &oidc.Config{ClientID: id, SkipIssuerCheck: true, SupportedSigningAlgs: []string{"RS256"}})
 	p := signedProvider(id, secret, endpoints.Google, verifier, client, rules)
 	p.AllowVerifiedEmailLink = true
+	p.RequireClientSecret = true
 	if ids := clientIDs(id, more); len(ids) > 1 {
 		// A directly submitted token may be issued to any of the app's client
 		// IDs; the code exchange still checks ClientID only.

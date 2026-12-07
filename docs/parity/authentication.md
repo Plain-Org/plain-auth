@@ -595,9 +595,9 @@
   - [x] Get your Microsoft credentials ([test](../../providers/microsoft_test.go#L247))
     - [x] A registered Microsoft app signs in through the browser with its client ID and secret ([test](../../providers/microsoft_test.go#L40))
     - [x] A Microsoft app with a client assertion credential instead of a secret signs in through the registered callback URL, sent on the authorization and the code exchange, with an assertion naming its certificate ([test](../../providers/microsoft_test.go#L247))
-  - [x] Configure the provider ([test](../../providers/microsoft_test.go#L330))
+  - [x] Configure the provider ([test](../../providers/microsoft_test.go#L335))
     - [x] The Microsoft provider's ID-token check refuses consumer-tenant tokens in organizations mode and organization-tenant tokens in consumers mode, refuses a token whose issuer names a different tenant than its tid, and accepts matching tokens in organizations, consumers, common and tenant-GUID modes ([test](../../providers/apple_microsoft_test.go#L186))
-    - [x] The common tenant authorizes at Microsoft's common endpoint with the client ID and a configured prompt ([test](../../providers/microsoft_test.go#L330))
+    - [x] The common tenant authorizes at Microsoft's common endpoint with the client ID and a configured prompt ([test](../../providers/microsoft_test.go#L335))
     - [x] Authority URL ([test](../../providers/microsoft_test.go#L40))
       - [x] An External ID authority with a tenant GUID completes a browser sign-in against that authority's endpoints and keys ([test](../../providers/microsoft_test.go#L40))
     - [x] Client assertions ([test](../../providers/microsoft_test.go#L247))
@@ -612,9 +612,9 @@
     - [x] A browser sign-in through providers.Microsoft completes the callback against the v2.0 authorize and token endpoints with PKCE and the client secret ([test](../../providers/microsoft_test.go#L40))
     - [x] `provider` ([test](../../providers/microsoft_test.go#L40))
       - [x] Posting provider microsoft to /sign-in/social starts the Microsoft authorization with its scopes, client ID, PKCE and nonce ([test](../../providers/microsoft_test.go#L40))
-    - [x] Preselecting an organizational domain ([test](../../providers/microsoft_test.go#L330))
+    - [x] Preselecting an organizational domain ([test](../../providers/microsoft_test.go#L335))
       - [x] On both runtimes, additionalParams on sign-in/social and link-social reach the authorization URL (prompt consent, ui_locales fr) ([test](../../conformance/social-signup.mjs#L57))
-      - [x] A Microsoft sign-in call's domain_hint reaches the authorization request ([test](../../providers/microsoft_test.go#L330))
+      - [x] A Microsoft sign-in call's domain_hint reaches the authorization request ([test](../../providers/microsoft_test.go#L335))
 
 ## Naver
 
