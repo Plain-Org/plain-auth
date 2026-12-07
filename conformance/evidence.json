@@ -32442,7 +32442,7 @@
     {
       "label": "The Auth0, Keycloak and Okta helpers send the configured client ID and secret by HTTP Basic in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     }
   ],
   "docs/content/docs/authentication/other-social-providers.mdx#L139/`clientSecret`": [
@@ -32455,7 +32455,7 @@
     {
       "label": "The Auth0, Keycloak and Okta helpers send the configured client secret by HTTP Basic in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     }
   ],
   "docs/content/docs/authentication/other-social-providers.mdx#L141/`scopes`": [
@@ -34106,7 +34106,7 @@
     {
       "label": "The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     },
     {
       "label": "Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client ID by HTTP Basic",
@@ -34118,7 +34118,7 @@
     {
       "label": "The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     },
     {
       "label": "Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client secret by HTTP Basic",
@@ -34514,7 +34514,7 @@
     {
       "label": "The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     },
     {
       "label": "Authenticate the Keycloak preset's code exchange with the configured client ID by HTTP Basic",
@@ -34526,7 +34526,7 @@
     {
       "label": "The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange",
       "test": "providers/enterprise_oidc_test.go",
-      "marker": "t.Fatal(\"invalid authorization code exchange parameters\")"
+      "marker": "t.Fatal(\"the token request did not use HTTP Basic\")"
     },
     {
       "label": "Authenticate the Keycloak preset's code exchange with the configured client secret by HTTP Basic",
@@ -36594,7 +36594,7 @@
   ],
   "plugin-symbol/generic-oauth/Auth0Options/tokenEndpointAuth": [
     {
-      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
+      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
     },
@@ -36607,7 +36607,7 @@
   ],
   "plugin-symbol/generic-oauth/KeycloakOptions/tokenEndpointAuth": [
     {
-      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
+      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
     },
@@ -36620,7 +36620,7 @@
   ],
   "plugin-symbol/generic-oauth/OktaOptions/tokenEndpointAuth": [
     {
-      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
+      "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
     },
@@ -36689,7 +36689,7 @@
   ],
   "docs/content/docs/authentication/other-social-providers.mdx#L140/`tokenEndpointAuth`": [
     {
-      "label": "The helper presets that keep the standard token requests take each TokenEndpointAuth method, and Notion, VK, TikTok and WeChat refuse one; Auth0, Keycloak and Okta are not yet exercised",
+      "label": "The helper presets that keep the standard token requests take each TokenEndpointAuth method, and Notion, VK, TikTok and WeChat refuse one",
       "test": "providers/token_auth_test.go",
       "marker": "func TestPresetsTakeTokenEndpointAuth(t *testing.T) {"
     },

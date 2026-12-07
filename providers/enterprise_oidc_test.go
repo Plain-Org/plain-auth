@@ -103,9 +103,9 @@ func TestEnterpriseOIDCPresets(t *testing.T) {
 					t.Fatal("missing discovered provider logout URL")
 				}
 				provider.TokenEndpointAuth = auth
-			if mode == "jwt" {
-				provider.Config.ClientSecret = ""
-			}
+				if mode == "jwt" {
+					provider.Config.ClientSecret = ""
+				}
 				db, err := sqlite.Open(":memory:")
 				if err != nil {
 					t.Fatal(err)

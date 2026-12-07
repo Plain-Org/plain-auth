@@ -134,7 +134,7 @@ func TestOAuthProxyCompletionBinding(t *testing.T) {
 		host string
 		q    url.Values
 	}{
-		"untrusted callback": {preview, url.Values{"callbackURL": {"https://elsewhere.example.test/x"}, "profile": {valid}}},
+		"untrusted callback": {preview, url.Values{"callbackURL": {"https://elsewhere.example.test/x"}, "profile": {seal(func(r *oauthProxyResult) { r.Callback = "https://elsewhere.example.test/x" })}}},
 		"other callback":     {preview, url.Values{"callbackURL": {"/other"}, "profile": {valid}}},
 		"two profiles":       {preview, url.Values{"callbackURL": {"/done"}, "profile": {valid, valid}}},
 		"other mount":        {preview, url.Values{"callbackURL": {"/done"}, "profile": {seal(func(r *oauthProxyResult) { r.BasePath = "/other" })}}},

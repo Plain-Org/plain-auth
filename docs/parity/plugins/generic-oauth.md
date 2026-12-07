@@ -47,13 +47,13 @@
       - [x] Build the Auth0 preset from a bare mixed-case tenant domain, discover its endpoints at that host and complete a verified sign-in ([test](../../../providers/enterprise_oidc_test.go#L25))
       - [x] Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request ([test](../../../providers/enterprise_oidc_test.go#L166))
     - [ ] `clientId`
-      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L68))
+      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L74))
       - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client ID by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))
     - [ ] `clientSecret`
-      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L68))
+      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L74))
       - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))
     - [x] `tokenEndpointAuth` ([test](../../../providers/enterprise_oidc_test.go#L78))
-      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
+      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
       - [x] Sign in through the Auth0 preset with HTTP Basic, a form-posted secret or a private-key JWT assertion ([test](../../../providers/enterprise_oidc_test.go#L78))
     - [x] `scopes` ([test](../../../providers/oidc_issuer_test.go#L125))
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L131))
@@ -172,13 +172,13 @@
       - [x] Build the Keycloak preset from a realm issuer with a trailing slash, discover its endpoints under that realm and complete a verified sign-in ([test](../../../providers/enterprise_oidc_test.go#L25))
       - [x] Reject a Keycloak issuer that lacks an HTTPS scheme or carries a fragment or query, before any discovery request ([test](../../../providers/enterprise_oidc_test.go#L171))
     - [ ] `clientId`
-      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L68))
+      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L74))
       - [x] Authenticate the Keycloak preset's code exchange with the configured client ID by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))
     - [ ] `clientSecret`
-      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L68))
+      - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L74))
       - [x] Authenticate the Keycloak preset's code exchange with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))
     - [x] `tokenEndpointAuth` ([test](../../../providers/enterprise_oidc_test.go#L82))
-      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
+      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
       - [x] Sign in through the Keycloak preset with HTTP Basic, a form-posted secret or a private-key JWT assertion ([test](../../../providers/enterprise_oidc_test.go#L82))
     - [ ] `scopes`
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L131))
@@ -296,7 +296,7 @@
     - [x] `clientSecret` ([test](../../../providers/enterprise_oidc_test.go#L73))
       - [x] Authenticate an enterprise preset's code exchange, Okta included, with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))
     - [x] `tokenEndpointAuth` ([test](../../../providers/enterprise_oidc_test.go#L74))
-      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
+      - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
       - [x] Sign in through the Okta presets with HTTP Basic, a form-posted secret or a private-key JWT assertion ([test](../../../providers/enterprise_oidc_test.go#L74))
     - [x] `scopes` ([test](../../../providers/enterprise_oidc_test.go#L130))
       - [x] Request openid, profile and email by default for discovered enterprise presets, Okta included ([test](../../../providers/enterprise_oidc_test.go#L130))
