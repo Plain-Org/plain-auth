@@ -304,6 +304,8 @@ type delegatedSigning struct {
 	// binding.
 	claims map[string]any
 	cnf    *Confirmation
+	// reference is the tenant the user's consent was given for.
+	reference string
 }
 
 // newDelegatedSigning keeps the policy and the audiences: the resources,
@@ -319,7 +321,7 @@ func newDelegatedSigning(c auth.EndpointContext, policy machineResourcePolicy, r
 // signDelegated signs the access token in the issue phase, outside store
 // transactions, with the contributed and resource claims below the issuer's.
 func (opts Options) signDelegated(c auth.EndpointContext, s *delegatedSigning, grantType, clientID, userID, sid, thumb, snapshot string, now time.Time) (string, error) {
-	in := TokenClaimsInput{ClientID: clientID, Scopes: s.policy.scopes, GrantType: grantType, Resources: s.resources}
+	in := TokenClaimsInput{ClientID: clientID, Scopes: s.policy.scopes, GrantType: grantType, Resources: s.resources, ReferenceID: s.reference, SessionID: sid}
 	if snapshot != "" {
 		var claims IDTokenClaimsInput
 		if err := json.Unmarshal([]byte(snapshot), &claims); err == nil && claims.User.ID != "" {

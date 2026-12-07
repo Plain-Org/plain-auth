@@ -188,6 +188,9 @@ func (s *Store) readRefreshParent(ctx context.Context, tx *sql.Tx, clientID, dig
 	if parent.code != nil {
 		parent.AuthorizationCodeID = *parent.code
 	}
+	if parent.reference != nil {
+		parent.ReferenceID = *parent.reference
+	}
 	if slices.Contains(parent.Scopes, "openid") {
 		// Lock the account before its session, as code redemption does.
 		var user string

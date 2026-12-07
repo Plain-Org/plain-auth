@@ -73,7 +73,7 @@ func (p *ProviderAPI) issueUserTokens(params TokenIssueParams) (TokenResponse, e
 			bound = bound || granted.bound
 			if opts.signsResourceTokens(c) {
 				signing = newDelegatedSigning(c, granted, resources, scopes)
-				signing.claims, signing.cnf = params.AccessTokenClaims, cnf
+				signing.claims, signing.cnf, signing.reference = params.AccessTokenClaims, cnf, params.ReferenceID
 			}
 			scopes, lifetime, refreshLifetime = granted.scopes, granted.lifetime, granted.refreshLifetime(refreshLifetime)
 		}
@@ -147,7 +147,7 @@ func (p *ProviderAPI) issueUserTokens(params TokenIssueParams) (TokenResponse, e
 			}
 		}
 		if grant.IDToken.Subject != "" {
-			contributors := opts.idTokenContributors(p.grant)
+			contributors := opts.idTokenContributors(p.grant, params.ReferenceID, grant.SessionID)
 			contributors.claims = params.IDTokenClaims
 			if idToken, err = opts.Tokens.signIDToken(c, params.ClientID, access, grant.IDToken, now, idSecret, contributors); err != nil {
 				return "", err

@@ -52017,6 +52017,12 @@
       "label": "Add an extension's ID token claims only where the token has none and never as protocol or standard profile claims, pass the account and grant type for code and refresh exchanges, and add its UserInfo claims under the standard ones, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_secret_id_token_test.go",
       "marker": "t.Fatal(\"extension ID token claims were not added only where allowed\", claims)"
+    },
+    {
+      "label": "Pass access and ID token contributors the client, scopes, grant type, resources, metadata, consent tenant and session for code and refresh exchanges, and neither tenant nor session for client tokens",
+      "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
+      "marker": "%s claims for %s got client %q grant %q reference %q session %q user %v",
+      "complete": true
     }
   ],
   "plugin/oauth-provider/POST /oauth2/create-client": [
@@ -57988,6 +57994,13 @@
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
       "marker": "HashToken did not return a code's identifier",
       "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/clients.mdx#L367": [
+    {
+      "label": "Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges",
+      "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
+      "marker": "%s claims for %s got scopes %v and metadata %v"
     }
   ]
 }

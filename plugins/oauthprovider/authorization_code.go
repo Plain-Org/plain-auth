@@ -249,6 +249,8 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 	// the issue phase instead of stored.
 	var signing *delegatedSigning
 	var signingUser, signedAccess string
+	// reference is the tenant the code's consent was given for.
+	var reference string
 	now := time.Now().UTC().Truncate(time.Second)
 	openidStore, supportsOpenID := store.(OpenIDGrantStore)
 	var codeValue json.RawMessage
@@ -274,7 +276,10 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 		if err != nil {
 			return DelegatedAccessRecord{}, err
 		}
-		signingUser = code.UserID
+		signingUser, reference = code.UserID, ""
+		if code.ReferenceID != nil {
+			reference = *code.ReferenceID
+		}
 		// The refresh token follows the code's own scopes, as in another
 		// runtime: resources may narrow away offline_access, leaving a
 		// session-bound refresh token.
@@ -301,6 +306,7 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 			}
 			if supportsOpenID && opts.signsResourceTokens(c) {
 				signing = newDelegatedSigning(c, granted, effective, scopes)
+				signing.reference = reference
 			}
 			scopes, lifetime = granted.scopes, granted.lifetime
 			refreshLifetime = granted.refreshLifetime(refreshLifetime)
@@ -388,7 +394,7 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 			signedAccess, access = token, token
 		}
 		if grant.IDToken.Subject != "" {
-			token, err := opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("authorization_code"))
+			token, err := opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("authorization_code", reference, grant.SessionID))
 			if err != nil {
 				return "", err
 			}

@@ -28,6 +28,8 @@ type RefreshGrant struct {
 	Replayed, Rotated bool
 	UserID            string
 	AuthTime          time.Time
+	// ReferenceID is the tenant the family's consent was given for.
+	ReferenceID string
 }
 
 // RefreshGrantDigests contains only the storage keys of the credentials issued
@@ -136,11 +138,13 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 	// issue phase instead of stored, for the grant's user and live session.
 	var signing *delegatedSigning
 	var signingUser, signingSID string
+	// reference is the tenant the family's consent was given for.
+	var reference string
 	// replayRequest is the exchange's request as a reuse retry compares it.
 	var replayRequest refreshReplayRequest
 	openidStore, supportsOpenID := store.(OpenIDGrantStore)
 	prepare := func(client AuthorizationCodeClient, grant RefreshGrant) (DelegatedAccessRecord, error) {
-		signing, signingUser, signingSID = nil, grant.UserID, ""
+		signing, signingUser, signingSID, reference = nil, grant.UserID, "", grant.ReferenceID
 		if grant.SessionLive {
 			signingSID = grant.SessionID
 		}
@@ -180,6 +184,7 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 			requireProof = granted.bound
 			if opts.signsResourceTokens(c) {
 				signing = newDelegatedSigning(c, granted, effective, scopes)
+				signing.reference = reference
 			}
 			scopes, ttl, refreshLifetime = granted.scopes, granted.lifetime, granted.refreshLifetime(refreshLifetime)
 		}
@@ -269,7 +274,7 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 				}
 				keys, err := issueKeys(grant.SessionID, grant.Refresh, grant.IDToken.ClaimsInput)
 				if err == nil && grant.IDToken.Subject != "" {
-					result.IDToken, err = opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("refresh_token"))
+					result.IDToken, err = opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("refresh_token", reference, grant.SessionID))
 				}
 				// With a reuse interval, the whole response is sealed for the
 				// rotated parent, with the request a retry must repeat.

@@ -336,8 +336,9 @@
   - [x] `OAuthMetadataExtensionInput` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L295))
     - [x] Pass each served discovery document's type and assembled fields to an extension, add its fields without replacing the provider's, keep the first extension's value for a shared field with a warning, and fail the host for a field that cannot be encoded; the static input is a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L295))
     - [x] Add an extension's discovery field to the OpenID configuration without replacing the issuer or token endpoint, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L14))
-  - [ ] `OAuthClaimExtensionInput`
+  - [x] `OAuthClaimExtensionInput` ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L108))
     - [x] Add an extension's ID token claims only where the token has none and never as protocol or standard profile claims, pass the account and grant type for code and refresh exchanges, and add its UserInfo claims under the standard ones, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L137))
+    - [x] Pass access and ID token contributors the client, scopes, grant type, resources, metadata, consent tenant and session for code and refresh exchanges, and neither tenant nor session for client tokens ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L108))
   - [ ] `OAuthUserInfoExtensionInput`
   - [ ] `OAuthProviderExtension`
     - [x] Carry client discoveries on a provider extension, consulted in extension order with the first match winning, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
@@ -816,6 +817,7 @@
   - [ ] Organizations
     - [x] Make a client registered with a session owned by the owner reference clientReference returns, so every user mapped to it can read, list and delete it and others cannot, and make the user the owner when it returns nothing, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L121))
     - [ ] An organization uses the client
+      - [x] Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L114))
     - [ ] An organization owns the client
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
 

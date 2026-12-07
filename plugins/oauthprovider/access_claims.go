@@ -21,6 +21,10 @@ type TokenClaimsInput struct {
 	// UserFields holds the account's configured attributes for ID-token
 	// contributors.
 	UserFields map[string]json.RawMessage
+	// ReferenceID is the tenant the user's consent was given for, from
+	// Authorization.ConsentReference. SessionID is the live session a
+	// user's tokens are issued for. Both are empty for client tokens.
+	ReferenceID, SessionID string
 }
 
 // TokenClaimsFunc contributes application claims to an access token. It runs
