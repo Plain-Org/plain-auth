@@ -54655,5 +54655,13 @@
       "marker": "t.Fatal(\"a request-added origin was trusted\", with.Trusted, without.Trusted)",
       "complete": true
     }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L501": [
+    {
+      "label": "A plugin endpoint calling EndpointContext.RequireSession answers 401 UNAUTHORIZED \"Unauthorized\" without a session and receives the caller's session with one",
+      "test": "conformance/goapi/trusted_origin_helpers_test.go",
+      "marker": "t.Fatal(\"a signed-out caller got\", refused)",
+      "complete": true
+    }
   ]
 }

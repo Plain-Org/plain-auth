@@ -15,6 +15,12 @@ func (c EndpointContext) Store() Store { return c.Auth.opts.Store }
 // SignUpAllowed reports whether a plugin may create a new account.
 func (c EndpointContext) SignUpAllowed() bool { return !c.Auth.opts.DisableSignUp }
 
+// RequireSession returns the caller's session, or a 401 UNAUTHORIZED error
+// when the request is not authenticated.
+func (c EndpointContext) RequireSession() (*SessionResult, error) {
+	return c.Auth.requireSession(c.Request.Context(), c.Request.Header)
+}
+
 // RequireFreshSession checks the authoritative session and the configured age for
 // a sensitive operation such as enrolling an additional credential.
 func (c EndpointContext) RequireFreshSession() (*SessionResult, error) {

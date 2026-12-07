@@ -845,7 +845,8 @@
     - [ ] Server-plugin helper functions
       - [x] `getSessionFromCtx` ([test](../../conformance/goapi/endpoint_hooks_test.go#L202))
         - [x] Read the caller's session from an endpoint or hook context ([test](../../conformance/goapi/endpoint_hooks_test.go#L202))
-      - [ ] `sessionMiddleware`
+      - [x] `sessionMiddleware` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L120))
+        - [x] A plugin endpoint calling EndpointContext.RequireSession answers 401 UNAUTHORIZED "Unauthorized" without a session and receives the caller's session with one ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L120))
       - [ ] `requireResourceOwnership`
       - [ ] `requireOrgRole`
   - Creating a client plugin — *not applicable: JavaScript only*

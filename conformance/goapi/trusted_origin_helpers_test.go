@@ -101,3 +101,32 @@ func TestTrustedOriginsWithDynamicBaseURL(t *testing.T) {
 		t.Fatal("the allowed hosts are not trusted on their schemes")
 	}
 }
+
+// RequireSession answers 401 UNAUTHORIZED without a session and returns the
+// caller's session with one.
+func TestPluginRequireSession(t *testing.T) {
+	who := auth.Plugin{ID: "who", Endpoints: []auth.Endpoint{{Method: "GET", Path: "/who", Handler: func(c auth.EndpointContext) (any, error) {
+		s, err := c.RequireSession()
+		if err != nil {
+			return nil, err
+		}
+		return map[string]string{"email": s.User.Email}, nil
+	}}}}
+	a := newHTTPAuth(t, auth.Options{BaseURL: "https://auth.example", RateLimit: new(bool), Plugins: []auth.Plugin{who}})
+	h := http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}
+	var refused struct{ Code, Message string }
+	_ = json.NewDecoder(serve(t, a, "GET", "/api/auth/who", "", nil, 401).Body).Decode(&refused)
+	if refused.Code != "UNAUTHORIZED" || refused.Message != "Unauthorized" {
+		t.Fatal("a signed-out caller got", refused)
+	}
+	res := serve(t, a, "POST", "/api/auth/sign-up/email", `{"name":"Sam","email":"sam@example.test","password":"local fixture password"}`, h, 200)
+	signed := http.Header{}
+	for _, c := range res.Cookies() {
+		signed.Add("Cookie", c.Name+"="+c.Value)
+	}
+	var out struct{ Email string }
+	_ = json.NewDecoder(serve(t, a, "GET", "/api/auth/who", "", signed, 200).Body).Decode(&out)
+	if out.Email != "sam@example.test" {
+		t.Fatal("a signed-in caller got", out)
+	}
+}
