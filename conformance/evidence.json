@@ -35436,7 +35436,7 @@
     {
       "label": "Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL",
       "test": "conformance/goapi/oauth_redirect_uri_test.go",
-      "marker": "if authorized != base+\"/oauth/return\" || exchanged != authorized {",
+      "marker": "if authorized != want || exchanged != want {",
       "complete": true
     }
   ],
@@ -35860,7 +35860,13 @@
     {
       "label": "Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL",
       "test": "conformance/goapi/oauth_redirect_uri_test.go",
-      "marker": "if authorized != base+\"/oauth/return\" || exchanged != authorized {"
+      "marker": "if authorized != want || exchanged != want {"
+    },
+    {
+      "label": "Send the default callback route as redirect_uri in the authorization request and the code exchange, use a configured URL instead, and refuse URLs that are not absolute HTTP(S) without a fragment",
+      "test": "conformance/goapi/oauth_redirect_uri_test.go",
+      "marker": "redirect_uri: authorized %q, exchanged %q",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L294/responseType": [
@@ -35987,6 +35993,12 @@
       "label": "Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in",
       "test": "conformance/goapi/oauth_signup_test.go",
       "marker": "if got := signin(\"closed\", \"fourth\", true); got != \"declined\" {"
+    },
+    {
+      "label": "With sign-up disabled for a provider, sign in an identity that already has its account and refuse a new one",
+      "test": "conformance/goapi/oauth_signup_test.go",
+      "marker": "a new identity signed up with sign-up disabled",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L339/authentication": [

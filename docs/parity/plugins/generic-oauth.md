@@ -462,9 +462,9 @@
       - [x] Request only the configured scopes on sign-in and link authorization URLs, replacing a preset's defaults ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Request each catalog provider's configured scopes on the authorization URL, and no scope for providers configured without any ([test](../../../providers/catalog_test.go#L163))
       - [x] A discovered OpenID Connect provider asks for openid when its configured scopes leave it out, and sends scopes that include it unchanged ([test](../../../providers/oidc_issuer_test.go#L125))
-    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L106))
       - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
-      - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
+      - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L106))
     - [x] `responseType` ([test](../../../providers/apple_microsoft_test.go#L116))
       - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
       - [x] A provider's AuthorizationParams response_type, code id_token for the Apple preset, replaces the default code in the authorization URL and sign-in still completes ([test](../../../providers/apple_microsoft_test.go#L116))
@@ -611,9 +611,10 @@
       - [x] scopes ([test](../../../providers/catalog_test.go#L163))
         - [x] Request only the configured scopes on sign-in and link authorization URLs, replacing a preset's defaults ([test](../../../conformance/goapi/provider_contract_test.go#L67))
         - [x] Each catalog provider's authorization URL requests exactly its configured scopes, such as email and public_profile together, and none when it has none ([test](../../../providers/catalog_test.go#L163))
-      - [ ] redirectURI
+      - [x] redirectURI ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L107))
         - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
-        - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
+        - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L106))
+        - [x] Send the default callback route as redirect_uri in the authorization request and the code exchange, use a configured URL instead, and refuse URLs that are not absolute HTTP(S) without a fragment ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L107))
       - [ ] responseType
         - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
       - [x] responseMode ([test](../../../providers/apple_microsoft_test.go#L139))
@@ -650,8 +651,9 @@
       - [x] disableImplicitSignUp ([test](../../../conformance/goapi/oauth_signup_test.go#L127))
         - [x] Refuse a first-time account without requestSignUp, create it with requestSignUp and sign a returning user in, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L120))
         - [x] Refuse a first-time account without requestSignUp, create it with requestSignUp and sign a returning user in, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L127))
-      - [ ] disableSignUp
+      - [x] disableSignUp ([test](../../../conformance/goapi/oauth_signup_test.go#L149))
         - [x] Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L154))
+        - [x] With sign-up disabled for a provider, sign in an identity that already has its account and refuse a new one ([test](../../../conformance/goapi/oauth_signup_test.go#L149))
       - [ ] authentication
         - [x] Send client credentials in a Basic header or in the token form, as each catalog provider is configured ([test](../../../providers/catalog_test.go#L59))
         - [x] HTTP Basic client authentication without a secret is refused when the instance is built ([test](../../../conformance/goapi/oauth_token_auth_test.go#L238))
