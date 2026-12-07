@@ -45,10 +45,22 @@ func cloneValues(v url.Values) url.Values {
 	return out
 }
 
+// queryMarkers are the signature, expiry and page markers a signed query
+// carries beside the authorization request.
+var queryMarkers = []string{"sig", "exp", "ba_iat", "ba_param", "ba_pl", "pa_login", "pa_signup", "pa_select", "pa_client", "pa_post", "pa_post_issuer", "pa_post_binding", "pa_consent"}
+
+// stripQueryMarkers leaves only the authorization request in q.
+func stripQueryMarkers(q url.Values) {
+	for _, k := range queryMarkers {
+		q.Del(k)
+	}
+}
+
 // requestStateMiddleware records a body's valid signed oauth_query on the
 // request before the host's hooks run, on the routes that accept one. An
 // invalid one records nothing and is refused by the route that reads it,
-// with that route's own answer.
+// with that route's own answer; a route that does not read one ignores it,
+// where another runtime refuses an invalid query on any route.
 func requestStateMiddleware() []auth.Middleware {
 	var out []auth.Middleware
 	for _, path := range []string{"/sign-in/**", "/sign-up/**", "/two-factor/**", "/passkey/verify-authentication", "/organization/set-active", "/organization/set-active-team", "/oauth2/**"} {
@@ -70,9 +82,7 @@ func recordRequestState(c *auth.HookContext) error {
 	if ms, err := strconv.ParseInt(q.Get("ba_iat"), 10, 64); err == nil {
 		state.SignedAt = time.UnixMilli(ms).UTC()
 	}
-	for _, name := range []string{"sig", "exp", "ba_param", "ba_iat", "ba_pl"} {
-		q.Del(name)
-	}
+	stripQueryMarkers(q)
 	state.Query = q
 	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), requestStateKey{}, state))
 	return nil

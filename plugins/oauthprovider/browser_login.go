@@ -134,9 +134,7 @@ func accountAuthorizationRequest(c auth.EndpointContext, q url.Values, postLogin
 		next.clearedSession, next.binding = q.Get("ba_pl"), q.Get("pa_post_binding")
 	}
 	ctx := context.WithValue(c.Request.Context(), continuedClientKey{}, next)
-	for _, k := range []string{"sig", "exp", "ba_iat", "ba_param", "pa_login", "pa_signup", "pa_select", "pa_client", "pa_post", "pa_post_issuer", "pa_post_binding", "pa_consent", "ba_pl"} {
-		q.Del(k)
-	}
+	stripQueryMarkers(q)
 	r := c.Request.Clone(ctx)
 	r.Method = http.MethodGet
 	r.URL.Path = strings.TrimRight(c.Auth.BasePath(), "/") + "/oauth2/authorize"

@@ -36713,7 +36713,7 @@
   ],
   "docs/content/docs/authentication/other-social-providers.mdx#L140/`tokenEndpointAuth`": [
     {
-      "label": "The helper presets that keep the standard token requests take each TokenEndpointAuth method, and Notion, VK, TikTok and WeChat refuse one",
+      "label": "LINE, Microsoft, Gumroad, HubSpot, Patreon, Slack and Yandex take Basic and client_secret_post, and Notion, VK, TikTok and WeChat refuse a method",
       "test": "providers/token_auth_test.go",
       "marker": "func TestPresetsTakeTokenEndpointAuth(t *testing.T) {"
     },
@@ -36722,6 +36722,11 @@
       "test": "providers/preset_more_test.go",
       "marker": "t.Fatal(\"client_secret_post did not send the credentials in the form:\", basic, r.PostForm)",
       "complete": true
+    },
+    {
+      "label": "Auth0, Keycloak and Okta sign in with HTTP Basic, a form-posted secret or a private-key JWT assertion",
+      "test": "providers/enterprise_oidc_test.go",
+      "marker": "the token request did not send a client assertion"
     }
   ],
   "provider-option/cloudflare/tokenEndpointAuth": [

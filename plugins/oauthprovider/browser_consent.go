@@ -172,9 +172,7 @@ func (opts Options) browserConsent(c auth.EndpointContext) (any, error) {
 			return nil, consentDecisionError(err)
 		}
 	}
-	for _, k := range []string{"sig", "exp", "ba_iat", "ba_param", "pa_consent", "pa_client", "ba_pl", "pa_post_issuer", "pa_post_binding"} {
-		q.Del(k)
-	}
+	stripQueryMarkers(q)
 	c.Request = c.Request.Clone(c.Request.Context())
 	c.Request.Header.Set("Accept", "application/json")
 	return opts.runBrowserAuthorization(c, q, &decision)

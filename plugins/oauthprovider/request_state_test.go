@@ -53,7 +53,11 @@ func TestRequestStateFrom(t *testing.T) {
 	post("/sign-in/email", `{"email":"user@example.test","password":"wrong password here"}`)
 	post("/sign-in/email", `{"email":"user@example.test","password":"wrong password here","oauth_query":"`+query+`x"}`)
 	post("/update-user", `{"name":"x","oauth_query":"`+query+`"}`)
-	if len(found) != 4 {
+	// A page query keeps none of the provider's markers, and names the
+	// session its post-login step cleared.
+	page := a.SignOAuthConsentQuery(url.Values{"client_id": {"app"}, "scope": {"openid"}, "pa_login": {origin}, "pa_client": {"digest"}, "pa_consent": {"request"}, "pa_post_binding": {"binding"}}, time.Now().Add(time.Minute), "sess-1")
+	post("/sign-up/email", `{"name":"New","email":"new@example.test","password":"short","oauth_query":"`+page+`"}`)
+	if len(found) != 5 {
 		t.Fatalf("the hook ran %d times", len(found))
 	}
 	state := seen[0]
@@ -62,5 +66,8 @@ func TestRequestStateFrom(t *testing.T) {
 	}
 	if found[1] || found[2] || found[3] {
 		t.Fatalf("a request without a valid query on a login route had state: %v", found)
+	}
+	if paged := seen[4]; !found[4] || paged.PostLoginClearedForSession != "sess-1" || len(paged.Query) != 2 || paged.Query.Get("scope") != "openid" {
+		t.Fatalf("a page query read %+v", paged)
 	}
 }
