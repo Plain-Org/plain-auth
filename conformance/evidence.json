@@ -39863,6 +39863,12 @@
       "label": "Text six-digit codes by default on both servers",
       "test": "conformance/phone-contract.mjs",
       "marker": "assert.match(m.code ?? m.Code, /^[0-9]{6}$/);"
+    },
+    {
+      "label": "With OTPLength 8, send-otp and request-password-reset deliver eight-digit codes that verify and reset; unset keeps six digits",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneOTPLength(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L308": [
@@ -40377,6 +40383,12 @@
       "label": "Deliver six-digit codes on both servers when no length is set",
       "test": "conformance/phone-contract.mjs",
       "marker": "assert.match(m.code ?? m.Code, /^[0-9]{6}$/);"
+    },
+    {
+      "label": "OTPLength 8 sends eight-digit verification and reset codes that verify and reset, zero keeps six digits, and -1 and 129 are refused",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneOTPLength(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L75/`POST /phone-number/send-otp`": [

@@ -44,8 +44,9 @@
     - [x] Return the verified phone number and clear the verification flag on disassociation ([test](../../../conformance/phone-contract.mjs#L62))
     - [x] Return phoneNumber and phoneNumberVerified on the user after verification on both servers ([test](../../../conformance/phone-contract.mjs#L41))
   - [ ] `PhoneNumberOptions`
-    - [ ] `otpLength`
+    - [x] `otpLength` ([test](../../../adapters/sqlstore/phone_branches_test.go#L186))
       - [x] Deliver six-digit codes on both servers when no length is set ([test](../../../conformance/phone-contract.mjs#L19))
+      - [x] OTPLength 8 sends eight-digit verification and reset codes that verify and reset, zero keeps six digits, and -1 and 129 are refused ([test](../../../adapters/sqlstore/phone_branches_test.go#L186))
     - [x] `sendOTP` ([test](../../../conformance/goapi/background_tasks_test.go#L391))
       - [x] Deliver verification SMS via an injected callback ([test](../../../adapters/sqlstore/phone_test.go#L85))
       - [x] Fail /phone-number/send-otp with 500 when the SMS sender fails without a background runner, and queue the send when one is set ([test](../../../conformance/goapi/background_tasks_test.go#L391))
@@ -159,8 +160,9 @@
         - [x] Parameter `newPassword` ([test](../../../conformance/phone-contract.mjs#L50))
           - [x] Sign in with the new password set through phone reset, on both servers ([test](../../../conformance/phone-contract.mjs#L50))
   - [ ] Options
-    - [ ] `otpLength`
+    - [x] `otpLength` ([test](../../../adapters/sqlstore/phone_branches_test.go#L186))
       - [x] Text six-digit codes by default on both servers ([test](../../../conformance/phone-contract.mjs#L19))
+      - [x] With OTPLength 8, send-otp and request-password-reset deliver eight-digit codes that verify and reset; unset keeps six digits ([test](../../../adapters/sqlstore/phone_branches_test.go#L186))
     - [x] `sendOTP` ([test](../../../adapters/sqlstore/phone_test.go#L85))
       - [x] Pass the number and a six-digit verification code to SendOTP ([test](../../../adapters/sqlstore/phone_test.go#L85))
     - [x] `expiresIn` ([test](../../../adapters/sqlstore/phone_options_test.go#L155))

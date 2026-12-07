@@ -180,3 +180,38 @@ func TestPhoneResetAndSignInBranches(t *testing.T) {
 		})
 	}
 }
+
+// OTPLength sets the length of verification and reset codes; zero keeps
+// six digits, and lengths outside 1 to 128 are refused.
+func TestPhoneOTPLength(t *testing.T) {
+	for _, length := range []int{-1, 129} {
+		if _, err := phonenumber.New(phonenumber.Options{OTPLength: length, SendOTP: func(context.Context, phonenumber.Message) error { return nil }}); err == nil {
+			t.Errorf("OTPLength %d was accepted", length)
+		}
+	}
+	for _, tc := range []struct{ length, want int }{{0, 6}, {8, 8}} {
+		store, _ := phoneStores(t, "memory")
+		h := newPhoneHarness(t, store, phonenumber.Options{OTPLength: tc.length, SignUpOnVerification: &phonenumber.SignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.test" }}})
+		const number = "+12025550121"
+		if got := h.post("/phone-number/send-otp", map[string]any{"phoneNumber": number}); got.Status != 200 {
+			t.Fatal("send-otp answered", got)
+		}
+		code := h.sms().Code
+		if len(code) != tc.want || strings.Trim(code, "0123456789") != "" {
+			t.Fatalf("OTPLength %d sent %q", tc.length, code)
+		}
+		if got := h.post("/phone-number/verify", map[string]any{"phoneNumber": number, "code": code}); got.Status != 200 {
+			t.Fatal("the code did not verify", got)
+		}
+		if got := h.post("/phone-number/request-password-reset", map[string]any{"phoneNumber": number}); got.Status != 200 {
+			t.Fatal("request-password-reset answered", got)
+		}
+		reset := h.sms().Code
+		if len(reset) != tc.want {
+			t.Fatalf("OTPLength %d sent the reset code %q", tc.length, reset)
+		}
+		if got := h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": reset, "newPassword": "a brand new password"}); got.Status != 200 {
+			t.Fatal("the reset code did not reset", got)
+		}
+	}
+}
