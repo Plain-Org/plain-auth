@@ -18,7 +18,8 @@
       - [x] Apply typ and required claims to the token, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
     - [x] `jwksUrl` ([test](../../../conformance/mcp.mjs#L38))
       - [x] Verify tokens against the issuer's JWKS URL, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
-    - [ ] `remoteVerify`
+    - [x] `remoteVerify` ([test](../../../plugins/mcp/handler_test.go#L247))
+      - [x] Verify through introspection: active tokens reach next, inactive ones get the invalid_token challenge, required scopes, a missing audience only when allowed, Force skipping the local check, and failures to OnError without the secret ([test](../../../plugins/mcp/handler_test.go#L247))
     - [x] `requiredScopes` ([test](../../../conformance/mcp.mjs#L38))
       - [x] Answer a token missing a required scope with 403 insufficient_scope, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
     - [x] `challengeScopes` ([test](../../../conformance/mcp.mjs#L38))

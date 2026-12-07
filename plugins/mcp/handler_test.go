@@ -238,3 +238,105 @@ func TestProtectedHandlerResource(t *testing.T) {
 		t.Fatal("two audiences were accepted")
 	}
 }
+
+// A handler that verifies through the issuer's introspection endpoint lets
+// an active token with the resource's audience reach next, answers an
+// inactive one with the invalid_token challenge, checks required scopes,
+// can accept an answer without an audience, and reports an introspection
+// failure to OnError without the API's secret.
+func TestProtectedHandlerRemote(t *testing.T) {
+	var answer atomic.Value
+	answer.Store(map[string]any{})
+	var status atomic.Int64
+	status.Store(200)
+	stub := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(int(status.Load()))
+		json.NewEncoder(w).Encode(answer.Load())
+	}))
+	t.Cleanup(stub.Close)
+	active := func(extra map[string]any) map[string]any {
+		claims := map[string]any{"active": true, "iss": issuer, "aud": resource, "sub": "user-9", "client_id": "client-1", "scope": "mcp:read", "exp": time.Now().Unix() + 60}
+		for k, v := range extra {
+			if v == nil {
+				delete(claims, k)
+			} else {
+				claims[k] = v
+			}
+		}
+		return claims
+	}
+	var seen map[string]any
+	var reported error
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen, _ = mcp.AccessTokenClaims(r.Context())
+		w.WriteHeader(204)
+	})
+	build := func(required []string, missingAudience bool) http.Handler {
+		t.Helper()
+		opts := mcp.ProtectedHandlerOptions{RequiredScopes: required, OnError: func(w http.ResponseWriter, r *http.Request, err error) {
+			reported = err
+			w.WriteHeader(502)
+		}}
+		opts.Issuer, opts.Audience, opts.Transport = issuer, []string{resource}, stub.Client().Transport
+		opts.Remote = &oauthprovider.RemoteVerification{IntrospectionURL: stub.URL + "/introspect", ClientID: "api", ClientSecret: "api-secret", AllowMissingAudience: missingAudience}
+		h, err := mcp.NewProtectedHandler(opts, next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h
+	}
+	h := build(nil, false)
+	answer.Store(active(nil))
+	if w := serve(h, "Bearer opaque-token", ""); w.Code != 204 || seen["sub"] != "user-9" {
+		t.Fatal("an active introspected token did not reach next", w.Code, seen)
+	}
+	answer.Store(map[string]any{"active": false})
+	w := serve(h, "Bearer opaque-token", "")
+	if w.Code != 401 || !strings.HasPrefix(w.Header().Get("WWW-Authenticate"), `Bearer error="invalid_token"`) || w.Header().Get("Access-Control-Expose-Headers") != "WWW-Authenticate" || !strings.Contains(w.Body.String(), `"code":-32000`) {
+		t.Fatal("an inactive token was not challenged", w.Code, w.Header(), w.Body.String())
+	}
+	answer.Store(active(nil))
+	if w := serve(build([]string{"mcp:write"}, false), "Bearer opaque-token", ""); w.Code != 403 || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope"`) {
+		t.Fatal("a missing required scope was not refused", w.Code, w.Header())
+	}
+	answer.Store(active(map[string]any{"aud": nil}))
+	if w := serve(h, "Bearer opaque-token", ""); w.Code != 401 {
+		t.Fatal("an answer without an audience was accepted", w.Code)
+	}
+	if w := serve(build(nil, true), "Bearer opaque-token", ""); w.Code != 204 {
+		t.Fatal("AllowMissingAudience refused an answer without an audience", w.Code)
+	}
+	answer.Store(active(map[string]any{"aud": "https://other.example.com"}))
+	if w := serve(build(nil, true), "Bearer opaque-token", ""); w.Code != 401 {
+		t.Fatal("AllowMissingAudience accepted another audience", w.Code)
+	}
+	// A signed token of another type fails the local check, unless Force
+	// leaves the decision to introspection.
+	f := newFixture(t)
+	signer, _ := jose.NewSigner(jose.SigningKey{Algorithm: jose.ES256, Key: f.signer}, new(jose.SignerOptions).WithHeader("kid", "k").WithType("JWT"))
+	payload, _ := json.Marshal(map[string]any{"iss": issuer, "aud": resource, "sub": "user-9", "exp": time.Now().Unix() + 60, "scope": "mcp:read"})
+	object, _ := signer.Sign(payload)
+	plainJWT, _ := object.CompactSerialize()
+	answer.Store(active(nil))
+	for _, force := range []bool{false, true} {
+		opts := mcp.ProtectedHandlerOptions{}
+		opts.Issuer, opts.Audience, opts.JWKSURL, opts.Transport = issuer, []string{resource}, f.jwks.URL, f.jwks.Client().Transport
+		opts.Remote = &oauthprovider.RemoteVerification{IntrospectionURL: stub.URL + "/introspect", ClientID: "api", ClientSecret: "api-secret", Force: force}
+		// Both test servers trust their own certificates; one transport
+		// reaches either.
+		pool := f.jwks.Client().Transport.(*http.Transport).TLSClientConfig.RootCAs
+		pool.AddCert(stub.Certificate())
+		forced, err := mcp.NewProtectedHandler(opts, next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w := serve(forced, "Bearer "+plainJWT, ""); (w.Code == 204) != force {
+			t.Fatalf("Force %v: a JWT of another type answered %d", force, w.Code)
+		}
+	}
+	status.Store(500)
+	if w := serve(h, "Bearer opaque-token", ""); w.Code != 502 || reported == nil || strings.Contains(reported.Error(), "api-secret") {
+		t.Fatal("an introspection failure did not reach OnError cleanly", w.Code, reported)
+	}
+}

@@ -58033,5 +58033,13 @@
       "marker": "has-permission for a stored role with role control %v: got %v",
       "complete": true
     }
+  ],
+  "plugin-symbol/mcp/McpProtectedRequestHandlerOptions/remoteVerify": [
+    {
+      "label": "Verify through introspection: active tokens reach next, inactive ones get the invalid_token challenge, required scopes, a missing audience only when allowed, Force skipping the local check, and failures to OnError without the secret",
+      "test": "plugins/mcp/handler_test.go",
+      "marker": "func TestProtectedHandlerRemote(",
+      "complete": true
+    }
   ]
 }
