@@ -454,8 +454,31 @@ func TestAccessTokenVerifierRemote(t *testing.T) {
 	}
 	both := remote(RemoteVerification{}, true)
 	answer(200, active(nil))
+	calls := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(forms)
+	}
+	before := calls()
 	if _, err := both.VerifyBearer(ctx, jwt("at+jwt")); err != nil {
 		t.Fatal("a JWT did not pass both checks", err)
+	}
+	if _, err := v.VerifyBearer(ctx, "access_opaque"); err != nil || calls() != before+2 {
+		t.Fatal("each remote verification did not make exactly one introspection call", calls()-before, err)
+	}
+	// A verifier with only a key set makes no introspection call.
+	local, err := NewAccessTokenVerifier(AccessTokenVerifierOptions{Issuer: iss, Audience: []string{aud}, JWKSURL: issuer.server.URL, Transport: stub.Client().Transport})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before = calls()
+	for range 2 {
+		if _, err := local.VerifyBearer(ctx, jwt("at+jwt")); err != nil {
+			t.Fatal("a local verifier refused a JWT", err)
+		}
+	}
+	if calls() != before {
+		t.Fatal("a local verifier called introspection", calls()-before)
 	}
 	_, err = both.VerifyBearer(ctx, jwt("JWT"))
 	refused(err, "invalid access token")

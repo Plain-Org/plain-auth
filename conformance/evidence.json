@@ -58138,5 +58138,13 @@
       "marker": "base %q published the %s endpoint as %q",
       "complete": true
     }
+  ],
+  "docs/content/docs/plugins/oauth-provider/resource-server.mdx#L151/Cost per request": [
+    {
+      "label": "Make exactly one introspection call per remote verification, for an opaque token and for a JWT, and none with only a key set",
+      "test": "plugins/oauthprovider/access_token_verifier_test.go",
+      "marker": "each remote verification did not make exactly one introspection call",
+      "complete": true
+    }
   ]
 }

@@ -1142,10 +1142,11 @@
     - [x] Spend a DPoP proof once across two verifiers sharing the SQL store, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resource_verifier_test.go#L26))
   - [ ] JWT or opaque tokens
     - [x] Introspect a resource-bound JWT minted by an independent issuer and preserve the claims originally signed for the grant ([test](../../../conformance/oauth-signed-introspection.mjs#L49))
-    - [x] Introspect every token after the local check with the API's form credentials, refuse inactive, audience-less, foreign, expired or wrongly issued answers, accept only a missing aud with AllowMissingAudience, skip the local check and its typ with Force, and treat a failed call as a server error ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L463))
+    - [x] Introspect every token after the local check with the API's form credentials, refuse inactive, audience-less, foreign, expired or wrongly issued answers, accept only a missing aud with AllowMissingAudience, skip the local check and its typ with Force, and treat a failed call as a server error ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L486))
     - [x] How the API verifies it ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
       - [x] Verify a signed token locally with the issuer keys and then by introspection, and an opaque token by introspection alone ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
-    - [ ] Cost per request
+    - [x] Cost per request ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L467))
+      - [x] Make exactly one introspection call per remote verification, for an opaque token and for a JWT, and none with only a key set ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L467))
     - [ ] Claims
   - [ ] Introspection
     - [x] Authenticate the issuing application and hide unbound machine token details from another registered client ([test](../../../conformance/oauth-introspection.mjs#L48))
