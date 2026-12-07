@@ -552,9 +552,10 @@
       - [x] Provider rejects PKCE ([test](../../../providers/catalog_test.go#L179))
         - [x] Omit the code challenge for catalog providers configured without PKCE and send it for the others ([test](../../../providers/catalog_test.go#L179))
   - [ ] Usage
-    - [ ] Sign In
+    - [x] Sign In ([test](../../../conformance/goapi/oauth_additional_data_test.go#L172))
       - [x] Start a hand-configured provider's sign-in, return to the callback URL with a session, and refuse an unbound or reused callback ([test](../../../conformance/goapi/oauth_test.go#L21))
       - [x] Keep the browser's additionalData with the flow and hand it to the callback's provider functions, validation and hooks, without reserved names ([test](../../../conformance/goapi/oauth_additional_data_test.go#L27))
+      - [x] Return a social sign-in to its callback URL with a session, and hand the browser's additionalData to the callback ([test](../../../conformance/goapi/oauth_additional_data_test.go#L172))
     - [ ] Sign In with an ID Token
       - [x] Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch ([test](../../../providers/oidc_test.go#L23))
       - [x] Answer USER_EMAIL_NOT_FOUND for a verified ID token without an email and INVALID_TOKEN for a refused one, without a session ([test](../../../conformance/goapi/provider_contract_test.go#L71))

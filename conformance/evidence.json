@@ -35675,6 +35675,12 @@
       "label": "Keep the browser's additionalData with the flow and hand it to the callback's provider functions, validation and hooks, without reserved names",
       "test": "conformance/goapi/oauth_additional_data_test.go",
       "marker": "func TestOAuthAdditionalData("
+    },
+    {
+      "label": "Return a social sign-in to its callback URL with a session, and hand the browser's additionalData to the callback",
+      "test": "conformance/goapi/oauth_additional_data_test.go",
+      "marker": "the returning sign-in left no session",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L81": [

@@ -157,10 +157,19 @@ func TestOAuthAdditionalData(t *testing.T) {
 				t.Fatal("the signed-in user has accounts", accounts, err)
 			}
 
-			// A flow without additionalData has none.
-			signIn("/sign-in/social", `{"provider":"local","callbackURL":"/done","disableRedirect":true}`)
+			// A flow without additionalData has none, and a returning user
+			// lands at the callback URL with a session.
+			if landing := signIn("/sign-in/social", `{"provider":"local","callbackURL":"/done","disableRedirect":true}`); landing != "/done" {
+				t.Fatal("a returning sign-in landed at", landing)
+			}
 			if got := views(); got["provider"] != nil || got["after hook"] != nil {
 				t.Fatal("a flow without additionalData saw", got)
+			}
+			var session struct {
+				User struct{ Email string } `json:"user"`
+			}
+			if err := json.NewDecoder(send("GET", "/get-session", "").Body).Decode(&session); err != nil || session.User.Email == "" {
+				t.Fatal("the returning sign-in left no session", session, err)
 			}
 
 			// A value that is not an object, or is too large, is refused
