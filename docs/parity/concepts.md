@@ -385,7 +385,7 @@
       - [x] Run hooks around session refreshes, field updates, sign-out, revocation, expired-session cleanup, password changes and multi-session replacement ([test](../../conformance/goapi/database_session_hooks_test.go#L20))
       - [x] Run hooks around profile updates, email changes and email verification ([test](../../conformance/goapi/database_user_hooks_test.go#L19))
       - [x] Run the session and user delete hooks when a user deletes their account ([test](../../conformance/goapi/database_user_hooks_test.go#L160))
-      - [x] Run the create after hooks for social sign-in, magic links, email codes and phone verification, once per new user ([test](../../conformance/goapi/database_decided_hooks_test.go#L265))
+      - [x] Run the create after hooks for social sign-in, magic links, email codes and phone verification, once per new user ([test](../../conformance/goapi/database_decided_hooks_test.go#L271))
       - [x] Run account hooks around the credential a sign-up stores, password changes, first passwords, unlinking and account deletion ([test](../../conformance/goapi/database_user_hooks_test.go#L246))
       - [x] Run the session create hooks for two-factor sign-in, verification and enrollment, device grants and the sign-in after an email link on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/session_hooks_planned_test.go#L20))
       - [x] Run the credential account hooks and the revoked sessions' delete hooks around a password reset link ([test](../../conformance/goapi/database_user_hooks_test.go#L376))
@@ -417,7 +417,7 @@
       - [x] Run verification hooks around SAML logout bindings and requests on SQLite, PostgreSQL and MySQL: the binding's create hooks follow the sign-in's session hooks once, a declined binding signs in without single logout, renewal runs its update after hooks, logout runs the request's create and the binding's delete hooks in one pass, and a declined logout response keeps the request ([test](../../adapters/sqlstore/sso_saml_hooks_test.go#L18))
       - [ ] 1. Before Hook
         - [x] Edit the stored fields of a new user or session, or cancel its creation, before anything is written ([test](../../conformance/goapi/database_hooks_test.go#L122))
-        - [x] Run the create before hooks for social sign-in, magic links, email codes and phone verification outside the store transaction, for new users only ([test](../../conformance/goapi/database_decided_hooks_test.go#L298))
+        - [x] Run the create before hooks for social sign-in, magic links, email codes and phone verification outside the store transaction, for new users only ([test](../../conformance/goapi/database_decided_hooks_test.go#L304))
         - [x] Plan a store-decided sign-in on SQLite, PostgreSQL and MySQL: the dry run stores nothing and a skipped link stays usable ([test](../../adapters/sqlstore/login_plan_test.go#L16))
         - [ ] Purpose
           - [x] Run before a user or session is created ([test](../../conformance/goapi/database_hooks_test.go#L122))
@@ -425,12 +425,12 @@
           - [x] Run before a user is updated, with the change applied ([test](../../conformance/goapi/database_user_hooks_test.go#L90))
           - [x] Run before a user and its sessions are deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L227))
           - [x] Run before an account is created, updated or deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L302))
-          - [x] Before hooks run for user, session and account creates, updates and deletes, before the store changes ([test](../../conformance/goapi/database_hooks_example_test.go#L203))
+          - [x] Before hooks run for user and account creates, updates and deletes, and for session creates and deletes, before the store changes ([test](../../conformance/goapi/database_hooks_example_test.go#L204))
         - [ ] Behavior
           - [x] Cancel a creation with ErrSkipWrite, edit the stored fields, and reject edits to other fields ([test](../../conformance/goapi/database_hooks_test.go#L165))
           - [x] Cancel a session update or delete with ErrSkipWrite, let one declined row keep every session of a revocation, and reject edits to fields an update does not store ([test](../../conformance/goapi/database_session_hooks_test.go#L193))
           - [x] Decline a profile update, email change or verification with ErrSkipWrite, and reject edits to fields the update does not store ([test](../../conformance/goapi/database_user_hooks_test.go#L100))
-          - [x] Skip a store-decided sign-in with its usual error, store nothing, and sign in a user stored while the hooks ran ([test](../../conformance/goapi/database_decided_hooks_test.go#L409))
+          - [x] Skip a store-decided sign-in with its usual error, store nothing, and sign in a user stored while the hooks ran ([test](../../conformance/goapi/database_decided_hooks_test.go#L423))
           - [x] Decline a guess at an email code with ErrSkipWrite before the code is compared: the code stays usable and no attempt is counted ([test](../../conformance/goapi/database_verification_code_hooks_test.go#L197))
           - [x] Decline a guess at a phone code with ErrSkipWrite before the provider is asked: no attempt is counted ([test](../../conformance/goapi/database_verification_code_hooks_test.go#L954))
           - [x] Decline a guess at a two-factor challenge or delivered code with ErrSkipWrite before it is compared: nothing is counted and the challenge stays usable ([test](../../adapters/sqlstore/twofactor_hooks_test.go#L365))
@@ -668,7 +668,7 @@
       - [x] Passing Server-Trusted Data ([test](../../conformance/goapi/oauth_flow_state_test.go#L104))
         - [x] Keep the signed issuer request in server-owned provider state and ignore client-supplied issuer context ([test](../../conformance/oauth-social-authorization.mjs#L32))
         - [x] A before hook on /sign-in/social, /link-social or /oauth-popup/start keeps server-derived values with HookContext.AddOAuthServerContext, and the start's after hooks and the callback read them in OAuthState.ServerContext under both strategies; a serverContext in the body or in additionalData is ignored; /oauth-popup/start keeps them too because it shares the redirect start, where the other runtime's popup start drops them ([test](../../conformance/goapi/oauth_flow_state_test.go#L104))
-        - [x] Behind the OAuth proxy the preview keeps the server context and link owner with its own flow on SQLite, PostgreSQL and MySQL and reads them on /callback/:id/oauth-proxy; production's hooks and provider callbacks see no flow state ([test](../../adapters/sqlstore/oauth_proxy_test.go#L112))
+        - [x] Behind the OAuth proxy the preview keeps the server context and link owner with its own flow on SQLite, PostgreSQL and MySQL and reads them on /callback/:id/oauth-proxy; production's hooks and provider callbacks see no flow state ([test](../../adapters/sqlstore/oauth_proxy_test.go#L121))
   - [ ] Handling Providers Without Email
     - [x] A provider profile without an email redirects to the error callback with error=email_not_found and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
     - [x] Apple ([test](../../providers/apple_microsoft_test.go#L92))
@@ -683,7 +683,7 @@
       - [x] The catalog's Facebook profile mapping, called directly, returns the app-scoped id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] GitHub
       - [x] When /user returns a null email, the preset takes the primary address from /user/emails, copies its verified flag either way and uses the numeric id as subject ([test](../../providers/providers_test.go#L58))
-      - [x] When GitHub's /user returns a null email, a browser sign-in takes the primary verified address from /user/emails, marks it verified and keys the account by the numeric id ([test](../../providers/provider_flows_test.go#L134))
+      - [x] When GitHub's /user returns a null email, a browser sign-in takes the primary verified address from /user/emails, marks it verified and keys the account by the numeric id ([test](../../providers/provider_flows_test.go#L135))
     - [ ] Kakao
       - [x] A browser sign-in through the Kakao preset gives the same email, name and image as the other runtime's provider, with the email verified ([test](../../providers/catalog_test.go#L214))
       - [x] The catalog's Kakao profile mapping, called directly, returns the numeric id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
@@ -698,15 +698,15 @@
     - [x] Roblox ([test](../../providers/catalog_test.go#L214))
       - [x] A browser sign-in through the Roblox preset with a profile that has no email gives the same <sub>@roblox.placeholder.invalid address, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L214))
       - [x] The catalog's Roblox profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
-    - [x] Create a placeholder email with `mapProfileToUser` ([test](../../providers/preset_cases_test.go#L187))
-      - [x] A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found ([test](../../providers/preset_cases_test.go#L187))
+    - [ ] Create a placeholder email with `mapProfileToUser`
+      - [x] A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found ([test](../../providers/preset_cases_test.go#L188))
     - [ ] Provider-specific notes
       - [x] Apple ([test](../../providers/apple_microsoft_test.go#L162))
         - [x] A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field ([test](../../providers/apple_microsoft_test.go#L40))
         - [x] An Apple browser sign-in whose ID token carries email_verified as a string signs in a verified user ([test](../../providers/apple_microsoft_test.go#L162))
-      - [x] GitHub ([test](../../providers/provider_flows_test.go#L129))
+      - [x] GitHub ([test](../../providers/provider_flows_test.go#L130))
         - [x] When /user returns a null email, the preset reads the primary address from /user/emails and copies its verified flag ([test](../../providers/providers_test.go#L58))
-        - [x] The GitHub preset requests read:user user:email by default, and when /user returns a null email the browser sign-in uses the primary verified address from /user/emails ([test](../../providers/provider_flows_test.go#L129))
+        - [x] The GitHub preset requests read:user user:email by default, and when /user returns a null email the browser sign-in uses the primary verified address from /user/emails ([test](../../providers/provider_flows_test.go#L130))
       - [x] Microsoft Entra ID ([test](../../providers/apple_microsoft_test.go#L190))
         - [x] The Microsoft provider anchors the account on oid and leaves the email unverified unless Microsoft lists it as a verified address ([test](../../providers/apple_microsoft_test.go#L190))
         - [x] The Entra preset requires an oid within the configured tenant and refuses tokens without one, from another tenant or for another audience ([test](../../providers/entra_test.go#L20))

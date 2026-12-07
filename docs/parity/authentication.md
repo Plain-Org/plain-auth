@@ -78,17 +78,17 @@
       - [x] In the cloudflare subtest, with a client secret the code exchange uses HTTP Basic client authentication ([test](../../providers/catalog_test.go#L58))
       - [x] Each catalog provider's refresh, cloudflare's included, uses its listed client authentication style, which is HTTP Basic with the client ID and secret for cloudflare ([test](../../providers/catalog_test.go#L320))
       - [x] The token authentication method selects HTTP Basic or the form secret for Cloudflare's code exchange and refresh ([test](../../providers/token_auth_test.go#L43))
-    - [x] Clients without a secret ([test](../../providers/provider_flows_test.go#L195))
-      - [x] A Cloudflare client without a secret keeps PKCE, sends neither a client secret nor a Basic header, and refreshes with only client_id, grant_type and refresh_token ([test](../../providers/provider_flows_test.go#L195))
+    - [x] Clients without a secret ([test](../../providers/provider_flows_test.go#L196))
+      - [x] A Cloudflare client without a secret keeps PKCE, sends neither a client secret nor a Basic header, and refreshes with only client_id, grant_type and refresh_token ([test](../../providers/provider_flows_test.go#L196))
     - [ ] Client visibility
     - [x] Refresh tokens ([test](../../providers/token_auth_test.go#L43))
       - [x] In the cloudflare subtest, sign-in requests only user-details.read, so offline_access is not requested by default ([test](../../providers/catalog_test.go#L163))
       - [x] Each catalog provider with a refresh contract, cloudflare included, refreshes at its token URL with grant_type refresh_token and exactly its listed fields, and returns the new access and refresh tokens ([test](../../providers/catalog_test.go#L294))
       - [x] With offline_access requested, the refresh token from the code exchange refreshes through /refresh-token with the chosen authentication ([test](../../providers/token_auth_test.go#L43))
-    - [x] Profile and email verification ([test](../../providers/preset_cases_test.go#L138))
+    - [x] Profile and email verification ([test](../../providers/preset_cases_test.go#L139))
       - [x] In the cloudflare subtest, the /user result maps to a session user named "A Person" from first_name and last_name, with the email, no image and emailVerified false ([test](../../providers/catalog_test.go#L214))
       - [x] In the cloudflare subtest, account-info returns the /user result object as the account data ([test](../../providers/catalog_test.go#L241))
-      - [x] Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email ([test](../../providers/preset_cases_test.go#L138))
+      - [x] Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email ([test](../../providers/preset_cases_test.go#L139))
 
 ## Cognito
 
@@ -103,12 +103,12 @@
     - [x] In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session ([test](../../providers/issuer_test.go#L143))
   - [ ] Sign In with Cognito
     - [x] In the cognito subtest, POST /api/auth/sign-in/social with provider cognito answers with the hosted authorization URL, with spaces in the scope encoded as %20 ([test](../../providers/issuer_test.go#L125))
-    - [x] POST /api/auth/sign-in/social with provider cognito answers with an authorization URL carrying the configured identity_provider, and a call's additionalParams.identity_provider replaces it ([test](../../providers/provider_flows_test.go#L254))
+    - [x] POST /api/auth/sign-in/social with provider cognito answers with an authorization URL carrying the configured identity_provider, and a call's additionalParams.identity_provider replaces it ([test](../../providers/provider_flows_test.go#L255))
   - [ ] Additional Options:
-    - [x] `scope` ([test](../../providers/provider_flows_test.go#L260))
+    - [x] `scope` ([test](../../providers/provider_flows_test.go#L261))
       - [x] In the cognito subtest, sign-in requests the default scope openid profile email ([test](../../providers/issuer_test.go#L130))
       - [x] Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid ([test](../../conformance/goapi/provider_contract_test.go#L41))
-      - [x] Scopes appended to the Cognito preset's Config.Scopes follow the default openid profile email in the authorization URL, joined with %20 and never + ([test](../../providers/provider_flows_test.go#L260))
+      - [x] Scopes appended to the Cognito preset's Config.Scopes follow the default openid profile email in the authorization URL, joined with %20 and never + ([test](../../providers/provider_flows_test.go#L261))
     - [x] `openid` ([test](../../providers/issuer_test.go#L143))
       - [x] In the cognito subtest, sign-in requests openid, and the callback fetches the pool's signing keys once to verify the returned ID token before issuing a session ([test](../../providers/issuer_test.go#L143))
     - [x] `profile` ([test](../../providers/issuer_test.go#L161))
@@ -116,16 +116,16 @@
     - [x] `email` ([test](../../providers/issuer_test.go#L161))
       - [x] In the cognito subtest, the session user's email and verification flag come from the ID token's email and email_verified claims ([test](../../providers/issuer_test.go#L161))
       - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and counts email_verified "true" as verified ([test](../../providers/issuer_test.go#L238))
-    - [x] `phone` ([test](../../providers/provider_flows_test.go#L245))
-      - [x] The phone scope added to the configured or requested scopes reaches the hosted authorize URL ([test](../../providers/provider_flows_test.go#L245))
-    - [x] `aws.cognito.signin.user.admin` ([test](../../providers/provider_flows_test.go#L245))
-      - [x] The aws.cognito.signin.user.admin scope reaches the hosted authorize URL with %20 between scopes ([test](../../providers/provider_flows_test.go#L245))
+    - [x] `phone` ([test](../../providers/provider_flows_test.go#L246))
+      - [x] The phone scope added to the configured or requested scopes reaches the hosted authorize URL ([test](../../providers/provider_flows_test.go#L246))
+    - [x] `aws.cognito.signin.user.admin` ([test](../../providers/provider_flows_test.go#L246))
+      - [x] The aws.cognito.signin.user.admin scope reaches the hosted authorize URL with %20 between scopes ([test](../../providers/provider_flows_test.go#L246))
     - [ ] `getUserInfo`
       - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and maps sub, username and the verification flag ([test](../../providers/issuer_test.go#L238))
       - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
       - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
-    - [x] `identityProvider` ([test](../../providers/provider_flows_test.go#L245))
-      - [x] The configured identity provider reaches the hosted authorize URL, and a call can override it ([test](../../providers/provider_flows_test.go#L245))
+    - [x] `identityProvider` ([test](../../providers/provider_flows_test.go#L246))
+      - [x] The configured identity provider reaches the hosted authorize URL, and a call can override it ([test](../../providers/provider_flows_test.go#L246))
     - [x] `refreshAccessToken` ([test](../../conformance/provider-credentials.mjs#L70))
       - [x] Through POST /refresh-token, a provider's custom refresh function receives the stored refresh token and its rotated refresh token is returned, matching the other runtime ([test](../../conformance/provider-credentials.mjs#L70))
   - [ ] Refresh tokens
@@ -141,10 +141,10 @@
     - [x] For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri ([test](../../providers/profile_presets_test.go#L125))
     - [x] The Discord preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange ([test](../../providers/catalog_test.go#L184))
     - [x] Under a custom mount the Discord preset sends that mount's callback route ([test](../../providers/catalog_test.go#L380))
-  - [x] Configure the provider ([test](../../providers/preset_cases_test.go#L187))
+  - [x] Configure the provider ([test](../../providers/preset_cases_test.go#L188))
     - [x] In the discord subtest, providers.New("discord", id, secret) sends that client ID and secret with the code to the token endpoint ([test](../../providers/catalog_test.go#L79))
     - [x] A provider profile without an email sends the browser to the error callback with error=email_not_found ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
-    - [x] A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email ([test](../../providers/preset_cases_test.go#L187))
+    - [x] A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email ([test](../../providers/preset_cases_test.go#L188))
   - [ ] Usage
     - [x] Sign In with Discord ([test](../../providers/catalog_test.go#L214))
       - [x] In the discord subtest, sign-in answers with discord.com's authorization URL asking for identify email with prompt none, and after the callback the session user has the global name, the animated avatar URL and the verified email ([test](../../providers/catalog_test.go#L214))
@@ -354,19 +354,19 @@
 ## GitHub
 
 - [ ] GitHub
-  - [x] Get your GitHub credentials ([test](../../providers/provider_flows_test.go#L94))
-    - [x] A GitHub OAuth app signs in through the browser with its client ID and secret and the read:user and user:email scopes ([test](../../providers/provider_flows_test.go#L94))
-  - [x] Configure the provider ([test](../../providers/provider_flows_test.go#L94))
-    - [x] providers.GitHub registered in SocialProviders sends its client ID and secret in the code exchange ([test](../../providers/provider_flows_test.go#L94))
-  - [x] Sign In with GitHub ([test](../../providers/provider_flows_test.go#L94))
-    - [x] A browser sign-in through providers.GitHub stores the numeric account ID and the verified primary email ([test](../../providers/provider_flows_test.go#L94))
-    - [x] `provider` ([test](../../providers/provider_flows_test.go#L94))
-      - [x] Posting provider github to /sign-in/social starts the GitHub authorization ([test](../../providers/provider_flows_test.go#L94))
+  - [x] Get your GitHub credentials ([test](../../providers/provider_flows_test.go#L95))
+    - [x] A GitHub OAuth app signs in through the browser with its client ID and secret and the read:user and user:email scopes ([test](../../providers/provider_flows_test.go#L95))
+  - [x] Configure the provider ([test](../../providers/provider_flows_test.go#L95))
+    - [x] providers.GitHub registered in SocialProviders sends its client ID and secret in the code exchange ([test](../../providers/provider_flows_test.go#L95))
+  - [x] Sign In with GitHub ([test](../../providers/provider_flows_test.go#L95))
+    - [x] A browser sign-in through providers.GitHub stores the numeric account ID and the verified primary email ([test](../../providers/provider_flows_test.go#L95))
+    - [x] `provider` ([test](../../providers/provider_flows_test.go#L95))
+      - [x] Posting provider github to /sign-in/social starts the GitHub authorization ([test](../../providers/provider_flows_test.go#L95))
   - [ ] Usage
-    - [x] Setting up your Github app ([test](../../providers/provider_flows_test.go#L157))
-      - [x] When GitHub refuses the email list, a user without a public email gets email_not_found and no session, and a public email signs in unverified ([test](../../providers/provider_flows_test.go#L157))
-    - [x] Why don't I have a refresh token? ([test](../../providers/provider_flows_test.go#L94))
-      - [x] A token response without a refresh token or expiry is kept as it is: get-access-token returns it without an expiry and refresh-token answers REFRESH_TOKEN_NOT_FOUND ([test](../../providers/provider_flows_test.go#L94))
+    - [x] Setting up your Github app ([test](../../providers/provider_flows_test.go#L158))
+      - [x] When GitHub refuses the email list, a user without a public email gets email_not_found and no session, and a public email signs in unverified ([test](../../providers/provider_flows_test.go#L158))
+    - [x] Why don't I have a refresh token? ([test](../../providers/provider_flows_test.go#L95))
+      - [x] A token response without a refresh token or expiry is kept as it is: get-access-token returns it without an expiry and refresh-token answers REFRESH_TOKEN_NOT_FOUND ([test](../../providers/provider_flows_test.go#L95))
 
 ## GitLab
 
@@ -396,16 +396,16 @@
 
 - [ ] Google
   - [ ] Get your Google credentials
-    - [x] Starting sign-in/social for the provider registered as google on each of two deployments sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L194))
+    - [x] Starting sign-in/social for the provider registered as google on each of two deployments sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L204))
     - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
     - [x] The Google preset sends the application's own callback route under localhost and production base URLs, and exchanges the code there ([test](../../providers/google_flow_test.go#L153))
     - [ ] Creating Your Google OAuth Credentials
     - [x] `http://localhost:3000/api/auth/callback/google` ([test](../../providers/google_flow_test.go#L141))
       - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
-      - [x] Starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L194))
+      - [x] Starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L204))
       - [x] Google sign-in on http://localhost:3000 sends http://localhost:3000/api/auth/callback/google as redirect_uri ([test](../../providers/google_flow_test.go#L141))
     - [x] `https://your-domain.com/api/auth/callback/google` ([test](../../providers/google_flow_test.go#L141))
-      - [x] On HTTPS deployments, starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L194))
+      - [x] On HTTPS deployments, starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L204))
       - [x] A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount ([test](../../conformance/goapi/dynamic_base_url_test.go#L342))
       - [x] Google sign-in on a production base URL sends its /api/auth/callback/google route as redirect_uri ([test](../../providers/google_flow_test.go#L141))
   - [ ] Configure the provider
@@ -413,7 +413,7 @@
     - [x] With providers.Google("client", "secret") registered as google, sign-in/social answers an authorization URL carrying the configured scope and prompt ([test](../../conformance/goapi/provider_contract_test.go#L67))
     - [x] The Google preset sends users to Google's authorization endpoint with openid email profile, a nonce and state, then verifies the ID token against Google's keys and signs them in ([test](../../providers/google_flow_test.go#L150))
     - [ ] Important: Set Your Base URL
-      - [x] With BaseURL set per deployment, the google authorization request's redirect_uri is that BaseURL plus /identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L194))
+      - [x] With BaseURL set per deployment, the google authorization request's redirect_uri is that BaseURL plus /identity/callback/google ([test](../../adapters/sqlstore/oauth_proxy_test.go#L204))
       - [x] With AUTH_SECRET set but neither BaseURL nor AUTH_URL (other URL variables such as BASE_URL are ignored), New refuses to start ([test](../../env_test.go#L63))
     - [x] Option 1: Environment Variable (Recommended) ([test](../../env_test.go#L31))
       - [x] With BaseURL unset, AUTH_URL=https://auth.test/v1/login sets the base URL https://auth.test and the base path /v1/login ([test](../../env_test.go#L31))
@@ -432,11 +432,12 @@
       - [x] A Google ID token submitted to sign-in/social is checked against Google's published keys, audience and nonce, and signs in without a redirect ([test](../../providers/google_flow_test.go#L215))
     - [x] Cross-Platform Sign In (Web, iOS, Android) ([test](../../providers/google_test.go#L86))
       - [x] Web, iOS and Android client IDs are accepted for directly submitted ID tokens, including an Android token whose audience is the web ID and whose authorized party is the Android ID ([test](../../providers/google_test.go#L86))
-    - [x] Restrict Sign-In to Google Workspace ([test](../../providers/google_flow_test.go#L197))
+    - [x] Restrict Sign-In to Google Workspace ([test](../../providers/google_flow_test.go#L306))
       - [x] With GoogleOptions.HostedDomain example.org, One Tap refuses ID tokens whose hd claim is elsewhere.org or missing (among other bad claims) ([test](../../adapters/sqlstore/onetap_test.go#L149))
       - [x] With HostedDomain *, One Tap accepts another Workspace domain and refuses a token without an hd claim ([test](../../adapters/sqlstore/onetap_test.go#L184))
-      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L318))
+      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L328))
       - [x] HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L197))
+      - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L306))
     - [x] Always ask to select an account ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] AuthorizationParams prompt=select_account consent on providers.Google appears on the sign-in authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] The same prompt appears on the link-social authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L95))
@@ -515,7 +516,7 @@
     - [x] The LINE channel's code exchange posts the client ID and secret given to the provider constructor ([test](../../providers/profile_presets_test.go#L77))
     - [x] A provider's Config.RedirectURL replaces the callback route in both the authorization request and the code exchange ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L96))
     - [x] Replacing a provider's Config.Scopes sends exactly those scopes on the sign-in authorization URL (shown with providers.Google and scope openid) ([test](../../conformance/goapi/provider_contract_test.go#L67))
-    - [x] LINE sends a configured forwarding redirect URL and added or replaced scopes ([test](../../providers/preset_more_test.go#L344))
+    - [x] LINE sends a configured forwarding redirect URL and added or replaced scopes ([test](../../providers/preset_more_test.go#L347))
   - [ ] Usage
     - [x] Sign In with LINE ([test](../../providers/profile_presets_test.go#L140))
       - [x] With the LINE channel registered as line, sign-in/social then the callback answers 302 with a session whose user has the profile's email and unverified status ([test](../../providers/profile_presets_test.go#L140))

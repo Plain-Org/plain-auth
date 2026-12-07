@@ -162,8 +162,8 @@
     - [ ] `verifyOTP`
       - [x] Reject a stale external verdict after another instance resends the code ([test](../../../adapters/sqlstore/phone_accounts_test.go#L207))
       - [x] Sign up through /phone-number/verify when the custom verifier accepts the code, after a code it rejected was counted ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L976))
-    - [x] `signUpOnVerification` ([test](../../../conformance/goapi/database_decided_hooks_test.go#L294))
-      - [x] Create the user with the temporary email and name on a number's first verification, and only a session on the next ([test](../../../conformance/goapi/database_decided_hooks_test.go#L294))
+    - [x] `signUpOnVerification` ([test](../../../conformance/goapi/database_decided_hooks_test.go#L300))
+      - [x] Create the user with the temporary email and name on a number's first verification, and only a session on the next ([test](../../../conformance/goapi/database_decided_hooks_test.go#L300))
       - [x] `getTempEmail` ([test](../../../conformance/phone-contract.mjs#L42))
         - [x] Give a first-use phone account the email the temporary-email function returns, on both servers ([test](../../../conformance/phone-contract.mjs#L42))
       - [x] `getTempName` ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L209))

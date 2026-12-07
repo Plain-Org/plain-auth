@@ -5,11 +5,11 @@
 ## Interfaces
 
 - [ ] OAuth proxy endpoints, types and options
-  - [x] Use one registered callback with independent deployments and session stores ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L45))
+  - [x] Use one registered callback with independent deployments and session stores ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))
   - [ ] `GET /callback/:id/oauth-proxy`
-    - [x] Consume the originating browser state once and verify the provider before creating the preview session ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L208))
+    - [x] Consume the originating browser state once and verify the provider before creating the preview session ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L218))
     - [x] Complete a popup across sites and return its session to the trusted opener ([test](../../../conformance/core.test.mjs#L1797))
-    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L324))
+    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L346))
   - [ ] `GET /oauth-proxy-callback`
     - [x] Accept the unqualified return path for a returning account through the released browser client ([test](../../../conformance/core.test.mjs#L1787))
   - [x] `OAuthProxyOptions` ([test](../../../oauth_proxy_test.go#L15))
@@ -22,8 +22,8 @@
       - [x] Check the profile lifetime and tolerate bounded clock skew ([test](../../../oauth_proxy_test.go#L56))
     - [x] `secret` ([test](../../../oauth_proxy_test.go#L56))
       - [x] Reject wrong-purpose records and honor only keys in the configured ring ([test](../../../oauth_proxy_test.go#L56))
-  - [x] `oAuthProxy` ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L45))
-    - [x] Install the plugin with separate provider credentials, databases and signing keys ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L45))
+  - [x] `oAuthProxy` ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))
+    - [x] Install the plugin with separate provider credentials, databases and signing keys ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))
 
 ## OAuth Proxy
 
@@ -32,11 +32,11 @@
   - [x] How it works ([test](../../../conformance/core.test.mjs#L1792))
     - [x] Follow the complete production-to-preview return with host-scoped cookies in Chrome ([test](../../../conformance/core.test.mjs#L1792))
   - [ ] Options
-    - [x] productionURL ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L194))
-      - [x] Send the production redirect URI and bypass the proxy on production itself ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L194))
+    - [x] productionURL ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L204))
+      - [x] Send the production redirect URI and bypass the proxy on production itself ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L204))
     - [x] currentURL ([test](../../../oauth_proxy_test.go#L104))
       - [x] Check all supported host environment fallbacks ([test](../../../oauth_proxy_test.go#L104))
     - [x] maxAge ([test](../../../oauth_proxy_test.go#L56))
       - [x] Accept the configured boundary and reject expired or future-dated profiles ([test](../../../oauth_proxy_test.go#L56))
-    - [x] secret ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L45))
-      - [x] Complete a flow with shared proxy credentials and per-environment session secrets ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L45))
+    - [x] secret ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))
+      - [x] Complete a flow with shared proxy credentials and per-environment session secrets ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))

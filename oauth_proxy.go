@@ -235,14 +235,14 @@ func (a *Auth) exchangeProxyCallback(w http.ResponseWriter, r *http.Request, id 
 		}
 		exchange, failure := a.exchangeProviderCode(ctx, provider, OAuthFlow{Provider: id, Verifier: grant.Verifier, Nonce: grant.Nonce}, q)
 		profile, tokens := exchange.Profile, exchange.Tokens
-		if failure == "" && id == "google" && !googleDomainAllowed(provider.GoogleHostedDomain, profile) {
-			failure = "INVALID_TOKEN"
+		if failure == "" && a.outsideHostedDomain(ctx, provider, profile) {
+			failure = "unable_to_get_user_info"
 		}
 		result.Error = failure
 		if failure == "" {
 			result.Profile, result.Tokens, result.Fields = profile, tokens, profile.AdditionalFields
 			result.ProfileData = profileMap(profile.Data)
-			if claims, ok := profile.Data.(map[string]any); ok && id == "google" {
+			if claims, ok := profile.Data.(map[string]any); ok {
 				result.GoogleHostedDomain, _ = claims["hd"].(string)
 			}
 		}

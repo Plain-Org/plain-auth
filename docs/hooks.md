@@ -187,7 +187,7 @@ Hooks never run inside a database transaction, so they may read and write throug
 | Password sign-in with the two-factor plugin, for an account without a second factor or with a trusted device | | Create | | 401 `FAILED_TO_CREATE_SESSION` |
 | `/two-factor/verify-totp`, `/verify-otp` and `/verify-backup-code`; `POST /device/token`; the sign-in after an email link with `AutoSignInAfterVerification` | | Create | | 500 `FAILED_TO_CREATE_SESSION` |
 
-Every before hook of a sign-in runs before anything is stored, so a skipped session also leaves a new user unstored, where another runtime has already created the user when its session fails. A hook that returns another error answers with it, and a browser social callback then answers that error instead of redirecting. [Decided sign-in hook tests](../conformance/goapi/database_decided_hooks_test.go)
+Every before hook of a sign-in runs before anything is stored, so a skipped session also leaves a new user unstored, where another runtime has already created the user when its session fails. A hook that returns another error answers with it. A browser social callback answers that error instead of redirecting, except for the codes it maps to the error callback: `SIGN_UP_DISABLED`, `EMAIL_NOT_VERIFIED`, `VALIDATION_ERROR`, `MISSING_FIELD` and `OAUTH_PROFILE_CONFLICT`. [Decided sign-in hook tests](../conformance/goapi/database_decided_hooks_test.go)
 
 ### Observe ended sessions
 

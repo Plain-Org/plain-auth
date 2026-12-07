@@ -71,7 +71,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Sign a session cookie exactly like another runtime's fixture and read that runtime's signed cookie back ([test](../../cookies_test.go#L12))
   - Cookie parsing and serialization (`./cookies/utils`) — *not applicable: JavaScript only*
   - [ ] OAuth protocol operations (`./oauth2`)
-    - [x] Send an S256 PKCE challenge, exchange the code with the matching verifier and refresh tokens for a public client without a secret ([test](../../providers/provider_flows_test.go#L195))
+    - [x] Send an S256 PKCE challenge, exchange the code with the matching verifier and refresh tokens for a public client without a secret ([test](../../providers/provider_flows_test.go#L196))
   - React client hooks (`./react`) — *not applicable: JavaScript only*
   - Solid client bindings (`./solid`) — *not applicable: JavaScript only*
   - Lynx client bindings (`./lynx`) — *not applicable: JavaScript only*
@@ -139,8 +139,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Mail a sign-in link, verify it once into a session, create or promote the mailbox owner and refuse untrusted callbacks on three SQL engines ([test](../../adapters/sqlstore/magiclink_test.go#L23))
   - [ ] Plugin interface for multi session (`./plugins/multi-session`)
     - [x] Remember, list, switch, revoke and sign out accounts per browser through the released client on both runtimes ([test](../../conformance/core.test.mjs#L560))
-  - [x] Plugin interface for oauth proxy (`./plugins/oauth-proxy`) ([test](../../adapters/sqlstore/oauth_proxy_test.go#L45))
-    - [x] Initialize the Go plugin and complete a browser-bound authorization across separate stores ([test](../../adapters/sqlstore/oauth_proxy_test.go#L45))
+  - [x] Plugin interface for oauth proxy (`./plugins/oauth-proxy`) ([test](../../adapters/sqlstore/oauth_proxy_test.go#L46))
+    - [x] Initialize the Go plugin and complete a browser-bound authorization across separate stores ([test](../../adapters/sqlstore/oauth_proxy_test.go#L46))
   - [ ] Plugin interface for organization (`./plugins/organization`)
     - [x] Create an organization with its owner, set and list active organizations, and invite, resend and accept members with role checks ([test](../../plugins/organization/organization_test.go#L30))
   - [ ] Plugin interface for organization permissions (`./plugins/organization/access`)

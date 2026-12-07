@@ -412,6 +412,9 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 		if failure != "" {
 			return fail(failure)
 		}
+		if a.outsideHostedDomain(ctx, p, grant.Profile) {
+			return fail("unable_to_get_user_info")
+		}
 		profile, tokens = grant.Profile, grant.Tokens
 		var fieldErr *APIError
 		accountFields, fieldErr = a.mapAccountFields(ctx, p, grant)
@@ -429,18 +432,11 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 		} else if returned.GoogleHostedDomain != "" {
 			profile.Data = map[string]any{"hd": returned.GoogleHostedDomain}
 		}
-		if !validSocialProfile(profile) {
+		if !validSocialProfile(profile) || a.outsideHostedDomain(ctx, p, profile) {
 			return fail("unable_to_get_user_info")
 		}
 		disableSignUp = disableSignUp || returned.DisableSignUp
 		p.RequireEmailVerification = p.RequireEmailVerification || returned.RequireEmailVerification
-	}
-	// A Google account outside the hosted domain has no usable profile: the
-	// browser goes to the error callback, as in another runtime, where a
-	// directly submitted ID token answers 401.
-	if id == "google" && !googleDomainAllowed(p.GoogleHostedDomain, profile) {
-		a.Logger().ErrorContext(ctx, "Google sign-in rejected: the ID token's hosted domain does not satisfy GoogleHostedDomain")
-		return fail("unable_to_get_user_info")
 	}
 	result, created, err := a.completeProfile(ctx, r, id, flow.CallbackURL, profile, tokens, OAuthLoginOptions{AccountFields: accountFields, DisableSignUp: disableSignUp, RequireEmailVerification: p.RequireEmailVerification, AllowVerifiedEmailLink: p.AllowVerifiedEmailLink, LinkUserID: flow.LinkUserID, LinkSessionToken: a.cookieToken(r.Header)})
 	// A refusal by ValidateUserInfo comes first, so no other mapping can
@@ -776,7 +772,9 @@ func (a *Auth) completeProfileWith(ctx context.Context, r *http.Request, method,
 		})
 	}
 	options.DisableSignUp = options.DisableSignUp || a.opts.DisableSignUp || a.opts.SocialProviders[id].DisableSignUp
-	if id == "google" && !googleDomainAllowed(a.opts.SocialProviders[id].GoogleHostedDomain, p) {
+	// A social provider's hosted domain never applies to an enterprise
+	// provider that shares its ID.
+	if method == "oauth" && !googleDomainAllowed(a.opts.SocialProviders[id].GoogleHostedDomain, p) {
 		return AuthResult{}, false, &APIError{401, "INVALID_TOKEN", "Invalid token"}
 	}
 	now := a.now().UTC().Truncate(time.Millisecond)
@@ -991,4 +989,17 @@ func (a *Auth) directOAuth(w http.ResponseWriter, r *http.Request, id string, p 
 		return out, err
 	}
 	return map[string]any{"redirect": false, "token": account.Token, "user": account.User}, nil
+}
+
+// outsideHostedDomain reports, and logs, a Google account outside the
+// provider's GoogleHostedDomain, whatever key the provider is registered
+// under. Its browser sign-in has no usable profile and goes to the error
+// callback before any account field mapping, as in another runtime, where a
+// directly submitted ID token answers 401.
+func (a *Auth) outsideHostedDomain(ctx context.Context, p OAuthProvider, profile OAuthProfile) bool {
+	if googleDomainAllowed(p.GoogleHostedDomain, profile) {
+		return false
+	}
+	a.Logger().ErrorContext(ctx, "Google sign-in rejected: the ID token's hosted domain does not satisfy GoogleHostedDomain")
+	return true
 }

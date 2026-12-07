@@ -191,6 +191,12 @@ func (d *decidedSignIns) get(client *http.Client, target string) *http.Response 
 // social signs in through the provider and returns the final redirect target.
 func (d *decidedSignIns) social() string {
 	d.t.Helper()
+	return d.socialCallback().Header.Get("Location")
+}
+
+// socialCallback signs in through the provider and returns the callback's answer.
+func (d *decidedSignIns) socialCallback() *http.Response {
+	d.t.Helper()
 	client := d.browser()
 	payload, _ := json.Marshal(map[string]string{"provider": "local", "callbackURL": "/done", "errorCallbackURL": "/failed"})
 	req, _ := http.NewRequest("POST", d.base+"/api/auth/sign-in/social", bytes.NewReader(payload))
@@ -204,7 +210,7 @@ func (d *decidedSignIns) social() string {
 	_ = json.NewDecoder(res.Body).Decode(&start)
 	res.Body.Close()
 	callback := d.get(client, start.URL).Header.Get("Location")
-	return d.get(client, callback).Header.Get("Location")
+	return d.get(client, callback)
 }
 
 func (d *decidedSignIns) magicLink(email string) string {
@@ -392,13 +398,21 @@ func TestDatabaseBeforeHooksForDecidedSignIns(t *testing.T) {
 		t.Fatal("a failing session hook redirected to", got)
 	}
 	d.sessionBefore = nil
-	// A hook that refuses sign-up answers with its error, and stores nothing.
+	// A hook that refuses sign-up with its own code answers with its error,
+	// one with a code the callback maps redirects to the error callback, and
+	// neither stores anything.
 	d.userBefore = func(*authn.UserRecord) error {
 		return &authn.APIError{Status: 400, Code: "SIGNUP_DISABLED", Message: "Signup is disabled"}
 	}
 	d.providerEmail = "refused@example.com"
-	if got := d.social(); strings.HasSuffix(got, "/done") {
-		t.Fatal("a refused social sign-up signed in")
+	if res := d.socialCallback(); res.StatusCode != 400 || res.Header.Get("Location") != "" {
+		t.Fatal("a refused social sign-up answered", res.StatusCode, res.Header.Get("Location"))
+	}
+	d.userBefore = func(*authn.UserRecord) error {
+		return &authn.APIError{Status: 403, Code: "SIGN_UP_DISABLED", Message: "Sign up is disabled"}
+	}
+	if got := d.social(); got != "/failed?error=signup_disabled" {
+		t.Fatal("a mapped sign-up refusal went to", got)
 	}
 	if _, err := d.store.FindAccountUser(t.Context(), "refused@example.com"); err == nil {
 		t.Fatal("a refused social sign-up stored its user")

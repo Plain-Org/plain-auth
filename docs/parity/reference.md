@@ -48,8 +48,8 @@
   - [x] A provider profile without an email returns to the error callback with error=email_not_found and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
   - [x] What is it? ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
     - [x] A profile without an email redirects with error=email_not_found ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
-  - [x] Common Causes ([test](../../providers/provider_flows_test.go#L174))
-    - [x] When GitHub refuses the email list (an app without the email permission), a user with no public email gets email_not_found and no session, while a public email signs in unverified ([test](../../providers/provider_flows_test.go#L174))
+  - [x] Common Causes ([test](../../providers/provider_flows_test.go#L175))
+    - [x] When GitHub refuses the email list (an app without the email permission), a user with no public email gets email_not_found and no session, while a public email signs in unverified ([test](../../providers/provider_flows_test.go#L175))
   - [ ] How to resolve
     - [x] Request the correct scopes ([test](../../conformance/social-signup.mjs#L54))
       - [x] The authorization request carries the provider's configured scopes plus any the sign-in or link asks for, on both runtimes ([test](../../conformance/social-signup.mjs#L54))
@@ -102,7 +102,7 @@
     - [x] When the provider returns an error instead of a code, such as a declined consent, the callback passes that error and its description to the error page instead of no_code, and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L103))
   - [ ] How to resolve
     - [ ] Use the standard Authorization Code flow
-      - [x] GitHub's authorization request carries the callback redirect URI and an S256 PKCE challenge, and the callback exchanges the code with its verifier to sign in ([test](../../providers/provider_flows_test.go#L121))
+      - [x] GitHub's authorization request carries the callback redirect URI and an S256 PKCE challenge, and the callback exchanges the code with its verifier to sign in ([test](../../providers/provider_flows_test.go#L122))
     - [x] Verify callback URL and parameter delivery ([test](../../providers/line_test.go#L260))
       - [x] The authorization request and the code exchange both send {base}/api/auth/callback/{registration} as redirect_uri, and the provider's return to that route completes the sign-in ([test](../../providers/line_test.go#L260))
   - [ ] Debug locally
@@ -127,7 +127,7 @@
 - [ ] signup_disabled
   - [x] With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401) ([test](../../conformance/goapi/oauth_signup_test.go#L131))
   - [ ] How to fix
-    - [x] A user create hook that refuses sign-up stops a social sign-in and stores nothing ([test](../../conformance/goapi/database_decided_hooks_test.go#L404))
+    - [x] A user create hook that refuses sign-up stops a social sign-in and stores nothing ([test](../../conformance/goapi/database_decided_hooks_test.go#L418))
 
 ## state_invalid
 
@@ -182,7 +182,7 @@
       - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
     - [ ] How to fix
   - [ ] `state_security_mismatch` - state not persisted correctly (database strategy)
-    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L100))
+    - [ ] Common causes
       - [x] The OAuth state cookie lives as long as the flow, ten minutes, for both strategies ([test](../../conformance/goapi/oauth_state_rotation_test.go#L100))
     - [ ] How to fix
   - [ ] `state_generation_error` - unable to create verification
@@ -217,10 +217,10 @@
 ## unable_to_create_session
 
 - [ ] unable_to_create_session
-  - [x] What is it? ([test](../../conformance/goapi/database_decided_hooks_test.go#L383))
-    - [x] A skipped session on a social sign-in redirects with unable_to_create_session and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L383))
-  - [x] Common Causes ([test](../../conformance/goapi/database_decided_hooks_test.go#L392))
-    - [x] A failing session hook fails the social callback without a redirect ([test](../../conformance/goapi/database_decided_hooks_test.go#L392))
+  - [x] What is it? ([test](../../conformance/goapi/database_decided_hooks_test.go#L389))
+    - [x] A skipped session on a social sign-in redirects with unable_to_create_session and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L389))
+  - [x] Common Causes ([test](../../conformance/goapi/database_decided_hooks_test.go#L398))
+    - [x] A failing session hook fails the social callback without a redirect ([test](../../conformance/goapi/database_decided_hooks_test.go#L398))
   - [ ] How to resolve
     - [ ] Verify database and session storage
     - [ ] Check schema and migrations
@@ -231,14 +231,14 @@
 
 - [ ] unable_to_create_user
   - [ ] What is it?
-    - [x] A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L357))
+    - [x] A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L363))
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Verify database connectivity
     - [ ] Validate schema and constraints
     - [ ] Run migrations
     - [ ] Review custom hooks
-      - [x] A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L357))
+      - [x] A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L363))
     - [ ] Inspect logs
 
 ## unable_to_get_user_info

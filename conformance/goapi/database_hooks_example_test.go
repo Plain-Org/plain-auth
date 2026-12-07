@@ -115,8 +115,9 @@ func TestDatabaseHooksExample(t *testing.T) {
 	}
 }
 
-// Before hooks run for user, session and account creates, updates and
-// deletes, before the store changes: a delete hook still finds its row.
+// Before hooks run for user and account creates, updates and deletes, and
+// for session creates and deletes, before the store changes: a delete hook
+// still finds its row.
 func TestDatabaseBeforeHooksEveryWrite(t *testing.T) {
 	var mu sync.Mutex
 	ran := map[string]int{}

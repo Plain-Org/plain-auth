@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -62,6 +63,8 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 				delete(states, origin)
 				return s, ok
 			}
+			// Each deployment logs to its own buffer.
+			logs := map[string]*bytes.Buffer{}
 			configure := func(origin string) (*auth.Auth, *Store) {
 				t.Helper()
 				opts := oauthproxy.Options{ProductionURL: production, CurrentURL: origin, Secret: secret}
@@ -85,9 +88,15 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 						domain = "elsewhere.test"
 					}
 					profile.Data = map[string]any{"hd": domain}
+					// A consumer account carries no hosted domain.
+					if profile.Subject == "consumer" {
+						profile.Data = map[string]any{}
+					}
 					return profile, err
 				}
 				var fields map[string]auth.UserField
+				// Production admits any Workspace domain; the preview only its own.
+				provider.GoogleHostedDomain = "*"
 				if origin == preview {
 					// The preview has a public client ID and no provider secret.
 					provider.GoogleHostedDomain = "social.test"
@@ -123,7 +132,8 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 						return nil
 					}}},
 				}
-				host, err := auth.New(auth.Options{Store: db, BaseURL: origin, BasePath: mount, Secret: "a separate environment credential " + origin, TrustedOrigins: []string{preview}, Plugins: []auth.Plugin{plugin}, RateLimit: &off, EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"google": provider}, UserAdditionalFields: fields, Hooks: hooks})
+				logs[origin] = &bytes.Buffer{}
+				host, err := auth.New(auth.Options{Store: db, BaseURL: origin, BasePath: mount, Logger: slog.New(slog.NewTextHandler(logs[origin], nil)), Secret: "a separate environment credential " + origin, TrustedOrigins: []string{preview}, Plugins: []auth.Plugin{plugin}, RateLimit: &off, EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"google": provider}, UserAdditionalFields: fields, Hooks: hooks})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -316,6 +326,18 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 			w = proxyRequest(t, origin, "GET", relay(callback).String(), nil, browser, 302)
 			if w.Header().Get("Location") != "/error?error=unable_to_get_user_info" {
 				t.Fatal("preview accepted a different hosted domain:", w.Header().Get("Location"))
+			}
+			// Production refuses an account outside every Workspace domain
+			// with the same code, and logs it.
+			issuer.set("consumer", map[string]any{"locale": "en"})
+			callback, browser = begin("/sign-in/social", nil)
+			logs[production].Reset()
+			w = proxyRequest(t, origin, "GET", relay(callback).String(), nil, browser, 302)
+			if w.Header().Get("Location") != "/error?error=unable_to_get_user_info" {
+				t.Fatal("production accepted an account without a hosted domain:", w.Header().Get("Location"))
+			}
+			if !strings.Contains(logs[production].String(), "hosted domain does not satisfy GoogleHostedDomain") {
+				t.Fatal("production did not log the refused hosted domain:", logs[production].String())
 			}
 			issuer.set("unverified", map[string]any{"locale": "en"})
 			callback, browser = begin("/sign-in/social", nil)

@@ -273,3 +273,44 @@ func sameScopes(got, want string) bool {
 	slices.Sort(b)
 	return slices.Equal(a, b)
 }
+
+// HostedDomain is enforced whatever key the provider is registered under,
+// and "*" admits any Workspace domain but no consumer account.
+func TestGoogleHostedDomainUnderAnyKey(t *testing.T) {
+	for _, tc := range []struct {
+		key, want string
+		hd        any
+		admitted  bool
+	}{
+		{"workspace", "company.com", "company.com", true},
+		{"workspace", "company.com", nil, false},
+		{"workspace", "company.com", "other.com", false},
+		{"google", "*", "any-workspace.com", true},
+		{"google", "*", nil, false},
+	} {
+		server := newGoogleServer(t)
+		if tc.hd == nil {
+			delete(server.claims, "hd")
+		} else {
+			server.claims["hd"] = tc.hd
+		}
+		p := GoogleWithOptions(GoogleOptions{ClientID: "web-client", ClientSecret: "secret", HostedDomain: tc.want, HTTPClient: server.client()})
+		sent := ""
+		p.CustomizeAuthorization = func(u *url.URL) { server.nonce, sent = u.Query().Get("nonce"), u.Query().Get("hd") }
+		host := newGenericHost(t, tc.key, p)
+		done := host.signIn(tc.key, "/sign-in/social", `{"provider":"`+tc.key+`","callbackURL":"/done","errorCallbackURL":"/oops"}`, nil)
+		if sent != tc.want {
+			t.Errorf("key %s with HostedDomain %s sent hd=%q", tc.key, tc.want, sent)
+		}
+		if admitted := done.Header().Get("Location") == "/done"; admitted != tc.admitted {
+			t.Errorf("key %s with HostedDomain %s and hd %v: the browser went to %q", tc.key, tc.want, tc.hd, done.Header().Get("Location"))
+		} else if !admitted && done.Header().Get("Location") != "/oops?error=unable_to_get_user_info" {
+			t.Errorf("key %s refused hd %v with %q", tc.key, tc.hd, done.Header().Get("Location"))
+		}
+		raw, _ := json.Marshal(map[string]any{"provider": tc.key, "idToken": map[string]any{"token": server.token("direct"), "nonce": "direct"}})
+		res := host.post("/sign-in/social", string(raw), nil)
+		if tc.admitted && res.Code != 200 || !tc.admitted && (res.Code != 401 || !strings.Contains(res.Body.String(), `"INVALID_TOKEN"`)) {
+			t.Errorf("key %s with HostedDomain %s and hd %v: a direct ID token answered %d %s", tc.key, tc.want, tc.hd, res.Code, res.Body)
+		}
+	}
+}

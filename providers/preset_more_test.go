@@ -324,12 +324,15 @@ func TestVercelRefreshTokenKept(t *testing.T) {
 		e.Token:   fixed(200, `{"access_token":"a","refresh_token":"r","token_type":"bearer","expires_in":3600}`),
 		e.Profile: fixed(200, `{"sub":"v-1","email":"v@example.org","email_verified":true,"name":"V"}`),
 	})))
-	signedInUser(t, f)
+	user := signedInUser(t, f)
 	var accounts []struct{ ID string }
 	f.call(t, "GET", "/list-accounts", "", &accounts)
 	var refused struct{ Code string }
-	if len(accounts) != 1 || f.call(t, "POST", "/refresh-token", `{"accountId":"`+accounts[0].ID+`"}`, &refused) != 400 || refused.Code == "" {
+	if len(accounts) != 1 || f.call(t, "POST", "/refresh-token", `{"accountId":"`+accounts[0].ID+`"}`, &refused) != 400 || refused.Code != "TOKEN_REFRESH_NOT_SUPPORTED" {
 		t.Fatalf("a Vercel refresh answered %+v", refused)
+	}
+	if row, err := f.store.ProviderCredential(context.Background(), user.ID, accounts[0].ID); err != nil || row.RefreshToken != "r" {
+		t.Fatalf("the stored Vercel refresh token is %q (%v)", row.RefreshToken, err)
 	}
 }
 

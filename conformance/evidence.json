@@ -3355,7 +3355,7 @@
     {
       "label": "PayPal refuses to start without a client secret and refuses a back-channel ID token that is not a JWT",
       "test": "providers/preset_cases_test.go",
-      "marker": "t.Fatal(\"PayPal started without a client secret\")",
+      "marker": "t.Fatal(\"PayPal without a client secret started or failed for another reason:\", err)",
       "complete": true
     }
   ],
@@ -24015,7 +24015,7 @@
       "marker": "// A declined credential cancels the sign-up; an accepted one is reported with its stored ID."
     },
     {
-      "label": "Before hooks run for user, session and account creates, updates and deletes, before the store changes",
+      "label": "Before hooks run for user and account creates, updates and deletes, and for session creates and deletes, before the store changes",
       "test": "conformance/goapi/database_hooks_example_test.go",
       "marker": "t.Errorf(\"the %s before hook never ran (all: %v)\", e, ran)"
     }
@@ -29368,8 +29368,18 @@
     {
       "label": "HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain",
       "test": "providers/google_flow_test.go",
-      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())",
+      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())"
+    },
+    {
+      "label": "Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Errorf(\"key %s with HostedDomain %s and hd %v: the browser went to %q\", tc.key, tc.want, tc.hd, done.Header().Get(\"Location\"))",
       "complete": true
+    },
+    {
+      "label": "Through the OAuth proxy, production refuses an account without a hosted domain with unable_to_get_user_info",
+      "test": "adapters/sqlstore/oauth_proxy_test.go",
+      "marker": "t.Fatal(\"production accepted an account without a hosted domain:\", w.Header().Get(\"Location\"))"
     }
   ],
   "provider-option/huggingface/clientId": [
@@ -30670,7 +30680,12 @@
     {
       "label": "HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token",
       "test": "providers/google_flow_test.go",
-      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())",
+      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())"
+    },
+    {
+      "label": "Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Errorf(\"key %s with HostedDomain %s and hd %v: the browser went to %q\", tc.key, tc.want, tc.hd, done.Header().Get(\"Location\"))",
       "complete": true
     }
   ],
@@ -54452,8 +54467,7 @@
     {
       "label": "A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found",
       "test": "providers/preset_cases_test.go",
-      "marker": "t.Fatalf(\"a fallback email did not sign in: %+v\", user)",
-      "complete": true
+      "marker": "t.Fatalf(\"a fallback email did not sign in: %+v\", user)"
     }
   ],
   "docs/content/docs/concepts/plugins.mdx#L68": [
@@ -54507,8 +54521,7 @@
     {
       "label": "The OAuth state cookie lives as long as the flow, ten minutes, for both strategies",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
-      "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want 600\", strategy, maxAge)",
-      "complete": true
+      "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want 600\", strategy, maxAge)"
     }
   ],
   "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L44": [
@@ -54561,8 +54574,7 @@
     {
       "label": "An OAuth flow answers state_mismatch once it expires, ten minutes after it starts, as a sealed cookie or a stored flow",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
-      "marker": "t.Fatal(\"an expired stored flow went to\", location)",
-      "complete": true
+      "marker": "t.Fatal(\"an expired stored flow went to\", location)"
     },
     {
       "label": "A sealed OAuth state is usable until it expires and answers state_mismatch after",

@@ -22,6 +22,7 @@ type browserFlow struct {
 	callback  *httptest.ResponseRecorder
 	authorize *url.URL
 	mount     string
+	store     *sqlite.Store
 }
 
 func runBrowserFlow(t *testing.T, name string, p auth.OAuthProvider) browserFlow {
@@ -56,7 +57,7 @@ func runBrowserFlowAt(t *testing.T, mount, name string, p auth.OAuthProvider) br
 	}
 	done := httptest.NewRecorder()
 	h.ServeHTTP(done, callback)
-	return browserFlow{h: h, callback: done, authorize: u, mount: mount}
+	return browserFlow{h: h, callback: done, authorize: u, mount: mount, store: store}
 }
 
 // call sends a request with the flow's session cookies and decodes the JSON

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/adapters/sqlite"
 	"golang.org/x/oauth2"
 )
 
@@ -233,8 +234,13 @@ func TestPayPalCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.New(auth.Options{BaseURL: "https://app.example.org", Secret: strings.Repeat("s", 32), SocialProviders: map[string]auth.OAuthProvider{"paypal": p}}); err == nil {
-		t.Fatal("PayPal started without a client secret")
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if _, err := auth.New(auth.Options{Store: store, BaseURL: "https://app.example.org", Secret: strings.Repeat("s", 32), SocialProviders: map[string]auth.OAuthProvider{"paypal": p}}); err == nil || !strings.Contains(err.Error(), "client secret") {
+		t.Fatal("PayPal without a client secret started or failed for another reason:", err)
 	}
 	const token, profile = "https://api-m.sandbox.paypal.com/v1/oauth2/token", "https://api-m.sandbox.paypal.com/v1/identity/oauth2/userinfo?schema=paypalv1.1"
 	refused(t, runBrowserFlow(t, "paypal", preset(t, "paypal", "secret", newFake(t, map[string]func(*http.Request) (int, string){
