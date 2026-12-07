@@ -33994,6 +33994,12 @@
       "label": "On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.equal(new URL(fresh.data.url).searchParams.get(\"scope\"),\"profile\");"
+    },
+    {
+      "label": "A discovered OpenID Connect provider, such as an Auth0 tenant, asks for openid when its configured scopes leave it out",
+      "test": "providers/oidc_issuer_test.go",
+      "marker": "t.Errorf(\"scopes %v authorized with %q, want %q\", tc.scopes, q.Get(\"scope\"), tc.want)",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/Auth0Options/redirectURI": [
@@ -35247,6 +35253,12 @@
       "label": "Request each catalog provider's configured scopes on the authorization URL, and no scope for providers configured without any",
       "test": "providers/catalog_test.go",
       "marker": "if target.String() != settings.Authorization || q.Get(\"scope\") != strings.Join(settings.Scopes, \" \") {"
+    },
+    {
+      "label": "A discovered OpenID Connect provider asks for openid when its configured scopes leave it out, and sends scopes that include it unchanged",
+      "test": "providers/oidc_issuer_test.go",
+      "marker": "t.Errorf(\"scopes %v authorized with %q, want %q\", tc.scopes, q.Get(\"scope\"), tc.want)",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/GenericOAuthConfig/redirectURI": [
@@ -35352,6 +35364,12 @@
       "label": "Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post",
       "test": "providers/apple_microsoft_test.go",
       "marker": "if u.Host != \"appleid.apple.com\" || q.Get(\"scope\") != \"email name\" || q.Get(\"response_type\") != \"code id_token\" || q.Get(\"response_mode\") != \"form_post\" || challenge == \"\" {"
+    },
+    {
+      "label": "New refuses provider AuthorizationParams that set a parameter the sign-in manages, in any case, and accepts response_type, response_mode and others",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "t.Errorf(\"AuthorizationParams %q answered %v\", key, err)",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/GenericOAuthConfig/disableImplicitSignUp": [
@@ -35771,6 +35789,12 @@
       "label": "Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post",
       "test": "providers/apple_microsoft_test.go",
       "marker": "if u.Host != \"appleid.apple.com\" || q.Get(\"scope\") != \"email name\" || q.Get(\"response_type\") != \"code id_token\" || q.Get(\"response_mode\") != \"form_post\" || challenge == \"\" {"
+    },
+    {
+      "label": "New refuses provider AuthorizationParams that set a parameter the sign-in manages, in any case, where another runtime drops them, and accepts response_type, response_mode and others",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "t.Errorf(\"AuthorizationParams %q answered %v\", key, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L335/disableImplicitSignUp": [

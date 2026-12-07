@@ -54,9 +54,10 @@
       - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L48))
     - [ ] `tokenEndpointAuth`
       - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
-    - [ ] `scopes`
+    - [x] `scopes` ([test](../../../providers/oidc_issuer_test.go#L125))
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L95))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
+      - [x] A discovered OpenID Connect provider, such as an Auth0 tenant, asks for openid when its configured scopes leave it out ([test](../../../providers/oidc_issuer_test.go#L125))
     - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, the Auth0, Keycloak and Okta presets exchange the code with redirect_uri https://app.example/identity/callback/<provider> ([test](../../../providers/enterprise_oidc_test.go#L49))
@@ -454,9 +455,10 @@
       - [x] Send the configured client secret in every catalog provider's code exchange, by HTTP Basic or form fields as the provider requires ([test](../../../providers/catalog_test.go#L80))
     - [x] `tokenEndpointAuth` ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
       - [x] TokenEndpointAuth on a hand-configured OAuthProvider selects Basic, form secret, a public client, a private_key_jwt assertion or a custom authentication for the code exchange and refresh, and a Method overrides the preset's own AuthStyle ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
-    - [ ] `scopes`
+    - [x] `scopes` ([test](../../../providers/oidc_issuer_test.go#L125))
       - [x] Request only the configured scopes on sign-in and link authorization URLs, replacing a preset's defaults ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Request each catalog provider's configured scopes on the authorization URL, and no scope for providers configured without any ([test](../../../providers/catalog_test.go#L163))
+      - [x] A discovered OpenID Connect provider asks for openid when its configured scopes leave it out, and sends scopes that include it unchanged ([test](../../../providers/oidc_issuer_test.go#L125))
     - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
       - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
@@ -483,9 +485,10 @@
       - [x] A provider's own profile function decides the signed-in profile: a replaced profile function's result signs the user in, and a profile function that fails sends the browser to the error callback with unable_to_get_user_info and no session ([test](../../../providers/preset_cases_test.go#L143))
     - [ ] `mapProfileToUser`
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
-    - [ ] `authorizationUrlParams`
+    - [x] `authorizationUrlParams` ([test](../../../conformance/goapi/provider_contract_test.go#L325))
       - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L116))
+      - [x] New refuses provider AuthorizationParams that set a parameter the sign-in manages, in any case, and accepts response_type, response_mode and others ([test](../../../conformance/goapi/provider_contract_test.go#L325))
     - [x] `tokenUrlParams` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
     - [x] `refreshTokenParams` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
@@ -632,9 +635,10 @@
       - [ ] mapProfileToUser
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
-      - [ ] authorizationUrlParams
+      - [x] authorizationUrlParams ([test](../../../conformance/goapi/provider_contract_test.go#L325))
         - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
         - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L116))
+        - [x] New refuses provider AuthorizationParams that set a parameter the sign-in manages, in any case, where another runtime drops them, and accepts response_type, response_mode and others ([test](../../../conformance/goapi/provider_contract_test.go#L325))
       - [x] tokenUrlParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
         - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] refreshTokenParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))

@@ -305,3 +305,27 @@ func TestIDTokenVerifierSeesRequest(t *testing.T) {
 	submit("/link-social", "linker@services-id", "ios", cookie, 401)
 	submit("/link-social", "linker@bundle-id", "ios", cookie, 200)
 }
+
+// A provider's AuthorizationParams cannot set a parameter the sign-in
+// manages, in any case; response_type and response_mode stay settable.
+func TestReservedAuthorizationParams(t *testing.T) {
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	build := func(params url.Values) error {
+		p := providers.GitHub("client", "secret")
+		p.AuthorizationParams = params
+		_, err := authn.New(authn.Options{BaseURL: "https://auth.example", Store: store, Secret: strings.Repeat("s", 32), SocialProviders: map[string]authn.OAuthProvider{"github": p}})
+		return err
+	}
+	for _, key := range []string{"state", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "nonce", "scope", "Scope", "STATE"} {
+		if err := build(url.Values{key: {"x"}}); err == nil || !strings.Contains(err.Error(), "which the sign-in manages") {
+			t.Errorf("AuthorizationParams %q answered %v", key, err)
+		}
+	}
+	if err := build(url.Values{"response_type": {"code id_token"}, "response_mode": {"form_post"}, "prompt": {"consent"}}); err != nil {
+		t.Fatal("allowed AuthorizationParams were refused:", err)
+	}
+}

@@ -86,3 +86,43 @@ func TestOpenIDConnectIssuerCheck(t *testing.T) {
 		t.Fatalf("the provider exchanged %d codes, want 2: a mismatched issuer's code was exchanged", exchanged)
 	}
 }
+
+// A discovered OpenID Connect provider asks for openid when its configured
+// scopes leave it out, as another runtime does, so the sign-in still gets
+// an ID token; configured scopes that include it are sent as they are.
+func TestOpenIDConnectRequiresOpenIDScope(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var issuer *httptest.Server
+	issuer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": issuer.URL, "authorization_endpoint": issuer.URL + "/authorize", "token_endpoint": issuer.URL + "/token", "jwks_uri": issuer.URL + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}})
+		case "/keys":
+			_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]string{"kty": "RSA", "use": "sig", "alg": "RS256", "kid": "test", "n": base64.RawURLEncoding.EncodeToString(key.N.Bytes()), "e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes())}}})
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer issuer.Close()
+	for _, tc := range []struct {
+		scopes []string
+		want   string
+	}{
+		{[]string{"profile", "email"}, "openid profile email"},
+		{[]string{"openid", "profile"}, "openid profile"},
+		{nil, "openid"},
+	} {
+		p, err := OpenIDConnect(context.Background(), issuer.URL, "client", "secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Config.Scopes = tc.scopes
+		if q := startAuthorization(t, "work", p, nil).Query(); q.Get("scope") != tc.want || q.Get("state") == "" {
+			t.Errorf("scopes %v authorized with %q, want %q", tc.scopes, q.Get("scope"), tc.want)
+		}
+	}
+}

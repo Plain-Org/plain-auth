@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	authn "github.com/Plain-Org/plain-auth"
@@ -72,6 +74,7 @@ func OpenIDConnectWithOptions(ctx context.Context, o OpenIDConnectOptions) (auth
 	provider := signedProvider(o.ClientID, o.ClientSecret, endpoint, verifier, client, idTokenRules{profile: standardProfile, optionalCodeNonce: o.DisableNonceBinding})
 	provider.OmitNonce = o.DisableNonceBinding
 	provider.Issuer = meta.Issuer
+	provider.CustomizeAuthorization = requireOpenIDScope
 	if secureEndpoint(meta.Logout) {
 		provider.EndSessionEndpoint = meta.Logout
 	}
@@ -97,4 +100,17 @@ func secureEndpoint(raw string) bool {
 		return false
 	}
 	return u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || net.ParseIP(u.Hostname()).IsLoopback()))
+}
+
+// requireOpenIDScope asks for openid when the configured and requested
+// scopes leave it out, as another runtime does for a discovered provider,
+// since its sign-in needs the ID token.
+func requireOpenIDScope(u *url.URL) {
+	q := u.Query()
+	scopes := strings.Fields(q.Get("scope"))
+	if slices.Contains(scopes, "openid") {
+		return
+	}
+	q.Set("scope", strings.Join(append([]string{"openid"}, scopes...), " "))
+	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20")
 }

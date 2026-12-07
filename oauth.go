@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Plain-Org/plain-auth/internal/httporigin"
@@ -405,6 +406,14 @@ func prepareOAuthProviders(in map[string]OAuthProvider, store Store, userFieldsO
 			}
 		}
 		p.Config.Scopes = slices.Clone(p.Config.Scopes)
+		// The sign-in manages these, and a provider parameter would replace
+		// them; another runtime drops them silently.
+		for key := range p.AuthorizationParams {
+			switch strings.ToLower(key) {
+			case "state", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "nonce", "scope":
+				return nil, fmt.Errorf("auth: OAuth provider %q: AuthorizationParams cannot set %q, which the sign-in manages", id, key)
+			}
+		}
 		if p.AuthorizationParams != nil {
 			params := make(url.Values, len(p.AuthorizationParams))
 			for k, v := range p.AuthorizationParams {
