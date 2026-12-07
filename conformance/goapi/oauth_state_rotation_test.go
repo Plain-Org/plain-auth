@@ -155,11 +155,29 @@ func TestOAuthCallbackRoutes(t *testing.T) {
 		var started struct{ URL string }
 		_ = json.NewDecoder(res.Body).Decode(&started)
 		res.Body.Close()
+		if u, err := url.Parse(started.URL); err != nil || u.Query().Get("redirect_uri") != app.URL+"/api/auth/callback/local" {
+			t.Fatalf("the authorization URL named redirect_uri %q", u.Query().Get("redirect_uri"))
+		}
 		authorized, err := c.Get(started.URL)
 		if err != nil {
 			t.Fatal(err)
 		}
 		authorized.Body.Close()
+		// The provider's answer at an unconfigured provider's callback lands
+		// on the error page and signs nobody in.
+		unknown, err := c.Get(strings.Replace(authorized.Header.Get("Location"), "/callback/local?", "/callback/unknown?", 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		unknown.Body.Close()
+		for _, cookie := range unknown.Cookies() {
+			if strings.HasSuffix(cookie.Name, "session_token") && cookie.MaxAge >= 0 {
+				t.Fatal("a callback for an unknown provider set a session")
+			}
+		}
+		if unknown.StatusCode != 302 || !strings.Contains(unknown.Header.Get("Location"), "error=") {
+			t.Fatalf("a callback for an unknown provider answered %d %q", unknown.StatusCode, unknown.Header.Get("Location"))
+		}
 		callback := strings.Replace(authorized.Header.Get("Location"), "/callback/local?", "/callback/local/?", 1)
 		done, err := c.Get(callback)
 		if err != nil {

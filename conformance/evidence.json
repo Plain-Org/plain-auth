@@ -35707,6 +35707,12 @@
       "label": "Return from the provider to the mounted callback route for the registered provider name",
       "test": "conformance/goapi/oauth_test.go",
       "marker": "if !strings.HasPrefix(callback, base+\"/api/auth/callback/local?\") {"
+    },
+    {
+      "label": "Send the provider's callback route as redirect_uri, serve no bare callback route, and land a callback for an unconfigured provider on the error page with no session",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "a callback for an unknown provider answered %d %q",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L113": [

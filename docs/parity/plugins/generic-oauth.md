@@ -561,8 +561,9 @@
     - [x] Link Account ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L158))
       - [x] Link a provider through /link-social from a live session, and fail the link when that session was revoked or signed out ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L22))
       - [x] A signed-in user links a hand-configured provider through /link-social and returns to callbackURL with the provider account added and no new session ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L158))
-    - [ ] Handle OAuth Callback
+    - [x] Handle OAuth Callback ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
       - [x] Return from the provider to the mounted callback route for the registered provider name ([test](../../../conformance/goapi/oauth_test.go#L141))
+      - [x] Send the provider's callback route as redirect_uri, serve no bare callback route, and land a callback for an unconfigured provider on the error page with no session ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
   - [ ] Validate OAuth User Info
     - [x] Check social sign-up, returning sign-in and email-link sign-in with the provider name and fresh profile, and send refusals to the error callback ([test](../../../conformance/goapi/user_validation_test.go#L267))
     - [x] Refuse ID-token sign-ups and explicit links with a 403 and the application's code, leaving a refused identity unlinked ([test](../../../conformance/goapi/user_validation_test.go#L338))
