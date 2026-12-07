@@ -124,6 +124,39 @@ type AdditionalFields struct {
 	SSOProvider      map[string]SSOProviderField
 }
 
+// forTable returns the normalized fields that extend table, or nil.
+func (f AdditionalFields) forTable(table string) map[string]sessionfields.Field {
+	switch table {
+	case "user":
+		return f.User
+	case "session":
+		return f.Session
+	case "account":
+		return f.Account
+	case "organizationRole":
+		return f.OrganizationRole
+	case "ssoProvider":
+		return f.SSOProvider
+	}
+	return nil
+}
+
+// Columns returns the physical columns the fields add to table, in the
+// order the generated schema lists them, or nil for a table they do not
+// extend.
+func (f AdditionalFields) Columns(table string) ([]string, error) {
+	normalized, err := f.Normalize()
+	if err != nil {
+		return nil, err
+	}
+	extras := normalized.forTable(table)
+	var columns []string
+	for _, name := range sessionfields.Names(extras) {
+		columns = append(columns, extras[name].Column)
+	}
+	return columns, nil
+}
+
 // Normalize validates each namespace and returns owned copies of its declarations.
 func (f AdditionalFields) Normalize() (AdditionalFields, error) {
 	var err error
@@ -176,23 +209,9 @@ func GenerateWithOptions(dialect string, profiles []string, opts Options) (strin
 				}
 			}
 			model := strings.Trim(strings.TrimPrefix(object.SQL, "create table "), "\"`")
-			var extras map[string]sessionfields.Field
-			switch model {
-			case "user":
-				extras = fields.User
-			case "session":
-				extras = fields.Session
-			case "account":
-				extras = fields.Account
-			case "organizationRole":
-				extras = fields.OrganizationRole
-			case "ssoProvider":
-				extras = fields.SSOProvider
-			}
-			if len(extras) > 0 {
-				for _, name := range sessionfields.Names(extras) {
-					columns = append(columns, extras[name].Definition(dialect))
-				}
+			extras := fields.forTable(model)
+			for _, name := range sessionfields.Names(extras) {
+				columns = append(columns, extras[name].Definition(dialect))
 			}
 			sql += " (" + strings.Join(append(columns, object.Constraints...), ", ") + ");"
 		}

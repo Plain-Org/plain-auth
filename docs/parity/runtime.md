@@ -740,6 +740,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Refuse to migrate a configured session column whose existing type is incompatible, on PostgreSQL and MySQL ([test](../../cmd/authctl/session_fields_live_test.go#L136))
     - [x] Return an error from migrate when AUTH_DSN is empty ([test](../../cmd/authctl/main_test.go#L60))
     - [x] migrate lists every table and column it adds before applying them, a column a newly selected profile adds, and says when there is nothing to add; together with the refusals and upgrades above this covers the command ([test](../../cmd/authctl/check_test.go#L124))
+    - [x] migrate under the sqlite3 alias lists every table of a new database with the configured additional fields of the tables it creates ([test](../../cmd/authctl/check_test.go#L142))
     - [x] `-c, --cwd <cwd>` ([test](../../cmd/authctl/cli_options_test.go#L22))
       - [x] -c and --cwd run the command in another directory: relative files and a relative SQLite AUTH_DSN resolve there, nothing is written outside it, and a missing directory fails before anything is written ([test](../../cmd/authctl/cli_options_test.go#L22))
     - `--config <config>` — *not applicable: loads the JavaScript or TypeScript auth configuration that supplies the database and plugins; Go options are compiled into the host program, and authctl takes the schema from --dialect, AUTH_DSN, --plugins and the field-definition files*

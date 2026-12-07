@@ -127,4 +127,18 @@ func TestMigrateListsChanges(t *testing.T) {
 	if added := migrate("--plugins", "last-login-method"); !strings.Contains(added, "-> lastLoginMethod fields on user table.\n") {
 		t.Fatalf("adding a plugin column printed %q", added)
 	}
+	// A new database under the sqlite3 alias lists every table, with the
+	// configured additional fields of the tables it creates.
+	fields := filepath.Join(t.TempDir(), "user-fields.json")
+	if err := os.WriteFile(fields, []byte(`{"birthday":{"type":"string"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("AUTH_DSN", filepath.Join(t.TempDir(), "fresh.db"))
+	var stdout bytes.Buffer
+	if err := run(t.Context(), []string{"migrate", "--dialect", "sqlite3", "--user-fields", fields}, &stdout, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if out := stdout.String(); !strings.Contains(out, "-> id, name, email, emailVerified, image, createdAt, updatedAt, birthday fields on user table.\n") {
+		t.Fatalf("a fresh sqlite3 migration with a user field printed %q", out)
+	}
 }

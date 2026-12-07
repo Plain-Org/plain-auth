@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -75,7 +76,8 @@ func migrationPlan(ctx context.Context, dialect, dsn string, profiles []string, 
 		return nil, false
 	}
 	var findings []sqlstore.SchemaFinding
-	if _, statErr := os.Stat(dsn); dialect == "sqlite" && errors.Is(statErr, os.ErrNotExist) {
+	sqlite := dialect == "sqlite" || dialect == "sqlite3"
+	if _, statErr := os.Stat(dsn); sqlite && errors.Is(statErr, os.ErrNotExist) {
 		for _, t := range tables {
 			findings = append(findings, sqlstore.SchemaFinding{Kind: "missing-table", Table: t.Name})
 		}
@@ -95,7 +97,12 @@ func migrationPlan(ctx context.Context, dialect, dsn string, profiles []string, 
 		case "missing-table":
 			for _, t := range tables {
 				if t.Name == f.Table {
-					add(t.Name, t.Columns...)
+					// A created table also gets the configured additional fields.
+					extra, err := options.AdditionalFields.Columns(t.Name)
+					if err != nil {
+						return nil, false
+					}
+					add(t.Name, append(slices.Clone(t.Columns), extra...)...)
 				}
 			}
 		case "missing-column":

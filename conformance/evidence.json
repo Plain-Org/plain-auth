@@ -391,6 +391,11 @@
       "test": "cmd/authctl/check_test.go",
       "marker": "if again := migrate(); again != \"No tables or columns to add.\\nApplied auth schema (sqlite).\\n\" {",
       "complete": true
+    },
+    {
+      "label": "migrate under the sqlite3 alias lists every table of a new database with the configured additional fields of the tables it creates",
+      "test": "cmd/authctl/check_test.go",
+      "marker": "t.Fatalf(\"a fresh sqlite3 migration with a user field printed %q\", out)"
     }
   ],
   "docs/content/docs/concepts/cookies.mdx#L62": [
