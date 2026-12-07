@@ -3306,6 +3306,12 @@
       "label": "WeChat keys an account without a union ID to its open ID and refuses exchange errors, userinfo errors, another open ID and a token without one",
       "test": "providers/preset_cases_test.go",
       "marker": "\"unable_to_get_user_info\", \"a WeChat profile for another open ID\")"
+    },
+    {
+      "label": "A WeChat refresh answered with an errcode fails /refresh-token with FAILED_TO_REFRESH_ACCESS_TOKEN and keeps the stored tokens; with the exchange, userinfo, open ID and placeholder cases this covers the provider",
+      "test": "providers/preset_more_test.go",
+      "marker": "t.Fatalf(\"a refused WeChat refresh answered %+v\", refused)",
+      "complete": true
     }
   ],
   "provider/cloudflare": [
@@ -29133,9 +29139,10 @@
       "marker": "func TestOAuthBrowserFlow("
     },
     {
-      "label": "A preset's authorization endpoint can point elsewhere while its scopes, parameters and token endpoint stay",
+      "label": "A preset's authorization endpoint can point elsewhere, such as a sandbox, for sign-in and linking, while its scopes, parameters and token endpoint stay",
       "test": "providers/preset_more_test.go",
-      "marker": "t.Fatal(\"the overridden authorization endpoint lost the preset's request:\", f.authorize)"
+      "marker": "t.Fatal(\"the link authorized at\", link.URL)",
+      "complete": true
     }
   ],
   "provider-option/shared/clientKey": [
@@ -29254,6 +29261,12 @@
       "label": "AppleWithOptions needs a client ID and secret, and a native ID token for the Services ID signs in while another audience answers 401",
       "test": "providers/preset_more_test.go",
       "marker": "t.Fatal(\"a native token for another audience answered\", res.Code, res.Body)"
+    },
+    {
+      "label": "An Apple provider without a client ID is refused when the instance is built; with AppleWithOptions needing both and native tokens checked against the Services ID, this covers the client ID",
+      "test": "providers/preset_more_test.go",
+      "marker": "t.Fatal(\"an Apple provider without a client ID was accepted\")",
+      "complete": true
     }
   ],
   "provider-option/apple/appBundleIdentifier": [
@@ -30450,6 +30463,17 @@
       "label": "In the facebook subtest, providers.New(\"facebook\", id, secret) sends that client ID and secret with the code to the token endpoint",
       "test": "providers/catalog_test.go",
       "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {"
+    },
+    {
+      "label": "Facebook sends a configured config ID as config_id",
+      "test": "providers/catalog_options_test.go",
+      "marker": "q.Get(\"config_id\") != \"cfg-1\""
+    },
+    {
+      "label": "A Facebook profile without an email goes to the error callback with email_not_found and no session, and a wrapped Resolve supplying a fallback email signs in",
+      "test": "providers/preset_more_test.go",
+      "marker": "t.Fatal(\"the fallback email signed in as\", user.Email)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/facebook.mdx#L53": [
@@ -31005,9 +31029,10 @@
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
     },
     {
-      "label": "LINE sends a configured forwarding redirect URL and added or replaced scopes",
+      "label": "LINE sends a configured forwarding redirect URL and added or replaced scopes, the redirect URL reaching the code exchange as for every provider",
       "test": "providers/preset_more_test.go",
-      "marker": "t.Fatal(\"LINE did not send the configured redirect URL and scopes:\", q)"
+      "marker": "t.Fatal(\"LINE did not send the configured redirect URL and scopes:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/line.mdx#L44": [
@@ -31040,9 +31065,10 @@
       "marker": "query.Get(\"redirect_uri\") != callback || query.Get(\"code_challenge_method\") != \"S256\""
     },
     {
-      "label": "Each LINE channel authorizes with openid profile email at its own callback route",
+      "label": "Each LINE channel authorizes with openid profile email at its own callback route, and a token for another channel or nonce is refused at that channel's key",
       "test": "providers/line_test.go",
-      "marker": "q.Get(\"scope\") != \"openid profile email\" {"
+      "marker": "q.Get(\"scope\") != \"openid profile email\" {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L9": [
@@ -32906,9 +32932,10 @@
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
     },
     {
-      "label": "Vercel tokens are not refreshed: /refresh-token refuses even when a refresh token was returned",
+      "label": "A refresh token Vercel returns is stored on the account, and /refresh-token answers TOKEN_REFRESH_NOT_SUPPORTED since Vercel tokens are not refreshed",
       "test": "providers/preset_more_test.go",
-      "marker": "t.Fatalf(\"a Vercel refresh answered %+v\", refused)"
+      "marker": "t.Fatalf(\"a Vercel refresh answered %+v\", refused)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/vk.mdx": [

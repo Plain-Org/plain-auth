@@ -320,8 +320,10 @@
       - [x] A Facebook access token whose debug_token app_id is another app is rejected ([test](../../providers/catalog_test.go#L265))
     - [x] App Secret ([test](../../providers/catalog_test.go#L123))
       - [x] In the facebook subtest, the token check calls debug_token with the app token "<client id>|<secret>", after the code exchange sent the App Secret as client_secret ([test](../../providers/catalog_test.go#L123))
-  - [ ] Configure the provider
+  - [x] Configure the provider ([test](../../providers/preset_more_test.go#L443))
     - [x] In the facebook subtest, providers.New("facebook", id, secret) sends that client ID and secret with the code to the token endpoint ([test](../../providers/catalog_test.go#L79))
+    - [x] Facebook sends a configured config ID as config_id ([test](../../providers/catalog_options_test.go#L137))
+    - [x] A Facebook profile without an email goes to the error callback with email_not_found and no session, and a wrapped Resolve supplying a fallback email signs in ([test](../../providers/preset_more_test.go#L443))
   - [x] Sign In with Facebook ([test](../../providers/catalog_test.go#L214))
     - [x] In the facebook subtest, sign-in answers with the v24.0 dialog URL, the callback checks the access token with debug_token, and the session user has the Graph profile's name, picture and email ([test](../../providers/catalog_test.go#L214))
     - [x] `provider` ([test](../../providers/catalog_test.go#L148))
@@ -484,9 +486,9 @@
   - [x] Sign In with Kakao ([test](../../providers/catalog_test.go#L193))
     - [x] For kakao and each other catalog provider, sign-in/social followed by the callback exchanges the code once, reads the profile once and answers 302 with a session ([test](../../providers/catalog_test.go#L193))
   - [ ] Usage
-    - [x] Sign In with Kakao using ID Token ([test](../../providers/preset_more_test.go#L222))
+    - [x] Sign In with Kakao using ID Token ([test](../../providers/preset_more_test.go#L230))
       - [x] A Kakao SDK ID token signs in for the REST API key or a listed native app key with its nonce, as the account the profile endpoint names, with an unverified email; another audience, issuer or nonce and a non-numeric subject are refused (deviation: the nonce is required) ([test](../../providers/kakao_test.go#L21))
-      - [x] A Kakao SDK ID token for a verified user's email links only when Kakao is a trusted provider ([test](../../providers/preset_more_test.go#L222))
+      - [x] A Kakao SDK ID token for a verified user's email links only when Kakao is a trusted provider ([test](../../providers/preset_more_test.go#L230))
   - [ ] Options
     - [x] Scopes ([test](../../providers/catalog_options_test.go#L181))
       - [x] The kakao authorization URL requests exactly its default scopes account_email, profile_image and profile_nickname ([test](../../providers/catalog_test.go#L163))
@@ -514,22 +516,22 @@
   - [x] Get your LINE credentials ([test](../../providers/profile_presets_test.go#L125))
     - [x] For the LINE channel preset registered as line under BasePath /identity, the authorization URL sends redirect_uri <BaseURL>/identity/callback/line, scopes openid profile email and an S256 challenge ([test](../../providers/profile_presets_test.go#L125))
     - [x] The LINE channel's code exchange posts the configured channel ID and secret, the code, the same redirect_uri and the PKCE verifier ([test](../../providers/profile_presets_test.go#L77))
-  - [ ] Configure the provider
+  - [x] Configure the provider ([test](../../providers/preset_more_test.go#L355))
     - [x] The LINE channel's code exchange posts the client ID and secret given to the provider constructor ([test](../../providers/profile_presets_test.go#L77))
     - [x] A provider's Config.RedirectURL replaces the callback route in both the authorization request and the code exchange ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L96))
     - [x] Replacing a provider's Config.Scopes sends exactly those scopes on the sign-in authorization URL (shown with providers.Google and scope openid) ([test](../../conformance/goapi/provider_contract_test.go#L67))
-    - [x] LINE sends a configured forwarding redirect URL and added or replaced scopes ([test](../../providers/preset_more_test.go#L347))
+    - [x] LINE sends a configured forwarding redirect URL and added or replaced scopes, the redirect URL reaching the code exchange as for every provider ([test](../../providers/preset_more_test.go#L355))
   - [ ] Usage
     - [x] Sign In with LINE ([test](../../providers/profile_presets_test.go#L140))
       - [x] With the LINE channel registered as line, sign-in/social then the callback answers 302 with a session whose user has the profile's email and unverified status ([test](../../providers/profile_presets_test.go#L140))
       - [x] For the line catalog entry and each other catalog provider, sign-in/social followed by the callback exchanges the code once, reads the profile once and answers 302 with a session ([test](../../providers/catalog_test.go#L193))
     - [x] Sign In with LINE using ID Token (optional) ([test](../../providers/line_test.go#L186))
       - [x] A LINE ID token signs in directly at LINE() and New("line") once LINE's verify endpoint accepts it for that channel with the nonce, sending only the client ID, token and nonce; a request without a nonce never reaches LINE (deviation: the nonce is required), a token LINE refuses answers INVALID_TOKEN, and New("line") hands hooks the raw verified claims ([test](../../providers/line_test.go#L186))
-    - [ ] Notes
+    - [x] Notes ([test](../../providers/line_test.go#L252))
       - [x] providers.LINE verifies a code-flow ID token by POSTing it as a form, without an Authorization header, to https://api.line.me/oauth2/v2.1/verify ([test](../../providers/line_test.go#L43))
       - [x] providers.LINE refuses a verified ID token issued for another channel, another nonce or another issuer, or with a bad expiry, issue time or empty subject ([test](../../providers/line_test.go#L75))
       - [x] The LINE channel's authorization URL requests the default scopes openid profile email ([test](../../providers/profile_presets_test.go#L125))
-      - [x] Each LINE channel authorizes with openid profile email at its own callback route ([test](../../providers/line_test.go#L252))
+      - [x] Each LINE channel authorizes with openid profile email at its own callback route, and a token for another channel or nonce is refused at that channel's key ([test](../../providers/line_test.go#L252))
   - [x] Multi-Channel Support ([test](../../providers/line_test.go#L234))
     - [x] Two LINE channels under their own keys keep their own client IDs, secrets, callbacks and account namespaces: a LINE user ID is a separate account per key, the same unverified email at a second key answers account_not_linked, a state from one key fails at the other's callback, and a direct ID token works only at its own channel's key ([test](../../providers/line_test.go#L234))
 
@@ -583,9 +585,9 @@
     - [x] The linkedin authorization URL requests its default OpenID Connect scopes profile, email and openid ([test](../../providers/catalog_test.go#L163))
     - [x] The LinkedIn preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange ([test](../../providers/catalog_test.go#L184))
     - [x] Under a custom mount the LinkedIn preset sends that mount's callback route ([test](../../providers/catalog_test.go#L380))
-  - [x] Configure the provider ([test](../../providers/preset_more_test.go#L239))
+  - [x] Configure the provider ([test](../../providers/preset_more_test.go#L247))
     - [x] providers.New("linkedin", clientID, secret) in SocialProviders sends that client ID and secret on the code exchange ([test](../../providers/catalog_test.go#L80))
-    - [x] LinkedIn's email and verification are optional: a profile without email_verified is unverified and one without an email is refused ([test](../../providers/preset_more_test.go#L239))
+    - [x] LinkedIn's email and verification are optional: a profile without email_verified is unverified and one without an email is refused ([test](../../providers/preset_more_test.go#L247))
   - [x] Sign In with LinkedIn ([test](../../providers/catalog_test.go#L193))
     - [x] For linkedin and each other catalog provider, sign-in/social followed by the callback exchanges the code once, reads the profile once and answers 302 with a session ([test](../../providers/catalog_test.go#L193))
     - [x] `provider` ([test](../../providers/catalog_test.go#L163))
@@ -653,10 +655,10 @@
         - [x] The notion preset's authorization URL carries owner=user. The test checks every fixed authorization parameter of each catalog preset ([test](../../providers/catalog_test.go#L168))
         - [x] For each catalog preset, notion included, the browser sign-in gives a user whose email, verification, name and image match the preset's sample profile ([test](../../providers/catalog_test.go#L214))
       - [ ] Internal integrations
-    - [x] Requesting Additional Notion Scopes ([test](../../providers/preset_more_test.go#L314))
+    - [x] Requesting Additional Notion Scopes ([test](../../providers/preset_more_test.go#L322))
       - [x] On both runtimes, linkSocial and signIn.social with extra scopes for a configured provider ask for the configured and the extra scopes together in the authorization URL ([test](../../conformance/social-signup.mjs#L54))
       - [x] Go's /link-social for a signed-in user with a preset asks for the preset's configured scopes and prompt in the authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L96))
-      - [x] Re-linking a Notion identity the user owns refreshes its credentials on the one account when Notion is trusted, and its unverified email cannot link otherwise ([test](../../providers/preset_more_test.go#L314))
+      - [x] Re-linking a Notion identity the user owns refreshes its credentials on the one account when Notion is trusted, and its unverified email cannot link otherwise ([test](../../providers/preset_more_test.go#L322))
 
 ## Other Social Providers
 
@@ -1078,7 +1080,7 @@
       - [x] Vercel sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
       - [x] `provider` ([test](../../providers/catalog_test.go#L148))
         - [x] A sign-in/social body with provider set to "vercel" starts that provider's authorization redirect, and its callback signs the user in ([test](../../providers/catalog_test.go#L148))
-  - [ ] Options
+  - [x] Options ([test](../../providers/catalog_test.go#L79))
     - [x] The Vercel code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code ([test](../../providers/catalog_test.go#L79))
     - [x] The Vercel token request uses form-body (not HTTP Basic) client authentication, as the catalog records ([test](../../providers/catalog_test.go#L59))
     - [x] Token endpoint authentication ([test](../../providers/token_auth_test.go#L123))
@@ -1087,7 +1089,7 @@
         - [x] A client assertion callback authenticates the Vercel code exchange without a secret, and the same with a secret is refused ([test](../../providers/token_auth_test.go#L123))
       - [x] Private key JWT client authentication ([test](../../providers/token_auth_test.go#L123))
         - [x] providers.PrivateKeyJWT signs the Vercel client assertion with the configured key ID, the client ID as issuer and subject, the token endpoint as audience and a one-minute lifetime, and the token endpoint verifies it ([test](../../providers/token_auth_test.go#L123))
-    - [ ] Available Scopes
+    - [x] Available Scopes ([test](../../providers/catalog_test.go#L163))
       - [x] sign-in/social for Vercel redirects to the catalog authorization endpoint with an empty scope value, since the catalog records no default scopes for Vercel ([test](../../providers/catalog_test.go#L163))
       - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] `openid` ([test](../../providers/catalog_test.go#L253))
@@ -1099,10 +1101,10 @@
       - [x] `profile` ([test](../../providers/catalog_test.go#L214))
         - [x] After the Vercel callback, get-session returns the expected name and image from the Vercel userinfo ([test](../../providers/catalog_test.go#L214))
         - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-      - [ ] `offline_access`
+      - [x] `offline_access` ([test](../../providers/preset_more_test.go#L340))
         - [x] The refresh token returned by the browser code exchange is stored on the account and handed to the provider's refresh ([test](../../adapters/sqlstore/oauth_encryption_test.go#L37))
         - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-        - [x] Vercel tokens are not refreshed: /refresh-token refuses even when a refresh token was returned ([test](../../providers/preset_more_test.go#L332))
+        - [x] A refresh token Vercel returns is stored on the account, and /refresh-token answers TOKEN_REFRESH_NOT_SUPPORTED since Vercel tokens are not refreshed ([test](../../providers/preset_more_test.go#L340))
 
 ## VK
 

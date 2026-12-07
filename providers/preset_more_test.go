@@ -110,6 +110,14 @@ func TestPresetAuthorizationEndpointOverride(t *testing.T) {
 	if signedInUser(t, f).Email != "octo@example.org" || exchanges != 1 {
 		t.Fatal("the code was not exchanged at the preset's token endpoint")
 	}
+	// Linking another account authorizes at the same endpoint.
+	var link struct{ URL string }
+	if f.call(t, "POST", "/link-social", `{"provider":"github","callbackURL":"/done"}`, &link) != 200 {
+		t.Fatal("the link did not start")
+	}
+	if u, err := url.Parse(link.URL); err != nil || u.Host != "sandbox.github.example" || u.Query().Get("scope") != "read:user user:email" {
+		t.Fatal("the link authorized at", link.URL)
+	}
 }
 
 // AppleWithOptions needs a client ID and secret, and a native ID token for
@@ -393,5 +401,66 @@ func TestNotionOwnerPinned(t *testing.T) {
 		if q := startAuthorization(t, "notion", p, body).Query(); q.Get("owner") != "user" || len(q["owner"]) != 1 {
 			t.Fatalf("Notion authorized with owner %q for %v", q["owner"], body)
 		}
+	}
+}
+
+// An Apple provider without a client ID is refused when the instance is
+// built, before any sign-in can start.
+func TestAppleNeedsClientID(t *testing.T) {
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if _, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: "https://app.example.org", SocialProviders: map[string]auth.OAuthProvider{"apple": Apple("", "secret")}}); err == nil {
+		t.Fatal("an Apple provider without a client ID was accepted")
+	}
+}
+
+// A Facebook profile without an email goes to the error callback with
+// email_not_found and no session, and a wrapped Resolve that supplies a
+// fallback email lets the sign-in complete.
+func TestFacebookMissingEmail(t *testing.T) {
+	e := catalog["facebook"]
+	fake := func() *fakeProvider {
+		return newFake(t, map[string]func(*http.Request) (int, string){
+			e.Token:   fixed(200, `{"access_token":"a","token_type":"bearer","expires_in":3600}`),
+			e.Profile: fixed(200, `{"id":"fb-1","name":"No Email"}`),
+			"https://graph.facebook.com/debug_token?access_token=client%7Csecret&input_token=a": fixed(200, `{"data":{"app_id":"client","user_id":"fb-1","is_valid":true}}`),
+		})
+	}
+	refused(t, runBrowserFlow(t, "facebook", preset(t, "facebook", "secret", fake())), "email_not_found", "a Facebook profile without an email")
+	p := preset(t, "facebook", "secret", fake())
+	resolve := p.Resolve
+	p.Resolve = func(ctx context.Context, tok *oauth2.Token, nonce string) (auth.OAuthProfile, error) {
+		profile, err := resolve(ctx, tok, nonce)
+		if err == nil && profile.Email == "" {
+			profile.Email = profile.Subject + "@facebook.placeholder.invalid"
+		}
+		return profile, err
+	}
+	if user := signedInUser(t, runBrowserFlow(t, "facebook", p)); user.Email != "fb-1@facebook.placeholder.invalid" {
+		t.Fatal("the fallback email signed in as", user.Email)
+	}
+}
+
+// A WeChat refresh answered with an errcode fails /refresh-token and keeps
+// the stored tokens.
+func TestWeChatRefreshError(t *testing.T) {
+	e := catalog["wechat"]
+	f := runBrowserFlow(t, "wechat", preset(t, "wechat", "secret", newFake(t, map[string]func(*http.Request) (int, string){
+		e.Token:       fixed(200, `{"access_token":"a","refresh_token":"r","openid":"open-1","unionid":"u-1","scope":"snsapi_login","expires_in":7200}`),
+		e.Profile:     fixed(200, `{"openid":"open-1","unionid":"u-1","nickname":"Open"}`),
+		e.Refresh.URL: fixed(200, `{"errcode":40030,"errmsg":"invalid refresh_token"}`),
+	})))
+	user := signedInUser(t, f)
+	var accounts []struct{ ID string }
+	f.call(t, "GET", "/list-accounts", "", &accounts)
+	var refused struct{ Code string }
+	if len(accounts) != 1 || f.call(t, "POST", "/refresh-token", `{"accountId":"`+accounts[0].ID+`"}`, &refused) != 400 || refused.Code != "FAILED_TO_REFRESH_ACCESS_TOKEN" {
+		t.Fatalf("a refused WeChat refresh answered %+v", refused)
+	}
+	if row, err := f.store.ProviderCredential(context.Background(), user.ID, accounts[0].ID); err != nil || row.RefreshToken != "r" || row.AccessToken != "a" {
+		t.Fatalf("the refused refresh changed the stored tokens: %+v %v", row, err)
 	}
 }
