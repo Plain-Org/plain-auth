@@ -2,6 +2,7 @@ package plainauth
 
 import (
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
@@ -99,6 +100,60 @@ func TestOAuthProxyProfileLifetimeAndKeys(t *testing.T) {
 	evaluate(sign(proxyStatePurpose), "invalid_profile")
 	a.oauthProxy.Secrets = []VersionedSecret{current}
 	evaluate(prior, "invalid_profile")
+}
+
+// A sealed profile completes only on the preview it was sealed for, with
+// the callback it names, under the same mount and production origin, and
+// with one profile; each other request answers
+// INVALID_OAUTH_PROXY_CALLBACK and sets no cookie.
+func TestOAuthProxyCompletionBinding(t *testing.T) {
+	const preview = "https://preview.example.test"
+	const prod = "https://login.example.test"
+	now := time.Date(2026, 1, 2, 14, 0, 0, 0, time.UTC)
+	a := Auth{opts: Options{BaseURL: preview, BasePath: "/auth"}, now: func() time.Time { return now }, oauthProxy: &OAuthProxyOptions{CurrentURL: preview, ProductionURL: prod, MaxAge: time.Minute, Secrets: []VersionedSecret{{1, strings.Repeat("s", 32)}}}}
+	seal := func(change func(*oauthProxyResult)) string {
+		t.Helper()
+		result := oauthProxyResult{State: "local-state", Provider: "work", Preview: preview, Production: prod, Callback: "/done", BasePath: "/auth", IssuedAt: now}
+		if change != nil {
+			change(&result)
+		}
+		value, err := a.sealProxy(proxyProfilePurpose, result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	complete := func(host string, q url.Values) (error, http.Header) {
+		r := httptest.NewRequest("GET", host+"/auth/callback/work/oauth-proxy?"+q.Encode(), nil)
+		w := httptest.NewRecorder()
+		_, err := a.completeProxyCallback(w, r, "work")
+		return err, w.Header()
+	}
+	valid := seal(nil)
+	for name, tc := range map[string]struct {
+		host string
+		q    url.Values
+	}{
+		"untrusted callback": {preview, url.Values{"callbackURL": {"https://elsewhere.example.test/x"}, "profile": {valid}}},
+		"other callback":     {preview, url.Values{"callbackURL": {"/other"}, "profile": {valid}}},
+		"two profiles":       {preview, url.Values{"callbackURL": {"/done"}, "profile": {valid, valid}}},
+		"other mount":        {preview, url.Values{"callbackURL": {"/done"}, "profile": {seal(func(r *oauthProxyResult) { r.BasePath = "/other" })}}},
+		"other production":   {preview, url.Values{"callbackURL": {"/done"}, "profile": {seal(func(r *oauthProxyResult) { r.Production = "https://other-login.example.test" })}}},
+		"other preview host": {"https://elsewhere.example.test", url.Values{"callbackURL": {"/done"}, "profile": {valid}}},
+		"sealed for another": {preview, url.Values{"callbackURL": {"/done"}, "profile": {seal(func(r *oauthProxyResult) { r.Preview = "https://other-preview.example.test" })}}},
+	} {
+		err, header := complete(tc.host, tc.q)
+		var api *APIError
+		if !errors.As(err, &api) || api.Status != 400 || api.Code != "INVALID_OAUTH_PROXY_CALLBACK" || len(header.Values("Set-Cookie")) != 0 {
+			t.Errorf("%s: got %v with cookies %v", name, err, header.Values("Set-Cookie"))
+		}
+	}
+	// The bound record proceeds to the provider lookup.
+	err, _ := complete(preview, url.Values{"callbackURL": {"/done"}, "profile": {valid}})
+	var api *APIError
+	if !errors.As(err, &api) || api.Code != "PROVIDER_NOT_FOUND" {
+		t.Fatal("the bound record did not proceed", err)
+	}
 }
 
 func TestOAuthProxyHostingOrigins(t *testing.T) {
