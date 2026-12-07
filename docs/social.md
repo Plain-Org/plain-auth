@@ -125,7 +125,7 @@ if err != nil {
 social["cognito"] = cognito
 ```
 
-Cognito accepts user-pool ID tokens for direct sign-in as well. Paybin uses the public issuer by default and requires a working OIDC discovery document and RSA signing keys. Use `providers.Paybin(id, secret, issuer)` for a self-hosted issuer. Twitch requests email and profile claims in a signed ID token. Both use browser authorization-code grants.
+Cognito accepts user-pool ID tokens for direct sign-in as well. Paybin uses the public issuer by default and requires a working OIDC discovery document and RSA signing keys. Use `providers.Paybin(id, secret, issuer)` for a self-hosted issuer. Twitch requests email and profile claims in a signed ID token. To request other claims, set the OpenID Connect claims request as JSON with `twitch.AuthorizationParams.Set("claims", value)`, for example `{"id_token":{"email":null,"email_verified":null}}`, where another runtime takes a list of claim names. Both use browser authorization-code grants, and only Cognito also verifies a directly submitted ID token; Paybin and Twitch answer `ID_TOKEN_NOT_SUPPORTED`. [Issuer tests](../providers/issuer_test.go)
 
 The default PayPal registration uses the sandbox; `providers.PayPal` with `Live` uses the live endpoints. Notion requests the workspace owner's profile with the versioned API. Facebook verifies the returned access token against the configured app before reading the profile. X reads confirmed email using a second provider request. TikTok, WeChat, Reddit, Roblox and X can return a provider-specific placeholder when the service withholds email. Placeholder addresses remain unverified. VK requires the device ID on its callback. The local tests use provider response fixtures and test signing keys.
 

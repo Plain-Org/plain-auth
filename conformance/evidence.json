@@ -1939,6 +1939,12 @@
       "label": "Resolve a verified GitHub address through the provider API fixture",
       "test": "providers/providers_test.go",
       "marker": "func TestGitHubVerifiedEmail("
+    },
+    {
+      "label": "GitHub refreshes with the refresh grant and client credentials in the form, refuses an OAuth error in a successful status and keeps a verified public email",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"the GitHub refresh gave %+v after %d grants\", refreshed, refreshes)",
+      "complete": true
     }
   ],
   "core/linkSocialAccount": [
@@ -2056,6 +2062,12 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "Discord derives default avatars from the snowflake or legacy discriminator, builds static and animated avatar URLs, refuses a non-numeric snowflake and falls back to the username",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Errorf(\"%s: got %+v %v\", tc.name, got, err)",
+      "complete": true
     }
   ],
   "provider/dropbox": [
@@ -2093,6 +2105,12 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "GitLab refuses a blocked or locked account and names a user without a name by username",
+      "test": "providers/preset_cases_test.go",
+      "marker": "\"unable_to_get_user_info\", \"a locked GitLab account\")",
+      "complete": true
     }
   ],
   "provider/huggingface": [
@@ -3189,6 +3207,12 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "VK refuses a callback without exactly one device_id before exchanging the code, and a profile without an email",
+      "test": "providers/preset_cases_test.go",
+      "marker": "refused(t, f, \"invalid_code\", \"a VK callback with \"+label)",
+      "complete": true
     }
   ],
   "provider/tiktok": [
@@ -3214,6 +3238,11 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "WeChat keys an account without a union ID to its open ID and refuses exchange errors, userinfo errors, another open ID and a token without one",
+      "test": "providers/preset_cases_test.go",
+      "marker": "\"unable_to_get_user_info\", \"a WeChat profile for another open ID\")"
     }
   ],
   "provider/cloudflare": [
@@ -3226,6 +3255,12 @@
       "label": "Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogRefreshContracts("
+    },
+    {
+      "label": "Cloudflare refuses an unsuccessful or failing profile answer with unable_to_get_user_info and names a user without names by email",
+      "test": "providers/preset_cases_test.go",
+      "marker": "\"unable_to_get_user_info\", label)",
+      "complete": true
     }
   ],
   "provider/kakao": [
@@ -3304,6 +3339,12 @@
       "label": "Refuse a PayPal ID token whose subject differs from the userinfo subject",
       "test": "providers/catalog_test.go",
       "marker": "func TestCatalogIdentityBinding("
+    },
+    {
+      "label": "PayPal refuses to start without a client secret and refuses a back-channel ID token that is not a JWT",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatal(\"PayPal started without a client secret\")",
+      "complete": true
     }
   ],
   "provider/cognito": [
@@ -3316,6 +3357,12 @@
       "label": "A Cognito token response without an ID token reads the hosted userinfo endpoint and accepts a string email_verified",
       "test": "providers/issuer_test.go",
       "marker": "t.Fatalf(\"Cognito userinfo: %#v %v\", got, err)"
+    },
+    {
+      "label": "Cognito refreshes at the user pool's token endpoint, verifies a directly submitted user-pool ID token and refuses another issuer or audience",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"a Cognito user-pool ID token was refused: %d %s\", res.Code, res.Body)",
+      "complete": true
     }
   ],
   "provider/paybin": [
@@ -3330,6 +3377,12 @@
       "label": "Complete a browser code exchange with a local issuer and its signed claims",
       "test": "providers/issuer_test.go",
       "marker": "func TestNamedIssuerFlows("
+    },
+    {
+      "label": "Twitch refreshes at its token endpoint, refuses a token for another client at the callback and answers ID_TOKEN_NOT_SUPPORTED to a submitted ID token",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"%s verified a directly submitted ID token: %d %s\", name, res.Code, res.Body)",
+      "complete": true
     }
   ],
   "core/getAccessToken": [
@@ -29120,6 +29173,12 @@
       "label": "Cognito's code exchange sends the configured client ID and secret in the token form",
       "test": "providers/issuer_test.go",
       "marker": "t.Fatal(\"issuer token exchange\")"
+    },
+    {
+      "label": "Cognito sends the client ID and refuses an ID token issued to another app client at the callback and on direct sign-in",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"a %s token for another client was accepted: %d %s\", name, res.Code, location)",
+      "complete": true
     }
   ],
   "provider-option/cognito/domain": [
@@ -29345,6 +29404,11 @@
       "label": "Use https://idp.paybin.io for authorization, the code exchange and signing-key discovery when no Paybin issuer is given",
       "test": "providers/issuer_test.go",
       "marker": "func TestNamedIssuerFlows("
+    },
+    {
+      "label": "Paybin authorizes and exchanges at a custom HTTPS issuer and refuses an http, query or fragment issuer",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatal(\"Paybin did not use the custom issuer:\", target)"
     }
   ],
   "provider-option/paypal/clientId": [
@@ -29502,6 +29566,12 @@
       "label": "Request the email, email_verified, preferred_username and picture ID-token claims on the Twitch authorization URL",
       "test": "providers/issuer_test.go",
       "marker": "q.Get(\"claims\") != f.Claims"
+    },
+    {
+      "label": "Twitch sends a configured OpenID Connect claims request in place of its default",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatal(\"Twitch did not send the configured claims:\", q.Get(\"claims\"))",
+      "complete": true
     }
   ],
   "provider-option/twitter/clientId": [
@@ -29921,6 +29991,12 @@
       "label": "In the cloudflare subtest, account-info returns the /user result object as the account data",
       "test": "providers/catalog_test.go",
       "marker": "if !reflect.DeepEqual(actualData, wantData) {"
+    },
+    {
+      "label": "Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"a wrapped profile map was not applied: %+v\", user)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L9": [
@@ -29933,6 +30009,12 @@
       "label": "In the cognito subtest, the return to /api/auth/callback/cognito with the code and state completes the authorization-code exchange and issues a session",
       "test": "providers/issuer_test.go",
       "marker": "r = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=issuer-code&state=\"+q.Get(\"state\"), nil)"
+    },
+    {
+      "label": "Cognito sends the application's callback route as redirect_uri on authorization and exchange",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"the %s code exchange sent redirect_uri %q\", name, exchangeRedirect)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L30": [
@@ -29944,7 +30026,7 @@
     {
       "label": "In the cognito subtest, the token request carries the configured client ID and secret with the code",
       "test": "providers/issuer_test.go",
-      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"code\") != \"issuer-code\" || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {"
+      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {"
     },
     {
       "label": "In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session",
@@ -30086,6 +30168,12 @@
       "label": "A provider profile without an email sends the browser to the error callback with error=email_not_found",
       "test": "conformance/goapi/oauth_callback_errors_test.go",
       "marker": "{\"/retry\", url.Values{\"code\": {\"no-email\"}}, \"/retry?error=email_not_found\"},"
+    },
+    {
+      "label": "A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"a fallback email did not sign in: %+v\", user)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/discord.mdx#L42": [
@@ -31483,7 +31571,7 @@
     {
       "label": "The paybin preset built with a client ID and secret sends both as form fields in its code exchange at Paybin's token endpoint",
       "test": "providers/issuer_test.go",
-      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"code\") != \"issuer-code\" || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {",
+      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {",
       "complete": true
     }
   ],
@@ -31505,6 +31593,12 @@
       "label": "Replacing a preset's Config.Scopes puts exactly the new list in the sign-in authorization URL (checked on the Google preset)",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "t.Fatal(\"the sign-in authorization asked for\", q.Get(\"scope\"), q.Get(\"prompt\"))"
+    },
+    {
+      "label": "Paybin asks for an added scope after openid email profile, with a nonce and an S256 challenge",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatal(\"Paybin did not ask for the added scope:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/paybin.mdx#L83": [
@@ -31512,6 +31606,12 @@
       "label": "The paybin sign-in's user takes email, emailVerified and image from the verified ID token's email, email_verified and picture claims, and takes the name from preferred_username when name is empty",
       "test": "providers/issuer_test.go",
       "marker": "if actual.User.Name != want.Name || actual.User.Email != want.Email || actual.User.EmailVerified != want.EmailVerified || !reflect.DeepEqual(actual.User.Image, want.Image) {"
+    },
+    {
+      "label": "Issuer presets key the account by the ID token's subject",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"the %s account is %+v, %v\", name, accounts, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/paypal.mdx#L46": [
@@ -32353,7 +32453,7 @@
     {
       "label": "The Twitch code exchange sends the client ID and secret passed to New in the form with the callback code",
       "test": "providers/issuer_test.go",
-      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"code\") != \"issuer-code\" || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {",
+      "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {",
       "complete": true
     },
     {

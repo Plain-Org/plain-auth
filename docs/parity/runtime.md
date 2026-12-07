@@ -171,15 +171,18 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `atlassian` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-  - [ ] `cloudflare`
+  - [x] `cloudflare` ([test](../../providers/preset_cases_test.go#L127))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-  - [ ] `cognito`
+    - [x] Cloudflare refuses an unsuccessful or failing profile answer with unable_to_get_user_info and names a user without names by email ([test](../../providers/preset_cases_test.go#L127))
+  - [x] `cognito` ([test](../../providers/issuer_test.go#L224))
     - [x] Complete a browser code exchange with a local issuer and its signed claims ([test](../../providers/issuer_test.go#L25))
-    - [x] A Cognito token response without an ID token reads the hosted userinfo endpoint and accepts a string email_verified ([test](../../providers/issuer_test.go#L142))
-  - [ ] `discord`
+    - [x] A Cognito token response without an ID token reads the hosted userinfo endpoint and accepts a string email_verified ([test](../../providers/issuer_test.go#L238))
+    - [x] Cognito refreshes at the user pool's token endpoint, verifies a directly submitted user-pool ID token and refuses another issuer or audience ([test](../../providers/issuer_test.go#L224))
+  - [x] `discord` ([test](../../providers/preset_cases_test.go#L168))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] Discord derives default avatars from the snowflake or legacy discriminator, builds static and animated avatar URLs, refuses a non-numeric snowflake and falls back to the username ([test](../../providers/preset_cases_test.go#L168))
   - [ ] `dropbox`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -192,11 +195,13 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `figma` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-  - [ ] `github`
+  - [x] `github` ([test](../../providers/preset_cases_test.go#L294))
     - [x] Resolve a verified GitHub address through the provider API fixture ([test](../../providers/providers_test.go#L58))
-  - [ ] `gitlab`
+    - [x] GitHub refreshes with the refresh grant and client credentials in the form, refuses an OAuth error in a successful status and keeps a verified public email ([test](../../providers/preset_cases_test.go#L294))
+  - [x] `gitlab` ([test](../../providers/preset_cases_test.go#L200))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] GitLab refuses a blocked or locked account and names a user without a name by username ([test](../../providers/preset_cases_test.go#L200))
   - [ ] `google`
     - [x] Verify the signature and claims of a Google ID token against a test issuer ([test](../../providers/providers_test.go#L19))
   - [x] `huggingface` ([test](../../providers/catalog_test.go#L294))
@@ -232,10 +237,11 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
   - [ ] `paybin`
     - [x] Complete a browser code exchange with a local issuer and its signed claims ([test](../../providers/issuer_test.go#L25))
-  - [ ] `paypal`
+  - [x] `paypal` ([test](../../providers/preset_cases_test.go#L237))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
     - [x] Refuse a PayPal ID token whose subject differs from the userinfo subject ([test](../../providers/catalog_test.go#L260))
+    - [x] PayPal refuses to start without a client secret and refuses a back-channel ID token that is not a JWT ([test](../../providers/preset_cases_test.go#L237))
   - [x] `polar` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -260,8 +266,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `tiktok` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-  - [ ] `twitch`
+  - [x] `twitch` ([test](../../providers/issuer_test.go#L232))
     - [x] Complete a browser code exchange with a local issuer and its signed claims ([test](../../providers/issuer_test.go#L25))
+    - [x] Twitch refreshes at its token endpoint, refuses a token for another client at the callback and answers ID_TOKEN_NOT_SUPPORTED to a submitted ID token ([test](../../providers/issuer_test.go#L232))
   - [x] `twitter` ([test](../../providers/catalog_test.go#L294))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -270,12 +277,14 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] The Vercel preset turns token refresh off ([test](../../providers/catalog_test.go#L303))
     - [x] Vercel's secretless client authenticates its code exchange through a custom hook, which keeps the code, redirect URI and PKCE verifier, or through a signed private_key_jwt client assertion for the token endpoint. A secret combined with an assertion, and a secret method without a secret, are refused ([test](../../providers/token_auth_test.go#L123))
-  - [ ] `vk`
+  - [x] `vk` ([test](../../providers/preset_cases_test.go#L221))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] VK refuses a callback without exactly one device_id before exchanging the code, and a profile without an email ([test](../../providers/preset_cases_test.go#L221))
   - [ ] `wechat`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
+    - [x] WeChat keys an account without a union ID to its open ID and refuses exchange errors, userinfo errors, another open ID and a token without one ([test](../../providers/preset_cases_test.go#L259))
   - [ ] `zoom`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -361,14 +370,15 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] `tokenEndpointAuthMethod` ([test](../../providers/token_auth_test.go#L43))
       - [x] The single TokenEndpointAuth.Method also covers the deprecated method alias: Basic, form secret or none on both grants ([test](../../providers/token_auth_test.go#L43))
   - [ ] `cognito`
-    - [ ] `clientId`
-      - [x] Cognito's code exchange sends the configured client ID and secret in the token form ([test](../../providers/issuer_test.go#L61))
+    - [x] `clientId` ([test](../../providers/issuer_test.go#L200))
+      - [x] Cognito's code exchange sends the configured client ID and secret in the token form ([test](../../providers/issuer_test.go#L73))
+      - [x] Cognito sends the client ID and refuses an ID token issued to another app client at the callback and on direct sign-in ([test](../../providers/issuer_test.go#L200))
     - [x] `domain` ([test](../../providers/issuer_test.go#L48))
       - [x] A Cognito provider built from a hosted domain sends the browser to that domain's /oauth2/authorize and redeems the code at its /oauth2/token ([test](../../providers/issuer_test.go#L48))
-    - [x] `region` ([test](../../providers/issuer_test.go#L70))
-      - [x] A code-exchange ID token from the user pool issuer built from the region and user pool ID is verified with keys fetched from that pool's JWKS URL ([test](../../providers/issuer_test.go#L70))
-    - [x] `userPoolId` ([test](../../providers/issuer_test.go#L70))
-      - [x] A code-exchange ID token from the user pool issuer built from the region and user pool ID is verified with keys fetched from that pool's JWKS URL ([test](../../providers/issuer_test.go#L70))
+    - [x] `region` ([test](../../providers/issuer_test.go#L87))
+      - [x] A code-exchange ID token from the user pool issuer built from the region and user pool ID is verified with keys fetched from that pool's JWKS URL ([test](../../providers/issuer_test.go#L87))
+    - [x] `userPoolId` ([test](../../providers/issuer_test.go#L87))
+      - [x] A code-exchange ID token from the user pool issuer built from the region and user pool ID is verified with keys fetched from that pool's JWKS URL ([test](../../providers/issuer_test.go#L87))
     - [x] `requireClientSecret` ([test](../../providers/provider_flows_test.go#L245))
       - [x] RequireClientSecret refuses a Cognito provider without a secret, while a public client builds without one ([test](../../providers/provider_flows_test.go#L245))
     - [x] `identityProvider` ([test](../../providers/provider_flows_test.go#L245))
@@ -469,6 +479,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] Send the configured client ID and secret in the browser code exchange for Paybin, Twitch and Cognito ([test](../../providers/issuer_test.go#L60))
     - [ ] `issuer`
       - [x] Use https://idp.paybin.io for authorization, the code exchange and signing-key discovery when no Paybin issuer is given ([test](../../providers/issuer_test.go#L25))
+      - [x] Paybin authorizes and exchanges at a custom HTTPS issuer and refuses an http, query or fragment issuer ([test](../../providers/issuer_test.go#L261))
   - [ ] `paypal`
     - [x] `clientId` ([test](../../providers/catalog_test.go#L79))
       - [x] Authenticate each catalog provider's browser code exchange with the configured client ID and secret ([test](../../providers/catalog_test.go#L79))
@@ -520,8 +531,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `twitch`
     - [x] `clientId` ([test](../../providers/issuer_test.go#L60))
       - [x] Send the configured client ID and secret in the browser code exchange for Paybin, Twitch and Cognito ([test](../../providers/issuer_test.go#L60))
-    - [ ] `claims`
-      - [x] Request the email, email_verified, preferred_username and picture ID-token claims on the Twitch authorization URL ([test](../../providers/issuer_test.go#L112))
+    - [x] `claims` ([test](../../providers/issuer_test.go#L275))
+      - [x] Request the email, email_verified, preferred_username and picture ID-token claims on the Twitch authorization URL ([test](../../providers/issuer_test.go#L130))
+      - [x] Twitch sends a configured OpenID Connect claims request in place of its default ([test](../../providers/issuer_test.go#L275))
   - [ ] `twitter`
     - [x] `clientId` ([test](../../providers/catalog_test.go#L79))
       - [x] Authenticate each catalog provider's browser code exchange with the configured client ID and secret ([test](../../providers/catalog_test.go#L79))

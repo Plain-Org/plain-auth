@@ -84,41 +84,43 @@
       - [x] In the cloudflare subtest, sign-in requests only user-details.read, so offline_access is not requested by default ([test](../../providers/catalog_test.go#L163))
       - [x] Each catalog provider with a refresh contract, cloudflare included, refreshes at its token URL with grant_type refresh_token and exactly its listed fields, and returns the new access and refresh tokens ([test](../../providers/catalog_test.go#L294))
       - [x] With offline_access requested, the refresh token from the code exchange refreshes through /refresh-token with the chosen authentication ([test](../../providers/token_auth_test.go#L43))
-    - [ ] Profile and email verification
+    - [x] Profile and email verification ([test](../../providers/preset_cases_test.go#L138))
       - [x] In the cloudflare subtest, the /user result maps to a session user named "A Person" from first_name and last_name, with the email, no image and emailVerified false ([test](../../providers/catalog_test.go#L214))
       - [x] In the cloudflare subtest, account-info returns the /user result object as the account data ([test](../../providers/catalog_test.go#L241))
+      - [x] Cloudflare falls back to the email for the name, and a wrapped profile map can add fields such as a verified email ([test](../../providers/preset_cases_test.go#L138))
 
 ## Cognito
 
 - [ ] Cognito
-  - [ ] Get your Cognito Credentials
-    - [x] In the cognito subtest, a provider built from a hosted domain, region and user-pool ID sends sign-in to that domain's /oauth2/authorize with scope openid profile email ([test](../../providers/issuer_test.go#L112))
-    - [x] In the cognito subtest, the return to /api/auth/callback/cognito with the code and state completes the authorization-code exchange and issues a session ([test](../../providers/issuer_test.go#L115))
+  - [x] Get your Cognito Credentials ([test](../../providers/issuer_test.go#L147))
+    - [x] In the cognito subtest, a provider built from a hosted domain, region and user-pool ID sends sign-in to that domain's /oauth2/authorize with scope openid profile email ([test](../../providers/issuer_test.go#L130))
+    - [x] In the cognito subtest, the return to /api/auth/callback/cognito with the code and state completes the authorization-code exchange and issues a session ([test](../../providers/issuer_test.go#L137))
+    - [x] Cognito sends the application's callback route as redirect_uri on authorization and exchange ([test](../../providers/issuer_test.go#L147))
   - [ ] Configure the provider
     - [x] Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) signs in through the hosted domain and verifies ID tokens against the pool's cognito-idp issuer and JWKS ([test](../../providers/issuer_test.go#L48))
     - [x] In the cognito subtest, the token request carries the configured client ID and secret with the code ([test](../../providers/issuer_test.go#L60))
-    - [x] In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session ([test](../../providers/issuer_test.go#L121))
+    - [x] In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session ([test](../../providers/issuer_test.go#L143))
   - [ ] Sign In with Cognito
-    - [x] In the cognito subtest, POST /api/auth/sign-in/social with provider cognito answers with the hosted authorization URL, with spaces in the scope encoded as %20 ([test](../../providers/issuer_test.go#L107))
+    - [x] In the cognito subtest, POST /api/auth/sign-in/social with provider cognito answers with the hosted authorization URL, with spaces in the scope encoded as %20 ([test](../../providers/issuer_test.go#L125))
     - [x] POST /api/auth/sign-in/social with provider cognito answers with an authorization URL carrying the configured identity_provider, and a call's additionalParams.identity_provider replaces it ([test](../../providers/provider_flows_test.go#L254))
   - [ ] Additional Options:
     - [x] `scope` ([test](../../providers/provider_flows_test.go#L260))
-      - [x] In the cognito subtest, sign-in requests the default scope openid profile email ([test](../../providers/issuer_test.go#L112))
+      - [x] In the cognito subtest, sign-in requests the default scope openid profile email ([test](../../providers/issuer_test.go#L130))
       - [x] Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid ([test](../../conformance/goapi/provider_contract_test.go#L41))
       - [x] Scopes appended to the Cognito preset's Config.Scopes follow the default openid profile email in the authorization URL, joined with %20 and never + ([test](../../providers/provider_flows_test.go#L260))
-    - [x] `openid` ([test](../../providers/issuer_test.go#L121))
-      - [x] In the cognito subtest, sign-in requests openid, and the callback fetches the pool's signing keys once to verify the returned ID token before issuing a session ([test](../../providers/issuer_test.go#L121))
-    - [x] `profile` ([test](../../providers/issuer_test.go#L135))
-      - [x] In the cognito subtest, the session user's name comes from the ID token's given_name when name is empty, and the image from picture ([test](../../providers/issuer_test.go#L135))
-    - [x] `email` ([test](../../providers/issuer_test.go#L135))
-      - [x] In the cognito subtest, the session user's email and verification flag come from the ID token's email and email_verified claims ([test](../../providers/issuer_test.go#L135))
-      - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and counts email_verified "true" as verified ([test](../../providers/issuer_test.go#L142))
+    - [x] `openid` ([test](../../providers/issuer_test.go#L143))
+      - [x] In the cognito subtest, sign-in requests openid, and the callback fetches the pool's signing keys once to verify the returned ID token before issuing a session ([test](../../providers/issuer_test.go#L143))
+    - [x] `profile` ([test](../../providers/issuer_test.go#L161))
+      - [x] In the cognito subtest, the session user's name comes from the ID token's given_name when name is empty, and the image from picture ([test](../../providers/issuer_test.go#L161))
+    - [x] `email` ([test](../../providers/issuer_test.go#L161))
+      - [x] In the cognito subtest, the session user's email and verification flag come from the ID token's email and email_verified claims ([test](../../providers/issuer_test.go#L161))
+      - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and counts email_verified "true" as verified ([test](../../providers/issuer_test.go#L238))
     - [x] `phone` ([test](../../providers/provider_flows_test.go#L245))
       - [x] The phone scope added to the configured or requested scopes reaches the hosted authorize URL ([test](../../providers/provider_flows_test.go#L245))
     - [x] `aws.cognito.signin.user.admin` ([test](../../providers/provider_flows_test.go#L245))
       - [x] The aws.cognito.signin.user.admin scope reaches the hosted authorize URL with %20 between scopes ([test](../../providers/provider_flows_test.go#L245))
     - [ ] `getUserInfo`
-      - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and maps sub, username and the verification flag ([test](../../providers/issuer_test.go#L142))
+      - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and maps sub, username and the verification flag ([test](../../providers/issuer_test.go#L238))
       - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
       - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
     - [x] `identityProvider` ([test](../../providers/provider_flows_test.go#L245))
@@ -138,9 +140,10 @@
     - [x] For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri ([test](../../providers/profile_presets_test.go#L125))
     - [x] The Discord preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange ([test](../../providers/catalog_test.go#L184))
     - [x] Under a custom mount the Discord preset sends that mount's callback route ([test](../../providers/catalog_test.go#L380))
-  - [ ] Configure the provider
+  - [x] Configure the provider ([test](../../providers/preset_cases_test.go#L187))
     - [x] In the discord subtest, providers.New("discord", id, secret) sends that client ID and secret with the code to the token endpoint ([test](../../providers/catalog_test.go#L79))
     - [x] A provider profile without an email sends the browser to the error callback with error=email_not_found ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
+    - [x] A phone-only Discord account without an email is refused with email_not_found unless a wrapped profile map supplies an email ([test](../../providers/preset_cases_test.go#L187))
   - [ ] Usage
     - [x] Sign In with Discord ([test](../../providers/catalog_test.go#L214))
       - [x] In the discord subtest, sign-in answers with discord.com's authorization URL asking for identify email with prompt none, and after the callback the session user has the global name, the animated avatar URL and the verified email ([test](../../providers/catalog_test.go#L214))
@@ -739,19 +742,21 @@
 - [ ] Paybin
   - [ ] Get your Paybin credentials
     - [ ] Application Name
-    - [x] Redirect URIs ([test](../../providers/issuer_test.go#L121))
-      - [x] For the paybin preset, a GET to /api/auth/callback/paybin with the issued code and state finishes the sign-in with a 302, after one token request and one signing-key request ([test](../../providers/issuer_test.go#L121))
+    - [x] Redirect URIs ([test](../../providers/issuer_test.go#L143))
+      - [x] For the paybin preset, a GET to /api/auth/callback/paybin with the issued code and state finishes the sign-in with a 302, after one token request and one signing-key request ([test](../../providers/issuer_test.go#L143))
       - [x] Under BasePath /identity, each profile preset sends redirect_uri https://app.example/identity/callback/<name>, so the registered URI follows the base path ([test](../../providers/profile_presets_test.go#L125))
   - [x] Configure the provider ([test](../../providers/issuer_test.go#L60))
     - [x] The paybin preset built with a client ID and secret sends both as form fields in its code exchange at Paybin's token endpoint ([test](../../providers/issuer_test.go#L60))
-  - [x] Sign In with Paybin ([test](../../providers/issuer_test.go#L112))
-    - [x] POST /sign-in/social with provider paybin redirects to https://idp.paybin.io/oauth2/authorize with scope openid email profile, a nonce and an S256 code challenge ([test](../../providers/issuer_test.go#L112))
+  - [x] Sign In with Paybin ([test](../../providers/issuer_test.go#L130))
+    - [x] POST /sign-in/social with provider paybin redirects to https://idp.paybin.io/oauth2/authorize with scope openid email profile, a nonce and an S256 code challenge ([test](../../providers/issuer_test.go#L130))
   - [ ] Additional Configuration
-    - [ ] Scopes
-      - [x] The paybin preset's authorization URL asks for openid email profile by default ([test](../../providers/issuer_test.go#L112))
+    - [x] Scopes ([test](../../providers/issuer_test.go#L254))
+      - [x] The paybin preset's authorization URL asks for openid email profile by default ([test](../../providers/issuer_test.go#L130))
       - [x] Replacing a preset's Config.Scopes puts exactly the new list in the sign-in authorization URL (checked on the Google preset) ([test](../../conformance/goapi/provider_contract_test.go#L68))
-    - [ ] User Profile Mapping
-      - [x] The paybin sign-in's user takes email, emailVerified and image from the verified ID token's email, email_verified and picture claims, and takes the name from preferred_username when name is empty ([test](../../providers/issuer_test.go#L135))
+      - [x] Paybin asks for an added scope after openid email profile, with a nonce and an S256 challenge ([test](../../providers/issuer_test.go#L254))
+    - [x] User Profile Mapping ([test](../../providers/issuer_test.go#L167))
+      - [x] The paybin sign-in's user takes email, emailVerified and image from the verified ID token's email, email_verified and picture claims, and takes the name from preferred_username when name is empty ([test](../../providers/issuer_test.go#L161))
+      - [x] Issuer presets key the account by the ID token's subject ([test](../../providers/issuer_test.go#L167))
 
 ## PayPal
 
@@ -1018,10 +1023,10 @@
     - [x] Running the other runtime's Twitch provider against local fixtures reproduces the checked-in authorization endpoint, token endpoint, scope, claims request, PKCE setting and expected profile ([test](../../conformance/social-profiles.mjs#L95))
   - [x] Sign In with Twitch ([test](../../providers/issuer_test.go#L25))
     - [x] Twitch sign-in/social, the callback code exchange and get-session complete with an ID token signed for the Twitch issuer, giving the expected user ([test](../../providers/issuer_test.go#L25))
-    - [x] The Twitch authorization URL is id.twitch.tv/oauth2/authorize with scope "user:read:email openid", the email claims request, a nonce and no PKCE ([test](../../providers/issuer_test.go#L112))
+    - [x] The Twitch authorization URL is id.twitch.tv/oauth2/authorize with scope "user:read:email openid", the email claims request, a nonce and no PKCE ([test](../../providers/issuer_test.go#L130))
     - [x] A provider profile without an email ends the callback at the error callback with error=email_not_found and no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
-    - [x] `provider` ([test](../../providers/issuer_test.go#L97))
-      - [x] A sign-in/social body with provider set to "twitch" returns the Twitch authorization redirect, and its callback signs the user in ([test](../../providers/issuer_test.go#L97))
+    - [x] `provider` ([test](../../providers/issuer_test.go#L115))
+      - [x] A sign-in/social body with provider set to "twitch" returns the Twitch authorization redirect, and its callback signs the user in ([test](../../providers/issuer_test.go#L115))
 
 ## Twitter (X)
 
