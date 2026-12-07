@@ -420,13 +420,13 @@
         - [x] Edit the stored fields of a new user or session, or cancel its creation, before anything is written ([test](../../conformance/goapi/database_hooks_test.go#L122))
         - [x] Run the create before hooks for social sign-in, magic links, email codes and phone verification outside the store transaction, for new users only ([test](../../conformance/goapi/database_decided_hooks_test.go#L304))
         - [x] Plan a store-decided sign-in on SQLite, PostgreSQL and MySQL: the dry run stores nothing and a skipped link stays usable ([test](../../adapters/sqlstore/login_plan_test.go#L16))
-        - [ ] Purpose
+        - [x] Purpose ([test](../../conformance/goapi/database_hooks_example_test.go#L206))
           - [x] Run before a user or session is created ([test](../../conformance/goapi/database_hooks_test.go#L122))
           - [x] Run before a session is refreshed, updated or deleted ([test](../../conformance/goapi/database_session_hooks_test.go#L120))
           - [x] Run before a user is updated, with the change applied ([test](../../conformance/goapi/database_user_hooks_test.go#L90))
           - [x] Run before a user and its sessions are deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L227))
           - [x] Run before an account is created, updated or deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L302))
-          - [x] Before hooks run for user and account creates, updates and deletes, and for session creates and deletes, before the store changes ([test](../../conformance/goapi/database_hooks_example_test.go#L204))
+          - [x] Before hooks run for user, session and account creates, updates and deletes, a session refresh included, and a user delete hook still finds its row ([test](../../conformance/goapi/database_hooks_example_test.go#L206))
         - [ ] Behavior
           - [x] Cancel a creation with ErrSkipWrite, edit the stored fields, and reject edits to other fields ([test](../../conformance/goapi/database_hooks_test.go#L165))
           - [x] Cancel a session update or delete with ErrSkipWrite, let one declined row keep every session of a revocation, and reject edits to fields an update does not store ([test](../../conformance/goapi/database_session_hooks_test.go#L193))

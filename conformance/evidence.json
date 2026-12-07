@@ -24088,9 +24088,10 @@
       "marker": "// A declined credential cancels the sign-up; an accepted one is reported with its stored ID."
     },
     {
-      "label": "Before hooks run for user and account creates, updates and deletes, and for session creates and deletes, before the store changes",
+      "label": "Before hooks run for user, session and account creates, updates and deletes, a session refresh included, and a user delete hook still finds its row",
       "test": "conformance/goapi/database_hooks_example_test.go",
-      "marker": "t.Errorf(\"the %s before hook never ran (all: %v)\", e, ran)"
+      "marker": "t.Errorf(\"the %s before hook never ran (all: %v)\", e, ran)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/database.mdx#L884/Behavior": [

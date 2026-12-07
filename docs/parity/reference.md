@@ -659,13 +659,13 @@
       - [x] The host JSON handler receives the exact core and plugin message text for each record: the sign-up verification delivery failure and the last-login-method save failure ([test](../../conformance/goapi/logger_test.go#L58))
     - [x] `...args` ([test](../../adapters/sqlstore/oauth_id_token_test.go#L249))
       - [x] The OAuth ID-token warning passes the ignored reserved claim names to the host handler as a structured attribute, and the test checks that no private callback value appears in the output (SQLite, PostgreSQL, MySQL) ([test](../../adapters/sqlstore/oauth_id_token_test.go#L249))
-  - [x] `databaseHooks` ([test](../../conformance/goapi/database_hooks_example_test.go#L114))
+  - [x] `databaseHooks` ([test](../../conformance/goapi/database_hooks_example_test.go#L115))
     - [x] Configure user and session create hooks, and refuse hook configurations an enabled feature would bypass ([test](../../conformance/goapi/database_hooks_test.go#L297))
     - [x] Configure session update and delete hooks, and refuse configurations an enabled feature would bypass ([test](../../conformance/goapi/database_session_hooks_test.go#L249))
     - [x] Configure user update hooks for profile updates, email changes and verification ([test](../../conformance/goapi/database_user_hooks_test.go#L126))
     - [x] Configure account hooks for credential and linked account writes ([test](../../conformance/goapi/database_user_hooks_test.go#L246))
     - [x] Configure verification hooks for password reset and account deletion links, browser OAuth flows, magic links, one-time tokens, email and phone codes, two-factor challenges, delivered codes and remembered browsers, passkey challenges, wallet nonces, enterprise sign-in state, SAML logout bindings and requests, SSO domain tokens and OAuth authorization codes, and refuse the plugins, hooks and stores that would bypass them ([test](../../conformance/goapi/database_verification_hooks_test.go#L265))
-    - [x] One DatabaseHooks value edits a new user and a profile update before they are stored, sees the stored rows after, and observes session, account and verification creates ([test](../../conformance/goapi/database_hooks_example_test.go#L114))
+    - [x] One DatabaseHooks value edits a new user and a profile update before they are stored, sees the stored rows after, and observes session, account and verification creates ([test](../../conformance/goapi/database_hooks_example_test.go#L115))
   - [ ] `onAPIError`
     - [x] Report the original error and already-resolved user before writing the localized HTTP response ([test](../../conformance/goapi/error_reporting_test.go#L88))
     - `throw` — *not applicable: JavaScript handler option; Go methods return errors*

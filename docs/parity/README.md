@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,331 of 6,343 inventory entries are fully verified (52.5%).**
+**3,332 of 6,343 inventory entries are fully verified (52.5%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,331 |
-| Partially verified | 1,585 |
+| Fully verified | 3,332 |
+| Partially verified | 1,584 |
 | No linked test evidence | 1,427 |
 | Not applicable to a Go server | 682 |
 
@@ -80,7 +80,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Core API, sign-in providers and CLI](runtime.md) | 618 | 86 | 32 |
 | [Database adapters](adapters.md) | 85 | 48 | 163 |
 | [Authentication](authentication.md) | 950 | 101 | 4 |
-| [Core concepts](concepts.md) | 941 | 159 | 58 |
+| [Core concepts](concepts.md) | 942 | 158 | 58 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
 | [Framework integrations](integrations.md) | 12 | 21 | 202 |
 | [Reference and configuration](reference.md) | 564 | 191 | 10 |

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	authn "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/memory"
@@ -115,9 +116,8 @@ func TestDatabaseHooksExample(t *testing.T) {
 	}
 }
 
-// Before hooks run for user and account creates, updates and deletes, and
-// for session creates and deletes, before the store changes: a delete hook
-// still finds its row.
+// Before hooks run for user, session and account creates, updates and
+// deletes, before the store changes: a delete hook still finds its row.
 func TestDatabaseBeforeHooksEveryWrite(t *testing.T) {
 	var mu sync.Mutex
 	ran := map[string]int{}
@@ -127,7 +127,7 @@ func TestDatabaseBeforeHooksEveryWrite(t *testing.T) {
 	off := false
 	auth, err := authn.New(authn.Options{
 		BaseURL: "https://auth.example", Store: store, Secret: strings.Repeat("s", 32), EmailAndPassword: true, RateLimit: &off, DeleteUserEnabled: true,
-		Logger: slog.New(slog.DiscardHandler),
+		Logger: slog.New(slog.DiscardHandler), SessionUpdateAge: new(time.Duration),
 		DatabaseHooks: authn.DatabaseHooks{
 			User: authn.ModelHooks[authn.UserRecord]{
 				Create: authn.OperationHooks[authn.UserRecord]{Before: func(context.Context, *authn.UserRecord, *authn.HookContext) error { note("user-create"); return nil }},
@@ -186,6 +186,8 @@ func TestDatabaseBeforeHooksEveryWrite(t *testing.T) {
 	signed := func(cookie string) http.Header {
 		return http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}, "Cookie": {cookie}}
 	}
+	// With no update age, reading the session refreshes it.
+	serve(t, auth, "GET", "/api/auth/get-session", "", signed(first), 200)
 	serve(t, auth, "POST", "/api/auth/update-user", `{"name":"renamed"}`, signed(first), 200)
 	res := serve(t, auth, "POST", "/api/auth/change-password", `{"currentPassword":"local fixture password","newPassword":"another fixture password","revokeOtherSessions":true}`, signed(first), 200)
 	current := cookieOf(res)
@@ -199,7 +201,7 @@ func TestDatabaseBeforeHooksEveryWrite(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	for _, e := range []string{"user-create", "user-update", "user-delete", "session-create", "session-delete", "account-create", "account-update", "account-delete"} {
+	for _, e := range []string{"user-create", "user-update", "user-delete", "session-create", "session-update", "session-delete", "account-create", "account-update", "account-delete"} {
 		if ran[e] == 0 {
 			t.Errorf("the %s before hook never ran (all: %v)", e, ran)
 		}
