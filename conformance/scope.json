@@ -1384,6 +1384,23 @@
         "Configure A authentication Backend"
       ],
       "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "reference.md",
+      "within": "Endpoint Spans",
+      "labels": [
+        "`auth.operation_id`"
+      ],
+      "reason": "not applicable: the span name and http.route identify the operation, see docs/tracing.md"
+    },
+    {
+      "page": "reference.md",
+      "within": "Database Spans",
+      "labels": [
+        "`db {operation} {model}`",
+        "`db.operation.name`"
+      ],
+      "reason": "not applicable: Go stores take high-level transactional calls rather than model operations, see docs/tracing.md"
     }
   ],
   "backlog": [

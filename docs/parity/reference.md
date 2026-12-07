@@ -285,33 +285,51 @@
 ## Instrumentation (Experimental)
 
 - [ ] Instrumentation (Experimental)
-  - [ ] Setup
+  - [x] Setup ([test](../../conformance/goapi/tracing_test.go#L125))
+    - [x] Setting Options.Tracer reports spans through the host's tracer, under the span in the request context ([test](../../conformance/goapi/tracing_test.go#L125))
     - Node.js getting started — *not applicable: JavaScript only*
-  - [ ] Disable Instrumentation
+  - [x] Disable Instrumentation ([test](../../conformance/goapi/tracing_test.go#L116))
+    - [x] An instance without a Tracer reports no spans while another instance in the process does, so tracing is set per instance ([test](../../conformance/goapi/tracing_test.go#L116))
   - [ ] Supported Spans
     - [ ] Endpoint Spans
-      - [ ] `{METHOD} {route}`
-      - [ ] `handler {route}`
+      - [x] `{METHOD} {route}` ([test](../../conformance/goapi/tracing_test.go#L125))
+        - [x] Each endpoint call reports a {METHOD} {route} span under the request's span; it fails on a before hook's refusal or an internal error, not on a refusal the endpoint answers ([test](../../conformance/goapi/tracing_test.go#L125))
+      - [x] `handler {route}` ([test](../../conformance/goapi/tracing_test.go#L136))
+        - [x] The endpoint runs in a handler {route} span under the endpoint span, which a refusal fails and under which the endpoint's own work nests ([test](../../conformance/goapi/tracing_test.go#L136))
       - [ ] Attributes:
-      - [ ] `http.route`
-      - [ ] `auth.operation_id`
-      - [ ] `hook before {route} {source}`
-      - [ ] `hook after {route} {source}`
-      - [ ] `auth.hook.type`
-      - [ ] `auth.context`
-      - [ ] `onRequest {pluginId}`
-      - [ ] `onResponse {pluginId}`
-      - [ ] `middleware {route} {pluginId}`
-      - [ ] `http.response.status_code`
+      - [x] `http.route` ([test](../../conformance/goapi/tracing_test.go#L156))
+        - [x] Spans carry http.route as the route template, such as /reset-password/:token, and never the token ([test](../../conformance/goapi/tracing_test.go#L156))
+      - `auth.operation_id` — *not applicable: the span name and http.route identify the operation, see docs/tracing.md*
+      - [x] `hook before {route} {source}` ([test](../../conformance/goapi/tracing_test.go#L255))
+        - [x] A matching before hook reports a hook before {route} {source} span under the endpoint span ([test](../../conformance/goapi/tracing_test.go#L255))
+      - [x] `hook after {route} {source}` ([test](../../conformance/goapi/tracing_test.go#L255))
+        - [x] A matching after hook reports a hook after {route} {source} span under the endpoint span, and work it starts nests under it ([test](../../conformance/goapi/tracing_test.go#L255))
+      - [x] `auth.hook.type` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] Hook, middleware and plugin request and response spans carry auth.hook.type ([test](../../conformance/goapi/tracing_test.go#L259))
+      - [x] `auth.context` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] Hook spans carry auth.context as user or plugin:{id} ([test](../../conformance/goapi/tracing_test.go#L259))
+      - [x] `onRequest {pluginId}` ([test](../../conformance/goapi/tracing_test.go#L276))
+        - [x] A plugin's OnRequest reports an onRequest {pluginId} span beside the endpoint span ([test](../../conformance/goapi/tracing_test.go#L276))
+      - [x] `onResponse {pluginId}` ([test](../../conformance/goapi/tracing_test.go#L276))
+        - [x] A plugin's OnResponse reports an onResponse {pluginId} span beside the endpoint span ([test](../../conformance/goapi/tracing_test.go#L276))
+      - [x] `middleware {route} {pluginId}` ([test](../../conformance/goapi/tracing_test.go#L255))
+        - [x] A matching plugin middleware reports a middleware {pattern} {pluginId} span with its pattern as http.route ([test](../../conformance/goapi/tracing_test.go#L255))
+      - [x] `http.response.status_code` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] The onResponse span carries the response's http.response.status_code ([test](../../conformance/goapi/tracing_test.go#L259))
     - [ ] Database Spans
-      - [ ] `db {operation} {model}`
+      - `db {operation} {model}` — *not applicable: Go stores take high-level transactional calls rather than model operations, see docs/tracing.md*
       - [ ] Attributes:
-      - [ ] `db.operation.name`
-      - [ ] `db.collection.name`
-      - [ ] `db {operation}.before {model}`
-      - [ ] `db {operation}.after {model}`
-      - [ ] `auth.hook.type`
-      - [ ] `auth.context`
+      - `db.operation.name` — *not applicable: Go stores take high-level transactional calls rather than model operations, see docs/tracing.md*
+      - [x] `db.collection.name` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] Database hook spans carry db.collection.name ([test](../../conformance/goapi/tracing_test.go#L259))
+      - [x] `db {operation}.before {model}` ([test](../../conformance/goapi/tracing_test.go#L287))
+        - [x] A database before hook reports a db {operation}.before {model} span under the handler span, or under the caller's span for a direct Go call; a skipped write ends it OK and a panic fails it ([test](../../conformance/goapi/tracing_test.go#L287))
+      - [x] `db {operation}.after {model}` ([test](../../conformance/goapi/tracing_test.go#L255))
+        - [x] A database after hook reports a db {operation}.after {model} span under the handler span ([test](../../conformance/goapi/tracing_test.go#L255))
+      - [x] `auth.hook.type` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] Database hook spans carry auth.hook.type such as create.before ([test](../../conformance/goapi/tracing_test.go#L259))
+      - [x] `auth.context` ([test](../../conformance/goapi/tracing_test.go#L259))
+        - [x] Database hook spans carry auth.context as user or plugin:{id} ([test](../../conformance/goapi/tracing_test.go#L259))
 
 ## Options
 

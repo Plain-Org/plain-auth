@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,335 of 6,343 inventory entries are fully verified (52.6%).**
+**3,353 of 6,340 inventory entries are fully verified (52.9%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,335 |
-| Partially verified | 1,582 |
-| No linked test evidence | 1,426 |
-| Not applicable to a Go server | 682 |
+| Fully verified | 3,353 |
+| Partially verified | 1,586 |
+| No linked test evidence | 1,401 |
+| Not applicable to a Go server | 685 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,630 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,648 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -83,7 +83,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Core concepts](concepts.md) | 944 | 157 | 58 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
 | [Framework integrations](integrations.md) | 12 | 21 | 202 |
-| [Reference and configuration](reference.md) | 566 | 190 | 10 |
+| [Reference and configuration](reference.md) | 602 | 169 | 13 |
 
 ## Plugins and integrations
 

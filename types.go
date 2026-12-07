@@ -142,6 +142,11 @@ type Options struct {
 	// their error URL with error and error_description. Any other error, an
 	// APIError without a Code, or a panic refuses with validation_failed.
 	ValidateUserInfo func(context.Context, UserInfoValidation) error
+	// Tracer reports spans for this instance's HTTP endpoints, endpoint
+	// hooks, plugin hooks and database hooks. nil, the default, reports
+	// none; other instances in the process are unaffected. Experimental:
+	// span names and attributes may change. See docs/tracing.md.
+	Tracer Tracer
 	// CustomSyntheticUser shapes the user an HTTP sign-up returns for an email
 	// that already exists, when RequireEmailVerification or DisableAutoSignIn
 	// hides that the email is taken. The returned values replace the

@@ -54964,5 +54964,149 @@
       "test": "plugin_redirect_test.go",
       "marker": "t.Errorf(\"mode %q accept %q answered %#v\", tc.mode, tc.accept, out)"
     }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L15": [
+    {
+      "label": "Setting Options.Tracer reports spans through the host's tracer, under the span in the request context",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"sign-up spans: endpoint %+v handler %+v\", endpoint, handler)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L23": [
+    {
+      "label": "An instance without a Tracer reports no spans while another instance in the process does, so tracing is set per instance",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatal(\"an instance without a Tracer reported spans\", got)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L49/`{METHOD} {route}`": [
+    {
+      "label": "Each endpoint call reports a {METHOD} {route} span under the request's span; it fails on a before hook's refusal or an internal error, not on a refusal the endpoint answers",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"sign-up spans: endpoint %+v handler %+v\", endpoint, handler)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L50/`handler {route}`": [
+    {
+      "label": "The endpoint runs in a handler {route} span under the endpoint span, which a refusal fails and under which the endpoint's own work nests",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"a refused sign-in: endpoint %+v handler %+v\", endpoint, handler)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L54/`http.route`": [
+    {
+      "label": "Spans carry http.route as the route template, such as /reset-password/:token, and never the token",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"the reset route was reported as %+v\", s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L61/`hook before {route} {source}`": [
+    {
+      "label": "A matching before hook reports a hook before {route} {source} span under the endpoint span",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"span %q is %+v\", name, s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L62/`hook after {route} {source}`": [
+    {
+      "label": "A matching after hook reports a hook after {route} {source} span under the endpoint span, and work it starts nests under it",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"span %q is %+v\", name, s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L65/`better_auth.hook.type`": [
+    {
+      "label": "Hook, middleware and plugin request and response spans carry auth.hook.type",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L66/`better_auth.context`": [
+    {
+      "label": "Hook spans carry auth.context as user or plugin:{id}",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L74/`onRequest {pluginId}`": [
+    {
+      "label": "A plugin's OnRequest reports an onRequest {pluginId} span beside the endpoint span",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has parent %+v\", name, s.parent)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L75/`onResponse {pluginId}`": [
+    {
+      "label": "A plugin's OnResponse reports an onResponse {pluginId} span beside the endpoint span",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has parent %+v\", name, s.parent)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L76/`middleware {route} {pluginId}`": [
+    {
+      "label": "A matching plugin middleware reports a middleware {pattern} {pluginId} span with its pattern as http.route",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"span %q is %+v\", name, s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L83/`http.response.status_code`": [
+    {
+      "label": "The onResponse span carries the response's http.response.status_code",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L95/`db.collection.name`": [
+    {
+      "label": "Database hook spans carry db.collection.name",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L101/`db {operation}.before {model}`": [
+    {
+      "label": "A database before hook reports a db {operation}.before {model} span under the handler span, or under the caller's span for a direct Go call; a skipped write ends it OK and a panic fails it",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"a direct call's hook span is %+v\", s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L102/`db {operation}.after {model}`": [
+    {
+      "label": "A database after hook reports a db {operation}.after {model} span under the handler span",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Fatalf(\"span %q is %+v\", name, s)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L106/`better_auth.hook.type`": [
+    {
+      "label": "Database hook spans carry auth.hook.type such as create.before",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/instrumentation.mdx#L107/`better_auth.context`": [
+    {
+      "label": "Database hook spans carry auth.context as user or plugin:{id}",
+      "test": "conformance/goapi/tracing_test.go",
+      "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
+      "complete": true
+    }
   ]
 }

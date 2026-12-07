@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"reflect"
 	"slices"
@@ -143,6 +144,8 @@ type databaseHook[F any] struct {
 type operationChain[T any] struct {
 	before []databaseHook[func(context.Context, *T, *HookContext) error]
 	after  []databaseHook[func(context.Context, T, *HookContext) error]
+	// model and op name the chain's spans, such as "user" and "create".
+	model, op string
 }
 
 func (o *operationChain[T]) add(h OperationHooks[T], source string) {
@@ -162,6 +165,12 @@ func (m *modelChain[T]) add(h ModelHooks[T], source string) {
 	m.create.add(h.Create, source)
 	m.update.add(h.Update, source)
 	m.delete.add(h.Delete, source)
+}
+
+func (m *modelChain[T]) name(model string) {
+	m.create.model, m.create.op = model, "create"
+	m.update.model, m.update.op = model, "update"
+	m.delete.model, m.delete.op = model, "delete"
 }
 
 func (m modelChain[T]) set() bool { return m.create.set() || m.update.set() || m.delete.set() }
@@ -190,6 +199,10 @@ func composeDatabaseHooks(opts Options) databaseHookChains {
 		add(p.DatabaseHooks, "plugin:"+p.ID)
 	}
 	add(opts.DatabaseHooks, "user")
+	d.user.name("user")
+	d.session.name("session")
+	d.account.name("account")
+	d.verification.name("verification")
 	return d
 }
 
@@ -353,7 +366,7 @@ func (a *Auth) hookContext(ctx context.Context) *HookContext {
 func runBefore[T any](ctx context.Context, a *Auth, chain operationChain[T], row *T) error {
 	c := a.hookContext(ctx)
 	for _, h := range chain.before {
-		if err := a.callDatabaseHook(ctx, h.source, func() error { return h.run(ctx, row, c) }); err != nil {
+		if err := a.callDatabaseHook(ctx, chain.model, chain.op+".before", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
 			return err
 		}
 	}
@@ -363,21 +376,26 @@ func runBefore[T any](ctx context.Context, a *Auth, chain operationChain[T], row
 func runAfter[T any](ctx context.Context, a *Auth, chain operationChain[T], row T) error {
 	c := a.hookContext(ctx)
 	for _, h := range chain.after {
-		if err := a.callDatabaseHook(ctx, h.source, func() error { return h.run(ctx, row, c) }); err != nil {
+		if err := a.callDatabaseHook(ctx, chain.model, chain.op+".after", h.source, func(ctx context.Context) error { return h.run(ctx, row, c) }); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (a *Auth) callDatabaseHook(ctx context.Context, source string, run func() error) (err error) {
+// callDatabaseHook runs one database hook, in a "db {op} {model}" span
+// such as "db create.before user" when a Tracer is set.
+func (a *Auth) callDatabaseHook(ctx context.Context, model, op, source string, run func(context.Context) error) (err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			a.Logger().ErrorContext(ctx, "auth: database hook panicked", "source", source, "panic", p)
 			err = errDatabaseHookFailed
 		}
 	}()
-	return run()
+	if a.opts.Tracer == nil {
+		return run(ctx)
+	}
+	return a.traced(ctx, "db "+op+" "+model, []slog.Attr{slog.String(attrHookType, op), slog.String(attrModel, model), slog.String(attrContext, source)}, run)
 }
 
 var (

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -150,15 +151,18 @@ func chunkedCookieBase(name string) string {
 type boundHook struct {
 	EndpointHook
 	source string
+	// phase is "before" or "after", and pattern the path of a plugin
+	// middleware, which names its span.
+	phase, pattern string
 }
 
 func endpointHooks(opts Options) (before, after []boundHook) {
 	add := func(hooks EndpointHooks, source string) {
 		for _, h := range hooks.Before {
-			before = append(before, boundHook{h, source})
+			before = append(before, boundHook{EndpointHook: h, source: source, phase: "before"})
 		}
 		for _, h := range hooks.After {
-			after = append(after, boundHook{h, source})
+			after = append(after, boundHook{EndpointHook: h, source: source, phase: "after"})
 		}
 	}
 	before = middlewareHooks(opts.Plugins)
@@ -194,7 +198,26 @@ func (a *Auth) runHook(h boundHook, c *HookContext) (matched bool, err error) {
 	if h.Match != nil && !h.Match(c) {
 		return false, nil
 	}
-	return true, h.Run(c)
+	if a.opts.Tracer == nil {
+		return true, h.Run(c)
+	}
+	name := "hook " + h.phase + " " + c.Path + " " + h.source
+	attrs := []slog.Attr{slog.String(attrHookType, h.phase), slog.String(attrRoute, c.Path), slog.String(attrContext, h.source)}
+	if h.pattern != "" {
+		name = "middleware " + h.pattern + " " + strings.TrimPrefix(h.source, "plugin:")
+		attrs = []slog.Attr{slog.String(attrHookType, "middleware"), slog.String(attrRoute, h.pattern), slog.String(attrContext, h.source)}
+	}
+	// The hook's own calls nest under its span; the request gets its
+	// context back afterwards unless the hook replaced it.
+	parent := c.Request.Context()
+	return true, a.traced(parent, name, attrs, func(ctx context.Context) error {
+		c.Request = c.Request.WithContext(ctx)
+		err := h.Run(c)
+		if c.Request.Context() == ctx {
+			c.Request = c.Request.WithContext(parent)
+		}
+		return err
+	})
 }
 
 // publicError reports whether writeAuthError answers err with its own status
@@ -208,8 +231,39 @@ func publicError(err error) bool {
 
 // callEndpoint runs the endpoint hooks around endpoint and returns the final
 // outcome. path is the route template and actual the request's mount-relative
-// path, which supplies the template's parameters.
+// path, which supplies the template's parameters. With a Tracer, the call
+// runs in a "{METHOD} {route}" span and the endpoint in a "handler {route}"
+// span below it.
 func (a *Auth) callEndpoint(w http.ResponseWriter, r *http.Request, path, actual string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (any, error) {
+	if a.opts.Tracer == nil {
+		return a.dispatchEndpoint(w, r, path, actual, body, endpoint, nil)
+	}
+	route := []slog.Attr{slog.String(attrRoute, path)}
+	handler := func(r *http.Request, b wireBody) (out any, err error) {
+		err = a.traced(r.Context(), "handler "+path, route, func(ctx context.Context) error {
+			out, err = endpoint(r.WithContext(ctx), b)
+			return err
+		})
+		return out, err
+	}
+	var out any
+	var outErr error
+	_ = a.traced(r.Context(), r.Method+" "+path, route, func(ctx context.Context) error {
+		// The span fails, as in another runtime, when a before hook refuses
+		// the call or the outcome is not an answer the client sees.
+		rejected := false
+		out, outErr = a.dispatchEndpoint(w, r.WithContext(ctx), path, actual, body, handler, &rejected)
+		if outErr != nil && (rejected || !publicError(outErr)) {
+			return outErr
+		}
+		return nil
+	})
+	return out, outErr
+}
+
+// dispatchEndpoint is callEndpoint without its spans. rejected, when not
+// nil, reports a before hook's error.
+func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, actual string, body wireBody, endpoint func(*http.Request, wireBody) (any, error), rejected *bool) (any, error) {
 	if a.admin != nil && a.admin.BannedUserMessageFunc != nil {
 		inner := endpoint
 		endpoint = func(r *http.Request, b wireBody) (any, error) {
@@ -234,6 +288,9 @@ func (a *Auth) callEndpoint(w http.ResponseWriter, r *http.Request, path, actual
 	for _, h := range a.beforeHooks {
 		matched, err := a.runHook(h, c)
 		if err != nil {
+			if rejected != nil {
+				*rejected = true
+			}
 			return nil, hookError(err)
 		}
 		ran = ran || matched

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"path"
 	"strings"
@@ -118,7 +119,10 @@ func (a *Auth) runRequestHooks(r *http.Request, route string) (*http.Request, er
 		if c.Request == nil {
 			c = RequestContext{Request: r.Clone(r.Context()), Path: route, ClientIP: a.clientIP(r)}
 		}
-		if err := plugin.OnRequest(c); err != nil {
+		err := a.traced(r.Context(), "onRequest "+plugin.ID, []slog.Attr{slog.String(attrHookType, "onRequest"), slog.String(attrContext, "plugin:"+plugin.ID)}, func(context.Context) error {
+			return plugin.OnRequest(c)
+		})
+		if err != nil {
 			return r, err
 		}
 	}

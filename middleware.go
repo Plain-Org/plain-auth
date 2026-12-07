@@ -2,7 +2,9 @@ package plainauth
 
 import (
 	"bytes"
+	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -46,10 +48,10 @@ func middlewareHooks(plugins []Plugin) []boundHook {
 		for _, m := range p.Middleware {
 			prefix, way := middlewareRank(m.Path)
 			pattern := m.Path
-			all = append(all, entry{boundHook{EndpointHook{
+			all = append(all, entry{boundHook{EndpointHook: EndpointHook{
 				Match: func(c *HookContext) bool { return pathMatches(pattern, c.requestPath) },
 				Run:   m.Run,
-			}, "plugin:" + p.ID}, prefix, way})
+			}, source: "plugin:" + p.ID, phase: "before", pattern: pattern}, prefix, way})
 		}
 	}
 	slices.SortStableFunc(all, func(a, b entry) int {
@@ -140,9 +142,17 @@ func (a *Auth) finishResponse(w http.ResponseWriter, b *bufferedResponse, r *htt
 		c.Status = http.StatusOK
 	}
 	for _, p := range a.opts.Plugins {
-		if p.OnResponse != nil {
-			p.OnResponse(c)
+		if p.OnResponse == nil {
+			continue
 		}
+		if a.opts.Tracer == nil {
+			p.OnResponse(c)
+			continue
+		}
+		_ = a.traced(r.Context(), "onResponse "+p.ID, []slog.Attr{slog.String(attrHookType, "onResponse"), slog.String(attrContext, "plugin:"+p.ID), slog.Int(attrStatus, c.Status)}, func(context.Context) error {
+			p.OnResponse(c)
+			return nil
+		})
 	}
 	w.WriteHeader(c.Status)
 	_, _ = w.Write(c.Body)
