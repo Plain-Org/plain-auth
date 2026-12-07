@@ -57,6 +57,7 @@ func OpenIDConnectWithOptions(ctx context.Context, o OpenIDConnectOptions) (auth
 		return zero, err
 	}
 	var meta struct {
+		Issuer string `json:"issuer"`
 		Keys   string `json:"jwks_uri"`
 		Logout string `json:"end_session_endpoint"`
 	}
@@ -70,6 +71,7 @@ func OpenIDConnectWithOptions(ctx context.Context, o OpenIDConnectOptions) (auth
 	verifier := discovered.VerifierContext(oidc.ClientContext(context.Background(), discovery), &oidc.Config{ClientID: o.ClientID})
 	provider := signedProvider(o.ClientID, o.ClientSecret, endpoint, verifier, client, idTokenRules{profile: standardProfile, optionalCodeNonce: o.DisableNonceBinding})
 	provider.OmitNonce = o.DisableNonceBinding
+	provider.Issuer = meta.Issuer
 	if secureEndpoint(meta.Logout) {
 		provider.EndSessionEndpoint = meta.Logout
 	}

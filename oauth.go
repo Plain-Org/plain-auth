@@ -97,6 +97,12 @@ type OAuthProvider struct {
 	// authenticate the client. It cannot be combined with ExchangeCode or
 	// Refresh, which replace these requests.
 	TokenEndpointAuth TokenEndpointAuth
+	// Issuer is the authorization server's issuer identifier (RFC 9207).
+	// When set, a callback whose iss parameter names another issuer goes to
+	// the error callback with issuer_mismatch before the code is exchanged.
+	// A callback without iss is accepted, since older servers omit it.
+	// OpenID Connect discovery sets it.
+	Issuer string
 	// RequireClientSecret refuses to start a browser sign-in or link, with a
 	// 500 and a logged error, while Config.ClientID or Config.ClientSecret is
 	// empty and TokenEndpointAuth names no other method. A directly

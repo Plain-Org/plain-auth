@@ -1937,6 +1937,11 @@
       "label": "Once the state is verified, a provider error with its description, a missing or refused code, an unreadable or malformed profile and a profile without an email reach the error callback, or the error page, with the reference's codes and no session",
       "test": "conformance/goapi/oauth_callback_errors_test.go",
       "marker": "func TestOAuthCallbackErrors(t *testing.T) {"
+    },
+    {
+      "label": "A callback whose iss parameter names another issuer than the provider's goes to the error callback with issuer_mismatch without exchanging its code (RFC 9207), and one with the right issuer or none signs in",
+      "test": "providers/oidc_issuer_test.go",
+      "marker": "t.Errorf(\"a callback with iss %q went to %q, want %q\", tc.iss, got, tc.want)"
     }
   ],
   "provider/google": [

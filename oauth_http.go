@@ -519,6 +519,12 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 }
 
 func (a *Auth) exchangeProviderCode(ctx context.Context, p OAuthProvider, flow OAuthFlow, q url.Values) (OAuthAccountFieldInput, string) {
+	// RFC 9207: an authorization response from another issuer is never
+	// exchanged, which stops a mix-up between providers.
+	if iss := q.Get("iss"); iss != "" && p.Issuer != "" && iss != p.Issuer {
+		a.Logger().ErrorContext(ctx, "OAuth issuer mismatch", "provider", flow.Provider, "expected", p.Issuer, "received", iss)
+		return OAuthAccountFieldInput{}, "issuer_mismatch"
+	}
 	var params []oauth2.AuthCodeOption
 	if !p.DisablePKCE {
 		params = append(params, oauth2.VerifierOption(flow.Verifier))
