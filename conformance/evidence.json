@@ -54823,5 +54823,13 @@
       "marker": "t.Fatal(\"a sign-in without callbackURL returned to\", location)",
       "complete": true
     }
+  ],
+  "docs/content/docs/reference/errors/email_doesn't_match.mdx#L16": [
+    {
+      "label": "On both runtimes a provider email that differs from the owner's only in case links, and a dotted variant of it answers email_does_not_match",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "got = await scenario(t, harness, {profile:{email:\"j.o@example.org\", verified:true, name:\"Jo\"}, asOwner:true, expect:\"/retry?error=email_does_not_match\"});",
+      "complete": true
+    }
   ]
 }

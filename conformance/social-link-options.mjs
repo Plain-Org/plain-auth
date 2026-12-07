@@ -101,6 +101,12 @@ export async function compareDifferentEmailLinks(t, harness) {
   await scenario(t, harness, {profile:{email:owner, verified:false, name:"Jo"}, foreign:true, asOwner:true, expect:"/retry?error=unable_to_link_account"});
   // Without an error callback the browser lands on the error page.
   await scenario(t, harness, {profile:other, asOwner:true, errorPage:true, expect:"/api/auth/error?error=email_does_not_match"});
+  // A case difference is the same email and links; a dotted variant is
+  // another email and does not.
+  got = await scenario(t, harness, {profile:{email:owner.toUpperCase(), verified:true, name:"Jo"}, asOwner:true, expect:"/complete"});
+  assert.ok(got.linked && got.ownerEmail === owner);
+  got = await scenario(t, harness, {profile:{email:"j.o@example.org", verified:true, name:"Jo"}, asOwner:true, expect:"/retry?error=email_does_not_match"});
+  assert.ok(!got.linked);
 }
 
 // updateUserInfoOnLink copies the provider's name and image onto the user

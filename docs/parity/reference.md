@@ -37,7 +37,8 @@
   - [x] An explicit link whose provider email differs from the signed-in user's returns to the error callback with email_does_not_match and links nothing, on both runtimes ([test](../../conformance/social-link-options.mjs#L93))
   - [x] What is it? ([test](../../conformance/social-link-options.mjs#L93))
     - [x] An explicit link whose provider email differs returns to the error callback with email_does_not_match on both runtimes ([test](../../conformance/social-link-options.mjs#L93))
-  - [ ] Common Causes
+  - [x] Common Causes ([test](../../conformance/social-link-options.mjs#L108))
+    - [x] On both runtimes a provider email that differs from the owner's only in case links, and a dotted variant of it answers email_does_not_match ([test](../../conformance/social-link-options.mjs#L108))
   - [ ] How to resolve
     - [ ] Ask the user to align identities
     - [ ] Debug locally
@@ -556,8 +557,8 @@
         - [x] On both runtimes linkSocial with a different provider email gets email_does_not_match, and with allowDifferentEmails links to the signed-in user without changing their email ([test](../../conformance/social-link-options.mjs#L91))
       - [x] `allowUnlinkingAll` ([test](../../conformance/goapi/database_user_hooks_test.go#L342))
         - [x] With AllowUnlinkingAll true, POST /unlink-account removes the user's only credential account and its delete hooks run ([test](../../conformance/goapi/database_user_hooks_test.go#L342))
-      - [x] `updateUserInfoOnLink` ([test](../../conformance/social-link-options.mjs#L108))
-        - [x] On both runtimes linking an identity, explicitly or by a sign-in, copies the provider's name and image when updateUserInfoOnLink is on and never the email; with it off nothing changes ([test](../../conformance/social-link-options.mjs#L108))
+      - [x] `updateUserInfoOnLink` ([test](../../conformance/social-link-options.mjs#L114))
+        - [x] On both runtimes linking an identity, explicitly or by a sign-in, copies the provider's name and image when updateUserInfoOnLink is on and never the email; with it off nothing changes ([test](../../conformance/social-link-options.mjs#L114))
         - [x] On SQLite, PostgreSQL and MySQL a linking identity copies its writable mapped fields, skips server-only ones and a profile that fails validation, and a returning sign-in copies nothing ([test](../../adapters/sqlstore/oauth_link_profile_test.go#L37))
   - [ ] `verification`
     - [ ] `modelName`
