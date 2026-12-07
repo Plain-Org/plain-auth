@@ -161,7 +161,7 @@ func (a *Auth) startOAuth(w http.ResponseWriter, r *http.Request, body wireBody,
 // beginBrowserOAuth creates the same provider-bound grant for redirect and
 // popup sign-in. The database strategy makes it single-use.
 func (a *Auth) beginBrowserOAuth(h http.Header, r *http.Request, p OAuthProvider, body wireBody, flow OAuthFlow, requestedParams []oauth2.AuthCodeOption) (string, string, error) {
-	if p.RequireClientSecret && p.TokenEndpointAuth.Method == "" && (p.Config.ClientID == "" || p.Config.ClientSecret == "") {
+	if !p.browserSignInReady() {
 		a.Logger().ErrorContext(r.Context(), "A client ID and client secret are required for this OAuth provider", "provider", flow.Provider)
 		return "", "", errors.New("auth: CLIENT_ID_AND_SECRET_REQUIRED")
 	}

@@ -57009,6 +57009,17 @@
       "label": "With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise",
       "test": "conformance/apple-native.mjs",
       "marker": "const result = await client.signIn.social({provider:\"apple\", idToken:{token,nonce}});"
+    },
+    {
+      "label": "A Google ID token submitted to sign-in/social is checked against Google's keys, audience and nonce and signs in without a redirect; Apple and Facebook ID tokens are covered by their sibling cases",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"a Google ID token did not sign in directly:\", res.Code, res.Body.String())",
+      "complete": true
+    },
+    {
+      "label": "A Facebook Limited Login ID token with its nonce, or an access token bound to the app, signs in through sign-in/social (deviation: the Limited Login nonce is required)",
+      "test": "providers/facebook_test.go",
+      "marker": "func TestFacebookAccessTokenSignIn(t *testing.T) {"
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L428": [
@@ -58466,6 +58477,117 @@
       "label": "Pass RequireAuth's scope matcher to the verifier, and answer insufficient_scope with the JSON-RPC body when it refuses",
       "test": "plugins/mcp/require_auth_test.go",
       "marker": "func TestRequireAuthScopeMatcher(",
+      "complete": true
+    }
+  ],
+  "plugin/expo": [
+    {
+      "label": "The Expo plugin mounts its authorization proxy, copies Expo-Origin into a missing Origin and hands a browser sign-in's cookies to the app's deep link, under both state strategies",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "A magic link to the app's scheme carries its session in the cookie query parameter and leaves the browser without one; links to HTTPS and extension pages are left alone",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestDeepLinkCookies(t *testing.T) {"
+    }
+  ],
+  "plugin-symbol/expo/ExpoOptions": [
+    {
+      "label": "expo.Options holds the plugin's one setting, DisableOriginOverride, and the zero value turns the Origin copy on",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestOriginOverride(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/expo/ExpoOptions/disableOriginOverride": [
+    {
+      "label": "A request without Origin takes Expo-Origin, which must be trusted; an explicit Origin is kept, repeated Expo-Origin values fail, and DisableOriginOverride turns the copy off",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestOriginOverride(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/expo/expo": [
+    {
+      "label": "expo.New returns the server plugin a native app signs in through, with social sign-in returning the session to the app's deep link",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin/expo/GET /expo-authorization-proxy": [
+    {
+      "label": "The proxy plants a pending, session-free app sign-in's state cookie and redirects to the provider's authorization endpoint",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "The proxy refuses, with no cookie set, URLs off a configured provider's authorization endpoint, without a state or with a fragment, repeated parameters, and state values that name no pending app sign-in for the URL",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestProxyRefusals(t *testing.T) {"
+    },
+    {
+      "label": "A planted flow finished in a signed-out browser leaves that browser without a session",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestPlantedFlowLeavesNoBrowserSession(t *testing.T) {"
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L72": [
+    {
+      "label": "A server with the Expo plugin and email and password sign-in serves a native app",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L311": [
+    {
+      "label": "A social sign-in the app starts with an app-scheme callbackURL returns to that deep link with the session's cookies, under both state strategies",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L583": [
+    {
+      "label": "The server plugin's only option is DisableOriginOverride",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestOriginOverride(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L587/disableOriginOverride": [
+    {
+      "label": "DisableOriginOverride stops copying Expo-Origin into a request without Origin, which is then refused",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestOriginOverride(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L488": [
+    {
+      "label": "The server plugin's option, DisableOriginOverride, is tested; the client options belong to the JavaScript client",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestOriginOverride(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L224": [
+    {
+      "label": "A native app signs up, signs in and reads its session without browser headers, and a social sign-in it starts returns its session to the app's deep link",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx": [
+    {
+      "label": "A server with the Expo plugin and the app's scheme trusted serves a native app's email, social and ID token sign-ins; the client halves are JavaScript only",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
       "complete": true
     }
   ]

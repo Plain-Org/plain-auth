@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,669 of 6,312 inventory entries are fully verified (58.1%).**
+**3,683 of 6,312 inventory entries are fully verified (58.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,669 |
-| Partially verified | 1,341 |
-| No linked test evidence | 1,302 |
+| Fully verified | 3,683 |
+| Partially verified | 1,337 |
+| No linked test evidence | 1,292 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,200 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,217 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -82,7 +82,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Authentication](authentication.md) | 951 | 101 | 4 |
 | [Core concepts](concepts.md) | 955 | 150 | 60 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
-| [Framework integrations](integrations.md) | 12 | 21 | 202 |
+| [Framework integrations](integrations.md) | 30 | 12 | 202 |
 | [Reference and configuration](reference.md) | 603 | 169 | 13 |
 
 ## Plugins and integrations
@@ -102,7 +102,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Device authorization](plugins/device-authorization.md) | 187 | 34 | 3 |
 | [Electron](plugins/electron.md) | 0 | 12 | 40 |
 | [Email otp](plugins/email-otp.md) | 258 | 44 | 0 |
-| [Expo](plugins/expo.md) | 0 | 5 | 14 |
+| [Expo](plugins/expo.md) | 13 | 0 | 14 |
 | [Generic OAuth](plugins/generic-oauth.md) | 599 | 78 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
 | [Internationalization](plugins/i18n.md) | 191 | 3 | 0 |

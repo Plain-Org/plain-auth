@@ -1,0 +1,58 @@
+# Serve an Expo app
+
+The `plugins/expo` plugin lets a native app built with the released Expo client sign in against a Go server. It copies the app's `Expo-Origin` header into a missing `Origin` header, opens a provider's sign-in page in the app's browser session, and hands the session a browser sign-in creates to the app's deep link. [Tests](../plugins/expo/expo_test.go)
+
+## Install
+
+```go
+import "github.com/Plain-Org/plain-auth/plugins/expo"
+
+opts := plainauth.Options{
+	// ...
+	TrustedOrigins: []string{"myapp://"},
+	Plugins:        []plainauth.Plugin{ /* other plugins */ expo.New(expo.Options{})},
+}
+```
+
+- List the plugin after the other plugins, so its after hook sees the cookies they set.
+- Trust the app's scheme. During development, list the Expo Go origin yourself, for example `exp://192.168.*.*:*/**`; nothing is trusted automatically.
+- In the app, set the client's `scheme` to the trusted scheme and its `cookiePrefix` to the server's `CookiePrefix` (`authn` by default; with `__Host-x` use `["x", "__Host-x"]`, with `__Secure-x` use `"x"`). Do not rename `oauth_state` through `Options.Cookies`.
+
+## The Origin header
+
+A request without an `Origin` header takes the value of `Expo-Origin`, which must then pass the origin checks like any other origin, so the app's scheme must be trusted even for a first sign-in without cookies. An explicit or `null` `Origin` is never replaced. Repeated `Expo-Origin` values are joined, as another runtime reads them, and so fail the check. `TrustedOriginsForRequest` sees the request before the copy. Set `DisableOriginOverride` to turn the copy off.
+
+## Social sign-in in the app's browser
+
+1. The app posts `/sign-in/social` with a `callbackURL` on its scheme, such as `myapp:///dashboard`. The answer carries the provider's authorization URL and sets the `oauth_state` cookie, which the client stores.
+2. The client opens `GET /expo-authorization-proxy?authorizationURL=<url>&oauthState=<cookie value>` in an in-app browser.
+3. The proxy plants the state cookie in that browser and redirects to the provider.
+4. The provider returns to the callback, which redirects to `myapp:///dashboard?cookie=<Set-Cookie text>`. The client reads the session from the `cookie` parameter. The browser keeps no session of its own.
+
+Both state strategies work, within the flow's ten minutes. Always pass a `callbackURL`, and an app-scheme `errorCallbackURL` too: a state failure before the flow is verified always goes to the HTTPS error page.
+
+The proxy answers 400 `Invalid authorizationURL` unless the URL is HTTPS, has no fragment, carries a `state`, is not on the auth server's own origin, and is on the authorization endpoint (origin and path) of a configured provider that can start a browser sign-in. It answers 400 `Invalid oauthState` unless the value names a pending sign-in for that URL's state that the app started without a session, whose callback URLs are on a trusted app scheme. It sets `Referrer-Policy: no-referrer`, since its query carries the state cookie. Under the database strategy the store must implement `plainauth.OAuthFlowFinder`. Keep proxy query strings out of access logs.
+
+A sign-in the app starts while it holds a session is refused by the proxy: sign out first when `getSession` returns nothing. Browser link-social is not supported this way; link with an ID token instead. Enterprise SSO authorization URLs are refused.
+
+## Magic links and email verification
+
+A redirect from `/callback/:id`, `/magic-link/verify` or `/verify-email` to a trusted app scheme carries every cookie the response sets in the `cookie` query parameter, as `Set-Cookie` lines joined by `", "`. Redirects to HTTP(S) pages and browser-extension pages are left alone. A browser that opened the link without a session of its own keeps none.
+
+The released client reads `cookie` only from the browser session it opened itself. An app must never sign in from a `cookie` parameter on a deep link the operating system delivers, since any page can open one. For magic links and email verification, prefer claimed HTTPS links that hand the token to the app, which then verifies it through the client without a `callbackURL`.
+
+## Security
+
+- The proxy can plant a state cookie only for an app sign-in that has not finished, started without a session and ending at the app, and the browser keeps no session from it. So it cannot sign a web browser in as someone else, which another runtime leaves as a known gap.
+- The session reaches the app in a deep link. Use a unique reverse-domain scheme: any app can claim a custom scheme.
+
+## Differences from another runtime
+
+1. The Expo Go origin is never trusted automatically.
+2. The proxy plants only the `oauth_state` cookie, which this library uses under both state strategies, so there is no signed `state` cookie branch.
+3. `oauthState` must name a pending, session-free app sign-in for the URL's state, and repeated query parameters are refused (safety: login CSRF and state fixation).
+4. The authorization URL must be on a provider's authorization endpoint path, not just its origin (safety: open redirect).
+5. The browser that finishes a forwarded sign-in keeps no session (safety, and needed for a second sign-in in the same browser).
+6. Deep links match exact route templates, never the OAuth proxy's or SSO's callbacks, and never forward to browser-extension pages.
+7. Origins compare in canonical form; user information and non-ASCII hosts are refused.
+8. The proxy sets `Referrer-Policy: no-referrer` and is listed in OpenAPI.

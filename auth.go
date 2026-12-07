@@ -31,42 +31,45 @@ import (
 
 // Auth is safe for concurrent use by application handlers.
 type Auth struct {
-	trustedProfileFields  map[string]UserField
-	oauthProxy            *OAuthProxyOptions
-	sessionCacheKeys      []sessionCacheKey
-	disabledPaths         map[string]struct{}
-	trustedOrigins        []httporigin.Rule
-	dynamic               *dynamicBase
-	phoneNumber           *PhoneNumberOptions
-	translateError        func(ErrorContext, APIError) string
-	username              *UsernameOptions
-	anonymous             *AnonymousOptions
-	admin                 *AdminOptions
-	adminStore            AdminStore
-	missingClientIP       sync.Once
-	popupWithoutBearer    sync.Once
-	deviceSessionResponse SessionResponseFunc
-	deviceSessions        DeviceSessionStore
-	maxDeviceSessions     int
-	emailOTP              *EmailOTPOptions
-	sessionResponse       SessionResponseFunc
-	prepareOAuthSelection func(EndpointContext, string) (OAuthLoginContinuation, error)
-	prepareOAuthLogin     func(EndpointContext, string) (OAuthLoginContinuation, error)
-	serviceJWT            *JWTOptions
-	oneTimeToken          *OneTimeTokenOptions
-	factorOptions         *TwoFactorOptions
-	factorStore           TwoFactorStore
-	passwordSlots         chan struct{}
-	plugins               map[endpointKey]Endpoint
-	beforeHooks           []boundHook
-	afterHooks            []boundHook
-	onResponse            bool
-	dbHooks               databaseHookChains
-	wellKnown             map[string]WellKnownDocument
-	opts                  Options
-	identifierStorage     map[string]VerificationIdentifierStorage
-	now                   func() time.Time
-	limiter               rateLimiter
+	trustedProfileFields map[string]UserField
+	oauthProxy           *OAuthProxyOptions
+	sessionCacheKeys     []sessionCacheKey
+	disabledPaths        map[string]struct{}
+	trustedOrigins       []httporigin.Rule
+	dynamic              *dynamicBase
+	phoneNumber          *PhoneNumberOptions
+	translateError       func(ErrorContext, APIError) string
+	username             *UsernameOptions
+	anonymous            *AnonymousOptions
+	admin                *AdminOptions
+	adminStore           AdminStore
+	missingClientIP      sync.Once
+	// authorizationEndpoints maps each browser-ready provider's
+	// authorization endpoint to its provider IDs.
+	authorizationEndpoints map[string][]string
+	popupWithoutBearer     sync.Once
+	deviceSessionResponse  SessionResponseFunc
+	deviceSessions         DeviceSessionStore
+	maxDeviceSessions      int
+	emailOTP               *EmailOTPOptions
+	sessionResponse        SessionResponseFunc
+	prepareOAuthSelection  func(EndpointContext, string) (OAuthLoginContinuation, error)
+	prepareOAuthLogin      func(EndpointContext, string) (OAuthLoginContinuation, error)
+	serviceJWT             *JWTOptions
+	oneTimeToken           *OneTimeTokenOptions
+	factorOptions          *TwoFactorOptions
+	factorStore            TwoFactorStore
+	passwordSlots          chan struct{}
+	plugins                map[endpointKey]Endpoint
+	beforeHooks            []boundHook
+	afterHooks             []boundHook
+	onResponse             bool
+	dbHooks                databaseHookChains
+	wellKnown              map[string]WellKnownDocument
+	opts                   Options
+	identifierStorage      map[string]VerificationIdentifierStorage
+	now                    func() time.Time
+	limiter                rateLimiter
 }
 
 // New constructs an http.Handler for mounting in an existing router.
@@ -258,7 +261,8 @@ func New(opts Options) (*Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &Auth{opts: opts, identifierStorage: identifierStorage, dynamic: dynamic, disabledPaths: disabledPaths, trustedOrigins: trustedOrigins, now: time.Now, passwordSlots: make(chan struct{}, min(runtime.GOMAXPROCS(0), 4)), plugins: plugins}
+	a := &Auth{opts: opts, identifierStorage: identifierStorage, dynamic: dynamic, disabledPaths: disabledPaths, trustedOrigins: trustedOrigins, now: time.Now, passwordSlots: make(chan struct{}, min(runtime.GOMAXPROCS(0), 4)), plugins: plugins,
+		authorizationEndpoints: authorizationEndpoints(opts.SocialProviders)}
 	a.beforeHooks, a.afterHooks = endpointHooks(opts)
 	if err := a.checkCookieOptions(); err != nil {
 		return nil, err
