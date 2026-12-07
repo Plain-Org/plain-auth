@@ -313,6 +313,95 @@ func TestUsernameValidationAndOptionalDisplay(t *testing.T) {
 	}
 }
 
+// Display spellings are validated and normalized on update too; a
+// normalizer applies to explicit spellings and to the fallback from the
+// username; and without the post-normalization switches the validators see
+// the submitted spelling.
+func TestUsernameUpdateAndValidationOrder(t *testing.T) {
+	ctx := t.Context()
+	normalize := func(s string) string { return strings.ToLower(strings.ReplaceAll(s, " ", "")) }
+	validDisplay := func(_ context.Context, s string) bool { return s == "Display" }
+	trim := strings.TrimSpace
+	makeService := func(opts username.Options) *plainauth.Auth {
+		t.Helper()
+		p, err := username.New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := plainauth.New(plainauth.Options{Store: memory.New(), EmailAndPassword: true, Secret: strings.Repeat("s", 32), BaseURL: "http://localhost", Plugins: []plainauth.Plugin{p}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	code := func(err error, want string) {
+		t.Helper()
+		var api *plainauth.APIError
+		if !errors.As(err, &api) || api.Code != want {
+			t.Fatalf("wanted %s, got %v", want, err)
+		}
+	}
+	signUp := func(a *plainauth.Auth, email string, name, display *string) (plainauth.AuthResult, error) {
+		return a.SignUpEmail(ctx, plainauth.SignUpInput{Name: "Example", Email: email, Password: "test-password", Username: name, DisplayUsername: display}, plainauth.RequestMeta{})
+	}
+	stored := func(a *plainauth.Auth, token string) string {
+		t.Helper()
+		s, err := a.GetSession(ctx, http.Header{"Cookie": {a.SessionCookie(token, true).String()}})
+		if err != nil || s == nil || s.User.DisplayUsername == nil {
+			t.Fatal("no session display spelling", err)
+		}
+		return *s.User.DisplayUsername
+	}
+	update := func(a *plainauth.Auth, token, display string) error {
+		return a.UpdateUser(ctx, http.Header{"Cookie": {a.SessionCookie(token, true).String()}}, plainauth.ProfileUpdate{DisplayUsername: &display})
+	}
+	str := func(s string) *string { return &s }
+
+	// Post-normalization display validation applies on update, and a
+	// refused update keeps the stored spelling.
+	post := makeService(username.Options{Normalize: normalize, ValidateAfterNormalization: true, NormalizeDisplay: trim, ValidateDisplayAfterNormalization: true, ValidateDisplay: validDisplay})
+	user, err := signUp(post, "post@example.test", str("A b c"), str(" Display "))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code(update(post, user.Token, "Bad"), "INVALID_DISPLAY_USERNAME")
+	if got := stored(post, user.Token); got != "Display" {
+		t.Fatalf("a refused update stored %q", got)
+	}
+	if err := update(post, user.Token, " Display "); err != nil || stored(post, user.Token) != "Display" {
+		t.Fatal("a display spelling valid after normalization was refused on update", err)
+	}
+
+	// A display normalizer applies to explicit spellings, the username
+	// fallback and updates; without one the spelling is kept as sent.
+	lower := makeService(username.Options{NormalizeDisplay: strings.ToLower})
+	explicit, err := signUp(lower, "explicit@example.test", str("explicit"), str("MiXeD"))
+	if err != nil || stored(lower, explicit.Token) != "mixed" {
+		t.Fatal("an explicit display spelling was not normalized", err)
+	}
+	fallback, err := signUp(lower, "fallback@example.test", str("Solo"), nil)
+	if err != nil || stored(lower, fallback.Token) != "solo" {
+		t.Fatal("the display fallback was not normalized", err)
+	}
+	if err := update(lower, explicit.Token, "UPPER"); err != nil || stored(lower, explicit.Token) != "upper" {
+		t.Fatal("an updated display spelling was not normalized", err)
+	}
+	asSent := makeService(username.Options{})
+	kept, err := signUp(asSent, "kept@example.test", str("kept"), str("MiXeD"))
+	if err != nil || stored(asSent, kept.Token) != "MiXeD" {
+		t.Fatal("a display spelling without a normalizer changed", err)
+	}
+
+	// By default the validators see the spelling before normalization.
+	pre := makeService(username.Options{Normalize: normalize, NormalizeDisplay: trim, ValidateDisplay: validDisplay})
+	_, err = signUp(pre, "pre@example.test", str("A b c"), nil)
+	code(err, "INVALID_USERNAME")
+	_, err = pre.IsUsernameAvailable(ctx, "A b c")
+	code(err, "INVALID_USERNAME")
+	_, err = signUp(pre, "pre@example.test", str("abc"), str(" Display "))
+	code(err, "INVALID_DISPLAY_USERNAME")
+}
+
 func TestUsernameVerificationAndFactorChallenge(t *testing.T) {
 	ctx := t.Context()
 	ddl, err := schema.Generate("sqlite", []string{"username", "admin", "two-factor"})

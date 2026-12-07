@@ -16,10 +16,10 @@
   - [ ] `USERNAME_ERROR_CODES`
     - [x] Return USERNAME_IS_ALREADY_TAKEN, INVALID_USERNAME_OR_PASSWORD, USERNAME_TOO_SHORT and USERNAME_IS_IMMUTABLE from sign-up, sign-in and profile updates ([test](../../../adapters/sqlstore/username_test.go#L23))
     - [x] Return USERNAME_TOO_SHORT, USERNAME_TOO_LONG, INVALID_USERNAME and INVALID_DISPLAY_USERNAME from availability checks and sign-up ([test](../../../adapters/sqlstore/username_test.go#L255))
-    - [x] Return EMAIL_NOT_VERIFIED when an unverified account signs in by username ([test](../../../adapters/sqlstore/username_test.go#L373))
+    - [x] Return EMAIL_NOT_VERIFIED when an unverified account signs in by username ([test](../../../adapters/sqlstore/username_test.go#L462))
   - [ ] `POST /sign-in/username`
     - [x] Sign in with the canonical credential, remember preference and callback URL ([test](../../../adapters/sqlstore/username_test.go#L133))
-    - [x] Honor email verification, administrator bans and existing second-factor settings ([test](../../../adapters/sqlstore/username_test.go#L316))
+    - [x] Honor email verification, administrator bans and existing second-factor settings ([test](../../../adapters/sqlstore/username_test.go#L405))
     - [x] Sign in by username through the pinned client on either server and get the redirect flag and callback URL back ([test](../../../conformance/core.test.mjs#L861))
     - [x] Refuse an unknown login name with INVALID_USERNAME_OR_PASSWORD ([test](../../../adapters/sqlstore/username_test.go#L141))
   - [ ] `POST /is-username-available`
@@ -38,20 +38,23 @@
       - [x] Apply a configured maximum after normalization ([test](../../../adapters/sqlstore/username_test.go#L276))
     - [ ] `usernameValidator`
       - [x] Apply a custom login-name validator ([test](../../../adapters/sqlstore/username_test.go#L276))
-    - [ ] `displayUsernameValidator`
+    - [x] `displayUsernameValidator` ([test](../../../adapters/sqlstore/username_test.go#L369))
       - [x] Reject display spellings that fail application validation ([test](../../../adapters/sqlstore/username_test.go#L292))
       - [x] Accept a display spelling with spaces when no display validator is set ([test](../../../adapters/sqlstore/username_test.go#L121))
+      - [x] Refuse an invalid display spelling on update and keep the stored one, alongside sign-up refusal and the unvalidated fallback ([test](../../../adapters/sqlstore/username_test.go#L369))
     - [x] `usernameNormalization` ([test](../../../adapters/sqlstore/username_test.go#L273))
       - [x] Disable case folding and retain submitted spelling ([test](../../../adapters/sqlstore/username_test.go#L312))
       - [x] Store the output of an application normalizer that lower-cases the name and removes spaces ([test](../../../adapters/sqlstore/username_test.go#L273))
       - [x] Lower-case the login name by default, so an upper-case spelling of a taken name is unavailable ([test](../../../adapters/sqlstore/username_test.go#L105))
-    - [ ] `displayUsernameNormalization`
+    - [x] `displayUsernameNormalization` ([test](../../../adapters/sqlstore/username_test.go#L384))
       - [x] Normalize display spelling using an application function ([test](../../../adapters/sqlstore/username_test.go#L258))
       - [x] Copy the submitted username into the display field when sign-up omits it ([test](../../../adapters/sqlstore/username_test.go#L285))
-    - [ ] `validationOrder`
+      - [x] Normalize explicit display spellings, the username fallback and updates, and keep the spelling as sent without a normalizer ([test](../../../adapters/sqlstore/username_test.go#L384))
+    - [x] `validationOrder` ([test](../../../adapters/sqlstore/username_test.go#L372))
       - [x] Apply custom validators to the transformed input ([test](../../../adapters/sqlstore/username_test.go#L274))
       - [x] With both post-normalization switches on, sign-up accepts a display spelling that passes the display validator only after trimming, and stores the normalized login name ([test](../../../adapters/sqlstore/username_test.go#L271))
       - [x] With post-normalization validation on, the availability check refuses a name that the custom validator rejects only after lower-casing ([test](../../../adapters/sqlstore/username_test.go#L276))
+      - [x] Validate the submitted spelling by default and the normalized one with the switches, on sign-up, availability and update ([test](../../../adapters/sqlstore/username_test.go#L372))
     - [ ] `immutableUsername`
       - [x] Serialize competing first assignments to an immutable username ([test](../../../adapters/sqlstore/username_test.go#L236))
       - [x] Require a live owner session and protect previously assigned immutable names from clearing ([test](../../../adapters/sqlstore/username_test.go#L238))
@@ -138,10 +141,11 @@
       - [x] Normalize display spelling using an application function ([test](../../../adapters/sqlstore/username_test.go#L258))
       - [x] Copy the submitted username into the display field when sign-up omits it ([test](../../../adapters/sqlstore/username_test.go#L285))
       - [x] Keep the earlier display spelling after a username-only rename on both servers ([test](../../../conformance/core.test.mjs#L865))
-    - [ ] Validation Order
+    - [x] Validation Order ([test](../../../adapters/sqlstore/username_test.go#L320))
       - [x] Apply custom validators to the transformed input ([test](../../../adapters/sqlstore/username_test.go#L274))
       - [x] With both post-normalization switches on, sign-up accepts a display spelling that passes the display validator only after trimming, and stores the normalized login name ([test](../../../adapters/sqlstore/username_test.go#L271))
       - [x] With post-normalization validation on, the availability check refuses a name that the custom validator rejects only after lower-casing ([test](../../../adapters/sqlstore/username_test.go#L276))
+      - [x] Validate before normalization by default, refusing a username and display spelling valid only after it ([test](../../../adapters/sqlstore/username_test.go#L320))
     - [x] Disable Display Username ([test](../../../conformance/core.test.mjs#L841))
       - [x] Store only the login name and accept a valid display-only fallback ([test](../../../adapters/sqlstore/username_test.go#L309))
       - [x] With the display field disabled on both servers, sign-up and renames never return a display spelling and login names are still lower-cased ([test](../../../conformance/core.test.mjs#L841))
@@ -158,8 +162,8 @@
     - [x] Keep existing accounts intact when adding nullable username fields ([test](../../../adapters/sqlstore/username_test.go#L61))
     - [x] Generate the username columns, with and without the display column, the same as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Add the username profiles to a populated SQLite database and match the other runtime's physical schema ([test](../../../conformance/schema.test.mjs#L129))
-    - [x] `usernameUserTableFields.username` ([test](../../../adapters/sqlstore/username_test.go#L468))
-      - [x] Refuse a username column that has no full unique index ([test](../../../adapters/sqlstore/username_test.go#L468))
+    - [x] `usernameUserTableFields.username` ([test](../../../adapters/sqlstore/username_test.go#L557))
+      - [x] Refuse a username column that has no full unique index ([test](../../../adapters/sqlstore/username_test.go#L557))
       - [x] Generate the unique, nullable username column the same as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] `usernameUserTableFields.displayUsername` ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Generate the nullable display column only for the full username profile, the same as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))

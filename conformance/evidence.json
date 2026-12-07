@@ -7749,6 +7749,12 @@
       "label": "Accept a display spelling with spaces when no display validator is set",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "pretty := \"A public display name\""
+    },
+    {
+      "label": "Refuse an invalid display spelling on update and keep the stored one, alongside sign-up refusal and the unvalidated fallback",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "a refused update stored %q",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/username.mdx#L232": [
@@ -7810,6 +7816,12 @@
       "label": "Copy the submitted username into the display field when sign-up omits it",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "*implicitUser.User.DisplayUsername != implicit"
+    },
+    {
+      "label": "Normalize explicit display spellings, the username fallback and updates, and keep the spelling as sent without a normalizer",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "the display fallback was not normalized",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/username.mdx#L282": [
@@ -7845,6 +7857,12 @@
       "label": "With post-normalization validation on, the availability check refuses a name that the custom validator rejects only after lower-casing",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Reserved\", \"INVALID_USERNAME\"}"
+    },
+    {
+      "label": "Validate the submitted spelling by default and the normalized one with the switches, on sign-up, availability and update",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "a display spelling valid after normalization was refused on update",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/username.mdx#L304": [
@@ -7862,6 +7880,12 @@
       "label": "With post-normalization validation on, the availability check refuses a name that the custom validator rejects only after lower-casing",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Reserved\", \"INVALID_USERNAME\"}"
+    },
+    {
+      "label": "Validate before normalization by default, refusing a username and display spelling valid only after it",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "func TestUsernameUpdateAndValidationOrder(",
+      "complete": true
     }
   ],
   "plugin-symbol/username/UsernameOptions/displayUsername": [
