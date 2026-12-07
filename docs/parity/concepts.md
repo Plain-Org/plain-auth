@@ -800,12 +800,12 @@
         - [x] A plugin endpoint creates a session through EndpointContext.IssueSession, which runs the session create hooks, and a skipped session answers 401 ([test](../../conformance/goapi/database_hooks_test.go#L278))
       - [x] `createAuthCookie` ([test](../../conformance/goapi/endpoint_hooks_test.go#L444))
         - [x] Build a cookie with the instance prefix, path, HttpOnly, SameSite, Secure and shared-domain attributes ([test](../../conformance/goapi/endpoint_hooks_test.go#L444))
-      - [x] `trustedOrigins` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L81))
-        - [x] Auth.TrustedOrigins lists the instance's origin and the configured patterns, and EndpointContext.TrustedOrigins adds the origins TrustedOriginsForRequest returned for that request ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L81))
-        - [x] With DynamicBaseURL the trusted origins list the fallback's origin and every allowed host on the schemes it serves ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L96))
-      - [x] `isTrustedOrigin` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L54))
+      - [x] `trustedOrigins` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L82))
+        - [x] Auth.TrustedOrigins lists the instance's origin and the configured patterns, and EndpointContext.TrustedOrigins adds the origins TrustedOriginsForRequest returned for that request ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L82))
+        - [x] With DynamicBaseURL the trusted origins list the fallback's origin and every allowed host on the schemes it serves ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L97))
+      - [x] `isTrustedOrigin` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L55))
         - [x] Auth.CallbackURL accepts a relative path or a URL whose origin matches a configured trusted origin, wildcards and the AUTH_TRUSTED_ORIGINS list included, and refuses any other ([test](../../conformance/goapi/trusted_origins_test.go#L28))
-        - [x] Auth.IsTrustedOrigin and EndpointContext.IsTrustedOrigin check a URL against the trusted origins, wildcards and custom schemes included, accept a safe relative path only when allowed, and ignore DisableOriginCheck ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L54))
+        - [x] Auth.IsTrustedOrigin and EndpointContext.IsTrustedOrigin check a URL against the trusted origins, wildcards and custom schemes included, accept a safe relative path only when allowed, and ignore DisableOriginCheck ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L55))
       - [ ] Rules for Endpoints
     - [ ] Schema
       - [ ] Fields
@@ -840,13 +840,13 @@
           - [x] Leave a response unchanged when a response hook edits nothing ([test](../../conformance/goapi/plugin_middleware_test.go#L73))
     - [x] Rate Limit ([test](../../conformance/goapi/plugins_test.go#L91))
       - [x] A plugin endpoint's RateLimit limits that endpoint, a host RateLimitRules entry for the path replaces it, and a rule without a limit or window is refused ([test](../../conformance/goapi/plugins_test.go#L91))
-    - [x] Trusted origins ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L84))
-      - [x] A plugin endpoint checks URLs with EndpointContext.IsTrustedOrigin against the same origins as built-in endpoints, including the ones TrustedOriginsForRequest added for the request ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L84))
+    - [x] Trusted origins ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L85))
+      - [x] A plugin endpoint checks URLs with EndpointContext.IsTrustedOrigin against the same origins as built-in endpoints, including the ones TrustedOriginsForRequest added for the request ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L85))
     - [ ] Server-plugin helper functions
       - [x] `getSessionFromCtx` ([test](../../conformance/goapi/endpoint_hooks_test.go#L202))
         - [x] Read the caller's session from an endpoint or hook context ([test](../../conformance/goapi/endpoint_hooks_test.go#L202))
-      - [x] `sessionMiddleware` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L120))
-        - [x] A plugin endpoint calling EndpointContext.RequireSession answers 401 UNAUTHORIZED "Unauthorized" without a session and receives the caller's session with one ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L120))
+      - [x] `sessionMiddleware` ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L121))
+        - [x] A plugin endpoint calling EndpointContext.RequireSession answers 401 UNAUTHORIZED "Unauthorized" without a session and receives the caller's session with one ([test](../../conformance/goapi/trusted_origin_helpers_test.go#L121))
       - [ ] `requireResourceOwnership`
       - [ ] `requireOrgRole`
   - Creating a client plugin — *not applicable: JavaScript only*

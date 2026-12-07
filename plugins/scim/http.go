@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/internal/httporigin"
 )
 
 //go:embed discovery.json
@@ -40,7 +41,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	path := strings.TrimPrefix(r.URL.Path, h.path+"/")
 	resource, id, single := strings.Cut(path, "/")
-	if strings.Contains(id, "/") || strings.Contains(strings.ToLower(r.URL.EscapedPath()), "%2f") || single && id == "" {
+	if strings.Contains(id, "/") || httporigin.EncodedSeparator(r.URL) || single && id == "" {
 		writeError(w, ErrNotFound)
 		return
 	}

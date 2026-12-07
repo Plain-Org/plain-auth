@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/internal/httporigin"
 )
 
 // SAMLDirectory identifies the current registration for a host's IdP-initiated
@@ -54,8 +55,7 @@ func validSAMLLanding(raw string) bool {
 		return false
 	}
 	if strings.HasPrefix(raw, "/") {
-		escaped := strings.ToLower(u.EscapedPath())
-		return !strings.HasPrefix(raw, "//") && !strings.Contains(escaped, "%2f") && !strings.Contains(escaped, "%5c")
+		return !strings.HasPrefix(raw, "//") && !httporigin.EncodedSeparator(u)
 	}
 	return (u.Scheme == "https" || u.Scheme == "http") && u.Hostname() != ""
 }

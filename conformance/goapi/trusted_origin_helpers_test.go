@@ -45,6 +45,7 @@ func TestTrustedOriginHelpers(t *testing.T) {
 		"https://static.example/home":    true,
 		"https://a.wild.example":         true,
 		"myapp://callback/done":          true,
+		"myapp://callback/%2F%2Fx/ y":    false,
 		"https://evil.example":           false,
 		"https://tenant.example/welcome": false,
 		"javascript:alert(1)":            false,
@@ -54,7 +55,7 @@ func TestTrustedOriginHelpers(t *testing.T) {
 			t.Errorf("IsTrustedOrigin(%q) is not %v", raw, want)
 		}
 	}
-	for raw, want := range map[string]bool{"/orders?view=recent#top": true, "//evil.example": false, `/\evil.example`: false, "/a%2Fb": false, "/x\ty": false} {
+	for raw, want := range map[string]bool{"/orders?view=recent#top": true, "/orders?next=%2Fhome": true, "//evil.example": false, `/\evil.example`: false, "/a%2Fb": false, "/%2F%2Fevil.example/ x": false, "/a%2Fbé": false, "/x\ty": false} {
 		if a.IsTrustedOrigin(raw, true) != want {
 			t.Errorf("IsTrustedOrigin(%q, true) is not %v", raw, want)
 		}

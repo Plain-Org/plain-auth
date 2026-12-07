@@ -32,7 +32,7 @@ func TestSAMLPortalLanding(t *testing.T) {
 			t.Errorf("got landing %q; want %q", got, test.want)
 		}
 	}
-	for _, raw := range []string{"//untrusted.example", "relative?query", "/a%5Cb", "javascript:unavailable"} {
+	for _, raw := range []string{"//untrusted.example", "relative?query", "/a%5Cb", "/%2F%2Funtrusted.example/ x", "javascript:unavailable"} {
 		if _, err := New(Options{SAML: &SAMLOptions{IDPInitiatedCallbackURL: raw}}); err == nil {
 			t.Fatal("invalid global portal callback accepted")
 		}

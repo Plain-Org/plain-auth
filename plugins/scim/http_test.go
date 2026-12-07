@@ -79,6 +79,7 @@ func TestSCIMProtocolAndCredentialConfiguration(t *testing.T) {
 		{"GET", "/identity/scim/v2/ResourceTypes/Group", "", "", "", 404},
 		{"GET", "/identity/scim/v2/Schemas/" + UserSchema, "", "", "", 200},
 		{"GET", "/identity/scim/v2/Users/a%2fb", "one", "", "", 404},
+		{"GET", "/identity/scim/v2/Users/a%2fbé", "one", "", "", 404},
 		{"GET", "/identity/scim/v2/Users/id", "", "", "", 401},
 		{"PATCH", "/identity/scim/v2/Users/id", "one", "text/plain", "{}", 415},
 		{"PATCH", "/identity/scim/v2/Users/id", "one", "application/json", "{} {}", 400},

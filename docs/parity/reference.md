@@ -729,7 +729,7 @@
     - [x] Configure application before and after hooks for the mounted HTTP endpoints ([test](../../conformance/goapi/endpoint_hooks_test.go#L22))
   - [x] `disabledPaths` ([test](../../conformance/goapi/disabled_paths_test.go#L14))
     - [x] Disable exact mount-relative HTTP paths before key extraction and request hooks, omit their fixed routes from OpenAPI and retain native Go calls ([test](../../conformance/goapi/disabled_paths_test.go#L14))
-    - [x] Apply the same per-path HTTP setting to the SCIM wrapper and preserve neighboring resource operations ([test](../../plugins/scim/http_test.go#L177))
+    - [x] Apply the same per-path HTTP setting to the SCIM wrapper and preserve neighboring resource operations ([test](../../plugins/scim/http_test.go#L178))
   - [ ] `telemetry`
 
 ## Security
@@ -784,7 +784,7 @@
     - [x] TrustedProxyHeaders reads X-Forwarded-Host and X-Forwarded-Proto only from ClientIP.TrustedProxies peers, and only with DynamicBaseURL ([test](../../conformance/goapi/dynamic_base_url_test.go#L225))
     - [x] With DynamicBaseURL, links follow the request host or a trusted proxy's X-Forwarded-Host and X-Forwarded-Proto, while other peers' headers, header lists and unlisted hosts are refused ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
   - [ ] Trusted Origins
-    - [x] Relative callback and redirect URLs must start with a single slash: protocol-relative URLs, backslashes, encoded separators and control characters are refused ([test](../../conformance/goapi/security_defaults_test.go#L57))
+    - [x] Relative callback and redirect URLs must start with a single slash: protocol-relative URLs, backslashes, encoded separators and control characters are refused ([test](../../conformance/goapi/security_defaults_test.go#L59))
     - [x] Basic Usage ([test](../../conformance/goapi/request_origins_test.go#L147))
       - [x] An exact static TrustedOrigins entry is admitted as a callback and as the request Origin, while an unlisted origin is refused with INVALID_CALLBACK_URL or INVALID_ORIGIN ([test](../../conformance/goapi/request_origins_test.go#L147))
     - [ ] Wildcard Origins

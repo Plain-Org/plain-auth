@@ -212,6 +212,20 @@ func splitPath(p string) []string {
 	return strings.Split(strings.TrimPrefix(p, "/"), "/")
 }
 
+// EncodedSeparator reports whether the path u was parsed from encodes a
+// slash or a backslash. EscapedPath alone is not enough: when the raw path
+// also holds a byte Go would escape, such as a space or a non-ASCII byte,
+// it re-encodes the decoded path and the %2F is gone.
+func EncodedSeparator(u *url.URL) bool {
+	for _, p := range []string{u.RawPath, u.EscapedPath()} {
+		p = strings.ToLower(p)
+		if strings.Contains(p, "%2f") || strings.Contains(p, "%5c") {
+			return true
+		}
+	}
+	return false
+}
+
 // matchCustom checks a custom-scheme URL. The authority is one string, so
 // a wildcard crosses "." and ":"; query and fragment are ignored.
 func (rule Rule) matchCustom(u *url.URL) bool {
@@ -220,7 +234,7 @@ func (rule Rule) matchCustom(u *url.URL) bool {
 	}
 	// An encoded separator or a dot segment could reach another app route
 	// than the one matched, since apps and browsers resolve them differently.
-	if escaped := strings.ToLower(u.EscapedPath()); strings.Contains(escaped, "%2f") || strings.Contains(escaped, "%5c") {
+	if EncodedSeparator(u) {
 		return false
 	}
 	for segment := range strings.SplitSeq(u.Path, "/") {

@@ -49,7 +49,9 @@ func TestRelativeCallbackRules(t *testing.T) {
 	}
 	serve(t, auth, "POST", "/api/auth/request-password-reset", `{"email":"nobody@example.test","redirectTo":"/orders?view=recent#today"}`, h, 200)
 	serve(t, auth, "POST", "/api/auth/sign-in/email", `{"email":"nobody@example.test","password":"wrong password here","callbackURL":"/orders?view=recent#today"}`, h, 401)
-	for _, bad := range []string{"//evil.example", `/\evil.example`, "/a%2Fb", "/a%5Cb", "/x\r\ny", "/x\ty"} {
+	// An encoded separator stays refused when the path also holds a byte
+	// that would be escaped, such as a space or a non-ASCII letter.
+	for _, bad := range []string{"//evil.example", `/\evil.example`, "/a%2Fb", "/a%5Cb", "/x\r\ny", "/x\ty", "/%2F%2Fevil.example/ x", "/%2f%2fevil.example/é", "/a%5cb x"} {
 		if got := code(serve(t, auth, "POST", "/api/auth/request-password-reset", `{"email":"nobody@example.test","redirectTo":`+quote(bad)+`}`, h, 403)); got != "INVALID_REDIRECT_URL" {
 			t.Errorf("redirectTo %q answered %s", bad, got)
 		}

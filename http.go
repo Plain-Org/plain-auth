@@ -748,8 +748,7 @@ func (a *Auth) trustedTarget(ctx context.Context, raw string, relative, anyTarge
 		return !httporigin.DeniedScheme(u.Scheme)
 	}
 	if strings.HasPrefix(raw, "/") {
-		path := strings.ToLower(u.EscapedPath())
-		return relative && !strings.HasPrefix(raw, "//") && !strings.Contains(path, "%2f") && !strings.Contains(path, "%5c")
+		return relative && !strings.HasPrefix(raw, "//") && !httporigin.EncodedSeparator(u)
 	}
 	origin := httporigin.Canonical(u)
 	if origin == "" {
