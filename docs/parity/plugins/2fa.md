@@ -119,17 +119,19 @@
     - [x] Generate the configured eight-digit authenticator code in Go and verify it with the provisioned account ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L218))
     - [x] Refuse trusted code generation on a host that disabled authenticator support ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L296))
     - [x] Keep code generation off HTTP, answering 404 at /two-factor/generate-totp ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L306))
-  - [ ] `POST /two-factor/get-totp-uri`
+  - [x] `POST /two-factor/get-totp-uri` ([test](../../../conformance/goapi/freshness_test.go#L136))
     - [x] Reread the same provisioning URI after validating the password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
+    - [x] Name the configured issuer, or the application name, in the provisioning URI, as enrollment does, a documented deviation ([test](../../../conformance/goapi/freshness_test.go#L136))
   - [ ] `POST /two-factor/verify-totp`
     - [x] Confirm enrollment from another instance and issue a session after TOTP verification ([test](../../../adapters/sqlstore/twofactor_test.go#L139))
     - [x] Run the challenge's verification delete before hooks before a code is compared, refuse a declined proof uncounted, and count a wrong code with the update after hooks ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L384))
     - [x] Confirm enrollment and finish a sign-in challenge with current authenticator codes across two instances, refuse the accepted code on the spent challenge and on a new one, and answer 429 once failed proofs lock the account ([test](../../../adapters/sqlstore/twofactor_test.go#L208))
   - [ ] `TOTPOptions`
     - [x] Configure eight digits and a 45-second period, see both in the provisioning URI and get an eight-digit code from GenerateTOTP ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L165))
-    - [ ] `issuer`
+    - [x] `issuer` ([test](../../../conformance/goapi/freshness_test.go#L136))
       - [x] Return the same URI, with the configured issuer, from /two-factor/get-totp-uri as enrollment did ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
       - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L125))
+      - [x] Name Options.Issuer, defaulting to the application name, at enrollment and on get-totp-uri ([test](../../../conformance/goapi/freshness_test.go#L136))
     - [x] `digits` ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
       - [x] Provision and verify an eight-digit authenticator ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L218))
       - [x] Accept a six-digit, 30-second code from a standard generator under the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
@@ -239,12 +241,13 @@
           - [x] Under AllowPasswordless, disable the factor of an account without a password when none is sent, answering status true with the factor off and a new session in place of the old ([test](../../../adapters/sqlstore/twofactor_options_test.go#L138))
     - [ ] TOTP
       - [x] Accept a six-digit, 30-second code from a standard generator under the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
-      - [ ] Getting TOTP URI
+      - [x] Getting TOTP URI ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
         - [x] Reread the same provisioning URI after validating the password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
         - [x] Read the provisioning URI through the pinned browser client on both servers ([test](../../../conformance/core.test.mjs#L1172))
-        - [ ] `POST /two-factor/get-totp-uri`
+        - [x] `POST /two-factor/get-totp-uri` ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Return the enrollment's provisioning URI to the signed-in owner who supplies the account password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
           - [x] Return the imported seed in the provisioning URI through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L1173))
+          - [x] Return the provisioning URI with the same issuer as enrollment ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Parameter `password` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L115))
             - [x] Answer INVALID_PASSWORD to a URI read from an account with a password that leaves it out under a passwordless switch or sends a wrong one, return the URI to a passwordless account that sends none, and answer VALIDATION_ERROR to a password that is missing without a switch or is not a string ([test](../../../adapters/sqlstore/twofactor_options_test.go#L115))
         - Example: Using React — *not applicable: JavaScript only*

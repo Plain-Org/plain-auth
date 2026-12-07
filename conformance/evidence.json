@@ -2413,6 +2413,12 @@
       "label": "Reread the same provisioning URI after validating the password",
       "test": "adapters/sqlstore/twofactor_test.go",
       "marker": "provisioning URI changed"
+    },
+    {
+      "label": "Name the configured issuer, or the application name, in the provisioning URI, as enrollment does, a documented deviation",
+      "test": "conformance/goapi/freshness_test.go",
+      "marker": "get-totp-uri named another issuer",
+      "complete": true
     }
   ],
   "plugin/2fa/POST /two-factor/verify-totp": [
@@ -40427,6 +40433,12 @@
       "label": "Name the plugin's issuer in the provisioning URI when set, and the application name otherwise",
       "test": "conformance/goapi/freshness_test.go",
       "marker": "t.Fatal(\"unexpected authenticator issuer\", tc, setup.TOTPURI, w.Body)"
+    },
+    {
+      "label": "Name Options.Issuer, defaulting to the application name, at enrollment and on get-totp-uri",
+      "test": "conformance/goapi/freshness_test.go",
+      "marker": "get-totp-uri named another issuer",
+      "complete": true
     }
   ],
   "plugin-symbol/2fa/TwoFactorOptions": [
@@ -40476,6 +40488,12 @@
       "label": "Return the imported seed in the provisioning URI through the released client on both runtimes",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(new URL(totpURI).searchParams.get(\"secret\"), seed);"
+    },
+    {
+      "label": "Return the provisioning URI with the same issuer as enrollment",
+      "test": "conformance/goapi/freshness_test.go",
+      "marker": "get-totp-uri named another issuer",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/2fa.mdx#L297/`POST /two-factor/verify-totp`": [

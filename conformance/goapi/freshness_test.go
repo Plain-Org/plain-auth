@@ -124,6 +124,17 @@ func TestAppNameIsTheAuthenticatorIssuer(t *testing.T) {
 		if err != nil || u.Query().Get("issuer") != tc.want {
 			t.Fatal("unexpected authenticator issuer", tc, setup.TOTPURI, w.Body)
 		}
+		// The provisioning URI route names the same issuer.
+		r = httptest.NewRequest("POST", "https://auth.example/api/auth/two-factor/get-totp-uri", strings.NewReader(`{"password":"correct horse battery"}`))
+		r.Header = http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}
+		r.AddCookie(a.SessionCookie(account.Token, false))
+		w = httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		var again struct{ TOTPURI string }
+		_ = json.Unmarshal(w.Body.Bytes(), &again)
+		if u, err := url.Parse(again.TOTPURI); err != nil || w.Code != 200 || u.Query().Get("issuer") != tc.want {
+			t.Fatal("get-totp-uri named another issuer", tc, again.TOTPURI, w.Code, w.Body)
+		}
 		store.Close()
 	}
 }
