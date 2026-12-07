@@ -44,8 +44,8 @@
   - [ ] Database Persistence
     - [x] Enable database storage ([test](../../../adapters/sqlstore/lastlogin_test.go#L100))
       - [x] Expose the stored sign-in method when the configured plugin issues a session ([test](../../../adapters/sqlstore/lastlogin_test.go#L100))
-    - [x] Run database migration ([test](../../../cmd/authctl/check_test.go#L99))
-      - [x] Add the lastLoginMethod column to an existing SQLite database with authctl migrate, after which the plugin's schema check passes ([test](../../../cmd/authctl/check_test.go#L99))
+    - [x] Run database migration ([test](../../../cmd/authctl/check_test.go#L100))
+      - [x] Add the lastLoginMethod column to an existing SQLite database with authctl migrate, after which the plugin's schema check passes ([test](../../../cmd/authctl/check_test.go#L100))
       - [x] Generate the plugin's column with authctl generate identically to the other runtime on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Access database field ([test](../../../conformance/core.test.mjs#L28))
       - [x] Expose the stored method through the browser client on both runtimes ([test](../../../conformance/core.test.mjs#L28))

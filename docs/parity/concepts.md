@@ -42,7 +42,7 @@
         - [x] migrate accepts -y and --yes and succeeds against a SQLite database with either, reading no input ([test](../../cmd/authctl/cli_options_test.go#L135))
       - [ ] Using PostgreSQL with a non-default schema?
   - [ ] Check
-    - [x] In a separate process, plain check runs the schema check: on drift it exits 1 and names the missing column, and after migrate it exits 0 printing 'Schema check passed.' ([test](../../cmd/authctl/check_test.go#L100))
+    - [x] In a separate process, plain check runs the schema check: on drift it exits 1 and names the missing column, and after migrate it exits 0 printing 'Schema check passed.' ([test](../../cmd/authctl/check_test.go#L101))
     - [ ] Schema
       - [x] The schema check behind check schema reads the live SQLite, PostgreSQL or MySQL catalog and reports missing tables, missing columns (also on a view) and extra required columns that would reject writes, ignoring optional, defaulted and generated extras and unmanaged tables; a repeat run reports the same finding ([test](../../adapters/sqlstore/check_test.go#L68))
     - [ ] Options
@@ -178,7 +178,7 @@
   - [ ] CLI
     - [ ] Running Migrations
       - [x] authctl migrate runs twice without error on a new SQLite file, with and without plugin profiles, and fails without AUTH_DSN ([test](../../cmd/authctl/main_test.go#L38))
-      - [x] authctl migrate adds the column a newly selected profile needs to an existing user table, after which check schema passes ([test](../../cmd/authctl/check_test.go#L99))
+      - [x] authctl migrate adds the column a newly selected profile needs to an existing user table, after which check schema passes ([test](../../cmd/authctl/check_test.go#L100))
       - [x] Adding plugin profiles to a populated SQLite database, with authctl migrate for single profiles and the store's schema migration for combinations, keeps the existing user and matches the other runtime's fresh migrations ([test](../../conformance/schema.test.mjs#L129))
       - [x] Reopening populated PostgreSQL and MySQL databases twice with twelve plugin profiles keeps the existing user and gives the same columns, indexes and foreign keys as running the generated DDL on a fresh database ([test](../../adapters/sqlstore/profiles_test.go#L14))
       - [x] Through a PostgreSQL connection whose search_path names a separate schema, and on MySQL, authctl migrate adds declared session columns to a populated table and check schema then reports no drift ([test](../../cmd/authctl/session_fields_live_test.go#L71))
@@ -191,7 +191,7 @@
       - [x] CheckSchema reports the tables and columns still missing on SQLite, PostgreSQL and MySQL without writing to the database ([test](../../adapters/sqlstore/check_test.go#L17))
       - [x] After Open creates the core tables, CheckSchema lists a missing plugin table and a missing column, OpenWithSchema applies schema.Generate's SQL for that column, and a later check no longer reports it, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/check_test.go#L48))
   - [ ] Schema Validation
-    - [x] authctl check schema returns [] and exit 0 on a matching database, missing-column findings and exit 1 on drift, and exit 2 without creating an unreadable target ([test](../../cmd/authctl/check_test.go#L42))
+    - [x] authctl check schema returns [] and exit 0 on a matching database, missing-column findings and exit 1 on drift, and exit 2 without creating an unreadable target ([test](../../cmd/authctl/check_test.go#L43))
     - [x] CheckSchema reports missing tables, missing columns and extra required columns read-only on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/check_test.go#L17))
     - [x] Opening a SQLite store over an incompatible existing session table fails and leaves no user table behind ([test](../../adapters/sqlstore/sqlite_test.go#L49))
   - [ ] Secondary Storage
@@ -485,7 +485,7 @@
       - [x] A backup code completes a two-factor sign-in once, the used code is then refused and a spare one still works, on both runtimes ([test](../../conformance/core.test.mjs#L292))
     - [ ] `CLI`
       - [x] On a populated SQLite base schema, each profile combination migrated through the Go store (single profiles first through authctl migrate --plugins) keeps the existing user and gives the same schema as the other runtime's migration ([test](../../conformance/schema.test.mjs#L129))
-      - [x] authctl check reports a plugin's missing user column after a base migration and passes once migrate --plugins adds it ([test](../../cmd/authctl/check_test.go#L99))
+      - [x] authctl check reports a plugin's missing user column after a base migration and passes once migrate --plugins adds it ([test](../../cmd/authctl/check_test.go#L100))
       - [x] On an existing SQLite database, authctl check reports the seven missing OAuth provider tables, authctl migrate --plugins oauth-provider adds them to match the other runtime's migration, and a rerun keeps an existing client and checks clean ([test](../../conformance/schema.test.mjs#L417))
       - [x] authctl generate prints the DDL for each single profile on SQLite, PostgreSQL and MySQL, equal to the other runtime's migration ([test](../../conformance/schema.test.mjs#L106))
       - [x] Upgrading a populated PostgreSQL or MySQL base schema through the store with a full plugin set, two-factor included, adds their tables and columns and keeps the existing user ([test](../../adapters/sqlstore/profiles_test.go#L14))

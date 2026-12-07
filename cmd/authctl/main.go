@@ -155,6 +155,19 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		if dsn == "" {
 			return errors.New("set AUTH_DSN to the target database")
 		}
+		if plan, ok := migrationPlan(ctx, *dialect, dsn, profiles, options); ok && len(plan) == 0 {
+			_, err = fmt.Fprintln(out, "No tables or columns to add.")
+		} else if ok {
+			_, err = fmt.Fprintln(out, "The migration will add:")
+			for _, line := range plan {
+				if err == nil {
+					_, err = fmt.Fprintln(out, "->", line)
+				}
+			}
+		}
+		if err != nil {
+			return err
+		}
 		var store *sqlstore.Store
 		if len(users)+len(sessions)+len(accounts)+len(roles) > 0 || *walletFile != "" {
 			store, err = sqlstore.OpenWithOptions(ctx, *dialect, dsn, profiles, options)

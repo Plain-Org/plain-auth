@@ -233,7 +233,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Database interfaces (`./db`)
     - [x] Migrate a fresh and a repeated Go SQLite database to exactly the default tables, columns, indexes and foreign keys that another runtime creates ([test](../../conformance/schema.test.mjs#L55))
   - [ ] Underlying database operations (`./db/internal`)
-    - [x] Report a selected plugin's missing column as a JSON schema finding and exit with status 1 ([test](../../cmd/authctl/check_test.go#L97))
+    - [x] Report a selected plugin's missing column as a JSON schema finding and exit with status 1 ([test](../../cmd/authctl/check_test.go#L98))
   - Database adapter contract (`./db/adapter`) — *not applicable: JavaScript only*
   - [ ] OAuth protocol operations (`./oauth2`)
     - [x] Send each catalog provider's authorization URL, scopes, extra parameters and PKCE challenge as another runtime does, then exchange the code ([test](../../providers/catalog_test.go#L164))

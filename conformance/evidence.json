@@ -385,6 +385,12 @@
       "label": "Return an error from migrate when AUTH_DSN is empty",
       "test": "cmd/authctl/main_test.go",
       "marker": "t.Fatal(\"accepted missing DSN\")"
+    },
+    {
+      "label": "migrate lists every table and column it adds before applying them, a column a newly selected profile adds, and says when there is nothing to add; together with the refusals and upgrades above this covers the command",
+      "test": "cmd/authctl/check_test.go",
+      "marker": "if again := migrate(); again != \"No tables or columns to add.\\nApplied auth schema (sqlite).\\n\" {",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/cookies.mdx#L62": [

@@ -630,17 +630,17 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Report missing tables, missing columns and extra required columns on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/check_test.go#L17))
     - [x] Check a combined plugin deployment using each live SQL catalog ([test](../../adapters/sqlstore/check_test.go#L131))
     - [x] Resolve PostgreSQL tables in the connection's search path ([test](../../adapters/sqlstore/check_test.go#L159))
-    - [x] Return distinct success, drift and operational exit codes with JSON findings and redacted connection errors ([test](../../cmd/authctl/check_test.go#L42))
+    - [x] Return distinct success, drift and operational exit codes with JSON findings and redacted connection errors ([test](../../cmd/authctl/check_test.go#L43))
     - [x] Report an uninstalled Polar profile and an empty finding list after provisioning ([test](../../cmd/authctl/main_test.go#L109))
     - [x] Report missing or incompatible configured session columns on all three engines without changing the database ([test](../../adapters/sqlstore/check_session_fields_test.go#L46))
     - [x] Report missing, incompatible and generated user columns in read-only JSON checks across all three engines ([test](../../cmd/authctl/user_fields_test.go#L178))
     - [x] Reject malformed user configuration before opening a target database ([test](../../cmd/authctl/user_fields_test.go#L36))
     - [x] Report mapped wallet drift through the process exit code and JSON findings on three SQL engines ([test](../../cmd/authctl/wallet_schema_test.go#L142))
-    - [x] `check schema` ([test](../../cmd/authctl/check_test.go#L18))
-      - [x] Run check schema against a missing SQLite file: status 2, no DSN in the error and no file created; after migration it prints an empty JSON list ([test](../../cmd/authctl/check_test.go#L18))
-      - [x] Exit 2 with only a stderr diagnostic when check schema cannot read SQLite, PostgreSQL or MySQL targets in a child process ([test](../../cmd/authctl/check_test.go#L78))
-      - [x] Exit 0 with an empty JSON list and no diagnostics for a passing check schema --json run in a child process ([test](../../cmd/authctl/check_test.go#L91))
-      - [x] Exit 0 for check schema --help ([test](../../cmd/authctl/check_test.go#L89))
+    - [x] `check schema` ([test](../../cmd/authctl/check_test.go#L19))
+      - [x] Run check schema against a missing SQLite file: status 2, no DSN in the error and no file created; after migration it prints an empty JSON list ([test](../../cmd/authctl/check_test.go#L19))
+      - [x] Exit 2 with only a stderr diagnostic when check schema cannot read SQLite, PostgreSQL or MySQL targets in a child process ([test](../../cmd/authctl/check_test.go#L79))
+      - [x] Exit 0 with an empty JSON list and no diagnostics for a passing check schema --json run in a child process ([test](../../cmd/authctl/check_test.go#L92))
+      - [x] Exit 0 for check schema --help ([test](../../cmd/authctl/check_test.go#L90))
       - [x] Return an error and name the missing Polar table from check schema --json ([test](../../cmd/authctl/main_test.go#L109))
     - [x] `-c, --cwd <cwd>` ([test](../../cmd/authctl/cli_options_test.go#L22))
       - [x] -c and --cwd run the command in another directory: relative files and a relative SQLite AUTH_DSN resolve there, nothing is written outside it, and a missing directory fails before anything is written ([test](../../cmd/authctl/cli_options_test.go#L22))
@@ -724,7 +724,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [ ] `--claude-code`
     - [ ] `--open-code`
     - [ ] `--manual`
-  - [ ] `migrate`
+  - [x] `migrate` ([test](../../cmd/authctl/check_test.go#L124))
     - [x] Initialize the SQLite schema and repeat the migration, applying it without a confirmation step ([test](../../cmd/authctl/main_test.go#L38))
     - [x] Apply the selected profiles twice on populated SQLite while retaining the user ([test](../../conformance/schema.test.mjs#L129))
     - [x] Upgrade existing PostgreSQL and MySQL schemas with combined team, billing and factor profiles ([test](../../adapters/sqlstore/profiles_test.go#L14))
@@ -736,6 +736,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Refuse to add a required account column to populated rows without a default, then backfill it once a default is declared, on three SQL engines ([test](../../cmd/authctl/account_fields_test.go#L60))
     - [x] Refuse to migrate a configured session column whose existing type is incompatible, on PostgreSQL and MySQL ([test](../../cmd/authctl/session_fields_live_test.go#L136))
     - [x] Return an error from migrate when AUTH_DSN is empty ([test](../../cmd/authctl/main_test.go#L60))
+    - [x] migrate lists every table and column it adds before applying them, a column a newly selected profile adds, and says when there is nothing to add; together with the refusals and upgrades above this covers the command ([test](../../cmd/authctl/check_test.go#L124))
     - [x] `-c, --cwd <cwd>` ([test](../../cmd/authctl/cli_options_test.go#L22))
       - [x] -c and --cwd run the command in another directory: relative files and a relative SQLite AUTH_DSN resolve there, nothing is written outside it, and a missing directory fails before anything is written ([test](../../cmd/authctl/cli_options_test.go#L22))
     - `--config <config>` — *not applicable: loads the JavaScript or TypeScript auth configuration that supplies the database and plugins; Go options are compiled into the host program, and authctl takes the schema from --dialect, AUTH_DSN, --plugins and the field-definition files*

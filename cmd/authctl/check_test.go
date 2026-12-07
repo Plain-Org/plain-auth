@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -100,5 +101,30 @@ func TestCheckSchemaProcess(t *testing.T) {
 	out, stderr = command(dsn, 0, "check", "--dialect", "sqlite", "--plugins", "last-login-method")
 	if out != "Schema check passed.\n" || stderr != "" {
 		t.Fatalf("successful text check: %q, %q", out, stderr)
+	}
+}
+
+// migrate lists the tables and columns it adds before applying them, and
+// says when there is nothing to add.
+func TestMigrateListsChanges(t *testing.T) {
+	dsn := filepath.Join(t.TempDir(), "auth.db")
+	t.Setenv("AUTH_DSN", dsn)
+	migrate := func(args ...string) string {
+		t.Helper()
+		var stdout bytes.Buffer
+		if err := run(t.Context(), append([]string{"migrate", "--dialect", "sqlite"}, args...), &stdout, io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		return stdout.String()
+	}
+	fresh := migrate()
+	if !strings.HasPrefix(fresh, "The migration will add:\n") || !strings.Contains(fresh, "\n-> id, name, email, emailVerified, image, createdAt, updatedAt fields on user table.\n") || !strings.Contains(fresh, " fields on session table.\n") || !strings.HasSuffix(fresh, "Applied auth schema (sqlite).\n") {
+		t.Fatalf("a fresh migration printed %q", fresh)
+	}
+	if again := migrate(); again != "No tables or columns to add.\nApplied auth schema (sqlite).\n" {
+		t.Fatalf("a second migration printed %q", again)
+	}
+	if added := migrate("--plugins", "last-login-method"); !strings.Contains(added, "-> lastLoginMethod fields on user table.\n") {
+		t.Fatalf("adding a plugin column printed %q", added)
 	}
 }
