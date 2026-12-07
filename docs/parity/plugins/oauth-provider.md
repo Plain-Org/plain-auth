@@ -287,8 +287,9 @@
     - [x] Preserve application headers and JSON descriptions while formatting challenges for HTTP over TLS ([test](../../../plugins/oauthprovider/challenge_test.go#L13))
     - [x] Reject invalid configuration and leave the response untouched for unhandled errors ([test](../../../plugins/oauthprovider/challenge_test.go#L63))
   - [ ] `getOAuthProviderApi`
-    - [x] Bind the provider API to an extension grant's request and grant type; it is not offered outside a grant, as a documented deviation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L135))
-  - [ ] `StoreTokenType`
+    - [x] Bind the provider API to an extension grant's request and grant type; it is not offered outside a grant, as a documented deviation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L142))
+  - [x] `StoreTokenType` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L153))
+    - [x] Hash access tokens, refresh tokens and authorization codes to their stored forms through ProviderAPI.HashToken ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L153))
   - `Scope` — *not applicable: TypeScript type only*
   - [x] `OAuthClientRegistrationResponse` ([test](../../../conformance/oauth-registration.mjs#L211))
     - [x] Name no resources in a registration response for a client without linked resources, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L211))
@@ -302,24 +303,24 @@
     - [x] Fetch a discovered client's remote keys through its discovery's transport, cached apart from managed clients' at the same URL, and refuse without a transport ([test](../../../plugins/oauthprovider/client_assertion_test.go#L280))
   - [ ] `ClientDiscovery`
     - [x] Resolve unknown client IDs through the matching discoveries in order at authorize, the directory, prelogin, the provider API and the client manager, send a stored client only to its own discovery and a local client to none, and fail closed when its discovery resolves nothing, is removed or no longer matches, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
-  - [x] `OAuthAuthenticatedClient` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L138))
-    - [x] Return the authenticated client's ID, registration, method and strategy confirmation from AuthenticateClient, refusing missing, wrong or unauthorized credentials, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L138))
-  - [x] `OAuthClientAuthenticationRequest` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L167))
-    - [x] Check requested scopes against the client's registered scopes and accept a public client only when the grant allows one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L167))
-  - [x] `OAuthTokenIssueParams` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L438))
-    - [x] Issue a client token from an extension grant with scopes, resources, per-issuance claims, response fields and a confirmation, checking the registration and the resources' policy again, on SQLite, PostgreSQL and MySQL; requiring a DPoP key where DPoP is required is a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L201))
-    - [x] Issue a user's access, ID and refresh tokens from an extension grant with a session, nonce, requested UserInfo claims, ID token claims, resources and a confirmation, refusing a foreign or ended session, a missing user and a change during issuance, on SQLite, PostgreSQL and MySQL; the built-in grants' rotation and code fields are left out as a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L438))
+  - [x] `OAuthAuthenticatedClient` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L145))
+    - [x] Return the authenticated client's ID, registration, method and strategy confirmation from AuthenticateClient, refusing missing, wrong or unauthorized credentials, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L145))
+  - [x] `OAuthClientAuthenticationRequest` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L178))
+    - [x] Check requested scopes against the client's registered scopes and accept a public client only when the grant allows one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L178))
+  - [x] `OAuthTokenIssueParams` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L449))
+    - [x] Issue a client token from an extension grant with scopes, resources, per-issuance claims, response fields and a confirmation, checking the registration and the resources' policy again, on SQLite, PostgreSQL and MySQL; requiring a DPoP key where DPoP is required is a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L212))
+    - [x] Issue a user's access, ID and refresh tokens from an extension grant with a session, nonce, requested UserInfo claims, ID token claims, resources and a confirmation, refusing a foreign or ended session, a missing user and a change during issuance, on SQLite, PostgreSQL and MySQL; the built-in grants' rotation and code fields are left out as a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L449))
   - [x] `OAuthTokenResponse` ([test](../../../plugins/oauthprovider/extension_auth_test.go#L81))
     - [x] Return exactly access_token, expires_at, expires_in, refresh_token, scope and token_type for an offline code exchange, with expires_at matching expires_in, on both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L84))
     - [x] Write the standard token response members, keeping them over added fields and leaving out an empty refresh or ID token ([test](../../../plugins/oauthprovider/extension_auth_test.go#L81))
-  - [x] `ActiveAccessTokenPayload` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L805))
-    - [x] Return an active token's introspection payload from RequireActiveAccessToken and refuse an inactive or unknown one with 401 invalid_token and a Bearer challenge, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L805))
-  - [x] `OAuthProviderApi` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L201))
-    - [x] Authenticate clients, look clients up and hash tokens through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L142))
+  - [x] `ActiveAccessTokenPayload` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L816))
+    - [x] Return an active token's introspection payload from RequireActiveAccessToken and refuse an inactive or unknown one with 401 invalid_token and a Bearer challenge, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L816))
+  - [x] `OAuthProviderApi` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L212))
+    - [x] Authenticate clients, look clients up and hash tokens through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L149))
     - [x] Issue an extension grant's client token through the provider with the client credentials lifetime, introspecting like one, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L47))
-    - [x] Issue a user's tokens through the provider inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L557))
-    - [x] Validate access tokens as the issuer or an introspecting client, and require active ones, through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L665))
-    - [x] Mint client tokens through IssueTokens: opaque without resources, bound by a confirmation or a DPoP proof, signed for a resource under its policy, and refused for a client disabled after authentication, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L201))
+    - [x] Issue a user's tokens through the provider inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L568))
+    - [x] Validate access tokens as the issuer or an introspecting client, and require active ones, through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L676))
+    - [x] Mint client tokens through IssueTokens: opaque without resources, bound by a confirmation or a DPoP proof, signed for a resource under its policy, and refused for a client disabled after authentication, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L212))
   - [x] `OAuthExtensionGrantHandlerInput` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L53))
     - [x] Give an extension grant handler the endpoint, the parsed form, its grant type and the provider API bound to it, on SQLite, PostgreSQL and MySQL; the handler closes over its options as a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L53))
   - [x] `OAuthExtensionGrantHandler` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L33))
@@ -327,8 +328,8 @@
     - [x] Refuse a relative, built-in, handlerless or repeated extension grant type ([test](../../../plugins/oauthprovider/extension_auth_test.go#L55))
     - [x] Dispatch an extension grant that authenticates its client and issues a client token, refusing a wrong secret or a client without the grant, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L70))
   - [ ] `OAuthClientAuthenticationInput`
-  - [x] `OAuthClientAuthenticationResult` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L174))
-    - [x] Authenticate the client a strategy proves and carry the strategy's confirmation to the grant handler, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L174))
+  - [x] `OAuthClientAuthenticationResult` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L185))
+    - [x] Authenticate the client a strategy proves and carry the strategy's confirmation to the grant handler, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L185))
   - [x] `OAuthClientAuthenticationStrategy` ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
     - [x] Authenticate clients registered for an extension method with its strategy at the token, introspection and revocation endpoints, with each endpoint as the audience, before any store call, on SQLite, PostgreSQL and MySQL; requiring a matching form client_id is a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
     - [x] Refuse reserved, empty or repeated extension methods, a missing Authenticate, and relative, jwt-bearer, empty or repeated assertion types ([test](../../../plugins/oauthprovider/extension_auth_test.go#L15))
@@ -647,7 +648,7 @@
   - [x] `clientAllowsGrant` ([test](../../../plugins/oauthprovider/provider_api_test.go#L44))
     - [x] Read an empty grant list as authorization_code, let authorization_code allow refresh_token, and otherwise require the registered grant ([test](../../../plugins/oauthprovider/provider_api_test.go#L44))
   - [ ] `validateClientScopes`
-    - [x] Refuse a requested scope outside the client's registered scopes with invalid_scope naming that scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L160))
+    - [x] Refuse a requested scope outside the client's registered scopes with invalid_scope naming that scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L171))
   - [ ] `validateClientCredentials`
     - [x] Refuse an unknown client, a wrong or unprefixed secret and a client registered for another method with invalid_client, answering 401 with a Basic challenge only for Basic authentication, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L92))
   - [ ] `parseClientMetadata`
@@ -824,7 +825,7 @@
   - [x] Let an independent OpenID relying party discover the issuer, register a public client, send a user through consent with S256 PKCE, and verify the ID token, access token hash, pairwise subject and UserInfo ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L133))
   - [ ] What the provider supports
     - [ ] Grants
-      - [x] Accept extension grants at the token endpoint, in registration and in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L180))
+      - [x] Accept extension grants at the token endpoint, in registration and in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L191))
       - [x] Advertise and dispatch an extension grant on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L96))
     - [x] Authorization requests ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L42))
       - [x] Accept the none, login, consent, select_account and create prompts with the query response mode ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L76))
@@ -1083,7 +1084,7 @@
       - [x] Share the default 60-request limit, explicit limits and the host global limit on the UserInfo route ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L146))
   - [ ] Provider extensions
     - [x] Resolve discovered clients by their stored discovery ID, failing closed when it is removed or no longer matches, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L456))
-    - [x] Dispatch an extension grant whose handler authenticates the client, looks up clients and hashes tokens through the provider API, receive an assertion strategy's confirmation, and list the grant in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L180))
+    - [x] Dispatch an extension grant whose handler authenticates the client, looks up clients and hashes tokens through the provider API, receive an assertion strategy's confirmation, and list the grant in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L191))
     - [x] `authorization` ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
       - [x] Refuse a binding check without an access token or with a scheme other than Bearer or DPoP, require the DPoP scheme and a proof for a key-bound token, and accept a proof bound to the presented token once ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
     - [ ] `url`
@@ -1093,10 +1094,10 @@
     - [x] Client authentication obligations ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
       - [x] A strategy proves the client, the provider loads and authorizes its registration, and ConsumeClientAssertion binds the audience, bounds the lifetime and refuses a replayed jti, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
     - [ ] Claim precedence
-      - [x] Access token ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L363))
-        - [x] Order access token claims from the extensions, a grant's per-issuance claims, the host and the resource, with the issuer's client_id and cnf kept, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L363))
+      - [x] Access token ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L374))
+        - [x] Order access token claims from the extensions, a grant's per-issuance claims, the host and the resource, with the issuer's client_id and cnf kept, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L374))
       - [ ] ID token
-        - [x] Add an extension grant's per-issuance ID token claims above the extensions' where the token has none, never setting nonce or email, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L562))
+        - [x] Add an extension grant's per-issuance ID token claims above the extensions' where the token has none, never setting nonce or email, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L573))
         - [x] Let the host's ID token claims add custom claims and an email claim outside the granted scopes while the issuer keeps sub, sid and at_hash and drops a host amr, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L216))
       - [x] UserInfo ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))
         - [x] Apply standard, extension and operator claim precedence, preserve the pairwise subject and propagate hook failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))

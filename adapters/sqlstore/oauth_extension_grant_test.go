@@ -46,7 +46,7 @@ func TestExtensionGrantDispatch(t *testing.T) {
 			const grant = "urn:test:grant"
 			var lookups []*op.ClientDetails
 			var authenticated op.AuthenticatedClient
-			var hashed string
+			var hashed, codeHashed, emptyCode string
 			// refusedStatus is the status of the error AuthenticateClient returned.
 			var refusedStatus int
 			handler := func(in op.GrantInput) (op.TokenResponse, error) {
@@ -73,6 +73,12 @@ func TestExtensionGrantDispatch(t *testing.T) {
 				if hashed, err = in.Provider.HashToken("refresh-value", op.StoredRefreshToken); err != nil {
 					return op.TokenResponse{}, err
 				}
+				if codeHashed, err = in.Provider.HashToken("code-value", op.StoredAuthorizationCode); err != nil {
+					return op.TokenResponse{}, err
+				}
+				if emptyCode, err = in.Provider.HashToken("", op.StoredAuthorizationCode); err != nil {
+					return op.TokenResponse{}, err
+				}
 				return op.TokenResponse{AccessToken: "minted-" + client.ClientID, TokenType: "Bearer", ExpiresIn: 60, Scope: in.Form.Get("scope"),
 					Fields: map[string]any{"tenant": "acme", "access_token": "replaced", "method": client.Method}}, nil
 			}
@@ -82,6 +88,7 @@ func TestExtensionGrantDispatch(t *testing.T) {
 				return op.ClientAuthenticationResult{ClientID: id, Confirmation: &op.Confirmation{JKT: "strategy-key"}}, nil
 			}}
 			p, err := op.New(op.Options{Scopes: []string{"reports", "billing"}, Registration: op.RegistrationOptions{Enabled: true},
+				Tokens:           op.TokenOptions{HashAuthorizationCode: func(_ context.Context, raw string) (string, error) { return "code:" + raw, nil }},
 				Extensions:       []op.Extension{{Grants: map[string]op.GrantHandler{grant: handler}, ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"assertion": strategy}}},
 				ClientPrivileges: func(context.Context, op.ClientAccess) (bool, error) { return true, nil }})
 			must(err)
@@ -140,6 +147,10 @@ func TestExtensionGrantDispatch(t *testing.T) {
 			sum := sha256.Sum256([]byte("refresh-value"))
 			if hashed != base64.RawURLEncoding.EncodeToString(sum[:]) {
 				t.Fatal("HashToken did not return the stored form", hashed)
+			}
+			// An authorization code hashes to its verification identifier.
+			if codeHashed != "code:code-value" || emptyCode != "" {
+				t.Fatal("HashToken did not return a code's identifier", codeHashed, emptyCode)
 			}
 			refusal := func(status int, body map[string]any, code, description string) {
 				t.Helper()

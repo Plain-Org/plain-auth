@@ -11,11 +11,16 @@ import (
 // ErrInvalidRefreshToken means a configured decoder did not recognize the value.
 var ErrInvalidRefreshToken = errors.New("oauthprovider: unrecognized refresh token")
 
+// StoredTokenKind names a kind of value the provider stores in digested form.
 type StoredTokenKind string
 
 const (
 	StoredAccessToken  StoredTokenKind = "access_token"
 	StoredRefreshToken StoredTokenKind = "refresh_token"
+	// StoredAuthorizationCode is a code's verification identifier, which
+	// Tokens.HashAuthorizationCode derives; HashToken accepts it, and
+	// revocation never does.
+	StoredAuthorizationCode StoredTokenKind = "authorization_code"
 )
 
 // RevocationStore locks the registration, calls check, and revokes an owned
@@ -116,6 +121,12 @@ func checkRevocationJWT(c auth.EndpointContext, token string) (bool, error) {
 }
 
 func (opts TokenOptions) storedTokenDigest(ctx context.Context, token string, kind StoredTokenKind) (string, error) {
+	if kind == StoredAuthorizationCode {
+		if token == "" {
+			return "", nil
+		}
+		return opts.storedAuthorizationCode(ctx, token)
+	}
 	if kind == StoredAccessToken {
 		raw, ok := strings.CutPrefix(token, opts.OpaquePrefix)
 		if !ok || raw == "" {

@@ -57981,5 +57981,13 @@
       "test": "conformance/access.test.mjs",
       "marker": "const role = control.newRole({ project: [\"create\", \"edit\"], audit: [\"read\"] });"
     }
+  ],
+  "plugin-symbol/oauth-provider/StoreTokenType": [
+    {
+      "label": "Hash access tokens, refresh tokens and authorization codes to their stored forms through ProviderAPI.HashToken",
+      "test": "adapters/sqlstore/oauth_extension_grant_test.go",
+      "marker": "HashToken did not return a code's identifier",
+      "complete": true
+    }
   ]
 }
