@@ -39,6 +39,7 @@ Configure the receiving service with the auth server's public JWKS address, expe
 | `GracePeriod` | An expired signing key remains published for thirty days by default. Set a duration pointer to change that window. |
 | `JWKSPath` | Sets the public verification endpoint relative to the auth mount. Defaults to `/jwks`. |
 | `DefinePayload` | Receives the authenticated session. The default payload includes the public user profile. A callback can select individual application claims. The server supplies the subject, issuer, audience and timestamps. |
+| `Subject` | Returns the `sub` claim of the session tokens from `/token` and the `Set-Auth-Jwt` header, for example the user's email. Defaults to the user ID. An empty subject is refused, where another runtime signs a token with an empty `sub`. [Subject test](../adapters/sqlstore/jwt_test.go) |
 | `DisablePrivateKeyEncryption` | Stores private keys as plain JWK JSON. Encryption with the application's encryption key is the default and is recommended. An instance cannot sign with a key stored the other way and keeps choosing the newest live key, so when you change the setting delete the existing `jwks` rows, or wait for them to expire under `RotationInterval`. |
 | `RemoteJWKSURL` | Publishes the key set at another address. See [Publish keys elsewhere](#publish-keys-elsewhere). |
 | `Sign` | Signs every token with your own key or a key service. See [Sign with your own key or a key service](#sign-with-your-own-key-or-a-key-service). |
@@ -111,6 +112,8 @@ p, err := jwt.New(jwt.Options{KeyStore: keys})
 ```
 
 `ActiveJWTKey` returns the newest unexpired key for an algorithm, or calls `generate` once under the store's own lock and saves the new key. `PublicJWTKeys` lists the keys with no expiry or one after the cutoff. Implement `plainauth.JWTKeyLookup` as well to support `JWTSignOptions.KeyID`. Both methods receive the request context, or the context your code passes to `SignJWT` and `VerifyJWT`, so a host middleware can put the tenant on the request context and the store choose its keyring from it. Another runtime takes a pair of functions and picks the key itself without serializing creation; here the store picks the key, so concurrent requests share one new key. [Tenant keyring test](../conformance/goapi/jwt_key_store_test.go)
+
+A key with no stored algorithm, such as a row another runtime saved before its key table had an `alg` column, is read as `Algorithm`: the key set publishes it with that algorithm and `VerifyJWT` accepts its tokens. New tokens are signed with keys that record their algorithm. `VerifyJWT` requires the `kid` header, a subject and an expiry. [Legacy key test](../adapters/sqlstore/jwt_test.go)
 
 ## Sign and verify from Go
 

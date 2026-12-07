@@ -240,7 +240,7 @@ func (a *Auth) jwtVerificationKey(ctx context.Context, now time.Time, header jos
 		// An OAuth JWS can omit kid. JOSE may choose a verification key
 		// only when the header unambiguously identifies one local key.
 		for _, row := range rows {
-			if row.Algorithm == header.Algorithm {
+			if a.storedKeyAlgorithm(row) == header.Algorithm {
 				if header.KeyID != "" {
 					return nil, errors.New("jwt: multiple verification keys match the token algorithm")
 				}
@@ -249,7 +249,7 @@ func (a *Auth) jwtVerificationKey(ctx context.Context, now time.Time, header jos
 		}
 	}
 	for _, row := range rows {
-		if row.ID != header.KeyID || row.Algorithm != header.Algorithm {
+		if row.ID != header.KeyID || a.storedKeyAlgorithm(row) != header.Algorithm {
 			continue
 		}
 		var key jose.JSONWebKey

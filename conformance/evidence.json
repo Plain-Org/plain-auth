@@ -3707,6 +3707,11 @@
       "label": "Serve exactly one public key with no private members to an anonymous client of either server",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(keys.keys[0].d, undefined);"
+    },
+    {
+      "label": "Publish a stored key without an algorithm under the configured algorithm",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "the legacy key is not published as EdDSA"
     }
   ],
   "plugin-symbol/jwt/JwtOptions/jwt": [
@@ -3719,6 +3724,11 @@
       "label": "Sign with the configured issuer, audience and lifetime, and fail independent verification against another issuer or audience",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "unexpected issuer or audience accepted"
+    },
+    {
+      "label": "Take sub from the configured Subject function and default to the user ID",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "default /token sub = %q, want the user ID"
     }
   ],
   "plugin-symbol/jwt/JwtOptions/jwks": [
@@ -5244,6 +5254,11 @@
       "label": "Return verified claims and refuse tokens checked against another issuer, audience or subject, or with an altered payload",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "accepted mismatched verification constraints"
+    },
+    {
+      "label": "Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "a token signed by the legacy key did not verify"
     }
   ],
   "plugin-symbol/jwt/JWSAlgorithms": [
@@ -42086,6 +42101,12 @@
       "label": "Build the token from a host payload function while keeping the authenticated user as subject",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "custom payload or subject binding changed"
+    },
+    {
+      "label": "Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "Set-Auth-Jwt sub = %q, want the configured subject",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/JwtOptions": [
@@ -42123,6 +42144,11 @@
       "label": "Publish a stored key under its row ID as key ID, with algorithm EdDSA, curve Ed25519 and no private members",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "invalid public key projection"
+    },
+    {
+      "label": "Read a stored key without an algorithm as the configured algorithm",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "the legacy key is not published as EdDSA"
     }
   ],
   "plugin-symbol/jwt/createJwk": [
@@ -42151,6 +42177,12 @@
       "label": "Return the verified claims of a token signed with a published key",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "missing verified claims: %v"
+    },
+    {
+      "label": "Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "a token without a key ID verified",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/jwt.mdx": [
@@ -42403,6 +42435,12 @@
       "label": "Default to the server URL as issuer and audience and to a 15-minute lifetime on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(payload.exp - payload.iat, 900);"
+    },
+    {
+      "label": "Use the configured Subject as sub of a token an independent verifier accepts",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "/token sub = %q, want the configured subject",
+      "complete": true
     }
   ],
   "plugin-symbol/anonymous/ANONYMOUS_ERROR_CODES": [

@@ -31,6 +31,10 @@ type JWTOptions struct {
 	GracePeriod                  *time.Duration
 	DisableHeader                bool
 	DefinePayload                func(context.Context, SessionResult) (map[string]any, error)
+	// Subject returns the sub claim of the session tokens /token and the
+	// Set-Auth-Jwt header carry. nil uses the user ID. An empty subject is
+	// refused, where another runtime signs a token with an empty sub.
+	Subject func(context.Context, SessionResult) (string, error)
 	// KeyStore keeps signing keys outside the main Store, for example in
 	// memory, in a secret manager or in a per-tenant keyring chosen from the
 	// context. It may also implement JWTKeyLookup to support
@@ -255,10 +259,7 @@ func (a *Auth) PublicJWKS(ctx context.Context) (jose.JSONWebKeySet, error) {
 			return jose.JSONWebKeySet{}, errors.New("jwt: invalid public key")
 		}
 		key.KeyID = row.ID
-		key.Algorithm = row.Algorithm
-		if key.Algorithm == "" {
-			return jose.JSONWebKeySet{}, errors.New("jwt: stored public key has no algorithm")
-		}
+		key.Algorithm = a.storedKeyAlgorithm(row)
 		set.Keys = append(set.Keys, key)
 	}
 	return set, nil
@@ -348,7 +349,24 @@ func (a *Auth) signSessionJWT(ctx context.Context, s SessionResult) (string, err
 			return "", err
 		}
 	}
-	return a.SignJWT(ctx, s.User.ID, JWTSignOptions{Claims: claims})
+	subject := s.User.ID
+	if opts.Subject != nil {
+		var err error
+		if subject, err = opts.Subject(ctx, s); err != nil {
+			return "", err
+		}
+	}
+	return a.SignJWT(ctx, subject, JWTSignOptions{Claims: claims})
+}
+
+// storedKeyAlgorithm returns a stored key's algorithm, or the configured
+// one for a key saved before keys recorded theirs, as another runtime reads
+// such a row.
+func (a *Auth) storedKeyAlgorithm(row PublicJWTKey) string {
+	if row.Algorithm == "" {
+		return a.serviceJWT.Algorithm
+	}
+	return row.Algorithm
 }
 
 func (a *Auth) signStoredJWTKey(row StoredJWTKey, payload []byte, typ, cty string) (string, error) {

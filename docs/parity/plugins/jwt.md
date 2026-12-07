@@ -16,10 +16,12 @@
   - [ ] `verifyJWT (server API only)`
     - [x] Reject untrusted signatures, wrong identities and expired or inactive tokens ([test](../../../adapters/sqlstore/jwt_test.go#L315))
     - [x] Return verified claims and refuse tokens checked against another issuer, audience or subject, or with an altered payload ([test](../../../adapters/sqlstore/jwt_test.go#L298))
+    - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L824))
   - [ ] `GET /jwks (configurable)`
     - [x] Publish public keys to anonymous clients at a configured path and serialize concurrent initialization ([test](../../../adapters/sqlstore/jwt_test.go#L97))
     - [x] Retain rotated public keys through the grace interval and remove retired keys from publication ([test](../../../adapters/sqlstore/jwt_test.go#L177))
     - [x] Serve exactly one public key with no private members to an anonymous client of either server ([test](../../../conformance/core.test.mjs#L445))
+    - [x] Publish a stored key without an algorithm under the configured algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L814))
   - [x] `GET /token` ([test](../../../adapters/sqlstore/jwt_test.go#L78))
     - [x] Require an authenticated session and stop issuing tokens for a revoked session ([test](../../../adapters/sqlstore/jwt_test.go#L224))
     - [x] Verify Ed25519 signatures and configured issuer, audience and expiration independently ([test](../../../adapters/sqlstore/jwt_test.go#L131))
@@ -32,8 +34,9 @@
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L303))
   - [ ] `signJWT`
     - [x] Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject ([test](../../../adapters/sqlstore/jwt_test.go#L254))
-  - [ ] `getJwtToken`
+  - [x] `getJwtToken` ([test](../../../adapters/sqlstore/jwt_test.go#L781))
     - [x] Build the token from a host payload function while keeping the authenticated user as subject ([test](../../../adapters/sqlstore/jwt_test.go#L218))
+    - [x] Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header ([test](../../../adapters/sqlstore/jwt_test.go#L781))
   - [ ] `JwtOptions`
     - [x] Apply issuer, audience, lifetime and key-path settings to issued tokens and the published key set ([test](../../../adapters/sqlstore/jwt_test.go#L48))
     - [x] `sessionCookieCache` ([test](../../../adapters/sqlstore/jwt_test.go#L591))
@@ -46,6 +49,7 @@
     - [ ] `jwt`
       - [x] Use custom application claims while binding the token subject to the authenticated user ([test](../../../adapters/sqlstore/jwt_test.go#L218))
       - [x] Sign with the configured issuer, audience and lifetime, and fail independent verification against another issuer or audience ([test](../../../adapters/sqlstore/jwt_test.go#L138))
+      - [x] Take sub from the configured Subject function and default to the user ID ([test](../../../adapters/sqlstore/jwt_test.go#L784))
     - [x] `disableSettingJwtHeader` ([test](../../../adapters/sqlstore/jwt_test.go#L144))
       - [x] Suppress the assertion on session retrieval when requested ([test](../../../adapters/sqlstore/jwt_test.go#L149))
       - [x] By default, send the token header on session retrieval and expose it to browsers; omit it once disabled ([test](../../../adapters/sqlstore/jwt_test.go#L144))
@@ -68,6 +72,7 @@
     - [x] Issue and independently verify each of the five supported JWS algorithms ([test](../../../adapters/sqlstore/jwt_test.go#L272))
   - [ ] `Jwk`
     - [x] Publish a stored key under its row ID as key ID, with algorithm EdDSA, curve Ed25519 and no private members ([test](../../../adapters/sqlstore/jwt_test.go#L97))
+    - [x] Read a stored key without an algorithm as the configured algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L814))
   - `ResolvedSigningKey` — *not applicable: TypeScript type*
   - [ ] `createJwk`
     - [x] Create the first signing key on demand and store its private half encrypted ([test](../../../adapters/sqlstore/jwt_test.go#L107))
@@ -75,8 +80,9 @@
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L272))
   - [ ] `toExpJWT`
     - [x] Set the expiry from the configured relative lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L135))
-  - [ ] `verifyJWT`
+  - [x] `verifyJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L838))
     - [x] Return the verified claims of a token signed with a published key ([test](../../../adapters/sqlstore/jwt_test.go#L283))
+    - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L838))
 
 ## JWT
 
@@ -184,8 +190,9 @@
         - [x] Keep an expired key published within the default 30-day grace period, and drop it once that period has passed ([test](../../../adapters/sqlstore/jwt_test.go#L177))
     - [ ] Modify JWT payload
       - [x] Put the user's email in the default payload, and use only a host payload function's claims when one is configured ([test](../../../adapters/sqlstore/jwt_test.go#L218))
-    - [ ] Modify Issuer, Audience, Subject or Expiration time
+    - [x] Modify Issuer, Audience, Subject or Expiration time ([test](../../../adapters/sqlstore/jwt_test.go#L778))
       - [x] Sign with a configured issuer, audience and lifetime that an independent verifier accepts ([test](../../../adapters/sqlstore/jwt_test.go#L131))
       - [x] Default to the server URL as issuer and audience and to a 15-minute lifetime on both servers ([test](../../../conformance/core.test.mjs#L456))
+      - [x] Use the configured Subject as sub of a token an independent verifier accepts ([test](../../../adapters/sqlstore/jwt_test.go#L778))
     - [ ] Custom Adapter
       - [x] Store and read signing keys through an in-memory keyring instead of the database, choosing each tenant's keys from the request context, with no regeneration per request ([test](../../../conformance/goapi/jwt_key_store_test.go#L153))

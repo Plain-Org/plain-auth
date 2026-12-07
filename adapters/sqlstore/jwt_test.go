@@ -700,3 +700,151 @@ func TestJWTSessionCookieCache(t *testing.T) {
 		})
 	}
 }
+
+// JWTOptions.Subject sets sub of the /token and Set-Auth-Jwt tokens, and
+// the user ID stays the default. A key row saved without an algorithm is
+// read as the configured one: it is published and its tokens verify.
+func TestJWTSubjectAndLegacyKeys(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			ddl, err := schema.Generate(dialect, []string{"jwt"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			store, err := OpenWithSchema(ctx, dialect, organizationTestDSN(t, dialect), ddl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			const origin = "https://subject-keys.auth.test"
+			build := func(opts jwtplugin.Options) *auth.Auth {
+				p, err := jwtplugin.New(opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				a, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("s", 32), Store: store, EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return a
+			}
+			byEmail := build(jwtplugin.Options{DisablePrivateKeyEncryption: true, Subject: func(_ context.Context, s auth.SessionResult) (string, error) {
+				return s.User.Email, nil
+			}})
+			plain := build(jwtplugin.Options{DisablePrivateKeyEncryption: true})
+			account, err := plain.SignUpEmail(ctx, auth.SignUpInput{Name: "Subject", Email: "subject@keys.test", Password: "subject-key-password"}, auth.RequestMeta{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			cookie := plain.SessionCookie(account.Token, true)
+			call := func(a *auth.Auth, path string) *httptest.ResponseRecorder {
+				r := httptest.NewRequest("GET", origin+"/api/auth/"+path, nil)
+				r.AddCookie(cookie)
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				return w
+			}
+			subject := func(a *auth.Auth, raw string) string {
+				t.Helper()
+				set, err := a.PublicJWKS(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				token, err := libjwt.Parse(raw, func(tok *libjwt.Token) (any, error) {
+					for _, key := range set.Keys {
+						if key.KeyID == tok.Header["kid"] {
+							return key.Key, nil
+						}
+					}
+					return nil, errors.New("unknown key")
+				}, libjwt.WithValidMethods([]string{"EdDSA"}), libjwt.WithIssuer(origin), libjwt.WithAudience(origin), libjwt.WithExpirationRequired())
+				if err != nil {
+					t.Fatal("independent verifier refused the token", err)
+				}
+				sub, _ := token.Claims.GetSubject()
+				return sub
+			}
+			issued := func(a *auth.Auth) string {
+				t.Helper()
+				w := call(a, "token")
+				var body struct{ Token string }
+				if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &body) != nil || body.Token == "" {
+					t.Fatal("token issuance failed", w.Code, w.Body)
+				}
+				return body.Token
+			}
+			if got := subject(byEmail, issued(byEmail)); got != "subject@keys.test" {
+				t.Fatalf("/token sub = %q, want the configured subject", got)
+			}
+			if got := subject(byEmail, call(byEmail, "get-session").Header().Get("Set-Auth-Jwt")); got != "subject@keys.test" {
+				t.Fatalf("Set-Auth-Jwt sub = %q, want the configured subject", got)
+			}
+			if got := subject(plain, issued(plain)); got != account.User.ID {
+				t.Fatalf("default /token sub = %q, want the user ID", got)
+			}
+
+			// A row saved before keys recorded their algorithm, as another
+			// runtime's older releases left it: no alg, no crv.
+			public, private, err := ed25519.GenerateKey(rand.Reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			publicJWK, _ := json.Marshal(jose.JSONWebKey{Key: public})
+			privateJWK, _ := json.Marshal(jose.JSONWebKey{Key: private})
+			if _, err := store.db.ExecContext(ctx, store.bind(`INSERT INTO "jwks" ("id","publicKey","privateKey","createdAt") VALUES (?,?,?,?)`), "legacy-key", string(publicJWK), string(privateJWK), store.date(time.Now().Add(-time.Hour))); err != nil {
+				t.Fatal(err)
+			}
+			r := httptest.NewRequest("GET", origin+"/api/auth/jwks", nil)
+			w := httptest.NewRecorder()
+			plain.ServeHTTP(w, r)
+			var published struct {
+				Keys []map[string]any `json:"keys"`
+			}
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &published) != nil {
+				t.Fatal("GET /jwks failed with a legacy key", w.Code, w.Body)
+			}
+			found := false
+			for _, key := range published.Keys {
+				if key["kid"] == "legacy-key" {
+					found = key["alg"] == "EdDSA" && key["crv"] == "Ed25519"
+				}
+			}
+			if !found {
+				t.Fatal("the legacy key is not published as EdDSA", w.Body)
+			}
+			now := time.Now()
+			legacy := libjwt.NewWithClaims(libjwt.SigningMethodEdDSA, libjwt.MapClaims{"sub": "legacy-subject", "iss": origin, "aud": origin, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix()})
+			legacy.Header["kid"] = "legacy-key"
+			raw, err := legacy.SignedString(private)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if claims, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); err != nil || claims["sub"] != "legacy-subject" {
+				t.Fatal("a token signed by the legacy key did not verify", err)
+			}
+			legacy.Header["kid"] = "unknown-key"
+			if raw, err = legacy.SignedString(private); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); !errors.Is(err, auth.ErrInvalidJWT) {
+				t.Fatal("a token naming an unknown key verified", err)
+			}
+			delete(legacy.Header, "kid")
+			if raw, err = legacy.SignedString(private); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); !errors.Is(err, auth.ErrInvalidJWT) {
+				t.Fatal("a token without a key ID verified", err)
+			}
+			unnamed := libjwt.NewWithClaims(libjwt.SigningMethodEdDSA, libjwt.MapClaims{"iss": origin, "aud": origin, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix()})
+			unnamed.Header["kid"] = "legacy-key"
+			if raw, err = unnamed.SignedString(private); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); !errors.Is(err, auth.ErrInvalidJWT) {
+				t.Fatal("a token without a subject verified", err)
+			}
+		})
+	}
+}
