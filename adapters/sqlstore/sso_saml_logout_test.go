@@ -91,6 +91,7 @@ func testSAMLLogout(t *testing.T, first, second *Store, idp *saml.IdentityProvid
 		{"xml-logout", []saml.Endpoint{{Binding: saml.HTTPRedirectBinding, Location: origin + "/logout"}}, true},
 		{"xml-ambiguous", []saml.Endpoint{{Binding: saml.HTTPRedirectBinding, Location: origin + "/logout"}, {Binding: saml.HTTPRedirectBinding, Location: origin + "/other"}}, false},
 		{"xml-split-origin", []saml.Endpoint{{Binding: saml.HTTPRedirectBinding, Location: "https://other.example.test/logout"}}, false},
+		{"xml-none", nil, false},
 	} {
 		var imported saml.EntityDescriptor
 		must(xml.Unmarshal([]byte(idpDocument(t, idp.MetadataURL.String(), idp.SSOURL.String(), idp.Certificate)), &imported))
@@ -126,10 +127,13 @@ func testSAMLLogout(t *testing.T, first, second *Store, idp *saml.IdentityProvid
 		t.Fatal("a logout for an unknown provider did not answer SAML_PROVIDER_NOT_FOUND", e)
 	}
 	// A directory whose IdP offers no single logout service answers with
-	// another runtime's code.
-	var unsupported *auth.APIError
-	if _, e := sdk(h).StartSAMLLogout(ctx, "xml-ambiguous", "/signed-out"); !errors.As(e, &unsupported) || unsupported.Status != 400 || unsupported.Code != "IDP_SLO_NOT_SUPPORTED" || unsupported.Message != "IdP does not support Single Logout Service" {
-		t.Fatal("a logout for an IdP without single logout did not answer IDP_SLO_NOT_SUPPORTED", e)
+	// another runtime's code, and so does one that lists more than one
+	// Redirect logout service, where another runtime goes on with the first.
+	for _, provider := range []string{"xml-none", "xml-ambiguous"} {
+		var unsupported *auth.APIError
+		if _, e := sdk(h).StartSAMLLogout(ctx, provider, "/signed-out"); !errors.As(e, &unsupported) || unsupported.Status != 400 || unsupported.Code != "IDP_SLO_NOT_SUPPORTED" || unsupported.Message != "IdP does not support Single Logout Service" {
+			t.Fatal("a logout for an IdP without single logout did not answer IDP_SLO_NOT_SUPPORTED", provider, e)
+		}
 	}
 	// The SLO route answers an IdP request for an unknown provider with the
 	// same code. A response without this browser's logout cookie is invalid
