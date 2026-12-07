@@ -21,7 +21,7 @@ These checks exercise the Go HTTP client, router mounts and SQL drivers.
   - [x] The typed client's anonymous sign-in refuses an invalid generated guest email, then signs a guest in with the default name, and signing up ends the guest session ([test](../../client/anonymous_test.go#L19))
   - [x] WithBearerToken sends a signed bearer credential without cookies, keeps bearer and cookie identities apart, and refuses a revoked or malformed bearer ([test](../../client/bearer_test.go#L16))
   - [x] The client's Do sends a map and decodes into a struct, a supplied client's jar holds the session, and a canceled context stops a call ([test](../../client/client_test.go#L186))
-- [ ] Environment configuration
+- [x] Environment configuration ([test](../../conformance/env.test.mjs#L48))
   - [x] Ignore unrelated host settings when resolving the signing key, public URL, origins and runtime mode ([test](../../env_test.go#L46))
   - [x] Resolve public URL and mount path from explicit options and process settings ([test](../../env_test.go#L20))
   - [x] Use Options.Secret ahead of AUTH_SECRET when no key list is configured ([test](../../env_test.go#L42))
@@ -34,6 +34,7 @@ These checks exercise the Go HTTP client, router mounts and SQL drivers.
   - [x] Resolve the native client destination from an explicit URL or AUTH_URL while ignoring unrelated host settings ([test](../../client/environment_test.go#L17))
   - [x] Protect records with a purpose and an explicitly configured key version ([test](../../twofactor_test.go#L22))
   - [x] With AUTH_ENV=production and no ErrorPage, the default error page at <mount>/error redirects to / with the error code ([test](../../error_page_test.go#L39))
+  - [x] In an isolated process, an https AUTH_URL turns rate limiting on, AUTH_ENV=production also sends errors to the site root with their code, another AUTH_ENV value turns limiting off, and NODE_ENV is ignored; with the secret, URL and origin settings this covers the environment ([test](../../conformance/env.test.mjs#L48))
 - [x] HTTP framework mounts ([test](../../integrations/routers/routers_test.go#L36))
   - [x] ServeMux signup, session lookup and sign-out with multiple cookies ([test](../../integrations/routers/routers_test.go#L49))
   - [x] chi signup, session lookup and sign-out with multiple cookies ([test](../../integrations/routers/routers_test.go#L57))

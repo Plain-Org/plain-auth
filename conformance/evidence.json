@@ -1665,6 +1665,12 @@
       "label": "With AUTH_ENV=production and no ErrorPage, the default error page at <mount>/error redirects to / with the error code",
       "test": "error_page_test.go",
       "marker": "func TestAuthErrorPageInput("
+    },
+    {
+      "label": "In an isolated process, an https AUTH_URL turns rate limiting on, AUTH_ENV=production also sends errors to the site root with their code, another AUTH_ENV value turns limiting off, and NODE_ENV is ignored; with the secret, URL and origin settings this covers the environment",
+      "test": "conformance/env.test.mjs",
+      "marker": "assert.deepEqual([output({ ...local, NODE_ENV: \"production\" })].map(o => [o.limited, o.errorPage]), [[false, \"\"]]);",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/options.mdx#L22": [

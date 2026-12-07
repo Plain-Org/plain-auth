@@ -204,6 +204,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Resolve the native client destination from an explicit URL or AUTH_URL while ignoring unrelated host settings ([test](../../client/environment_test.go#L17))
     - [x] Protect records with a purpose and an explicitly configured key version ([test](../../twofactor_test.go#L22))
     - [x] With AUTH_ENV=production and no ErrorPage, the default error page at <mount>/error redirects to / with the error code ([test](../../error_page_test.go#L39))
+    - [x] In an isolated process, an https AUTH_URL turns rate limiting on, AUTH_ENV=production also sends errors to the site root with their code, another AUTH_ENV value turns limiting off, and NODE_ENV is ignored; with the secret, URL and origin settings this covers the environment ([test](../../conformance/env.test.mjs#L48))
   - [ ] Error representation (`./error`)
     - [x] Answer a failed sign-in with the same status, code and message as another runtime ([test](../../conformance/core.test.mjs#L216))
   - Shared utilities for async (`./utils/async`) — *not applicable: JavaScript only*

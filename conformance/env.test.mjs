@@ -36,9 +36,16 @@ test("server and client use the application's AUTH settings in an isolated proce
     AUTH_TRUSTED_ORIGINS: "https://client.example.test",
   };
   const signature = createHmac("sha256", active).update("fixture").digest("base64");
-  const expected = { mount: own.AUTH_URL, cookie: "fixture." + signature, trusted: true, unknown: false };
+  // An https AUTH_URL turns rate limiting on, and errors show the error page.
+  const expected = { mount: own.AUTH_URL, cookie: "fixture." + signature, trusted: true, unknown: false, limited: true, errorPage: "" };
   assert.deepEqual(output(own), expected);
   assert.deepEqual(output({ ...own, ...other }), expected);
+  // AUTH_ENV=production limits and sends errors to the site root with their
+  // code, another value turns limiting off, and NODE_ENV is ignored.
+  const local = { ...own, AUTH_URL: "http://localhost:3000/auth" };
+  assert.deepEqual([output({ ...local, AUTH_ENV: "production" })].map(o => [o.limited, o.errorPage]), [[true, "/?error=fixture"]]);
+  assert.deepEqual([output({ ...own, AUTH_ENV: "development" })].map(o => [o.limited, o.errorPage]), [[false, ""]]);
+  assert.deepEqual([output({ ...local, NODE_ENV: "production" })].map(o => [o.limited, o.errorPage]), [[false, ""]]);
   assert.notEqual(run(other).status, 0);
   assert.notEqual(run({ ...other, AUTH_URL: own.AUTH_URL }).status, 0);
   assert.notEqual(run({ ...other, AUTH_SECRET: key }).status, 0);

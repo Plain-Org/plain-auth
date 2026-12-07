@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
@@ -38,7 +39,7 @@ func main() {
 		}
 		return
 	}
-	a, err := auth.New(auth.Options{Store: memory.New()})
+	a, err := auth.New(auth.Options{Store: memory.New(), EmailAndPassword: true})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -52,8 +53,24 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// Repeated failed sign-ins from one address show whether the rate
+	// limiter is on, and the error page shows where errors go.
+	origin, _ := url.Parse(mount)
+	limited := false
+	for range 5 {
+		r := httptest.NewRequest("POST", mount+"/sign-in/email", strings.NewReader(`{"email":"nobody@example.test","password":"wrong password here"}`))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", origin.Scheme+"://"+origin.Host)
+		r.RemoteAddr = "203.0.113.9:4000"
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		limited = limited || w.Code == http.StatusTooManyRequests
+	}
+	page := httptest.NewRecorder()
+	a.ServeHTTP(page, httptest.NewRequest("GET", mount+"/error?error=fixture", nil))
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{
 		"mount": mount, "cookie": cookie, "trusted": trusted == nil, "unknown": unknown == nil,
+		"limited": limited, "errorPage": page.Header().Get("Location"),
 	}); err != nil {
 		log.Fatal(err)
 	}
