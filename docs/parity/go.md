@@ -5,8 +5,8 @@
 These checks exercise the Go HTTP client, router mounts and SQL drivers.
 
 - [ ] Native Go HTTP client
-  - [x] Use the typed, cookie-backed client for signup, login and session management ([test](../../client/client_test.go#L21))
-  - [x] Preserve caller cancellation and HTTP error status ([test](../../client/client_test.go#L111))
+  - [x] Use the typed, cookie-backed client for signup, login and session management ([test](../../client/client_test.go#L23))
+  - [x] Preserve caller cancellation and HTTP error status ([test](../../client/client_test.go#L113))
   - [x] Manage accounts, recover passwords and verify authenticator and backup codes using a native client ([test](../../client/account_test.go#L21))
   - [x] Switch and revoke remembered accounts through the typed client over TLS ([test](../../plugins/multisession/multisession_test.go#L97))
   - [x] Use typed client methods for all nine team endpoints over HTTP ([test](../../adapters/sqlstore/organization_teams_test.go#L99))

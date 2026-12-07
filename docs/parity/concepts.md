@@ -108,8 +108,8 @@
   - [x] Create Client Instance ([test](../../client/environment_test.go#L27))
     - [x] client.New uses the path of a full URL passed in as its auth mount, and with no URL reads AUTH_URL, mounting under /api/auth for a bare origin or under its path, ignoring other URL variables and failing when AUTH_URL is empty ([test](../../client/environment_test.go#L27))
   - [ ] Usage
-    - [x] Example: Sign In ([test](../../client/client_test.go#L71))
-      - [x] SignInEmail signs a client in with an email and password and returns the session token and callback redirect ([test](../../client/client_test.go#L71))
+    - [x] Example: Sign In ([test](../../client/client_test.go#L73))
+      - [x] SignInEmail signs a client in with an email and password and returns the session token and callback redirect ([test](../../client/client_test.go#L73))
     - Hooks — *not applicable: JavaScript only*
       - Example: useSession
     - Fetch Options — *not applicable: JavaScript only*
@@ -121,14 +121,14 @@
     - Disable Default Fetch Plugins — *not applicable: JavaScript only*
     - Disabling Hook Rerenders — *not applicable: JavaScript only*
     - [ ] Handling Errors
-      - [x] `data` ([test](../../client/client_test.go#L72))
-        - [x] A successful client call returns the decoded response with a nil error, here the sign-in's redirect flag and callback URL ([test](../../client/client_test.go#L72))
-      - [x] `error` ([test](../../client/client_test.go#L68))
-        - [x] A failed sign-in returns an error that errors.As exposes as an APIError with the 401 status and INVALID_EMAIL_OR_PASSWORD code ([test](../../client/client_test.go#L68))
+      - [x] `data` ([test](../../client/client_test.go#L74))
+        - [x] A successful client call returns the decoded response with a nil error, here the sign-in's redirect flag and callback URL ([test](../../client/client_test.go#L74))
+      - [x] `error` ([test](../../client/client_test.go#L70))
+        - [x] A failed sign-in returns an error that errors.As exposes as an APIError with the 401 status and INVALID_EMAIL_OR_PASSWORD code ([test](../../client/client_test.go#L70))
       - [x] `message` ([test](../../client/anonymous_test.go#L111))
         - [x] APIError.Message carries the server's error message, such as Failed to create user, together with its status and code ([test](../../client/anonymous_test.go#L111))
-      - [x] `status` ([test](../../client/client_test.go#L127))
-        - [x] APIError.Status holds the HTTP status code, including a 502 from a gateway whose body is not JSON, which still gets a message ([test](../../client/client_test.go#L127))
+      - [x] `status` ([test](../../client/client_test.go#L129))
+        - [x] APIError.Status holds the HTTP status code, including a 502 from a gateway whose body is not JSON, which still gets a message ([test](../../client/client_test.go#L129))
       - [ ] `statusText`
       - [ ] Error Codes
     - SSR Hydration — *not applicable: JavaScript only*
@@ -963,7 +963,7 @@
       - [x] Invalidate an older session while retaining the current one ([test](../../conformance/goapi/http_test.go#L99))
       - [x] After revoke-other-sessions the older session cookie gets 401 on list-sessions, while the current session still authenticates the following revoke-session ([test](../../conformance/goapi/http_test.go#L101))
     - [x] Revoke All Sessions ([test](../../conformance/goapi/session_endpoints_test.go#L164))
-      - [x] Revoke every session from the native client ([test](../../client/client_test.go#L94))
+      - [x] Revoke every session from the native client ([test](../../client/client_test.go#L96))
       - [x] revoke-sessions ends every session of the caller, expires the session cookie, answers {"status":true} and leaves other users signed in ([test](../../conformance/goapi/session_endpoints_test.go#L164))
     - [x] Update Session ([test](../../conformance/session-fields.mjs#L22))
       - [x] Through the released client on both runtimes: updateSession persists additional fields, ignores a core userId, rejects id/userId-only and non-input fields, and returns 401 for guests or revoked sessions ([test](../../conformance/session-fields.mjs#L22))

@@ -435,7 +435,7 @@
     - [x] Restrict Sign-In to Google Workspace ([test](../../providers/google_flow_test.go#L197))
       - [x] With GoogleOptions.HostedDomain example.org, One Tap refuses ID tokens whose hd claim is elsewhere.org or missing (among other bad claims) ([test](../../adapters/sqlstore/onetap_test.go#L149))
       - [x] With HostedDomain *, One Tap accepts another Workspace domain and refuses a token without an hd claim ([test](../../adapters/sqlstore/onetap_test.go#L184))
-      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is refused with INVALID_TOKEN ([test](../../adapters/sqlstore/oauth_proxy_test.go#L316))
+      - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L318))
       - [x] HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L197))
     - [x] Always ask to select an account ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] AuthorizationParams prompt=select_account consent on providers.Google appears on the sign-in authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L67))

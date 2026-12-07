@@ -29346,7 +29346,7 @@
     {
       "label": "Refuse a proxied preview sign-in whose Google profile names a different hosted domain",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
-      "marker": "t.Fatal(\"preview accepted a different hosted domain\")"
+      "marker": "t.Fatal(\"preview accepted a different hosted domain:\", w.Header().Get(\"Location\"))"
     },
     {
       "label": "HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain",
@@ -30646,9 +30646,9 @@
       "marker": "t.Fatal(\"wildcard permitted a personal Google account\")"
     },
     {
-      "label": "On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is refused with INVALID_TOKEN",
+      "label": "On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
-      "marker": "t.Fatal(\"preview accepted a different hosted domain\")"
+      "marker": "t.Fatal(\"preview accepted a different hosted domain:\", w.Header().Get(\"Location\"))"
     },
     {
       "label": "HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token",

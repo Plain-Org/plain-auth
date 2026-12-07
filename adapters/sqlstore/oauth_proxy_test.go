@@ -311,9 +311,11 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 			}
 			issuer.set("outsider", map[string]any{"locale": "en"})
 			callback, browser = begin("/sign-in/social", nil)
-			w = proxyRequest(t, origin, "GET", relay(callback).String(), nil, browser, 401)
-			if !strings.Contains(w.Body.String(), "INVALID_TOKEN") {
-				t.Fatal("preview accepted a different hosted domain")
+			// The preview checks the hosted domain again and sends the
+			// browser to the error destination, as a direct sign-in does.
+			w = proxyRequest(t, origin, "GET", relay(callback).String(), nil, browser, 302)
+			if w.Header().Get("Location") != "/error?error=unable_to_get_user_info" {
+				t.Fatal("preview accepted a different hosted domain:", w.Header().Get("Location"))
 			}
 			issuer.set("unverified", map[string]any{"locale": "en"})
 			callback, browser = begin("/sign-in/social", nil)

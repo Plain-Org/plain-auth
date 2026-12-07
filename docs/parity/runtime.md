@@ -93,7 +93,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Remove an issuing browser session through the HTTP API and preserve only its offline refresh grant ([test](../../conformance/oauth-refresh-introspection.mjs#L62))
     - [x] revoke-session ends only the caller's own named session, clears cookies only for the current one, answers {"status":true} for another user's token without revoking it, and needs a token ([test](../../conformance/goapi/session_endpoints_test.go#L136))
   - [x] `revokeSessions` (`POST /revoke-sessions`) ([test](../../conformance/goapi/session_endpoints_test.go#L160))
-    - [x] Revoke every session from the native client ([test](../../client/client_test.go#L94))
+    - [x] Revoke every session from the native client ([test](../../client/client_test.go#L96))
     - [x] revoke-sessions needs a session, ends all of the user's sessions, expires the session cookie and answers {"status":true} ([test](../../conformance/goapi/session_endpoints_test.go#L160))
   - [x] `sendVerificationEmail` (`POST /send-verification-email`) ([test](../../conformance/goapi/verification_endpoints_test.go#L105))
     - [x] Deliver a verification link to the registered address ([test](../../conformance/goapi/account_test.go#L47))
@@ -347,7 +347,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `requireEmailVerification` ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Withhold sessions for unverified social accounts, honor mail delivery settings and accept confirmation by either server ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Check the exact local mailbox before issuing a session on direct ID-token and One Tap sign-in across all SQL engines ([test](../../adapters/sqlstore/oauth_verified_email_test.go#L18))
-    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L322))
+    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L324))
 - [ ] Provider-specific settings and overrides
   - [ ] `apple`
     - [ ] `clientId`
@@ -430,7 +430,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] GoogleOptions.Display is sent as display on the authorization URL ([test](../../providers/google_test.go#L60))
     - [x] `hd` ([test](../../providers/google_flow_test.go#L197))
       - [x] Reject One Tap Google ID tokens whose hd claim names another Workspace or is missing, and accept any Workspace with *, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/onetap_test.go#L27))
-      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L316))
+      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L318))
       - [x] HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain ([test](../../providers/google_flow_test.go#L197))
     - [x] `includeGrantedScopes` ([test](../../providers/google_test.go#L60))
       - [x] include_granted_scopes=true is sent by default, DisableIncludeGrantedScopes leaves it out, and a call's additionalParams override it ([test](../../providers/google_test.go#L60))
