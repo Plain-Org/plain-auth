@@ -11055,6 +11055,12 @@
       "label": "Sign a new number up through /phone-number/verify when the custom verifier accepts the code",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "// The provider's acceptance signs up."
+    },
+    {
+      "label": "A custom verifier judges password reset codes with the reset purpose: a refusal answers INVALID_OTP and counts the guess, an acceptance resets the password, and a too short password is refused before it is asked; verify and the server-only consume are covered by their own cases",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneVerifierOnPasswordReset(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/PhoneNumberOptions/sendPasswordResetOTP": [
@@ -11325,6 +11331,11 @@
       "label": "Refuse a phone reset whose new password the breach screen rejects, then accept the same code with another password, on both servers",
       "test": "conformance/password-screening.mjs",
       "marker": "owner.phoneNumber.resetPassword({ phoneNumber: number, otp: phoneProof, newPassword: password })"
+    },
+    {
+      "label": "With a custom verifier, a too short new password answers 400 PASSWORD_TOO_SHORT before the verifier is asked, and an accepted code resets the password",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneVerifierOnPasswordReset(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L346": [
@@ -11337,6 +11348,12 @@
       "label": "Sign up through /phone-number/verify when the custom verifier accepts the code, after a code it rejected was counted",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "// The provider's acceptance signs up."
+    },
+    {
+      "label": "The custom verifier also checks password reset codes: it sees the reset purpose, a refused code is counted, an accepted one resets the password and phone sign-in then works with it",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneVerifierOnPasswordReset(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L418": [

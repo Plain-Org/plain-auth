@@ -50,10 +50,11 @@
     - [x] `sendOTP` ([test](../../../conformance/goapi/background_tasks_test.go#L391))
       - [x] Deliver verification SMS via an injected callback ([test](../../../adapters/sqlstore/phone_test.go#L85))
       - [x] Fail /phone-number/send-otp with 500 when the SMS sender fails without a background runner, and queue the send when one is set ([test](../../../conformance/goapi/background_tasks_test.go#L391))
-    - [ ] `verifyOTP`
+    - [x] `verifyOTP` ([test](../../../adapters/sqlstore/phone_branches_test.go#L222))
       - [x] Bind a custom verifier’s decision to its original issuance ([test](../../../adapters/sqlstore/phone_accounts_test.go#L207))
       - [x] Ask the provider only after a guess's verification before hooks, and count a rejected guess even when the client has gone ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L965))
       - [x] Sign a new number up through /phone-number/verify when the custom verifier accepts the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L976))
+      - [x] A custom verifier judges password reset codes with the reset purpose: a refusal answers INVALID_OTP and counts the guess, an acceptance resets the password, and a too short password is refused before it is asked; verify and the server-only consume are covered by their own cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L222))
     - [ ] `sendPasswordResetOTP`
       - [x] Deliver reset messages only for eligible accounts ([test](../../../adapters/sqlstore/phone_accounts_test.go#L95))
       - [x] Answer 200 over HTTP when delivering a reset code to a verified number fails, and log the failure without the number ([test](../../../adapters/sqlstore/phone_delivery_test.go#L71))
@@ -147,6 +148,7 @@
       - [x] Reset a credential, revoke sessions and deny reuse ([test](../../../adapters/sqlstore/phone_accounts_test.go#L104))
       - [x] Count a wrong phone reset code as an attempt and refuse it before hashing the new password ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L894))
       - [x] Refuse a phone reset whose new password the breach screen rejects, then accept the same code with another password, on both servers ([test](../../../conformance/password-screening.mjs#L95))
+      - [x] With a custom verifier, a too short new password answers 400 PASSWORD_TOO_SHORT before the verifier is asked, and an accepted code resets the password ([test](../../../adapters/sqlstore/phone_branches_test.go#L222))
       - [x] `POST /phone-number/request-password-reset` ([test](../../../conformance/phone-contract.mjs#L45))
         - [x] Answer a phone reset request with status true and text a six-digit reset code to the number, on both servers ([test](../../../conformance/phone-contract.mjs#L45))
         - [x] Parameter `phoneNumber` ([test](../../../adapters/sqlstore/phone_accounts_test.go#L55))
@@ -174,9 +176,10 @@
       - [x] Deliver a phone reset code with the password-reset purpose through a sender set for both verification and reset ([test](../../../adapters/sqlstore/phone_accounts_test.go#L95))
     - [x] `phoneNumberValidator` ([test](../../../adapters/sqlstore/phone_test.go#L73))
       - [x] Refuse a number the validator rejects with INVALID_PHONE_NUMBER and text it nothing ([test](../../../adapters/sqlstore/phone_test.go#L73))
-    - [ ] `verifyOTP`
+    - [x] `verifyOTP` ([test](../../../adapters/sqlstore/phone_branches_test.go#L222))
       - [x] Reject a stale external verdict after another instance resends the code ([test](../../../adapters/sqlstore/phone_accounts_test.go#L207))
       - [x] Sign up through /phone-number/verify when the custom verifier accepts the code, after a code it rejected was counted ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L976))
+      - [x] The custom verifier also checks password reset codes: it sees the reset purpose, a refused code is counted, an accepted one resets the password and phone sign-in then works with it ([test](../../../adapters/sqlstore/phone_branches_test.go#L222))
     - [x] `signUpOnVerification` ([test](../../../conformance/goapi/database_decided_hooks_test.go#L300))
       - [x] Create the user with the temporary email and name on a number's first verification, and only a session on the next ([test](../../../conformance/goapi/database_decided_hooks_test.go#L300))
       - [x] `getTempEmail` ([test](../../../conformance/phone-contract.mjs#L42))

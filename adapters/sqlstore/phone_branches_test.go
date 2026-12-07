@@ -215,3 +215,62 @@ func TestPhoneOTPLength(t *testing.T) {
 		}
 	}
 }
+
+// A custom VerifyOTP judges password reset codes too: it sees the reset
+// purpose, a refusal counts as a wrong guess, and a too short password is
+// refused before it is asked.
+func TestPhoneVerifierOnPasswordReset(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			store, _ := phoneStores(t, dialect)
+			var mu sync.Mutex
+			var asked []phonenumber.Message
+			accept := false
+			h := newPhoneHarness(t, store, phonenumber.Options{SignUpOnVerification: &phonenumber.SignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.test" }},
+				VerifyOTP: func(_ context.Context, m phonenumber.Message) (bool, error) {
+					mu.Lock()
+					defer mu.Unlock()
+					asked = append(asked, m)
+					return m.Purpose == auth.PhoneVerify || accept, nil
+				}})
+			const number = "+12025550131"
+			if got := h.post("/phone-number/send-otp", map[string]any{"phoneNumber": number}); got.Status != 200 {
+				t.Fatal("send-otp answered", got)
+			}
+			if got := h.post("/phone-number/verify", map[string]any{"phoneNumber": number, "code": h.sms().Code}); got.Status != 200 {
+				t.Fatal("verify answered", got)
+			}
+			if got := h.post("/phone-number/request-password-reset", map[string]any{"phoneNumber": number}); got.Status != 200 {
+				t.Fatal("request-password-reset answered", got)
+			}
+			code := h.sms().Code
+			mu.Lock()
+			asked = nil
+			mu.Unlock()
+			expectPhone(t, "a reset with a short password", h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": code, "newPassword": "short"}), 400, "PASSWORD_TOO_SHORT", "Password too short")
+			mu.Lock()
+			if len(asked) != 0 {
+				t.Fatal("the verifier was asked about a refused password")
+			}
+			mu.Unlock()
+			expectPhone(t, "a reset the verifier refuses", h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": code, "newPassword": "a brand new password"}), 400, "INVALID_OTP", "Invalid OTP")
+			if r := h.stored(number, auth.PhonePasswordReset); r.Attempts != 1 {
+				t.Fatalf("the refused guess was not counted: %+v", r)
+			}
+			mu.Lock()
+			accept = true
+			mu.Unlock()
+			if got := h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": code, "newPassword": "a brand new password"}); got.Status != 200 {
+				t.Fatal("a reset the verifier accepts answered", got)
+			}
+			mu.Lock()
+			if len(asked) != 2 || asked[1].Purpose != auth.PhonePasswordReset || asked[1].PhoneNumber != number || asked[1].Code != code {
+				t.Fatalf("the verifier saw %+v", asked)
+			}
+			mu.Unlock()
+			if got := h.post("/sign-in/phone-number", map[string]any{"phoneNumber": number, "password": "a brand new password"}); got.Status != 200 {
+				t.Fatal("the new password did not sign in", got)
+			}
+		})
+	}
+}
