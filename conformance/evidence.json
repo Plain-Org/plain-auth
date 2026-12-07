@@ -53982,6 +53982,12 @@
       "label": "Apply the default revalidation interval and cache size, and pass the configured cross-origin hook and origin-bound fields",
       "test": "plugins/cimd/resolver_test.go",
       "marker": "func TestResolverOptions("
+    },
+    {
+      "label": "Apply the documented configuration example: a 10-minute interval, 1000 cache entries, the five fetch limits, a host gate, a bound field and both callbacks",
+      "test": "plugins/cimd/resolver_test.go",
+      "marker": "the configuration did not reach the resolver",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/cimd.mdx": [
@@ -58178,6 +58184,14 @@
       "label": "Through the discovery, bind only logout redirects by default, exempt the client's reverse-domain scheme, accept cross-origin client, logo, terms and policy URIs, and bind nothing with an empty list",
       "test": "plugins/cimd/resolver_test.go",
       "marker": "origin binding of %s with %v: %v",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/cimd/CimdOptions": [
+    {
+      "label": "Apply the whole documented configuration: interval, cache size and fetch limits, a gate refusing before any fetch, a bound field, both callbacks, and the discovery's stale window, cross-origin key hook and transport",
+      "test": "plugins/cimd/resolver_test.go",
+      "marker": "func TestResolverConfiguration(",
       "complete": true
     }
   ]

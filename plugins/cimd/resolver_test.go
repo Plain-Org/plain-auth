@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -477,5 +478,65 @@ func TestResolverNotifications(t *testing.T) {
 	d, err := NewClientDiscovery(Options{})
 	if err != nil || d.ID != "cimd" || d.Metadata["client_id_metadata_document_supported"] != true || d.Transport == nil || !d.Matches(id) || d.Matches("urn:x") {
 		t.Fatal("the discovery was wrong", err, d)
+	}
+}
+
+// The documented configuration takes effect as a whole: the revalidation
+// interval, cache size and fetch limits on the resolver, a host the gate
+// refuses before any fetch, a bound field, both callbacks, and on the
+// discovery the stale window, the cross-origin key hook and the transport.
+func TestResolverConfiguration(t *testing.T) {
+	var allowed atomic.Bool
+	var created, refreshed atomic.Int32
+	policy := FetchPolicy{MinimumFetchInterval: -1, MaxConcurrentFetches: 8, MaxConcurrentFetchesPerOrigin: 2, MaxFetchesPerMinute: 60, MaxFetchesPerOriginPerMinute: 10}
+	opts := Options{MetadataRevalidationInterval: 10 * time.Minute, MaxCacheEntries: 1000, FetchPolicy: policy, OriginBoundFields: []string{"client_uri"},
+		AllowMetadataURL:  func(context.Context, string) (bool, error) { return allowed.Load(), nil },
+		OnClientCreated:   func(context.Context, ClientCreatedEvent) error { created.Add(1); return nil },
+		OnClientRefreshed: func(context.Context, ClientRefreshedEvent) error { refreshed.Add(1); return nil }}
+	h := newHarness(t, opts)
+	got := h.r.governor.policy
+	if h.r.opts.MetadataRevalidationInterval != 10*time.Minute || h.r.cache.max != 1000 || h.r.governor.entries != 1000 ||
+		got.MaxConcurrentFetches != 8 || got.MaxConcurrentFetchesPerOrigin != 2 || got.MaxFetchesPerMinute != 60 || got.MaxFetchesPerOriginPerMinute != 10 || got.MinimumFetchInterval > 0 {
+		t.Fatal("the configuration did not reach the resolver", h.r.opts.MetadataRevalidationInterval, h.r.cache.max, got)
+	}
+	if _, err := h.resolve(t.Context(), nil); err == nil || h.fetches.Load() != 0 {
+		t.Fatal("a refused host was fetched", err, h.fetches.Load())
+	}
+	allowed.Store(true)
+	h.respond = func(*http.Request) (*http.Response, error) {
+		return answer(200, "application/json", `{"client_id":"`+id+`","client_uri":"https://www.example.test/"}`), nil
+	}
+	if _, err := h.resolve(t.Context(), nil); err == nil || !strings.Contains(err.Error(), "client_uri value") {
+		t.Fatal("the bound field was not enforced", err)
+	}
+	h.respond = func(*http.Request) (*http.Response, error) {
+		return answer(200, "application/json", `{"client_id":"`+id+`","client_name":"App"}`), nil
+	}
+	h.created = true
+	if _, err := h.resolve(t.Context(), nil); err != nil || created.Load() != 1 {
+		t.Fatal("the created callback did not fire", err, created.Load())
+	}
+	h.created = false
+	previous := oauthprovider.DiscoveredClient{RowID: "old"}
+	h.r.now = func() time.Time { return time.Now().Add(11 * time.Minute) }
+	if _, err := h.resolve(t.Context(), &previous); err != nil || refreshed.Load() != 1 {
+		t.Fatal("the refreshed callback did not fire after the interval", err, refreshed.Load())
+	}
+	// The discovery carries the stale window, the hook and the transport.
+	var hooked atomic.Bool
+	transport := roundTrip(func(*http.Request) (*http.Response, error) { return answer(404, "", ""), nil })
+	d, err := NewClientDiscovery(Options{Profile: ProfileMCP20260728, MetadataStaleIfError: time.Hour, Transport: transport,
+		AllowCrossOriginJWKSURI: func(context.Context, string, string) (bool, error) { hooked.Store(true); return true, nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, _ := d.AllowCrossOriginJWKSURI(t.Context(), id, "https://keys.example.test/jwks"); !ok || !hooked.Load() || d.JWKSStaleIfError != time.Hour {
+		t.Fatal("the discovery lost the stale window or the hook", d.JWKSStaleIfError)
+	}
+	if d.Transport == nil {
+		t.Fatal("the discovery has no transport")
+	}
+	if res, err := d.Transport.RoundTrip(httptest.NewRequest("GET", id, nil)); err != nil || res.StatusCode != 404 {
+		t.Fatal("the custom transport did not handle the fetch", err)
 	}
 }
