@@ -4187,6 +4187,12 @@
       "label": "Allow a human verdict on a protected route without a challenge header",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"human\", captcha.BotIDVerdict{}, false, false, 200},"
+    },
+    {
+      "label": "Guard the default routes with BotID configured without endpoints or a secret",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "func TestDefaultRoutesForEveryProvider(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/captcha.mdx#L132": [
@@ -4367,6 +4373,12 @@
       "label": "Leave unlisted routes, deeper paths and routes outside the mount unprotected",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"/mount/sign-in/email-otp\", nil, 404}"
+    },
+    {
+      "label": "Answer MISSING_RESPONSE on guarded routes, with a configured list replacing the defaults",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/VercelBotIdOptions/checkBotId": [
@@ -4401,7 +4413,7 @@
     {
       "label": "Let a custom policy allow a trusted verified bot",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\"}, false, true, 200},",
+      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\", VerifiedBotCategory: \"search\"}",
       "complete": true
     },
     {
@@ -38286,12 +38298,18 @@
     {
       "label": "Answer 400 on default and pattern-matched routes and 404 on unmatched routes when Google reCAPTCHA is configured",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "Provider: captcha.GoogleRecaptcha, SecretKey: \"key\", Endpoints: tc.patterns"
+      "marker": "captcha.Options{Provider: provider, SecretKey: \"key\", Endpoints: tc.patterns}"
     },
     {
       "label": "Call Google reCAPTCHA for a request to the configured exact path",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "w := request(h, \"GET\", \"/mount/ok\", tok)"
+    },
+    {
+      "label": "Guard the defaults and configured patterns for reCAPTCHA with its own code",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CloudflareTurnstileOptions": [
@@ -38322,6 +38340,12 @@
       "label": "Call Cloudflare Turnstile for a request to the configured exact path under the auth mount",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "w := request(h, \"GET\", \"/mount/ok\", tok)"
+    },
+    {
+      "label": "Guard the defaults and configured patterns for Turnstile with its own code",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/HCaptchaOptions": [
@@ -38357,6 +38381,12 @@
       "label": "Call hCaptcha for a request to the configured exact path under the auth mount",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "w := request(h, \"GET\", \"/mount/ok\", tok)"
+    },
+    {
+      "label": "Guard the defaults and configured patterns for hCaptcha with its own code",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CaptchaFoxOptions": [
@@ -38387,6 +38417,12 @@
       "label": "Call CaptchaFox for a request to the configured exact path under the auth mount",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "w := request(h, \"GET\", \"/mount/ok\", tok)"
+    },
+    {
+      "label": "Guard the defaults and configured patterns for CaptchaFox with its own code",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CaptchaFoxOptions/siteVerifyURLOverride": [
@@ -38401,19 +38437,25 @@
     {
       "label": "Pass the verified-bot flag and verified-bot name through to the custom policy",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\"}, false, true, 200},"
+      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\", VerifiedBotCategory: \"search\"}"
     },
     {
       "label": "Deny a verdict marked as a bot under the default policy",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"bot\", captcha.BotIDVerdict{IsBot: true}, false, false, 403},"
+    },
+    {
+      "label": "Pass the verified bot's name and category to the request policy",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "v.VerifiedBotCategory == \"search\"",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/ValidateRequestContext": [
     {
       "label": "Give the custom validation callback both the incoming request and the BotID verdict",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "return v.IsVerifiedBot && v.VerifiedBotName == \"indexer\" && r.URL.Path == \"/mount/ok\", nil",
+      "marker": "return v.IsVerifiedBot && v.VerifiedBotName == \"indexer\" && v.VerifiedBotCategory == \"search\" && r.URL.Path == \"/mount/ok\", nil",
       "complete": true
     }
   ],
@@ -38437,6 +38479,12 @@
       "label": "Run the BotID check on a request to the configured mount-relative path",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "o := captcha.Options{Provider: captcha.VercelBotID"
+    },
+    {
+      "label": "Check BotID on the three default email routes when no endpoints are set",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "%s with verification answered %d %s",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CaptchaOptions": [
@@ -38449,6 +38497,12 @@
       "label": "Protect a configured route with the host BotID check and an optional custom policy",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "func TestBotID("
+    },
+    {
+      "label": "Build each of the five providers with its own fields and guard the default routes",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "%s without verification answered %d %s",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CaptchaOptions/provider": [
@@ -38516,6 +38570,12 @@
       "label": "Leave unlisted routes, deeper paths and routes outside the mount unprotected",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"/mount/sign-in/email-otp\", nil, 404}"
+    },
+    {
+      "label": "Answer MISSING_RESPONSE on guarded routes, with a configured list replacing the defaults",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CaptchaOptions/siteVerifyURLOverride": [
@@ -38551,7 +38611,7 @@
     {
       "label": "Let a custom policy allow a trusted verified bot",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\"}, false, true, 200},",
+      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\", VerifiedBotCategory: \"search\"}",
       "complete": true
     },
     {
@@ -38575,6 +38635,12 @@
       "label": "Protect a route with the host BotID check",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "func TestBotID("
+    },
+    {
+      "label": "Keep bots off sign-up, sign-in and password reset by default for every provider",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "func TestDefaultRoutesForEveryProvider(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/captcha.mdx#L158/`provider` (required)": [
@@ -38587,6 +38653,12 @@
       "label": "Run the BotID check when BotID is selected",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "o := captcha.Options{Provider: captcha.VercelBotID"
+    },
+    {
+      "label": "Refuse a configuration without a known provider",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "New accepted %+v",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/captcha.mdx#L159/`secretKey` (required for all providers except `vercel-botid`)": [
@@ -38622,6 +38694,12 @@
       "label": "Leave unlisted routes, deeper paths and routes outside the mount unprotected",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"/mount/sign-in/email-otp\", nil, 404}"
+    },
+    {
+      "label": "Guard the three defaults, replace them with a configured list, and match one segment with * and nested routes with **, answering the captcha's own code",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "// A configured list replaces the defaults.",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/captcha.mdx#L161/`minScore`": [
@@ -38658,13 +38736,19 @@
       "label": "Answer 500 without exposing the diagnostic when the BotID check fails",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "{\"provider failure\", captcha.BotIDVerdict{}, true, false, 500},"
+    },
+    {
+      "label": "Refuse Vercel BotID without its check",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "New accepted %+v",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/captcha.mdx#L165/`validateRequest`": [
     {
       "label": "Let a custom policy allow a trusted verified bot",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\"}, false, true, 200},",
+      "marker": "{\"allow verified bot\", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: \"indexer\", VerifiedBotCategory: \"search\"}",
       "complete": true
     },
     {
@@ -38939,6 +39023,12 @@
       "label": "Accept the four token provider names recorded in the other runtime's fixture as Provider values, and verify with each",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "func TestProviderContracts("
+    },
+    {
+      "label": "Refuse an empty or unknown provider and accept the five provider names",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "New accepted %+v",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/EMAIL_OTP_ERROR_CODES": [
@@ -58294,6 +58384,14 @@
       "label": "Run extension AccessTokenClaims at opaque introspection with the client's metadata",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "func TestOpaqueIntrospectionClaims("
+    }
+  ],
+  "plugin/captcha": [
+    {
+      "label": "Guard email sign-up, sign-in and password reset before their handlers for every provider, and let verified requests through",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "func TestDefaultRoutesForEveryProvider(",
+      "complete": true
     }
   ]
 }

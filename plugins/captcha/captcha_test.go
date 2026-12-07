@@ -160,14 +160,23 @@ func TestPathsAndNativeMethods(t *testing.T) {
 		{"/mount/sign-in/email", []string{"/sign-in/*"}, 400}, {"/mount/sign-in/level/nested", []string{"/sign-in/*"}, 404},
 		{"/mount/sign-in/level/nested", []string{"/sign-in/**"}, 400},
 		{"/mount/sign-in/social", []string{"/sign-in/*"}, 400},
+		// A configured list replaces the defaults.
+		{"/mount/sign-up/email", []string{"/sign-in/*"}, 0},
 	} {
-		t.Run(tc.path, func(t *testing.T) {
-			h := instance(t, captcha.Options{Provider: captcha.GoogleRecaptcha, SecretKey: "key", Endpoints: tc.patterns}, authn.ClientIPOptions{})
-			w := request(h, "POST", tc.path, "")
-			if w.Code != tc.want {
-				t.Fatalf("%d %s", w.Code, w.Body)
-			}
-		})
+		for _, provider := range []captcha.Provider{captcha.GoogleRecaptcha, captcha.CloudflareTurnstile, captcha.HCaptcha, captcha.CaptchaFox} {
+			t.Run(string(provider)+tc.path+strings.Join(tc.patterns, ","), func(t *testing.T) {
+				h := instance(t, captcha.Options{Provider: provider, SecretKey: "key", Endpoints: tc.patterns}, authn.ClientIPOptions{})
+				w := request(h, "POST", tc.path, "")
+				var out struct{ Code string }
+				_ = json.Unmarshal(w.Body.Bytes(), &out)
+				// A guarded route answers the captcha's own code, which the
+				// handler's body validation never gives.
+				guarded := tc.want == 400
+				if guarded && (w.Code != 400 || out.Code != "MISSING_RESPONSE") || !guarded && (out.Code == "MISSING_RESPONSE" || tc.want != 0 && w.Code != tc.want) {
+					t.Fatalf("%d %s", w.Code, w.Body)
+				}
+			})
+		}
 	}
 	h := instance(t, captcha.Options{Provider: captcha.HCaptcha, SecretKey: "key"}, authn.ClientIPOptions{})
 	user, err := h.SignUpEmail(context.Background(), authn.SignUpInput{Name: "User", Email: "fixture@example.org", Password: "user-password"}, authn.RequestMeta{})
@@ -223,7 +232,7 @@ func TestBotID(t *testing.T) {
 	}{
 		{"human", captcha.BotIDVerdict{}, false, false, 200},
 		{"bot", captcha.BotIDVerdict{IsBot: true}, false, false, 403},
-		{"allow verified bot", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: "indexer"}, false, true, 200},
+		{"allow verified bot", captcha.BotIDVerdict{IsBot: true, IsVerifiedBot: true, VerifiedBotName: "indexer", VerifiedBotCategory: "search"}, false, true, 200},
 		{"custom deny human", captcha.BotIDVerdict{}, false, true, 403},
 		{"provider failure", captcha.BotIDVerdict{}, true, false, 500},
 	} {
@@ -239,7 +248,7 @@ func TestBotID(t *testing.T) {
 			}}
 			if tc.custom {
 				o.ValidateRequest = func(r *http.Request, v captcha.BotIDVerdict) (bool, error) {
-					return v.IsVerifiedBot && v.VerifiedBotName == "indexer" && r.URL.Path == "/mount/ok", nil
+					return v.IsVerifiedBot && v.VerifiedBotName == "indexer" && v.VerifiedBotCategory == "search" && r.URL.Path == "/mount/ok", nil
 				}
 			}
 			h := instance(t, o, authn.ClientIPOptions{})
@@ -287,5 +296,68 @@ func TestOverrideAddressChecks(t *testing.T) {
 		if _, err := captcha.New(captcha.Options{Provider: captcha.GoogleRecaptcha, SecretKey: "k", SiteVerifyURLOverride: address}); err == nil {
 			t.Fatal("New accepted the verification address", address)
 		}
+	}
+}
+
+// With default endpoints, every provider guards email sign-up, sign-in and
+// password reset before their handlers: a request without a response, or a
+// bot's, is refused with the provider's code, and a verified one reaches
+// the handler. New refuses an empty or unknown provider, and BotID without
+// its check.
+func TestDefaultRoutesForEveryProvider(t *testing.T) {
+	for _, bad := range []captcha.Options{{}, {Provider: "unknown"}, {Provider: captcha.VercelBotID}} {
+		if _, err := captcha.New(bad); err == nil {
+			t.Fatalf("New accepted %+v", bad)
+		}
+	}
+	verified := transport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(`{"success":true,"score":0.9,"action":"login","hostname":"app.example.org"}`))}, nil
+	})
+	score := 0.5
+	post := func(h *authn.Auth, path, body string, header http.Header) (int, string) {
+		r := httptest.NewRequest("POST", "http://app.example.org"+path, strings.NewReader(body))
+		r.Header = header.Clone()
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", "http://app.example.org")
+		r.RemoteAddr = "127.0.0.1:9210"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		var out struct{ Code string }
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out.Code
+	}
+	for _, provider := range []captcha.Provider{captcha.GoogleRecaptcha, captcha.CloudflareTurnstile, captcha.HCaptcha, captcha.CaptchaFox, captcha.VercelBotID} {
+		t.Run(string(provider), func(t *testing.T) {
+			hosts := []string{"app.example.org"}
+			o := captcha.Options{Provider: provider, SecretKey: "key", SiteKey: "site", MinScore: &score, AllowedHostnames: hosts, Transport: verified}
+			if provider == captcha.GoogleRecaptcha || provider == captcha.CloudflareTurnstile {
+				o.ExpectedAction = "login"
+			}
+			refused, passed := http.Header{}, http.Header{"X-Captcha-Response": {"token"}}
+			wantStatus, wantCode := 400, "MISSING_RESPONSE"
+			if provider == captcha.VercelBotID {
+				o = captcha.Options{Provider: provider, CheckBotID: func(r *http.Request) (captcha.BotIDVerdict, error) {
+					return captcha.BotIDVerdict{IsBot: r.Header.Get("X-Test-Bot") != ""}, nil
+				}}
+				refused, passed = http.Header{"X-Test-Bot": {"1"}}, http.Header{}
+				wantStatus, wantCode = 403, "VERIFICATION_FAILED"
+			}
+			h := instance(t, o, authn.ClientIPOptions{})
+			email := strings.ReplaceAll(string(provider), "-", "") + "@example.org"
+			for _, route := range []struct{ path, body string }{
+				{"/mount/sign-up/email", `{"name":"User","email":"` + email + `","password":"user-password-1"}`},
+				{"/mount/sign-in/email", `{"email":"` + email + `","password":"user-password-1"}`},
+				{"/mount/request-password-reset", `{"email":"` + email + `"}`},
+			} {
+				if status, code := post(h, route.path, route.body, refused); status != wantStatus || code != wantCode {
+					t.Errorf("%s without verification answered %d %s", route.path, status, code)
+				}
+				status, code := post(h, route.path, route.body, passed)
+				if code == "MISSING_RESPONSE" || code == "VERIFICATION_FAILED" || route.path != "/mount/request-password-reset" && status != 200 {
+					t.Errorf("%s with verification answered %d %s", route.path, status, code)
+				}
+			}
+		})
 	}
 }

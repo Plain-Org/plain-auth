@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,641 of 6,312 inventory entries are fully verified (57.7%).**
+**3,655 of 6,312 inventory entries are fully verified (57.9%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,641 |
-| Partially verified | 1,367 |
+| Fully verified | 3,655 |
+| Partially verified | 1,353 |
 | No linked test evidence | 1,304 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,172 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,188 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -96,7 +96,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Anonymous](plugins/anonymous.md) | 89 | 7 | 0 |
 | [API keys](plugins/api-key.md) | 568 | 81 | 1 |
 | [Bearer](plugins/bearer.md) | 30 | 0 | 0 |
-| [Captcha](plugins/captcha.md) | 154 | 26 | 0 |
+| [Captcha](plugins/captcha.md) | 184 | 12 | 0 |
 | [Client ID metadata documents](plugins/cimd.md) | 93 | 12 | 0 |
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
 | [Device authorization](plugins/device-authorization.md) | 187 | 34 | 3 |
