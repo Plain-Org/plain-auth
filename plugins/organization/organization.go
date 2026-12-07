@@ -72,7 +72,10 @@ type Options struct {
 	OrganizationLimitReached func(context.Context, authn.User) (bool, error)
 	// Roles replaces the built-in grants when non-nil. Use DefaultRoles to extend them.
 	Roles map[string]access.Statements
-	// DynamicAccessControl adds grants from the destination organization's role table.
+	// DynamicAccessControl adds grants from the destination organization's
+	// role table to every permission check and action. They count without
+	// RoleControl too, where another runtime ignores them in its permission
+	// checks, so a check never disagrees with the action it guards.
 	DynamicAccessControl bool
 	// RoleControl declares the resources available to role management.
 	RoleControl *access.Control
@@ -237,15 +240,7 @@ type Service struct{ options Options }
 // also reads the roles organizations store with DynamicAccessControl, so
 // other plugins can authorize organization actions with the same roles.
 func (service *Service) RoleSettings() (RolePolicy, bool) {
-	return service.options.rolePolicy, service.options.storedRoles()
-}
-
-// storedRoles reports whether permission checks read the roles
-// organizations store. As in another runtime, that needs RoleControl too:
-// without it role management answers MISSING_AC_INSTANCE and stored grants
-// are ignored.
-func (o Options) storedRoles() bool {
-	return o.DynamicAccessControl && o.RoleControl != nil
+	return service.options.rolePolicy, service.options.DynamicAccessControl
 }
 
 func NewService(o Options) (*Service, error) {
@@ -471,7 +466,7 @@ func (service *Service) Plugin() authn.Plugin {
 		plugin.Endpoints = append(plugin.Endpoints, o.memberDirectoryEndpoint(store))
 	}
 	if store, ok := o.Store.(MemberRoleReader); ok {
-		plugin.Endpoints = append(plugin.Endpoints, o.readMemberRoleEndpoint(store), o.rolePolicy.permissionEndpoint(store, o.DynamicAccessControl && !o.storedRoles()))
+		plugin.Endpoints = append(plugin.Endpoints, o.readMemberRoleEndpoint(store), o.rolePolicy.permissionEndpoint(store))
 	}
 	if store, ok := o.Store.(ActiveMemberStore); ok {
 		plugin.Endpoints = append(plugin.Endpoints, o.endpoint(http.MethodGet, "get-active-member", func(c authn.EndpointContext, s *authn.SessionResult) (any, error) {

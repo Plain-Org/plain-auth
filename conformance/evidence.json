@@ -58081,9 +58081,9 @@
   ],
   "plugin-symbol/organization/OrganizationOptions/ac": [
     {
-      "label": "Ignore stored roles' grants in permission checks when dynamic access control has no role control, and apply them with it",
+      "label": "Count stored roles' grants in has-permission, HasRolePermission and the guarded action alike, with or without role control, a documented deviation",
       "test": "adapters/sqlstore/organization_role_check_test.go",
-      "marker": "has-permission for a stored role with role control %v: got %v",
+      "marker": "service %d: has-permission for a stored role answered %v, %v",
       "complete": true
     }
   ],

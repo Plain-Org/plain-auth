@@ -18,10 +18,10 @@
   - [x] `defaultRoles` ([test](../../../plugins/organization/permissions_test.go#L48))
     - [x] Extend the built-in grants with an independent copy of the role definitions ([test](../../../plugins/organization/permissions_test.go#L48))
   - `getOrgAdapter` — *not applicable: JavaScript only*
-  - [x] `clientSideHasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L65))
+  - [x] `clientSideHasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L66))
     - [x] Calculate built-in role permissions locally from a comma-separated role list ([test](../../../plugins/organization/permissions_test.go#L10))
     - [x] Evaluate a configured role locally and require one role to cover every requested action ([test](../../../plugins/organization/permissions_test.go#L45))
-    - [x] Check configured roles locally without an organization, including the creator shortcut ([test](../../../adapters/sqlstore/organization_role_check_test.go#L65))
+    - [x] Check configured roles locally without an organization, including the creator shortcut ([test](../../../adapters/sqlstore/organization_role_check_test.go#L66))
   - [ ] `OrganizationClientOptions`
     - `ac` — *not applicable: JavaScript only*
     - `roles` — *not applicable: JavaScript only*
@@ -32,12 +32,12 @@
   - `organizationClient` — *not applicable: JavaScript only*
   - `inferOrgAdditionalFields` — *not applicable: JavaScript only*
   - [ ] `ORGANIZATION_ERROR_CODES`
-  - [x] `hasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L15))
+  - [x] `hasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L16))
     - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
     - [x] Check an active or explicit organization with the Go client on three SQL engines ([test](../../../adapters/sqlstore/organization_selection_http_test.go#L167))
     - [x] Resolve custom actions against live membership even when the caller holds multiple roles ([test](../../../conformance/organization-custom-roles.mjs#L63))
     - [x] Resolve the same role independently per organization and apply changes from another application on the next operation ([test](../../../conformance/organization-stored-roles.mjs#L54))
-    - [x] Check a role string against built-in and stored organization roles from server code, with an optional creator shortcut ([test](../../../adapters/sqlstore/organization_role_check_test.go#L15))
+    - [x] Check a role string against built-in and stored organization roles from server code, with an optional creator shortcut ([test](../../../adapters/sqlstore/organization_role_check_test.go#L16))
   - [x] `POST /organization/has-permission` ([test](../../../conformance/organization-stored-roles.mjs#L54))
     - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
     - [x] Check an active or explicit organization with the Go client on three SQL engines ([test](../../../adapters/sqlstore/organization_selection_http_test.go#L167))
@@ -336,8 +336,8 @@
     - [x] `membershipLimit` ([test](../../../conformance/organization-capacity.mjs#L39))
       - [x] Enforce fixed or application-resolved seat limits for the candidate and destination organization ([test](../../../conformance/organization-capacity.mjs#L39))
       - [x] Allocate the final seat once when a trusted grant and an invitation compete across connections ([test](../../../adapters/sqlstore/organization_limit_test.go#L194))
-    - [x] `ac` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L88))
-      - [x] Ignore stored roles' grants in permission checks when dynamic access control has no role control, and apply them with it ([test](../../../adapters/sqlstore/organization_role_check_test.go#L88))
+    - [x] `ac` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L85))
+      - [x] Count stored roles' grants in has-permission, HasRolePermission and the guarded action alike, with or without role control, a documented deviation ([test](../../../adapters/sqlstore/organization_role_check_test.go#L85))
     - [x] `roles` ([test](../../../conformance/organization-custom-roles.mjs#L41))
       - [x] Apply the host’s roles to profile changes, teams, invitations and live permissions ([test](../../../conformance/organization-custom-roles.mjs#L41))
       - [x] Recheck a custom inviter’s current grants after host callbacks on three SQL engines ([test](../../../adapters/sqlstore/organization_custom_roles_test.go#L68))
