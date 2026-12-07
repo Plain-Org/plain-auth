@@ -8,8 +8,9 @@
   - [x] Send, check and redeem sign-in, password-reset and two-way address-change codes with the released client against Go and another runtime sharing one SQLite database, refusing replayed sign-in and reset codes ([test](../../../conformance/core.test.mjs#L519))
   - [ ] `emailOTPClient`
     - [x] Use the pinned browser client with hashed proofs in either runtime, including two-address confirmation ([test](../../../conformance/core.test.mjs#L519))
-  - [ ] `EMAIL_OTP_ERROR_CODES`
+  - [x] `EMAIL_OTP_ERROR_CODES` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
     - [x] Answer wrong sign-in codes with 400 INVALID_OTP, a code past its attempts with 403 TOO_MANY_ATTEMPTS and an expired code with 400 OTP_EXPIRED over HTTP ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L242))
+    - [x] Each email OTP error answers with its status, code and message on sign-in, check-verification-otp, verify-email and reset-password: a wrong code 400 INVALID_OTP "Invalid OTP", the right code after the attempt budget 403 TOO_MANY_ATTEMPTS "Too many attempts", an expired code 400 OTP_EXPIRED "OTP expired", on memory, SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
   - [ ] `emailOTP`
     - [x] Run the typed Go SDK through sign-in, verification, recovery, address changes and cookie-jar authentication ([test](../../../client/emailotp_test.go#L16))
     - [x] Build the plugin with hashed, encrypted and plain storage, a custom generator, reuse resends, closed registration, sign-up delivery, the verification override, code length and rate limits, and use its routes ([test](../../../adapters/sqlstore/emailotp_test.go#L24))
@@ -52,6 +53,7 @@
     - [x] Promote the original mailbox only after the callback succeeds on both runtimes ([test](../../../conformance/password-reset-hook.mjs#L74))
     - [x] Keep the code usable after the password policy refuses a short or declined password ([test](../../../adapters/sqlstore/emailotp_test.go#L275))
     - [x] Count a wrong reset code as an attempt without hashing the new password ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L339))
+    - [x] With AllowedAttempts 5, five wrong codes answer INVALID_OTP, then the right code answers 403 TOO_MANY_ATTEMPTS, and an expired code answers 400 OTP_EXPIRED ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
   - [ ] `POST /email-otp/request-email-change`
     - [x] Require one current mailbox proof for a new destination across concurrent requests ([test](../../../adapters/sqlstore/emailotp_management_test.go#L151))
     - [x] Refuse an address change without a session, without the required current-address code, or to the same address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L116))
@@ -91,10 +93,11 @@
       - [x] Reuse recoverable proofs without resetting attempts, and rotate hashed proofs ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
       - [x] With verification hooks, a reuse resend stores the code again under a new ID with its attempts, running the create hooks ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L479))
       - [x] Mail a new code on resend when reuse is configured with hashed storage, and refuse the earlier code ([test](../../../adapters/sqlstore/emailotp_test.go#L262))
-    - [ ] `changeEmail`
+    - [x] `changeEmail` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L220))
       - [x] Verify both mailboxes and keep the existing user and session after the change ([test](../../../client/emailotp_test.go#L93))
       - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L181))
       - [x] With current-address confirmation, refuse a change request that omits the current-address code ([test](../../../adapters/sqlstore/emailotp_management_test.go#L116))
+      - [x] Email change by code is off by default: a signed-in request-email-change and change-email answer 400 "Change email with OTP is disabled" and mail nothing ([test](../../../adapters/sqlstore/emailotp_options_test.go#L220))
     - [ ] `overrideDefaultEmailVerification`
       - [x] Route default email verification to the configured code sender ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
       - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
@@ -102,6 +105,7 @@
     - [x] `rateLimit` ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
       - [x] Apply the default and host-specified peer request budgets ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
   - [ ] `RequiredEmailOTPOptions`
+    - [x] With only Send set, a code is six digits, stored as the raw code with its attempt count, valid for five minutes, replaced by a resend, and refused after three wrong guesses ([test](../../../adapters/sqlstore/emailotp_options_test.go#L131))
     - [x] `sendVerificationOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
       - [x] Pass the lowercased address, raw code and sign-in purpose to the sender without returning the code ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
       - [x] Pass the forget-password purpose to the sender for a registered address ([test](../../../adapters/sqlstore/emailotp_test.go#L173))
@@ -111,8 +115,9 @@
     - [x] `otpLength` ([test](../../../adapters/sqlstore/emailotp_test.go#L329))
       - [x] Mail a six-digit code when no length is configured ([test](../../../adapters/sqlstore/emailotp_test.go#L329))
       - [x] Mail an eight-digit code when the length is set to eight ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
-    - [ ] `expiresIn`
+    - [x] `expiresIn` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L131))
       - [x] Store an eleven-minute expiry when the lifetime is set to eleven minutes ([test](../../../adapters/sqlstore/emailotp_test.go#L233))
+      - [x] With ExpiresIn unset a code is stored for five minutes and answers OTP_EXPIRED once past its expiry ([test](../../../adapters/sqlstore/emailotp_options_test.go#L131))
     - [ ] `generateOTP`
       - [x] Create a six-digit code when the custom generator returns no code ([test](../../../adapters/sqlstore/emailotp_management_test.go#L83))
       - [x] Mail the code returned by the configured generator ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
@@ -122,9 +127,10 @@
     - [x] `disableSignUp` ([test](../../../adapters/sqlstore/emailotp_test.go#L108))
       - [x] Mail nothing when registration is closed and an unknown address asks for a sign-in code ([test](../../../adapters/sqlstore/emailotp_test.go#L108))
       - [x] With registration closed, sign in an existing owner and refuse a code for an unknown address with INVALID_OTP ([test](../../../adapters/sqlstore/emailotp_test.go#L164))
-    - [ ] `allowedAttempts`
+    - [x] `allowedAttempts` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
       - [x] Refuse the correct code with TOO_MANY_ATTEMPTS after the default three wrong checks ([test](../../../adapters/sqlstore/emailotp_test.go#L181))
       - [x] Exhaust the attempt budget exactly once under twelve concurrent wrong guesses across two instances ([test](../../../adapters/sqlstore/emailotp_test.go#L218))
+      - [x] The default budget is three wrong guesses; with AllowedAttempts 5, check-verification-otp, sign-in, verify-email and reset-password each take five wrong guesses, then refuse the right code with 403 TOO_MANY_ATTEMPTS and treat it as spent ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
     - [x] `storeOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
       - [x] Store a hashed code as its SHA-256 digest with a zero attempt count while mailing the raw code ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
       - [x] Store an encrypted code without the raw value and keep its attempt count across a reuse resend ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
@@ -133,9 +139,10 @@
       - [x] Resend the same encrypted code without resetting its attempt count when reuse is configured ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
       - [x] Mail a new code on resend when reuse is configured with hashed storage, and refuse the earlier code ([test](../../../adapters/sqlstore/emailotp_test.go#L262))
       - [x] With verification hooks, a reuse resend stores the code again under a new ID with its attempts, running the create hooks ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L479))
-    - [ ] `changeEmail`
+    - [x] `changeEmail` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L220))
       - [x] Confirm the current and new addresses and keep the existing user and session after the change ([test](../../../client/emailotp_test.go#L93))
       - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L181))
+      - [x] Without ChangeEmail, a signed-in request-email-change and change-email each answer 400 "Change email with OTP is disabled" and mail nothing; the enabled cases are covered with and without VerifyCurrentEmail ([test](../../../adapters/sqlstore/emailotp_options_test.go#L220))
     - [ ] `overrideDefaultEmailVerification`
       - [x] Mail an eight-digit code to a new account's address at sign-up when verification is required and the override is on ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
       - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
@@ -238,6 +245,7 @@
           - [x] Sign in with the new password after resetting it over HTTP with a recovery code ([test](../../../adapters/sqlstore/emailotp_test.go#L290))
     - [ ] Change Email with OTP
       - [x] Move the signed-in account to the new address with the code sent there, keeping its user ID, marking the address verified and releasing the old one ([test](../../../adapters/sqlstore/emailotp_management_test.go#L165))
+      - [x] With ChangeEmail at its zero value, request-email-change and change-email answer 400 "Change email with OTP is disabled" ([test](../../../adapters/sqlstore/emailotp_options_test.go#L220))
       - [x] Usage ([test](../../../adapters/sqlstore/emailotp_management_test.go#L158))
         - [x] Send a change-email code to the new address for the signed-in account and accept it to complete the change ([test](../../../adapters/sqlstore/emailotp_management_test.go#L158))
         - [x] `POST /email-otp/request-email-change` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L113))
@@ -278,9 +286,10 @@
     - [x] `otpLength` ([test](../../../adapters/sqlstore/emailotp_test.go#L347))
       - [x] Deliver an eight-digit code when the length is set to 8 ([test](../../../adapters/sqlstore/emailotp_test.go#L347))
       - [x] Deliver a six-digit code when no length is set ([test](../../../adapters/sqlstore/emailotp_test.go#L328))
-    - [ ] `expiresIn`
+    - [x] `expiresIn` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L131))
       - [x] Store an expiry eleven minutes after creation when the lifetime is set to eleven minutes ([test](../../../adapters/sqlstore/emailotp_test.go#L232))
       - [x] Refuse a code past its stored expiry with OTP_EXPIRED ([test](../../../adapters/sqlstore/emailotp_test.go#L189))
+      - [x] The default lifetime is five minutes, and an expired code answers 400 OTP_EXPIRED ([test](../../../adapters/sqlstore/emailotp_options_test.go#L131))
     - [ ] `sendVerificationOnSignUp`
       - [x] Send a verification code on sign-up when enabled and verify the new account with it ([test](../../../adapters/sqlstore/emailotp_test.go#L336))
     - [x] `disableSignUp` ([test](../../../adapters/sqlstore/emailotp_test.go#L107))
@@ -291,9 +300,10 @@
     - [x] `generateOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L111))
       - [x] Deliver the code the configured generator returned ([test](../../../adapters/sqlstore/emailotp_test.go#L111))
       - [x] Deliver a six-digit code when no generator is configured ([test](../../../adapters/sqlstore/emailotp_test.go#L328))
-    - [ ] `allowedAttempts`
+    - [x] `allowedAttempts` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
       - [x] Refuse the right code with TOO_MANY_ATTEMPTS after three wrong guesses by default, then treat it as invalid ([test](../../../adapters/sqlstore/emailotp_test.go#L181))
       - [x] Refuse sign-in with 403 TOO_MANY_ATTEMPTS after three wrong guesses at the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L229))
+      - [x] With AllowedAttempts 5, five wrong guesses answer INVALID_OTP and the right code then answers 403 TOO_MANY_ATTEMPTS on check-verification-otp, sign-in, verify-email and reset-password, after which the code is invalid ([test](../../../adapters/sqlstore/emailotp_options_test.go#L176))
     - [ ] `resendStrategy`
       - [x] Resend the same encrypted code with its attempt count kept when reuse is configured ([test](../../../adapters/sqlstore/emailotp_test.go#L240))
     - [x] `"rotate"` ([test](../../../adapters/sqlstore/emailotp_resend_test.go#L101))

@@ -1,0 +1,237 @@
+package sqlstore
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/adapters/memory"
+	"github.com/Plain-Org/plain-auth/plugins/emailotp"
+)
+
+// emailOTPHarness serves one instance with the email OTP plugin over HTTP
+// and records every code it mails.
+type emailOTPHarness struct {
+	t     *testing.T
+	auth  *auth.Auth
+	store *Store // nil for the memory store
+	mu    sync.Mutex
+	sent  []emailotp.Message
+}
+
+const emailOTPOrigin = "https://otp-options.example.test"
+
+func newEmailOTPHarness(t *testing.T, dialect string, o emailotp.Options) *emailOTPHarness {
+	t.Helper()
+	h := &emailOTPHarness{t: t}
+	var store auth.Store
+	if dialect == "memory" {
+		store = memory.New()
+	} else {
+		s, err := Open(t.Context(), dialect, organizationTestDSN(t, dialect))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { s.Close() })
+		store, h.store = s, s
+	}
+	o.Send = func(_ context.Context, m emailotp.Message) error {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.sent = append(h.sent, m)
+		return nil
+	}
+	p, err := emailotp.New(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.auth, err = auth.New(auth.Options{Store: store, Secret: strings.Repeat("o", 40), BaseURL: emailOTPOrigin, RateLimit: new(bool), EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+type emailOTPAnswer struct {
+	Status        int
+	Code, Message string
+	Cookie        string
+}
+
+func (h *emailOTPHarness) post(path string, body map[string]any, cookie string) emailOTPAnswer {
+	h.t.Helper()
+	raw, _ := json.Marshal(body)
+	r := httptest.NewRequest("POST", emailOTPOrigin+"/api/auth"+path, strings.NewReader(string(raw)))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Origin", emailOTPOrigin)
+	if cookie != "" {
+		r.Header.Set("Cookie", cookie)
+	}
+	w := httptest.NewRecorder()
+	h.auth.ServeHTTP(w, r)
+	var out emailOTPAnswer
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	out.Status = w.Code
+	var cookies []string
+	for _, c := range w.Result().Cookies() {
+		cookies = append(cookies, c.Name+"="+c.Value)
+	}
+	out.Cookie = strings.Join(cookies, "; ")
+	return out
+}
+
+// send asks for a code and returns the one mailed.
+func (h *emailOTPHarness) send(email, purpose string) string {
+	h.t.Helper()
+	h.mu.Lock()
+	before := len(h.sent)
+	h.mu.Unlock()
+	if got := h.post("/email-otp/send-verification-otp", map[string]any{"email": email, "type": purpose}, ""); got.Status != 200 {
+		h.t.Fatal("sending a", purpose, "code answered", got)
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.sent) != before+1 {
+		h.t.Fatal("no", purpose, "code was mailed")
+	}
+	return h.sent[len(h.sent)-1].OTP
+}
+
+func (h *emailOTPHarness) mailed() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.sent)
+}
+
+// expire moves a stored code past its expiry.
+func (h *emailOTPHarness) expire(purpose, email string) {
+	h.t.Helper()
+	s := h.store
+	if _, err := s.db.ExecContext(h.t.Context(), s.bind(`UPDATE "verification" SET "expiresAt"=? WHERE "identifier"=?`), s.date(time.Now().Add(-time.Minute)), purpose+"-otp-"+email); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func expectOTPAnswer(t *testing.T, what string, got emailOTPAnswer, status int, code, message string) {
+	t.Helper()
+	if got.Status != status || got.Code != code || got.Message != message {
+		t.Fatalf("%s answered %d %s %q, want %d %s %q", what, got.Status, got.Code, got.Message, status, code, message)
+	}
+}
+
+// With only Send set, a code is six digits, stored as the raw code with its
+// attempt count, valid for five minutes, replaced by a resend, and refused
+// after three wrong guesses; each refusal has its status, code and message.
+func TestEmailOTPDefaults(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{})
+			const email = "defaults@example.test"
+			code := h.send(email, "sign-in")
+			if !regexp.MustCompile(`^[0-9]{6}$`).MatchString(code) {
+				t.Fatalf("the default code %q is not six digits", code)
+			}
+			if h.store != nil {
+				var value string
+				var created, expires time.Time
+				s := h.store
+				if err := s.db.QueryRowContext(t.Context(), s.bind(`SELECT "value","createdAt","expiresAt" FROM "verification" WHERE "identifier"=?`), "sign-in-otp-"+email).Scan(&value, &created, &expires); err != nil {
+					t.Fatal(err)
+				}
+				if value != code+":0" || expires.Sub(created) != 5*time.Minute {
+					t.Fatalf("the stored code is %q valid for %v, want %q for five minutes", value, expires.Sub(created), code+":0")
+				}
+			}
+			resent := h.send(email, "sign-in")
+			if resent == code {
+				t.Fatal("a resend mailed the same code")
+			}
+			guess := "000000"
+			if resent == guess {
+				guess = "111111"
+			}
+			for range 3 {
+				expectOTPAnswer(t, "a wrong guess", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": guess}, ""), 400, "INVALID_OTP", "Invalid OTP")
+			}
+			expectOTPAnswer(t, "the right code after three wrong guesses", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": resent}, ""), 403, "TOO_MANY_ATTEMPTS", "Too many attempts")
+			expectOTPAnswer(t, "the spent code", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": resent}, ""), 400, "INVALID_OTP", "Invalid OTP")
+			if h.store != nil {
+				fresh := h.send(email, "sign-in")
+				h.expire("sign-in", email)
+				expectOTPAnswer(t, "an expired code", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": fresh}, ""), 400, "OTP_EXPIRED", "OTP expired")
+			}
+		})
+	}
+}
+
+// With AllowedAttempts 5, every route that judges a code takes five wrong
+// guesses, then refuses the right code with TOO_MANY_ATTEMPTS and treats it
+// as spent; an expired code answers OTP_EXPIRED on each.
+func TestEmailOTPAllowedAttempts(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{AllowedAttempts: 5, GenerateOTP: func(context.Context, string, auth.EmailOTPPurpose) (string, error) {
+				return "123456", nil
+			}})
+			const email = "attempts@example.test"
+			if got := h.post("/sign-up/email", map[string]any{"name": "Attempts", "email": email, "password": "attempts password"}, ""); got.Status != 200 {
+				t.Fatal("sign-up answered", got)
+			}
+			for _, route := range []struct {
+				path, purpose string
+				body          map[string]any
+			}{
+				{"/email-otp/check-verification-otp", "sign-in", map[string]any{"type": "sign-in"}},
+				{"/sign-in/email-otp", "sign-in", map[string]any{}},
+				{"/email-otp/verify-email", "email-verification", map[string]any{}},
+				{"/email-otp/reset-password", "forget-password", map[string]any{"password": "a new password here"}},
+			} {
+				submit := func(otp string) emailOTPAnswer {
+					body := map[string]any{"email": email, "otp": otp}
+					for k, v := range route.body {
+						body[k] = v
+					}
+					return h.post(route.path, body, "")
+				}
+				h.send(email, route.purpose)
+				for range 5 {
+					expectOTPAnswer(t, route.path+" with a wrong guess", submit("999999"), 400, "INVALID_OTP", "Invalid OTP")
+				}
+				expectOTPAnswer(t, route.path+" with the right code after five wrong guesses", submit("123456"), 403, "TOO_MANY_ATTEMPTS", "Too many attempts")
+				expectOTPAnswer(t, route.path+" with the spent code", submit("123456"), 400, "INVALID_OTP", "Invalid OTP")
+				if h.store != nil {
+					h.send(email, route.purpose)
+					h.expire(route.purpose, email)
+					expectOTPAnswer(t, route.path+" with an expired code", submit("123456"), 400, "OTP_EXPIRED", "OTP expired")
+				}
+			}
+		})
+	}
+}
+
+// Without ChangeEmail, a signed-in account cannot request or complete an
+// email change by code, and nothing is mailed.
+func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{})
+			const email = "change-off@example.test"
+			signedUp := h.post("/sign-up/email", map[string]any{"name": "Change", "email": email, "password": "change password here"}, "")
+			if signedUp.Status != 200 || signedUp.Cookie == "" {
+				t.Fatal("sign-up answered", signedUp)
+			}
+			before := h.mailed()
+			expectOTPAnswer(t, "request-email-change", h.post("/email-otp/request-email-change", map[string]any{"newEmail": "new@example.test"}, signedUp.Cookie), 400, "", "Change email with OTP is disabled")
+			expectOTPAnswer(t, "change-email", h.post("/email-otp/change-email", map[string]any{"newEmail": "new@example.test", "otp": "123456"}, signedUp.Cookie), 400, "", "Change email with OTP is disabled")
+			if h.mailed() != before {
+				t.Fatal("a disabled email change mailed a code")
+			}
+		})
+	}
+}

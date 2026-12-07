@@ -5036,6 +5036,11 @@
       "label": "Count a wrong reset code as an attempt without hashing the new password",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "reset(\"ada@example.test\", \"nope\", 400, \"INVALID_OTP\")"
+    },
+    {
+      "label": "With AllowedAttempts 5, five wrong codes answer INVALID_OTP, then the right code answers 403 TOO_MANY_ATTEMPTS, and an expired code answers 400 OTP_EXPIRED",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {"
     }
   ],
   "plugin/email-otp/POST /email-otp/request-email-change": [
@@ -5252,6 +5257,12 @@
       "label": "With current-address confirmation, refuse a change request that omits the current-address code",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "missing current email proof succeeded"
+    },
+    {
+      "label": "Email change by code is off by default: a signed-in request-email-change and change-email answer 400 \"Change email with OTP is disabled\" and mail nothing",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/EmailOTPOptions/overrideDefaultEmailVerification": [
@@ -39151,6 +39162,12 @@
       "label": "Answer wrong sign-in codes with 400 INVALID_OTP, a code past its attempts with 403 TOO_MANY_ATTEMPTS and an expired code with 400 OTP_EXPIRED over HTTP",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "h.call(\"/sign-in/email-otp\", signInBody(\"stale@example.test\", \"stale-code\"), \"\", 400, \"OTP_EXPIRED\")"
+    },
+    {
+      "label": "Each email OTP error answers with its status, code and message on sign-in, check-verification-otp, verify-email and reset-password: a wrong code 400 INVALID_OTP \"Invalid OTP\", the right code after the attempt budget 403 TOO_MANY_ATTEMPTS \"Too many attempts\", an expired code 400 OTP_EXPIRED \"OTP expired\", on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/EmailOTPOptions": [
@@ -39211,6 +39228,12 @@
       "label": "Store an eleven-minute expiry when the lifetime is set to eleven minutes",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "configured OTP lifetime was not persisted"
+    },
+    {
+      "label": "With ExpiresIn unset a code is stored for five minutes and answers OTP_EXPIRED once past its expiry",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPDefaults(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/RequiredEmailOTPOptions/generateOTP": [
@@ -39260,6 +39283,12 @@
       "label": "Exhaust the attempt budget exactly once under twelve concurrent wrong guesses across two instances",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "retry budget exhausted %d times"
+    },
+    {
+      "label": "The default budget is three wrong guesses; with AllowedAttempts 5, check-verification-otp, sign-in, verify-email and reset-password each take five wrong guesses, then refuse the right code with 403 TOO_MANY_ATTEMPTS and treat it as spent",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/RequiredEmailOTPOptions/storeOTP": [
@@ -39307,6 +39336,12 @@
       "label": "Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "proof survived a change of source mailbox"
+    },
+    {
+      "label": "Without ChangeEmail, a signed-in request-email-change and change-email each answer 400 \"Change email with OTP is disabled\" and mail nothing; the enabled cases are covered with and without VerifyCurrentEmail",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/RequiredEmailOTPOptions/overrideDefaultEmailVerification": [
@@ -39971,6 +40006,11 @@
       "label": "Move the signed-in account to the new address with the code sent there, keeping its user ID, marking the address verified and releasing the old one",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "t.Fatal(\"old address still belongs to the account\", err)"
+    },
+    {
+      "label": "With ChangeEmail at its zero value, request-email-change and change-email answer 400 \"Change email with OTP is disabled\"",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L272": [
@@ -40139,6 +40179,12 @@
       "label": "Refuse a code past its stored expiry with OTP_EXPIRED",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "want(first.CheckEmailOTP(ctx, email, delivery.OTP, emailotp.SignIn), \"OTP_EXPIRED\")"
+    },
+    {
+      "label": "The default lifetime is five minutes, and an expired code answers 400 OTP_EXPIRED",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPDefaults(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L397/`sendVerificationOnSignUp`": [
@@ -40194,6 +40240,12 @@
       "label": "Refuse sign-in with 403 TOO_MANY_ATTEMPTS after three wrong guesses at the code",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "h.call(\"/sign-in/email-otp\", signInBody(\"count@example.test\", code), \"\", 403, \"TOO_MANY_ATTEMPTS\")"
+    },
+    {
+      "label": "With AllowedAttempts 5, five wrong guesses answer INVALID_OTP and the right code then answers 403 TOO_MANY_ATTEMPTS on check-verification-otp, sign-in, verify-email and reset-password, after which the code is invalid",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L421/`resendStrategy`": [
@@ -58685,6 +58737,13 @@
       "label": "username.New refuses a negative minimum, a maximum below the minimum and a normalizer with normalization turned off",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "t.Run(\"refused configurations\""
+    }
+  ],
+  "plugin-symbol/email-otp/RequiredEmailOTPOptions": [
+    {
+      "label": "With only Send set, a code is six digits, stored as the raw code with its attempt count, valid for five minutes, replaced by a resend, and refused after three wrong guesses",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPDefaults(t *testing.T) {"
     }
   ]
 }
