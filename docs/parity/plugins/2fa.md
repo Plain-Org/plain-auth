@@ -247,7 +247,7 @@
         - [x] `POST /two-factor/get-totp-uri` ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Return the enrollment's provisioning URI to the signed-in owner who supplies the account password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
           - [x] Return the imported seed in the provisioning URI through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L1173))
-          - [x] Return the provisioning URI with the same issuer as enrollment ([test](../../../conformance/goapi/freshness_test.go#L136))
+          - [x] Return the provisioning URI with the configured issuer, as an enrollment without a body issuer names ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Parameter `password` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L115))
             - [x] Answer INVALID_PASSWORD to a URI read from an account with a password that leaves it out under a passwordless switch or sends a wrong one, return the URI to a passwordless account that sends none, and answer VALIDATION_ERROR to a password that is missing without a switch or is not a string ([test](../../../adapters/sqlstore/twofactor_options_test.go#L115))
         - Example: Using React — *not applicable: JavaScript only*

@@ -788,8 +788,9 @@ func (p *factorRequest) manage(state FactorState) (FactorChange, error) {
 		if err != nil {
 			return ch, err
 		}
-		// The configured issuer, or the application name, as at enrollment;
-		// another runtime's route always names the application name.
+		// The configured issuer, or the application name, as at an enrollment
+		// without a body issuer, which is not stored; another runtime's route
+		// always names the application name.
 		p.out = map[string]string{"totpURI": p.auth.factorOptions.TOTP.uri(p.auth.factorOptions.Issuer, state.User.Email, raw)}
 	case "/two-factor/generate-backup-codes":
 		// A record without an authenticator, kept for delivered codes, stands

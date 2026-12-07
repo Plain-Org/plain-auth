@@ -135,6 +135,30 @@ func TestAppNameIsTheAuthenticatorIssuer(t *testing.T) {
 		if u, err := url.Parse(again.TOTPURI); err != nil || w.Code != 200 || u.Query().Get("issuer") != tc.want {
 			t.Fatal("get-totp-uri named another issuer", tc, again.TOTPURI, w.Code, w.Body)
 		}
+		// An issuer sent to enable names that enrollment only: it is not
+		// stored, so the provisioning URI route names the configured one.
+		other, err := a.SignUpEmail(t.Context(), authn.SignUpInput{Email: "bob@example.com", Password: "correct horse battery", Name: "Bob"}, authn.RequestMeta{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		issuers := []string{}
+		for _, route := range []string{"enable", "get-totp-uri"} {
+			r = httptest.NewRequest("POST", "https://auth.example/api/auth/two-factor/"+route, strings.NewReader(`{"password":"correct horse battery","issuer":"Tenant A"}`))
+			r.Header = http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}
+			r.AddCookie(a.SessionCookie(other.Token, false))
+			w = httptest.NewRecorder()
+			a.ServeHTTP(w, r)
+			var out struct{ TOTPURI string }
+			_ = json.Unmarshal(w.Body.Bytes(), &out)
+			u, err := url.Parse(out.TOTPURI)
+			if err != nil || w.Code != 200 {
+				t.Fatal(route, "answered", w.Code, w.Body)
+			}
+			issuers = append(issuers, u.Query().Get("issuer"))
+		}
+		if issuers[0] != "Tenant A" || issuers[1] != tc.want {
+			t.Fatal("a body issuer named", issuers, "want Tenant A, then", tc.want)
+		}
 		store.Close()
 	}
 }

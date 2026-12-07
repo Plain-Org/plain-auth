@@ -34,7 +34,7 @@ A host can also enable authenticator enrollment from a personal application key.
 
 | Endpoint | JSON fields | Effect |
 | --- | --- | --- |
-| `POST /two-factor/get-totp-uri` | `password` | Returns the current provisioning URI for the authenticated account. It names `Options.Issuer`, or the application name, as enrollment does, where another runtime's route always names the application name. |
+| `POST /two-factor/get-totp-uri` | `password` | Returns the current provisioning URI for the authenticated account. It names `Options.Issuer`, or the application name, as enrollment does without a body `issuer`; an `issuer` sent to `/two-factor/enable` is not stored, so this route does not repeat it. Another runtime's route always names the application name. |
 | `POST /two-factor/generate-backup-codes` | `password` | Returns ten fresh codes and invalidates the entire previous set. |
 | `POST /two-factor/disable` | `password` | Removes the factor, invalidates outstanding challenges and replaces existing sessions with a new session for the caller. |
 | `POST /two-factor/verify-backup-code` | `code`, optional `disableSession` | During sign-in, setting `disableSession` to `true` consumes the challenge and backup code without issuing a session. |

@@ -345,16 +345,21 @@ func TestDefaultRoutesForEveryProvider(t *testing.T) {
 			}
 			h := instance(t, o, authn.ClientIPOptions{})
 			email := strings.ReplaceAll(string(provider), "-", "") + "@example.org"
-			for _, route := range []struct{ path, body string }{
-				{"/mount/sign-up/email", `{"name":"User","email":"` + email + `","password":"user-password-1"}`},
-				{"/mount/sign-in/email", `{"email":"` + email + `","password":"user-password-1"}`},
-				{"/mount/request-password-reset", `{"email":"` + email + `"}`},
+			// A verified request gets its handler's own answer: this instance
+			// sends no reset mail, so the reset route refuses on its own terms.
+			for _, route := range []struct {
+				path, body string
+				status     int
+				code       string
+			}{
+				{"/mount/sign-up/email", `{"name":"User","email":"` + email + `","password":"user-password-1"}`, 200, ""},
+				{"/mount/sign-in/email", `{"email":"` + email + `","password":"user-password-1"}`, 200, ""},
+				{"/mount/request-password-reset", `{"email":"` + email + `"}`, 400, "RESET_PASSWORD_DISABLED"},
 			} {
 				if status, code := post(h, route.path, route.body, refused); status != wantStatus || code != wantCode {
 					t.Errorf("%s without verification answered %d %s", route.path, status, code)
 				}
-				status, code := post(h, route.path, route.body, passed)
-				if code == "MISSING_RESPONSE" || code == "VERIFICATION_FAILED" || route.path != "/mount/request-password-reset" && status != 200 {
+				if status, code := post(h, route.path, route.body, passed); status != route.status || code != route.code {
 					t.Errorf("%s with verification answered %d %s", route.path, status, code)
 				}
 			}

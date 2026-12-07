@@ -157,19 +157,30 @@ func TestOAuthAdditionalData(t *testing.T) {
 				t.Fatal("the signed-in user has accounts", accounts, err)
 			}
 
-			// A flow without additionalData has none, and a returning user
-			// lands at the callback URL with a session.
-			if landing := signIn("/sign-in/social", `{"provider":"local","callbackURL":"/done","disableRedirect":true}`); landing != "/done" {
+			// A flow without additionalData has none, and a returning user,
+			// signed out first, lands at the callback URL rather than the
+			// new-user one, with a session of its own.
+			type sessionView struct {
+				User *struct{ Email string } `json:"user"`
+			}
+			var before, signedOut, after sessionView
+			if err := json.NewDecoder(send("GET", "/get-session", "").Body).Decode(&before); err != nil || before.User == nil || before.User.Email == "" {
+				t.Fatal("the first sign-in left no session", before, err)
+			}
+			if res := send("POST", "/sign-out", ""); res.StatusCode != 200 {
+				t.Fatal("sign-out answered", res.StatusCode)
+			}
+			if err := json.NewDecoder(send("GET", "/get-session", "").Body).Decode(&signedOut); err != nil || signedOut.User != nil {
+				t.Fatal("the browser kept a session after signing out", signedOut, err)
+			}
+			if landing := signIn("/sign-in/social", `{"provider":"local","callbackURL":"/done","newUserCallbackURL":"/welcome","disableRedirect":true}`); landing != "/done" {
 				t.Fatal("a returning sign-in landed at", landing)
 			}
 			if got := views(); got["provider"] != nil || got["after hook"] != nil {
 				t.Fatal("a flow without additionalData saw", got)
 			}
-			var session struct {
-				User struct{ Email string } `json:"user"`
-			}
-			if err := json.NewDecoder(send("GET", "/get-session", "").Body).Decode(&session); err != nil || session.User.Email == "" {
-				t.Fatal("the returning sign-in left no session", session, err)
+			if err := json.NewDecoder(send("GET", "/get-session", "").Body).Decode(&after); err != nil || after.User == nil || after.User.Email != before.User.Email {
+				t.Fatal("the returning sign-in left no session for the same user", after, err)
 			}
 
 			// A value that is not an object, or is too large, is refused

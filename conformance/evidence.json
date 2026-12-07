@@ -40525,7 +40525,7 @@
       "marker": "assert.equal(new URL(totpURI).searchParams.get(\"secret\"), seed);"
     },
     {
-      "label": "Return the provisioning URI with the same issuer as enrollment",
+      "label": "Return the provisioning URI with the configured issuer, as an enrollment without a body issuer names",
       "test": "conformance/goapi/freshness_test.go",
       "marker": "get-totp-uri named another issuer",
       "complete": true
