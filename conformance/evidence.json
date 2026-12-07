@@ -54642,9 +54642,19 @@
   ],
   "docs/content/docs/reference/errors/state_mismatch.mdx#L138": [
     {
-      "label": "The OAuth state cookie lives as long as the flow, ten minutes, for both strategies",
+      "label": "The OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
-      "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want 600\", strategy, maxAge)"
+      "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want %d\", strategy, maxAge, want)"
+    },
+    {
+      "label": "A callback whose browser sends no state cookie, as when cookies are blocked or the domain differs, answers state_mismatch",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "refused(newBrowser(), callback, \"a callback without the state cookie\")"
+    },
+    {
+      "label": "A callback carrying another tab's state cookie answers state_mismatch",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "refused(withState(captured.Value), otherCallback, \"another flow's state cookie\")"
     }
   ],
   "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L44": [

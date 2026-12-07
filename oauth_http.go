@@ -252,7 +252,13 @@ func (a *Auth) beginBrowserOAuth(h http.Header, r *http.Request, p OAuthProvider
 		target = u.String()
 	}
 	r = a.withOAuthState(r, flow)
-	if err := a.keepOAuthFlow(r.Context(), h, "oauth_state", a.oauthCookie("oauth_state", "", 600), browser, flow, now); err != nil {
+	// The state cookie lives five minutes beside a stored flow and ten when
+	// it holds the flow itself, as in another runtime.
+	maxAge := 300
+	if a.opts.OAuthStateStrategy == OAuthStateCookie {
+		maxAge = 600
+	}
+	if err := a.keepOAuthFlow(r.Context(), h, "oauth_state", a.oauthCookie("oauth_state", "", maxAge), browser, flow, now); err != nil {
 		return "", "", err
 	}
 	return target, flow.State, nil

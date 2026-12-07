@@ -21,7 +21,7 @@ import (
 
 // A sealed state cookie survives a secret rotation while the old secret is
 // still listed, and answers state_invalid once it is gone; the state cookie
-// lives as long as the flow, ten minutes, for both strategies.
+// lives five minutes beside a stored flow and ten when it holds the flow.
 func TestOAuthStateSecretRotation(t *testing.T) {
 	provider := singleUseProvider(t)
 	store, err := sqlite.Open(":memory:")
@@ -95,10 +95,10 @@ func TestOAuthStateSecretRotation(t *testing.T) {
 		}
 		return res.Header.Get("Location")
 	}
-	for _, strategy := range []auth.OAuthStateStrategy{auth.OAuthStateDatabase, auth.OAuthStateCookie} {
+	for strategy, want := range map[auth.OAuthStateStrategy]int{auth.OAuthStateDatabase: 300, auth.OAuthStateCookie: 600} {
 		current.Store(http.Handler(node(strategy, old)))
-		if _, maxAge := start(browser()); maxAge != 600 {
-			t.Errorf("the %s state cookie lives %d seconds, want 600", strategy, maxAge)
+		if _, maxAge := start(browser()); maxAge != want {
+			t.Errorf("the %s state cookie lives %d seconds, want %d", strategy, maxAge, want)
 		}
 	}
 	for name, tc := range map[string]struct {

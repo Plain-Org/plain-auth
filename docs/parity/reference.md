@@ -187,7 +187,9 @@
     - [ ] How to fix
   - [ ] `state_security_mismatch` - state not persisted correctly (database strategy)
     - [ ] Common causes
-      - [x] The OAuth state cookie lives as long as the flow, ten minutes, for both strategies ([test](../../conformance/goapi/oauth_state_rotation_test.go#L101))
+      - [x] The OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow ([test](../../conformance/goapi/oauth_state_rotation_test.go#L101))
+      - [x] A callback whose browser sends no state cookie, as when cookies are blocked or the domain differs, answers state_mismatch ([test](../../conformance/goapi/oauth_state_test.go#L179))
+      - [x] A callback carrying another tab's state cookie answers state_mismatch ([test](../../conformance/goapi/oauth_state_test.go#L200))
     - [ ] How to fix
   - [ ] `state_generation_error` - unable to create verification
     - [x] A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/verification_hooks_test.go#L146))
