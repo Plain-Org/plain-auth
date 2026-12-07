@@ -920,6 +920,12 @@ func (a *Auth) directOAuth(w http.ResponseWriter, r *http.Request, id string, p 
 			return nil, &APIError{401, "INVALID_TOKEN", "Invalid token"}
 		}
 	}
+	// A Google account outside the hosted domain is refused as soon as its
+	// token is verified, before any other check or host callback, as in
+	// another runtime.
+	if a.outsideHostedDomain(ctx, p, profile) {
+		return nil, &APIError{401, "INVALID_TOKEN", "Invalid token"}
+	}
 	// A verified token whose profile has no email cannot name an account.
 	if profile.Email == "" {
 		a.Logger().ErrorContext(ctx, "The provider's ID token has no email", "provider", id)

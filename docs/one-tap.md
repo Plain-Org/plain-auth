@@ -13,7 +13,7 @@ options.Plugins = append(options.Plugins, onetap.New(onetap.Options{}))
 mux.HandleFunc("GET /assets/one-tap.mjs", onetap.BrowserModule)
 ```
 
-Mount the auth handler and serve the optional browser module on the page's origin. For a One Tap-only installation, `onetap.Options{ClientID: googleClientID}` supplies the Google audience without a client secret. A configured Google provider also supports redirect sign-in and its own registration and hosted-domain settings. `HostedDomain` accepts one Workspace domain, or `"*"` for any Workspace account. The server checks the signed `hd` claim. An email's domain alone cannot satisfy the restriction. [Google ID token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
+Mount the auth handler and serve the optional browser module on the page's origin. For a One Tap-only installation, `onetap.Options{ClientID: googleClientID}` supplies the Google audience without a client secret. A configured Google provider also supports redirect sign-in and its own registration and hosted-domain settings. `HostedDomain` accepts one Workspace domain, or `"*"` for any Workspace account. The server checks the signed `hd` claim right after verifying the credential, and a credential outside the domain answers 400 `INVALID_TOKEN` like any other bad credential. An email's domain alone cannot satisfy the restriction. [Google ID token verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
 
 ```html
 <div id="google-signin"></div>

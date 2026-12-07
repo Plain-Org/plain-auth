@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
@@ -295,6 +296,12 @@ func TestGoogleHostedDomainUnderAnyKey(t *testing.T) {
 			server.claims["hd"] = tc.hd
 		}
 		p := GoogleWithOptions(GoogleOptions{ClientID: "web-client", ClientSecret: "secret", HostedDomain: tc.want, HTTPClient: server.client()})
+		p.GetAccountFields = func(context.Context, auth.OAuthAccountFieldInput) (map[string]any, error) {
+			if !tc.admitted {
+				t.Errorf("key %s with HostedDomain %s mapped the account fields of hd %v", tc.key, tc.want, tc.hd)
+			}
+			return nil, nil
+		}
 		sent := ""
 		p.CustomizeAuthorization = func(u *url.URL) { server.nonce, sent = u.Query().Get("nonce"), u.Query().Get("hd") }
 		host := newGenericHost(t, tc.key, p)

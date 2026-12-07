@@ -145,7 +145,9 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 			insist(request(first, "callback", origin, map[string]string{"idToken": raw, "callbackURL": "https://other.example"}, c), 403)
 			for _, bad := range []jwt.MapClaims{{"aud": "other"}, {"azp": "other"}, {"iss": "https://other.example"}, {"nonce": "other"}, {"hd": "elsewhere.org"}, {"hd": nil}, {"exp": time.Now().Add(-time.Hour).Unix()}, {"iat": time.Now().Add(-2 * time.Hour).Unix()}, {"sub": ""}} {
 				r := submit(first, sign(n, "alice-sub", email, bad), c)
-				if r.code != 400 && r.code != 401 {
+				// A token outside the hosted domain answers 400, as any other
+				// bad credential does.
+				if _, hd := bad["hd"]; r.code != 400 && (hd || r.code != 401) {
 					t.Fatalf("accepted invalid verified Google claims: %v", bad)
 				}
 			}
@@ -180,7 +182,7 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 			insist(submit(blocked, sign(n, "alice-sub", email, jwt.MapClaims{"hd": "another.workspace"}), c), 200)
 			n, c = begin(blocked)
 			missing := submit(blocked, sign(n, "alice-sub", email, jwt.MapClaims{"hd": nil}), c)
-			if missing.code != 401 && missing.code != 400 {
+			if missing.code != 400 {
 				t.Fatal("wildcard permitted a personal Google account")
 			}
 			_, err = first.SignUpEmail(ctx, authn.SignUpInput{Name: "Other", Email: "pending@example.org", Password: "local good password"}, authn.RequestMeta{})
