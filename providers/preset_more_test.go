@@ -6,6 +6,7 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"math/big"
 	"net/http"
@@ -462,5 +463,36 @@ func TestWeChatRefreshError(t *testing.T) {
 	}
 	if row, err := f.store.ProviderCredential(context.Background(), user.ID, accounts[0].ID); err != nil || row.RefreshToken != "r" || row.AccessToken != "a" {
 		t.Fatalf("the refused refresh changed the stored tokens: %+v %v", row, err)
+	}
+}
+
+// The Microsoft and Reddit presets carry token request settings, so a host
+// that replaces their refresh clears those first; New names the setting
+// otherwise.
+func TestPresetTokenSettingsWithCustomRefresh(t *testing.T) {
+	refresh := func(context.Context, oauth2.Config, string) (*oauth2.Token, error) { return nil, errors.New("unused") }
+	microsoft, err := Microsoft("client", "secret", MicrosoftOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reddit := Reddit("client", "secret", RedditOptions{})
+	for name, p := range map[string]auth.OAuthProvider{"microsoft": microsoft, "reddit": reddit} {
+		store, err := sqlite.Open(":memory:")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer store.Close()
+		build := func(p auth.OAuthProvider) error {
+			_, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: "https://app.example.org", SocialProviders: map[string]auth.OAuthProvider{name: p}})
+			return err
+		}
+		p.Refresh = refresh
+		if err := build(p); err == nil || !strings.Contains(err.Error(), "cannot be combined with") {
+			t.Errorf("%s with only a custom Refresh: %v", name, err)
+		}
+		p.RefreshParams, p.TokenHeaders = nil, nil
+		if err := build(p); err != nil {
+			t.Errorf("%s with a custom Refresh and its settings cleared: %v", name, err)
+		}
 	}
 }

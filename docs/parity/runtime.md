@@ -242,7 +242,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `notion`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-    - [x] Notion always authorizes with owner=user, even when a call's additionalParams name another owner ([test](../../providers/preset_more_test.go#L402))
+    - [x] Notion always authorizes with owner=user, even when a call's additionalParams name another owner ([test](../../providers/preset_more_test.go#L403))
   - [ ] `paybin`
     - [x] Complete a browser code exchange with a local issuer and its signed claims ([test](../../providers/issuer_test.go#L27))
     - [x] Refuse to start a Paybin browser sign-in without a client secret, logging why, and start it with one ([test](../../providers/client_secret_test.go#L36))
@@ -260,7 +260,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `reddit`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
-    - [x] Reddit's code exchange, refresh and profile request all send this library's User-Agent ([test](../../providers/preset_more_test.go#L388))
+    - [x] Reddit's code exchange, refresh and profile request all send this library's User-Agent ([test](../../providers/preset_more_test.go#L389))
   - [ ] `roblox`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -292,11 +292,11 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
     - [x] VK refuses a callback without exactly one device_id before exchanging the code, and a profile without an email ([test](../../providers/preset_cases_test.go#L222))
-  - [x] `wechat` ([test](../../providers/preset_more_test.go#L461))
+  - [x] `wechat` ([test](../../providers/preset_more_test.go#L462))
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
     - [x] WeChat keys an account without a union ID to its open ID and refuses exchange errors, userinfo errors, another open ID and a token without one ([test](../../providers/preset_cases_test.go#L265))
-    - [x] A WeChat refresh answered with an errcode fails /refresh-token with FAILED_TO_REFRESH_ACCESS_TOKEN and keeps the stored tokens; with the exchange, userinfo, open ID and placeholder cases this covers the provider ([test](../../providers/preset_more_test.go#L461))
+    - [x] A WeChat refresh answered with an errcode fails /refresh-token with FAILED_TO_REFRESH_ACCESS_TOKEN and keeps the stored tokens; with the exchange, userinfo, open ID and placeholder cases this covers the provider ([test](../../providers/preset_more_test.go#L462))
   - [ ] `zoom`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L294))
@@ -314,9 +314,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Replacing a preset's Config.Scopes drops its default scopes from the authorization URL ([test](../../conformance/goapi/provider_contract_test.go#L68))
   - [x] `redirectURI` ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L22))
     - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L22))
-  - [x] `authorizationEndpoint` ([test](../../providers/preset_more_test.go#L119))
+  - [x] `authorizationEndpoint` ([test](../../providers/preset_more_test.go#L120))
     - [x] A provider whose Config.Endpoint.AuthURL points at a local server sends the browser to that endpoint, and the code flow completes with PKCE and nonce ([test](../../conformance/goapi/oauth_test.go#L21))
-    - [x] A preset's authorization endpoint can point elsewhere, such as a sandbox, for sign-in and linking, while its scopes, parameters and token endpoint stay ([test](../../providers/preset_more_test.go#L119))
+    - [x] A preset's authorization endpoint can point elsewhere, such as a sandbox, for sign-in and linking, while its scopes, parameters and token endpoint stay ([test](../../providers/preset_more_test.go#L120))
   - [x] `clientKey` ([test](../../providers/catalog_test.go#L175))
     - [x] For TikTok, the configured key is sent as client_key, not client_id, in both the authorization URL and the token form ([test](../../providers/catalog_test.go#L175))
   - [x] `disableIdTokenSignIn` ([test](../../conformance/apple-native.mjs#L51))
@@ -362,11 +362,11 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L346))
 - [ ] Provider-specific settings and overrides
   - [ ] `apple`
-    - [x] `clientId` ([test](../../providers/preset_more_test.go#L416))
+    - [x] `clientId` ([test](../../providers/preset_more_test.go#L417))
       - [x] The Services ID given as ClientID stays the browser client ID when a native bundle ID is configured ([test](../../providers/apple_audiences_test.go#L47))
       - [x] The browser code exchange sends the client ID with a client-secret JWT whose subject is that ID ([test](../../providers/apple_microsoft_test.go#L63))
-      - [x] AppleWithOptions needs a client ID and secret, and a native ID token for the Services ID signs in while another audience answers 401 ([test](../../providers/preset_more_test.go#L153))
-      - [x] An Apple provider without a client ID is refused when the instance is built; with AppleWithOptions needing both and native tokens checked against the Services ID, this covers the client ID ([test](../../providers/preset_more_test.go#L416))
+      - [x] AppleWithOptions needs a client ID and secret, and a native ID token for the Services ID signs in while another audience answers 401 ([test](../../providers/preset_more_test.go#L154))
+      - [x] An Apple provider without a client ID is refused when the instance is built; with AppleWithOptions needing both and native tokens checked against the Services ID, this covers the client ID ([test](../../providers/preset_more_test.go#L417))
     - [x] `appBundleIdentifier` ([test](../../providers/apple_audiences_test.go#L80))
       - [x] With AppBundleIdentifier set, a native ID token for the bundle ID signs in through /sign-in/social and gets a session ([test](../../providers/apple_audiences_test.go#L80))
       - [x] The native verifier refuses a token for the web Services ID, and the browser exchange refuses one for the bundle ID ([test](../../providers/apple_audiences_test.go#L50))
