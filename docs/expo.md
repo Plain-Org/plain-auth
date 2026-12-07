@@ -29,11 +29,13 @@ A request without an `Origin` header takes the value of `Expo-Origin`, which mus
 3. The proxy plants the state cookie in that browser and redirects to the provider.
 4. The provider returns to the callback, which redirects to `myapp:///dashboard?cookie=<Set-Cookie text>`. The client reads the session from the `cookie` parameter. The browser keeps no session of its own.
 
-Both state strategies work, within the flow's ten minutes. Always pass a `callbackURL`, and an app-scheme `errorCallbackURL` too: a state failure before the flow is verified always goes to the HTTPS error page.
+Both state strategies work, within the flow's ten minutes. Always pass a `callbackURL`, and an app-scheme `errorCallbackURL` too: a state failure before the flow is verified always goes to the HTTPS error page. The deep link is the callback URL as the app sent it, with `cookie` appended to its query, so the client's prefix match on Android finds it.
 
-The proxy answers 400 `Invalid authorizationURL` unless the URL is HTTPS, has no fragment, carries a `state`, is not on the auth server's own origin, and is on the authorization endpoint (origin and path) of a configured provider that can start a browser sign-in. It answers 400 `Invalid oauthState` unless the value names a pending sign-in for that URL's state that the app started without a session, whose callback URLs are on a trusted app scheme. It sets `Referrer-Policy: no-referrer`, since its query carries the state cookie. Under the database strategy the store must implement `plainauth.OAuthFlowFinder`. Keep proxy query strings out of access logs.
+The in-app browser must hold no session on the auth server. A sign-in the app starts without a session is bound to that state, so a browser that is signed in to a web app on the same server lands on the error page with `state_mismatch`, and the app gets no session. On iOS, pass `webBrowserOptions: { preferEphemeralSession: true }` to the client. Android Custom Tabs share the system browser's cookies, so there, serve web sign-ins from another auth host or have users sign out of the web app first.
 
-A sign-in the app starts while it holds a session is refused by the proxy: sign out first when `getSession` returns nothing. Browser link-social is not supported this way; link with an ID token instead. Enterprise SSO authorization URLs are refused.
+The proxy answers 400 `Invalid authorizationURL` unless the URL is HTTPS, has no fragment, carries a `state`, is not on the auth server's own origin, and is on the authorization endpoint (origin and path) of a configured provider that can start a browser sign-in. It answers 400 `Invalid oauthState` unless the value names an unexpired sign-in for that URL's state that the app started without a session, whose callback URLs are on a trusted app scheme. Under the database strategy a finished sign-in no longer qualifies; under the cookie strategy its value stays usable until the flow expires. It sets `Referrer-Policy: no-referrer`, since its query carries the state cookie. Under the database strategy the store must implement `plainauth.OAuthFlowFinder`. Keep proxy query strings out of access logs.
+
+A sign-in the app starts while it holds a session is refused by the proxy: sign out first when `getSession` returns nothing. That includes an anonymous guest's session: a guest's browser sign-in would link the guest into whichever account finishes it, so a guest signs out first, or links with an ID token. Browser link-social is not supported this way; link with an ID token instead. Enterprise SSO authorization URLs are refused.
 
 ## Magic links and email verification
 
@@ -43,16 +45,16 @@ The released client reads `cookie` only from the browser session it opened itsel
 
 ## Security
 
-- The proxy can plant a state cookie only for an app sign-in that has not finished, started without a session and ending at the app, and the browser keeps no session from it. So it cannot sign a web browser in as someone else, which another runtime leaves as a known gap.
+- The proxy can plant a state cookie only for an unexpired app sign-in started without a session, not even a guest's, and ending at the app, and the browser keeps no session from it. So it cannot sign a web browser in as someone else, or link someone's guest data into another account, which another runtime leaves as a known gap.
 - The session reaches the app in a deep link. Use a unique reverse-domain scheme: any app can claim a custom scheme.
 
 ## Differences from another runtime
 
 1. The Expo Go origin is never trusted automatically.
 2. The proxy plants only the `oauth_state` cookie, which this library uses under both state strategies, so there is no signed `state` cookie branch.
-3. `oauthState` must name a pending, session-free app sign-in for the URL's state, and repeated query parameters are refused (safety: login CSRF and state fixation).
+3. `oauthState` must name an unexpired app sign-in for the URL's state, started without a session, a guest's included (safety: login CSRF, state fixation and guest linking).
 4. The authorization URL must be on a provider's authorization endpoint path, not just its origin (safety: open redirect).
-5. The browser that finishes a forwarded sign-in keeps no session (safety, and needed for a second sign-in in the same browser).
+5. The browser that finishes a forwarded sign-in keeps no session (safety, and needed for a second sign-in in the same browser), and a browser that already holds a session on the auth server cannot finish one (safety: the state stays bound to the browser's session).
 6. Deep links match exact route templates, never the OAuth proxy's or SSO's callbacks, and never forward to browser-extension pages.
 7. Origins compare in canonical form; user information and non-ASCII hosts are refused.
 8. The proxy sets `Referrer-Policy: no-referrer` and is listed in OpenAPI.

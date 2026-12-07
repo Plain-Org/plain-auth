@@ -63,10 +63,13 @@ func (a *Auth) IsOAuthAuthorizationEndpoint(raw string) bool {
 	return err == nil && len(a.authorizationEndpoints[authorizationEndpointKey(u)]) > 0
 }
 
-// PendingOAuthFlow returns the open browser sign-in that the oauth_state
-// cookie value names for the state of authorizationURL, an authorization
-// URL a configured provider issued. It is read-only: it spends nothing and
-// runs no hooks. Only a sign-in started without a session qualifies; a link,
+// PendingOAuthFlow returns the unexpired browser sign-in that the
+// oauth_state cookie value names for the state of authorizationURL, an
+// authorization URL a configured provider issued. It is read-only: it
+// spends nothing and runs no hooks. Under the database strategy a finished
+// sign-in no longer qualifies; under the cookie strategy its value stays
+// valid until it expires. Only a sign-in started without a session
+// qualifies: one started from a session, an anonymous one included, a link,
 // a login behind the OAuth provider's pages or the OAuth proxy, or a flow
 // that does not match answers ErrNotFound. The database strategy needs an
 // OAuthFlowFinder store. A native app's browser handoff uses it before it
@@ -85,13 +88,13 @@ func (a *Auth) PendingOAuthFlow(ctx context.Context, authorizationURL, cookieVal
 	// A session-free flow's binding is the browser value and provider alone.
 	sessionFree := func(browser, provider string) string { return digest(browser + "\x00" + provider + "\x00") }
 	var flow OAuthFlow
-	found := false
+	found, browser := false, cookieValue
 	if a.opts.OAuthStateStrategy == OAuthStateCookie {
 		raw, err := a.openRecord(oauthStatePurpose("oauth_state"), cookieValue)
 		var sealed sealedOAuthFlow
 		if err == nil && json.Unmarshal(raw, &sealed) == nil && sealed.Flow.State == state && sealed.Flow.ExpiresAt.After(now) &&
 			slices.Contains(providers, sealed.Flow.Provider) && hmac.Equal([]byte(sessionFree(sealed.Browser, sealed.Flow.Provider)), []byte(sealed.Flow.Binding)) {
-			flow, found = sealed.Flow, true
+			flow, found, browser = sealed.Flow, true, sealed.Browser
 		}
 	} else if finder, ok := a.opts.Store.(OAuthFlowFinder); ok {
 		for _, id := range providers {
@@ -106,7 +109,11 @@ func (a *Auth) PendingOAuthFlow(ctx context.Context, authorizationURL, cookieVal
 			break
 		}
 	}
-	if !found || flow.LinkUserID != "" || flow.IssuerLoginQuery != "" || flow.ProxyOrigin != "" {
+	// A guest's sign-in, whose browser value beginBrowserOAuth marks, links
+	// the guest into the account it reaches, so a planted one would hand the
+	// guest's data to whoever finishes it.
+	guest := strings.HasPrefix(browser, "guest-")
+	if !found || guest || flow.LinkUserID != "" || flow.IssuerLoginQuery != "" || flow.ProxyOrigin != "" {
 		return OAuthState{}, ErrNotFound
 	}
 	return OAuthState{CallbackURL: flow.CallbackURL, NewUserURL: flow.NewUserCallbackURL, ErrorURL: flow.ErrorCallbackURL, RequestSignUp: flow.RequestSignUp, ExpiresAt: flow.ExpiresAt}, nil

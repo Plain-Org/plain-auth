@@ -77,11 +77,35 @@ func forwardCookies(c *auth.HookContext) error {
 	if len(lines) == 0 {
 		return nil
 	}
-	c.Result = auth.Redirect(httporigin.SetQuery(string(target), url.Values{"cookie": {strings.Join(lines, ", ")}}))
+	c.Result = auth.Redirect(withCookieParam(string(target), strings.Join(lines, ", ")))
 	if _, signedIn := c.Auth.SignedCookieValue(c.Request, "session_token"); !signedIn {
 		c.DeleteSessionCookie()
 	}
 	return nil
+}
+
+// withCookieParam appends the cookie parameter to an app URL and keeps the
+// rest of it as it is, so the deep link starts with the callback URL the
+// app asked for: the released client matches it by prefix on Android.
+// Another runtime sets the parameter in place, keeping the others in
+// order, too. A cookie parameter already there is dropped.
+func withCookieParam(target, text string) string {
+	rest, fragment, hasFragment := strings.Cut(target, "#")
+	base, query, _ := strings.Cut(rest, "?")
+	var parts []string
+	if query != "" {
+		for _, part := range strings.Split(query, "&") {
+			name, _, _ := strings.Cut(part, "=")
+			if decoded, err := url.QueryUnescape(name); err != nil || decoded != "cookie" {
+				parts = append(parts, part)
+			}
+		}
+	}
+	out := base + "?" + strings.Join(append(parts, "cookie="+url.QueryEscape(text)), "&")
+	if hasFragment {
+		out += "#" + fragment
+	}
+	return out
 }
 
 func invalid(message string) error { return &auth.APIError{Status: 400, Message: message} }

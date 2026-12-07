@@ -125,23 +125,23 @@
 
 ## Expo Integration
 
-- [x] Expo Integration ([test](../../plugins/expo/expo_test.go#L217))
-  - [x] A server with the Expo plugin and the app's scheme trusted serves a native app's email, social and ID token sign-ins; the client halves are JavaScript only ([test](../../plugins/expo/expo_test.go#L217))
+- [x] Expo Integration ([test](../../plugins/expo/expo_test.go#L415))
+  - [x] A server with the Expo plugin and the app's scheme trusted serves a native app's email sign-up and sign-in and its social sign-in; ID token sign-in has its own cases, and the client halves are JavaScript only ([test](../../plugins/expo/expo_test.go#L415))
   - Configure A authentication Backend — *not applicable: JavaScript only*
-  - [x] Add the Expo Plugin on Your Server ([test](../../plugins/expo/expo_test.go#L217))
-    - [x] A server with the Expo plugin and email and password sign-in serves a native app ([test](../../plugins/expo/expo_test.go#L217))
+  - [x] Add the Expo Plugin on Your Server ([test](../../plugins/expo/expo_test.go#L415))
+    - [x] A server with the Expo plugin and email and password sign-in lets a native app sign up, sign in and read its session without browser headers ([test](../../plugins/expo/expo_test.go#L415))
   - Initialize authentication Client — *not applicable: JavaScript only*
   - [x] Scheme and Trusted Origins ([test](../../conformance/goapi/trusted_origins_test.go#L82))
     - [x] An app scheme listed in TrustedOrigins admits its deep-link callbacks ([test](../../conformance/goapi/trusted_origins_test.go#L82))
     - [x] Development Mode ([test](../../conformance/goapi/trusted_origins_test.go#L82))
       - [x] Expo development wildcards admit exp:// URLs on local IPv4 addresses ([test](../../conformance/goapi/trusted_origins_test.go#L82))
   - Configure Metro Bundler — *not applicable: JavaScript only*
-  - [x] Usage ([test](../../plugins/expo/expo_test.go#L217))
-    - [x] A native app signs up, signs in and reads its session without browser headers, and a social sign-in it starts returns its session to the app's deep link ([test](../../plugins/expo/expo_test.go#L217))
+  - [x] Usage ([test](../../plugins/expo/expo_test.go#L415))
+    - [x] A native app signs up, signs in and reads its session with only the Expo-Origin header; its social sign-in is covered under Social Sign-In ([test](../../plugins/expo/expo_test.go#L415))
     - [x] Authenticating Users ([test](../../conformance/goapi/provider_redirects_test.go#L143))
       - [x] A native app's request without Origin, Referer or fetch metadata and without cookies signs up, signs in and reads its session ([test](../../conformance/goapi/provider_redirects_test.go#L143))
-      - [x] Social Sign-In ([test](../../plugins/expo/expo_test.go#L217))
-        - [x] A social sign-in the app starts with an app-scheme callbackURL returns to that deep link with the session's cookies, under both state strategies ([test](../../plugins/expo/expo_test.go#L217))
+      - [x] Social Sign-In ([test](../../plugins/expo/expo_test.go#L233))
+        - [x] A social sign-in the app starts with an app-scheme callbackURL returns to that deep link with the session's cookies, under both state strategies ([test](../../plugins/expo/expo_test.go#L233))
       - [x] IdToken Sign-In ([test](../../providers/google_flow_test.go#L216))
         - [x] With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise ([test](../../conformance/apple-native.mjs#L37))
         - [x] A Google ID token submitted to sign-in/social is checked against Google's keys, audience and nonce and signs in without a redirect; Apple and Facebook ID tokens are covered by their sibling cases ([test](../../providers/google_flow_test.go#L216))
@@ -149,17 +149,17 @@
     - Session — *not applicable: JavaScript only*
     - Making Authenticated Requests to Your Server — *not applicable: JavaScript only*
       - Example: Usage With TRPC
-  - [x] Options ([test](../../plugins/expo/expo_test.go#L187))
-    - [x] The server plugin's option, DisableOriginOverride, is tested; the client options belong to the JavaScript client ([test](../../plugins/expo/expo_test.go#L187))
+  - [x] Options ([test](../../plugins/expo/expo_test.go#L203))
+    - [x] The server plugin's option, DisableOriginOverride, is tested; the client options belong to the JavaScript client ([test](../../plugins/expo/expo_test.go#L203))
     - Expo Client — *not applicable: JavaScript only*
       - storage
       - scheme
       - disableCache
       - cookiePrefix
-    - [x] Expo Servers ([test](../../plugins/expo/expo_test.go#L187))
-      - [x] The server plugin's only option is DisableOriginOverride ([test](../../plugins/expo/expo_test.go#L187))
-      - [x] disableOriginOverride ([test](../../plugins/expo/expo_test.go#L187))
-        - [x] DisableOriginOverride stops copying Expo-Origin into a request without Origin, which is then refused ([test](../../plugins/expo/expo_test.go#L187))
+    - [x] Expo Servers ([test](../../plugins/expo/expo_test.go#L203))
+      - [x] The server plugin's only option is DisableOriginOverride ([test](../../plugins/expo/expo_test.go#L203))
+      - [x] disableOriginOverride ([test](../../plugins/expo/expo_test.go#L203))
+        - [x] DisableOriginOverride stops copying Expo-Origin into a request without Origin, which is then refused ([test](../../plugins/expo/expo_test.go#L203))
 
 ## Express Integration
 

@@ -10,9 +10,11 @@ import (
 	"testing"
 
 	auth "github.com/Plain-Org/plain-auth"
-	"github.com/Plain-Org/plain-auth/adapters/sqlite"
+	"github.com/Plain-Org/plain-auth/adapters/sqlstore"
+	"github.com/Plain-Org/plain-auth/plugins/anonymous"
 	"github.com/Plain-Org/plain-auth/plugins/expo"
 	"github.com/Plain-Org/plain-auth/plugins/magiclink"
+	"github.com/Plain-Org/plain-auth/schema"
 	"golang.org/x/oauth2"
 )
 
@@ -25,10 +27,11 @@ type fixture struct {
 }
 
 // newFixture builds an instance with the plugin, a browser-ready provider
-// "local", an ID-token-only provider "idonly" and magic links.
+// "local", an ID-token-only provider "idonly", magic links and anonymous
+// sign-in.
 func newFixture(t *testing.T, strategy auth.OAuthStateStrategy, o expo.Options, hooks auth.EndpointHooks) *fixture {
 	t.Helper()
-	store, err := sqlite.Open(":memory:")
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"anonymous"}, schema.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,6 +41,10 @@ func newFixture(t *testing.T, strategy auth.OAuthStateStrategy, o expo.Options, 
 		f.links = append(f.links, m.URL)
 		return nil
 	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	guests, err := anonymous.New(anonymous.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +60,7 @@ func newFixture(t *testing.T, strategy auth.OAuthStateStrategy, o expo.Options, 
 	f.auth, err = auth.New(auth.Options{Store: store, BaseURL: base, Secret: strings.Repeat("e", 32), RateLimit: new(bool), EmailAndPassword: true, OAuthStateStrategy: strategy,
 		TrustedOrigins: []string{"myapp://", "https://trusted.test", "chrome-extension://abcdef"}, Hooks: hooks,
 		SocialProviders: map[string]auth.OAuthProvider{"local": local, "idonly": idonly},
-		Plugins:         []auth.Plugin{links, expo.New(o)}})
+		Plugins:         []auth.Plugin{links, guests, expo.New(o)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,6 +161,15 @@ func (f *fixture) startSignIn(app jar, callback string) string {
 	return out.URL
 }
 
+func sessionTokenOf(j jar) (string, bool) {
+	for name, value := range j {
+		if strings.HasSuffix(name, ".session_token") {
+			return value, value != ""
+		}
+	}
+	return "", false
+}
+
 func stateCookie(j jar) string {
 	for name, value := range j {
 		if strings.HasSuffix(name, ".oauth_state") {
@@ -219,9 +235,10 @@ func TestSocialSignInRoundTrip(t *testing.T) {
 		t.Run(string(strategy), func(t *testing.T) {
 			f := newFixture(t, strategy, expo.Options{}, auth.EndpointHooks{})
 			browser := jar{}
+			const landing = "myapp:///dashboard?tab=feed&a=1"
 			for round := range 2 {
 				app := jar{}
-				authorization := f.startSignIn(app, "myapp:///dashboard")
+				authorization := f.startSignIn(app, landing)
 				value := stateCookie(app)
 				w := f.serve("GET", proxyURL(authorization, value), browser.header(), "")
 				lines := w.Result().Header.Values("Set-Cookie")
@@ -232,8 +249,10 @@ func TestSocialSignInRoundTrip(t *testing.T) {
 				}
 				browser.merge(lines)
 				w = f.callback(browser, authorization)
+				// The deep link starts with the callback URL as the app sent it,
+				// which the app's client matches by prefix on Android.
 				target, err := url.Parse(w.Header().Get("Location"))
-				if w.Code != 302 || err != nil || target.Scheme != "myapp" || target.Path != "/dashboard" {
+				if w.Code != 302 || err != nil || !strings.HasPrefix(w.Header().Get("Location"), landing+"&cookie=") {
 					t.Fatal("the callback did not return to the app", round, w.Code, w.Header().Get("Location"))
 				}
 				forwarded := splitCookieText(target.Query().Get("cookie"))
@@ -251,6 +270,11 @@ func TestSocialSignInRoundTrip(t *testing.T) {
 				got := f.serve("GET", base+"/api/auth/get-session", appHeaders(app), "")
 				if got.Code != 200 || !strings.Contains(got.Body.String(), "app@example.test") || !strings.Contains(app.header().Get("Cookie"), token) {
 					t.Fatal("the app's session did not work", got.Code, got.Body.String())
+				}
+				// A cookie-bearing change from the app passes the origin
+				// check through the copied Expo-Origin.
+				if changed := f.serve("POST", base+"/api/auth/update-user", appHeaders(app), `{"name":"Renamed"}`); changed.Code != 200 {
+					t.Fatal("the app's signed-in change was refused", changed.Code, changed.Body.String())
 				}
 			}
 			// Without the planted cookie the callback fails on the error page.
@@ -282,6 +306,14 @@ func TestProxyRefusals(t *testing.T) {
 			w := f.serve("POST", base+"/api/auth/sign-in/email", http.Header{"Origin": {base}}, `{"email":"owner@example.test","password":"owner password here"}`)
 			signedIn.merge(w.Result().Header.Values("Set-Cookie"))
 			bound := f.startSignIn(signedIn, "myapp:///dashboard")
+			// A sign-in an anonymous guest starts would link the guest into
+			// whoever finishes it.
+			guest := jar{}
+			guest.merge(f.serve("POST", base+"/api/auth/sign-in/anonymous", appHeaders(guest), "").Result().Header.Values("Set-Cookie"))
+			if _, ok := sessionTokenOf(guest); !ok {
+				t.Fatal("the guest has no session")
+			}
+			guestFlow := f.startSignIn(guest, "myapp:///dashboard")
 			for name, target := range map[string]string{
 				"same origin":       base + "/api/auth/callback/local?state=x",
 				"http":              "http://provider.test/authorize?state=x",
@@ -299,6 +331,7 @@ func TestProxyRefusals(t *testing.T) {
 				"web callback flow": proxyURL(webAuthorization, stateCookie(web)),
 				"signed-in flow":    proxyURL(bound, stateCookie(signedIn)),
 				"another url state": proxyURL(webAuthorization, value),
+				"guest flow":        proxyURL(guestFlow, stateCookie(guest)),
 			} {
 				if !strings.HasPrefix(target, base+"/api/auth/expo-authorization-proxy") {
 					target = proxyURL(target, "")
@@ -373,5 +406,54 @@ func TestDeepLinkCookies(t *testing.T) {
 		if _, kept := sessionToken(w.Result().Header.Values("Set-Cookie")); !kept {
 			t.Fatal("a browser sign-in lost its session", callback)
 		}
+	}
+}
+
+// A native app signs up and signs in with email and password without
+// browser headers, and its cookie-bearing requests pass the origin check
+// through the copied Expo-Origin.
+func TestEmailSignInFromApp(t *testing.T) {
+	f := newFixture(t, auth.OAuthStateDatabase, expo.Options{}, auth.EndpointHooks{})
+	app := jar{}
+	up := f.serve("POST", base+"/api/auth/sign-up/email", appHeaders(app), `{"name":"App","email":"native@example.test","password":"native password here"}`)
+	if up.Code != 200 {
+		t.Fatal("sign-up from the app answered", up.Code, up.Body.String())
+	}
+	app.merge(up.Result().Header.Values("Set-Cookie"))
+	in := f.serve("POST", base+"/api/auth/sign-in/email", appHeaders(app), `{"email":"native@example.test","password":"native password here"}`)
+	if in.Code != 200 {
+		t.Fatal("sign-in from the app answered", in.Code, in.Body.String())
+	}
+	app.merge(in.Result().Header.Values("Set-Cookie"))
+	got := f.serve("GET", base+"/api/auth/get-session", appHeaders(app), "")
+	if got.Code != 200 || !strings.Contains(got.Body.String(), "native@example.test") {
+		t.Fatal("the app's session did not read", got.Code, got.Body.String())
+	}
+	if w := f.serve("POST", base+"/api/auth/sign-in/email", app.header(), `{"email":"native@example.test","password":"native password here"}`); w.Code != 403 {
+		t.Fatal("a cookie-bearing request without Origin or Expo-Origin passed", w.Code, w.Body.String())
+	}
+}
+
+// A browser that already holds a session on the auth server cannot finish
+// an app's session-free sign-in: the flow is bound to the browser's session
+// state, so it lands on the error page and the app gets no session.
+func TestBrowserWithWebSession(t *testing.T) {
+	for _, strategy := range []auth.OAuthStateStrategy{auth.OAuthStateDatabase, auth.OAuthStateCookie} {
+		t.Run(string(strategy), func(t *testing.T) {
+			f := newFixture(t, strategy, expo.Options{}, auth.EndpointHooks{})
+			browser := jar{}
+			web := http.Header{"Origin": {base}}
+			browser.merge(f.serve("POST", base+"/api/auth/sign-up/email", web, `{"name":"Web","email":"web@example.test","password":"web password here"}`).Result().Header.Values("Set-Cookie"))
+			if _, ok := sessionTokenOf(browser); !ok {
+				t.Fatal("the browser has no web session")
+			}
+			app := jar{}
+			authorization := f.startSignIn(app, "myapp:///dashboard")
+			browser.merge(f.serve("GET", proxyURL(authorization, stateCookie(app)), browser.header(), "").Result().Header.Values("Set-Cookie"))
+			w := f.callback(browser, authorization)
+			if loc := w.Header().Get("Location"); !strings.HasPrefix(loc, base+"/api/auth/error?") || !strings.Contains(loc, "state_mismatch") || strings.Contains(loc, "cookie=") {
+				t.Fatal("a browser with a web session finished the app's sign-in", w.Code, loc)
+			}
+		})
 	}
 }

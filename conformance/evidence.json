@@ -58561,7 +58561,7 @@
   ],
   "plugin/expo": [
     {
-      "label": "The Expo plugin mounts its authorization proxy, copies Expo-Origin into a missing Origin and hands a browser sign-in's cookies to the app's deep link, under both state strategies",
+      "label": "The Expo plugin mounts its authorization proxy, copies Expo-Origin into a missing Origin so the app's cookie-bearing requests pass, and hands a browser sign-in's cookies to the app's deep link with the callback URL kept as its prefix, under both state strategies",
       "test": "plugins/expo/expo_test.go",
       "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
       "complete": true
@@ -58604,7 +58604,7 @@
       "complete": true
     },
     {
-      "label": "The proxy refuses, with no cookie set, URLs off a configured provider's authorization endpoint, without a state or with a fragment, repeated parameters, and state values that name no pending app sign-in for the URL",
+      "label": "The proxy refuses, with no cookie set, URLs off a configured provider's authorization endpoint, without a state or with a fragment, repeated parameters, and state values that name no app sign-in started without a session for the URL, a guest's included",
       "test": "plugins/expo/expo_test.go",
       "marker": "func TestProxyRefusals(t *testing.T) {"
     },
@@ -58612,13 +58612,18 @@
       "label": "A planted flow finished in a signed-out browser leaves that browser without a session",
       "test": "plugins/expo/expo_test.go",
       "marker": "func TestPlantedFlowLeavesNoBrowserSession(t *testing.T) {"
+    },
+    {
+      "label": "A browser that already holds a session on the auth server cannot finish an app's planted sign-in: it lands on the error page with state_mismatch and no cookie parameter",
+      "test": "plugins/expo/expo_test.go",
+      "marker": "func TestBrowserWithWebSession(t *testing.T) {"
     }
   ],
   "docs/content/docs/integrations/expo.mdx#L72": [
     {
-      "label": "A server with the Expo plugin and email and password sign-in serves a native app",
+      "label": "A server with the Expo plugin and email and password sign-in lets a native app sign up, sign in and read its session without browser headers",
       "test": "plugins/expo/expo_test.go",
-      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "marker": "func TestEmailSignInFromApp(t *testing.T) {",
       "complete": true
     }
   ],
@@ -58656,17 +58661,17 @@
   ],
   "docs/content/docs/integrations/expo.mdx#L224": [
     {
-      "label": "A native app signs up, signs in and reads its session without browser headers, and a social sign-in it starts returns its session to the app's deep link",
+      "label": "A native app signs up, signs in and reads its session with only the Expo-Origin header; its social sign-in is covered under Social Sign-In",
       "test": "plugins/expo/expo_test.go",
-      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "marker": "func TestEmailSignInFromApp(t *testing.T) {",
       "complete": true
     }
   ],
   "docs/content/docs/integrations/expo.mdx": [
     {
-      "label": "A server with the Expo plugin and the app's scheme trusted serves a native app's email, social and ID token sign-ins; the client halves are JavaScript only",
+      "label": "A server with the Expo plugin and the app's scheme trusted serves a native app's email sign-up and sign-in and its social sign-in; ID token sign-in has its own cases, and the client halves are JavaScript only",
       "test": "plugins/expo/expo_test.go",
-      "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
+      "marker": "func TestEmailSignInFromApp(t *testing.T) {",
       "complete": true
     }
   ],
