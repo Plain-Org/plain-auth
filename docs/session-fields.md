@@ -2,6 +2,8 @@
 
 An application can store scalar metadata on each login, such as a preferred language or a host-assigned device class. One account's sessions can hold different values. Configure the same field definitions on the nodes that create and manage those sessions.
 
+A plugin can declare session fields too; see [plugin fields](plugins.md#add-fields-to-users-and-sessions).
+
 ```go
 fields := map[string]plainauth.SessionField{
     "locale": {

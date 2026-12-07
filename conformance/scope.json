@@ -1401,6 +1401,19 @@
         "`db.operation.name`"
       ],
       "reason": "not applicable: Go stores take high-level transactional calls rather than model operations, see docs/tracing.md"
+    },
+    {
+      "page": "concepts.md",
+      "within": "Schema",
+      "labels": [
+        "`references`",
+        "`model`",
+        "`field`",
+        "`onDelete`",
+        "Other Schema Properties",
+        "`disableMigration`"
+      ],
+      "reason": "not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md"
     }
   ],
   "backlog": [

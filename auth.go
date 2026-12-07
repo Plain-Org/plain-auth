@@ -26,7 +26,6 @@ import (
 
 	"github.com/Plain-Org/plain-auth/internal/configenv"
 	"github.com/Plain-Org/plain-auth/internal/httporigin"
-	"github.com/Plain-Org/plain-auth/internal/sessionfields"
 	"golang.org/x/net/idna"
 )
 
@@ -105,7 +104,7 @@ func New(opts Options) (*Auth, error) {
 		return nil, errors.New("authn: Secret needs at least 32 bytes")
 	}
 	var err error
-	opts.UserAdditionalFields, err = sessionfields.NormalizeUser(opts.UserAdditionalFields)
+	opts.UserAdditionalFields, err = opts.UserFields()
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +117,7 @@ func New(opts Options) (*Auth, error) {
 			return nil, err
 		}
 	}
-	opts.SessionAdditionalFields, err = sessionfields.Normalize(opts.SessionAdditionalFields)
+	opts.SessionAdditionalFields, err = opts.SessionFields()
 	if err != nil {
 		return nil, err
 	}

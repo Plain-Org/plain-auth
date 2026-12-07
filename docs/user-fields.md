@@ -2,6 +2,8 @@
 
 Declare application profile attributes in `Options.UserAdditionalFields`. Email/password signup and first-time email OTP sign-in accept each writable attribute at the top level of the request. The signed-in owner can change writable attributes through `POST /update-user`. Signup, credential signin and current-session responses expose the configured public values under `user`.
 
+A plugin can declare user fields too; see [plugin fields](plugins.md#add-fields-to-users-and-sessions).
+
 ```go
 fields := map[string]plainauth.UserField{
 	"locale":       {Type: plainauth.FieldString, Required: true, Column: "preferred_locale"},

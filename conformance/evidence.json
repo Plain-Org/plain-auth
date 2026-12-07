@@ -55108,5 +55108,45 @@
       "marker": "t.Errorf(\"span %q has %s=%q, want %q\", name, k, s.attrs[k], v)",
       "complete": true
     }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L167": [
+    {
+      "label": "A plugin's UserAdditionalFields and SessionAdditionalFields add fields to every user and session, which New merges with the host's, refusing any clash",
+      "test": "conformance/goapi/plugin_fields_test.go",
+      "marker": "t.Fatal(\"UserFields returned\", fields, err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L191/Fields": [
+    {
+      "label": "A plugin's fields behave like the host's: required at sign-up, a server-only one keeps its default and cannot be updated, a hidden one is never returned, the session field comes back with the session",
+      "test": "conformance/goapi/plugin_fields_test.go",
+      "marker": "t.Fatal(\"updating a server-only plugin field answered\", out)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L197/`type`": [
+    {
+      "label": "A plugin field's Type sets how it is accepted, stored and returned, on three engines",
+      "test": "adapters/sqlstore/plugin_fields_test.go",
+      "marker": "t.Fatal(\"a sign-up with the plugin's field answered\", w.Code, w.Body)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L199/`required`": [
+    {
+      "label": "A required plugin field must be sent at sign-up, which otherwise answers MISSING_FIELD",
+      "test": "conformance/goapi/plugin_fields_test.go",
+      "marker": "t.Fatal(\"a sign-up without the plugin's required field answered\", out)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/guides/your-first-plugin.mdx#L65": [
+    {
+      "label": "A plugin's declared user field needs its column: New refuses a store without it, and reopening the database with Options.UserFields adds it, after which sign-up stores and returns the field, on three engines",
+      "test": "adapters/sqlstore/plugin_fields_test.go",
+      "marker": "t.Fatal(\"New accepted a store without the plugin's columns:\", err)",
+      "complete": true
+    }
   ]
 }

@@ -23,8 +23,18 @@ type OAuthLoginContinuation func(Session) (*http.Request, error)
 // Plugin contributes HTTP endpoints to an Auth instance.
 type Plugin struct {
 	// StoredUserFields declares this plugin's scalar user columns for trusted
-	// profile readers. The keys are logical names and may map to different columns.
+	// profile readers. The keys are logical names and may map to different
+	// columns. Fields clients may see or set belong in UserAdditionalFields.
 	StoredUserFields map[string]UserField
+	// UserAdditionalFields and SessionAdditionalFields add fields to every
+	// user and session, as Options.UserAdditionalFields and
+	// SessionAdditionalFields do: clients may set them unless ServerOnly,
+	// responses include them unless Hidden, and the store needs their
+	// columns. New refuses a name the host or another plugin also declares.
+	// Options.UserFields and SessionFields return the combined declarations
+	// to open the store with.
+	UserAdditionalFields    map[string]UserField
+	SessionAdditionalFields map[string]SessionField
 	// OrganizationRoleFields describes fields on the installed role endpoints.
 	OrganizationRoleFields map[string]SessionField
 	oauthProxy             *OAuthProxyOptions

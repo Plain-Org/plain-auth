@@ -43,6 +43,37 @@ The handler is then available at `GET /api/auth/profile`. `c.Session()` returns 
 
 A handler that returns a `*plainauth.HTMLError` answers with its trusted page and error status, keeping the headers the handler set, and the error still reaches `OnAPIError`. `EndpointContext.EndSession(token)` ends a session as sign-out does, running the session delete hooks, and expires the browser's cookies when it is the browser's own session. `EndpointContext.OAuthIDTokenHint(token)` verifies an ID token this server signed for its OAuth issuer, even an expired one, and returns its claims; a token typed as an access or logout token gets nil, where another runtime accepts any token signed with its keys, so neither can stand in for an ID token. The OAuth provider's logout endpoint uses all three. [Tests](../conformance/goapi/end_session_test.go)
 
+## Add fields to users and sessions
+
+A plugin can add fields to every user and session, as a plugin's schema does in another runtime. They behave exactly like the host's [user](user-fields.md) and [session](session-fields.md) fields: clients may set them at sign-up and through `update-user` unless they are `ServerOnly`, responses include them unless they are `Hidden`, and `Required` defaults to false, so a field is nullable unless you say otherwise.
+
+```go
+func Birthday() plainauth.Plugin {
+	return plainauth.Plugin{ID: "birthday",
+		UserAdditionalFields: map[string]plainauth.UserField{
+			"birthday": {Type: plainauth.FieldString, Required: true},
+		},
+	}
+}
+```
+
+`New` merges them with the host's fields and refuses a name the host or another plugin already declares, a case-only variant of one, a reserved name, or a plugin's `StoredUserFields` entry; another runtime lets a later declaration replace an earlier one. The store needs the columns, and `New` fails while they are missing. `Options.UserFields` and `SessionFields` return the combined declarations to open the store with, so build the options first and leave `UserAdditionalFields` as your own:
+
+```go
+opts := plainauth.Options{UserAdditionalFields: hostFields, Plugins: []plainauth.Plugin{Birthday()}}
+users, err := opts.UserFields()
+// handle err
+sessions, err := opts.SessionFields()
+// handle err
+store, err := sqlstore.OpenWithAdditionalFields(ctx, "postgres", dsn, nil, schema.AdditionalFields{User: users, Session: sessions})
+// handle err
+opts.Store = store
+// Plugins that need the store, such as organizations, can be added now.
+auth, err := plainauth.New(opts)
+```
+
+A plugin field turns on the same store requirements as a host field: sign-ups through OAuth, email codes, phone numbers and magic links need a store that registers user fields, and the compact session cookie cache is skipped. A Go plugin cannot declare tables: it has no generic database adapter, so it keeps its own tables and migrations in its own package. [Plugin field tests](../conformance/goapi/plugin_fields_test.go) · [Column tests](../adapters/sqlstore/plugin_fields_test.go)
+
 ## Receive Stripe webhooks
 
 Import `github.com/Plain-Org/plain-auth/plugins/stripe` as `authstripe` and the official `github.com/stripe/stripe-go/v87` as `stripesdk`.
