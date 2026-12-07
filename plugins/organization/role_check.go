@@ -25,16 +25,17 @@ type OrganizationRolePolicyStore interface {
 }
 
 // HasRolePermission reports whether check.Role grants every requested
-// permission in the organization. With DynamicAccessControl it merges the
-// organization's stored roles with the configured ones. It does not look up a
-// member, so the caller supplies the role it already holds.
+// permission in the organization. With DynamicAccessControl and RoleControl
+// it merges the organization's stored roles with the configured ones. It
+// does not look up a member, so the caller supplies the role it already
+// holds.
 func (service *Service) HasRolePermission(ctx context.Context, check RolePermissionCheck) (bool, error) {
 	if len(check.Permissions) == 0 {
 		return false, nil
 	}
 	o := service.options
 	policy := o.rolePolicy
-	if o.DynamicAccessControl && check.OrganizationID != "" {
+	if o.storedRoles() && check.OrganizationID != "" {
 		store, ok := o.Store.(OrganizationRolePolicyStore)
 		if !ok {
 			return false, errors.New("organization: role checks with dynamic access control require an OrganizationRolePolicyStore")

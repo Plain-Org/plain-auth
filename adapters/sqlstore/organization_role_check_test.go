@@ -40,6 +40,10 @@ func TestOrganizationRolePermissionCheck(t *testing.T) {
 			must(err)
 			plain, err := org.NewService(org.Options{Store: store})
 			must(err)
+			// Without RoleControl, as in another runtime, stored grants are
+			// ignored.
+			uncontrolled, err := org.NewService(org.Options{Store: store, DynamicAccessControl: true})
+			must(err)
 			update := access.Statements{"organization": {"update"}}
 			for _, tc := range []struct {
 				name    string
@@ -50,6 +54,7 @@ func TestOrganizationRolePermissionCheck(t *testing.T) {
 				{"stored role in its organization", dynamic, org.RolePermissionCheck{OrganizationID: "Acme", Role: "reviewer", Permissions: update}, true},
 				{"stored role in another organization", dynamic, org.RolePermissionCheck{OrganizationID: "Other", Role: "reviewer", Permissions: update}, false},
 				{"stored role without dynamic access control", plain, org.RolePermissionCheck{OrganizationID: "Acme", Role: "reviewer", Permissions: update}, false},
+				{"stored role without role control", uncontrolled, org.RolePermissionCheck{OrganizationID: "Acme", Role: "reviewer", Permissions: update}, false},
 				{"built-in member grant", dynamic, org.RolePermissionCheck{OrganizationID: "Acme", Role: "member", Permissions: access.Statements{"ac": {"read"}}}, true},
 				{"built-in member denial", dynamic, org.RolePermissionCheck{OrganizationID: "Acme", Role: "member", Permissions: update}, false},
 				{"any listed role", dynamic, org.RolePermissionCheck{OrganizationID: "Acme", Role: "member, reviewer", Permissions: update}, true},
@@ -64,6 +69,23 @@ func TestOrganizationRolePermissionCheck(t *testing.T) {
 				must(err)
 				if got != tc.want {
 					t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+				}
+			}
+			// A member holding the stored role gets its grant over HTTP only
+			// with RoleControl.
+			bob := auth.User{ID: "Bob", Name: "Bob", Email: "bob@example.test", CreatedAt: now, UpdatedAt: now}
+			bobSession := auth.StoredSession{Session: auth.Session{ID: "Bob-s", Token: "Bob-t", UserID: "Bob", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
+			must(store.CreateUser(ctx, bob, "", &bobSession))
+			_, err = store.db.ExecContext(ctx, store.bind(`INSERT INTO "member" ("id","organizationId","userId","role","createdAt") VALUES ('Bob-m','Acme','Bob','reviewer',?)`), store.date(now))
+			must(err)
+			for _, tc := range []struct {
+				service *org.Service
+				want    bool
+			}{{dynamic, true}, {uncontrolled, false}} {
+				got, err := organizationRoleClient(t, store, tc.service, bobSession.Session).HasOrganizationPermission(ctx, "Acme", update)
+				must(err)
+				if got != tc.want {
+					t.Errorf("has-permission for a stored role with role control %v: got %v", tc.want, got)
 				}
 			}
 		})

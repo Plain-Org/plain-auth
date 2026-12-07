@@ -228,7 +228,7 @@ Editing or removing a stored grant takes effect on the next request across repli
 
 ### Create a stored role
 
-Enable `DynamicAccessControl` and set `RoleControl` as above. The built-in vocabulary covers organizations, members, invitations, teams, and role administration. For a custom vocabulary, build an `access.Control` with `access.New` and pass its address as `RoleControl`. Configure the actions an actor can grant through the organization's static or stored roles. With no configured control, role creation returns HTTP 501 with `MISSING_AC_INSTANCE`.
+Enable `DynamicAccessControl` and set `RoleControl` as above. The built-in vocabulary covers organizations, members, invitations, teams, and role administration. For a custom vocabulary, build an `access.Control` with `access.New` and pass its address as `RoleControl`. Configure the actions an actor can grant through the organization's static or stored roles. With no configured control, role creation and update return HTTP 501 with `MISSING_AC_INSTANCE`, and, as in another runtime, `/organization/has-permission`, `HasRolePermission` and other plugins' organization role checks ignore stored roles' grants; listing, reading and deleting stored roles still work. [Role check tests](../adapters/sqlstore/organization_role_check_test.go)
 
 Send `POST /organization/create-role` with a signed-in session. For example, this request creates a role that can create teams in one organization.
 

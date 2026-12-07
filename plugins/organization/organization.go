@@ -237,7 +237,15 @@ type Service struct{ options Options }
 // also reads the roles organizations store with DynamicAccessControl, so
 // other plugins can authorize organization actions with the same roles.
 func (service *Service) RoleSettings() (RolePolicy, bool) {
-	return service.options.rolePolicy, service.options.DynamicAccessControl
+	return service.options.rolePolicy, service.options.storedRoles()
+}
+
+// storedRoles reports whether permission checks read the roles
+// organizations store. As in another runtime, that needs RoleControl too:
+// without it role management answers MISSING_AC_INSTANCE and stored grants
+// are ignored.
+func (o Options) storedRoles() bool {
+	return o.DynamicAccessControl && o.RoleControl != nil
 }
 
 func NewService(o Options) (*Service, error) {
@@ -463,7 +471,7 @@ func (service *Service) Plugin() authn.Plugin {
 		plugin.Endpoints = append(plugin.Endpoints, o.memberDirectoryEndpoint(store))
 	}
 	if store, ok := o.Store.(MemberRoleReader); ok {
-		plugin.Endpoints = append(plugin.Endpoints, o.readMemberRoleEndpoint(store), o.rolePolicy.permissionEndpoint(store))
+		plugin.Endpoints = append(plugin.Endpoints, o.readMemberRoleEndpoint(store), o.rolePolicy.permissionEndpoint(store, o.DynamicAccessControl && !o.storedRoles()))
 	}
 	if store, ok := o.Store.(ActiveMemberStore); ok {
 		plugin.Endpoints = append(plugin.Endpoints, o.endpoint(http.MethodGet, "get-active-member", func(c authn.EndpointContext, s *authn.SessionResult) (any, error) {

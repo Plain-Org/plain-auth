@@ -58014,5 +58014,13 @@
       "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
       "marker": "%s claims for %s got scopes %v and metadata %v"
     }
+  ],
+  "plugin-symbol/organization/OrganizationOptions/ac": [
+    {
+      "label": "Ignore stored roles' grants in permission checks when dynamic access control has no role control, and apply them with it",
+      "test": "adapters/sqlstore/organization_role_check_test.go",
+      "marker": "has-permission for a stored role with role control %v: got %v",
+      "complete": true
+    }
   ]
 }

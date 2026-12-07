@@ -82,15 +82,19 @@ func permissionQuery(body map[string]any) (string, access.Statements, error) {
 	return id, modern, nil
 }
 
-func (p RolePolicy) checkMemberPermission(ctx context.Context, store MemberRoleReader, session auth.Session, id string, permissions access.Statements) (bool, error) {
-	if live, ok := store.(OrganizationPermissionStore); ok {
+// checkMemberPermission checks the member's role. A store that checks
+// permissions itself merges the organization's stored roles when it was
+// set up for them, so ignoreStored, for dynamic access control without
+// RoleControl, checks the configured roles only.
+func (p RolePolicy) checkMemberPermission(ctx context.Context, store MemberRoleReader, session auth.Session, id string, permissions access.Statements, ignoreStored bool) (bool, error) {
+	if live, ok := store.(OrganizationPermissionStore); ok && !ignoreStored {
 		return live.CheckOrganizationPermission(ctx, session.ID, session.UserID, id, permissions)
 	}
 	role, err := store.OrganizationMemberRole(ctx, session.ID, session.UserID, MemberRoleQuery{OrganizationID: id})
 	return p.HasPermission(role, permissions), err
 }
 
-func (p RolePolicy) permissionEndpoint(store MemberRoleReader) auth.Endpoint {
+func (p RolePolicy) permissionEndpoint(store MemberRoleReader, ignoreStored bool) auth.Endpoint {
 	return auth.Endpoint{Method: http.MethodPost, Path: "/organization/has-permission", Handler: func(c auth.EndpointContext) (any, error) {
 		id, permissions, err := permissionQuery(c.Body)
 		if err != nil {
@@ -100,7 +104,7 @@ func (p RolePolicy) permissionEndpoint(store MemberRoleReader) auth.Endpoint {
 		if err != nil {
 			return nil, err
 		}
-		allowed, err := p.checkMemberPermission(c.Request.Context(), store, session.Session, id, permissions)
+		allowed, err := p.checkMemberPermission(c.Request.Context(), store, session.Session, id, permissions, ignoreStored)
 		if errors.Is(err, ErrRoleReadDenied) {
 			return nil, problem(401, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION", "User is not a member of the organization")
 		}
