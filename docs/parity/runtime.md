@@ -578,9 +578,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] WeChat sends lang=cn by default and a configured language in its place ([test](../../providers/catalog_options_test.go#L216))
 - [ ] Generic OAuth provider presets
   - [ ] auth0
-    - [x] `domain` ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Discover an Auth0 tenant from a mixed-case bare domain at its HTTPS root issuer and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Refuse an empty, HTTP, credentialed, path or query Auth0 domain without discovery ([test](../../providers/enterprise_oidc_test.go#L122))
+    - [x] `domain` ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Discover an Auth0 tenant from a mixed-case bare domain at its HTTPS root issuer and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Refuse an empty, HTTP, credentialed, path or query Auth0 domain without discovery ([test](../../providers/enterprise_oidc_test.go#L159))
       - [x] Check that the other runtime builds the same discovery URL from the shared Auth0 domain fixture ([test](../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] gumroad
   - [ ] hubspot
@@ -588,9 +588,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] Request the default oauth scope on the HubSpot preset's authorization URL ([test](../../providers/profile_presets_test.go#L125))
       - [x] Replace the Google provider's default scopes through Config.Scopes on the sign-in and link authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L41))
   - [ ] keycloak
-    - [x] `issuer` ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Discover a Keycloak realm issuer given with a trailing slash and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Refuse a Keycloak issuer that is not an HTTPS URL or carries a query or fragment ([test](../../providers/enterprise_oidc_test.go#L122))
+    - [x] `issuer` ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Discover a Keycloak realm issuer given with a trailing slash and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Refuse a Keycloak issuer that is not an HTTPS URL or carries a query or fragment ([test](../../providers/enterprise_oidc_test.go#L159))
       - [x] Check that the other runtime builds the same discovery URL from the shared Keycloak issuer fixture ([test](../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] line
     - [x] `providerId` ([test](../../providers/line_test.go#L234))
@@ -601,9 +601,9 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] Refuse an empty, multi-tenant or malformed Entra tenant ID, lower-case an upper-case GUID and authorize at that tenant's endpoint ([test](../../providers/entra_test.go#L20))
       - [x] Check that the other runtime lower-cases the tenant GUID into its discovery URL and refuses the common tenant ([test](../../conformance/entra-profiles.test.mjs#L6))
   - [ ] okta
-    - [x] `issuer` ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Discover an Okta custom authorization server or organization issuer, with or without a trailing slash, and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L23))
-      - [x] Refuse an Okta issuer that is not an HTTPS URL or carries a query or fragment ([test](../../providers/enterprise_oidc_test.go#L122))
+    - [x] `issuer` ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Discover an Okta custom authorization server or organization issuer, with or without a trailing slash, and complete a signed browser sign-in ([test](../../providers/enterprise_oidc_test.go#L25))
+      - [x] Refuse an Okta issuer that is not an HTTPS URL or carries a query or fragment ([test](../../providers/enterprise_oidc_test.go#L159))
       - [x] Check that the other runtime builds the same discovery URL from the shared Okta issuer fixtures ([test](../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] patreon
   - [ ] slack

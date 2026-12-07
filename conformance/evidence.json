@@ -36555,6 +36555,12 @@
       "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
+    },
+    {
+      "label": "Sign in through the Auth0 preset with HTTP Basic, a form-posted secret or a private-key JWT assertion",
+      "test": "providers/enterprise_oidc_test.go",
+      "marker": "the token request did not post the client secret",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/KeycloakOptions/tokenEndpointAuth": [
@@ -36562,6 +36568,12 @@
       "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
+    },
+    {
+      "label": "Sign in through the Keycloak preset with HTTP Basic, a form-posted secret or a private-key JWT assertion",
+      "test": "providers/enterprise_oidc_test.go",
+      "marker": "the token request did not send a client assertion",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/OktaOptions/tokenEndpointAuth": [
@@ -36569,6 +36581,12 @@
       "label": "The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthMethods(t *testing.T) {"
+    },
+    {
+      "label": "Sign in through the Okta presets with HTTP Basic, a form-posted secret or a private-key JWT assertion",
+      "test": "providers/enterprise_oidc_test.go",
+      "marker": "the token request did not use HTTP Basic",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/MicrosoftEntraIdOptions/tokenEndpointAuth": [
