@@ -26,10 +26,11 @@
     - [x] Preserve a successful proof for the final action and count failed comparisons across instances ([test](../../../adapters/sqlstore/emailotp_test.go#L244))
     - [x] Refuse a valid code for an address without an account with USER_NOT_FOUND and keep the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L318))
     - [x] Check codes over HTTP and from Go without spending a correct one, counting wrong guesses across instances, and refusing another purpose's code, an address without an account, an expired code and a spent budget ([test](../../../adapters/sqlstore/emailotp_test.go#L278))
-  - [ ] `POST /email-otp/verify-email`
+  - [x] `POST /email-otp/verify-email` ([test](../../../adapters/sqlstore/emailotp_session_cookie_test.go#L121))
     - [x] Verify an address while preserving its registered password ([test](../../../adapters/sqlstore/emailotp_test.go#L339))
     - [x] Issue a session atomically when auto-sign-in is enabled ([test](../../../adapters/sqlstore/emailotp_management_test.go#L207))
     - [x] Answer an HTTP verification with a null token and no session cookie when automatic sign-in is off ([test](../../../adapters/sqlstore/emailotp_test.go#L248))
+    - [x] Refresh the signed-in owner's cached session after verification, leave another user's session alone, and return the auto sign-in session's token ([test](../../../adapters/sqlstore/emailotp_session_cookie_test.go#L121))
   - [ ] `POST /sign-in/email-otp`
     - [x] Create one verified account and one session when eight sign-ins race across two pools ([test](../../../adapters/sqlstore/emailotp_test.go#L155))
     - [x] Consume a memory-backed sign-in proof once across handlers and revoke unproven access ([test](../../../adapters/memory/emailotp_test.go#L79))

@@ -475,6 +475,18 @@ func (a *Auth) serveEmailOTP(c EndpointContext, path string) (any, error) {
 			if err := a.addSessionCookieHeaders(c.ResponseHeader, c.Request, res.Token, true); err != nil {
 				return nil, a.discardUnpublishedSession(ctx, res.Token, err)
 			}
+		} else {
+			// The verified user's own browser session gets cookies whose
+			// cached view shows the address verified.
+			session, err := a.GetSession(ctx, c.Request.Header)
+			if err != nil {
+				return nil, err
+			}
+			if session != nil && session.User.ID == res.User.ID {
+				if err := a.reissueSessionCookies(c.ResponseHeader, c.Request); err != nil {
+					return nil, err
+				}
+			}
 		}
 		return map[string]any{"status": true, "user": res.User, "token": token}, nil
 	case "/email-otp/reset-password":

@@ -21,7 +21,7 @@ Import `plugins/emailotp` from this module. Each HTTP route accepts JSON under t
 | --- | --- | --- |
 | `/email-otp/send-verification-otp` | `email`, `type` | Requests a code and returns `{"success":true}`. Types are `email-verification`, `sign-in` and `forget-password`. |
 | `/email-otp/check-verification-otp` | `email`, `type`, `otp` | Checks a registered mailbox's code and preserves a successful proof for its final action. |
-| `/email-otp/verify-email` | `email`, `otp` | Confirms the current account's email, preserves its credential and returns `status`, `user` and a null `token` by default. Enable `AutoSignInAfterVerification` to issue a session. |
+| `/email-otp/verify-email` | `email`, `otp` | Confirms the current account's email, preserves its credential and returns `status`, `user` and a null `token` by default. When the request is signed in as that account, the response refreshes its session cookies so a cached session shows the address verified. Enable `AutoSignInAfterVerification` to issue a session; `token` is then the new session's token. [Test](../adapters/sqlstore/emailotp_session_cookie_test.go) |
 | `/sign-in/email-otp` | `email`, `otp`, optional `name`, `image` and configured profile fields | Registers or authenticates the mailbox owner. The response contains the user and token, and the client receives a session cookie. |
 | `/email-otp/request-password-reset` or `/forget-password/email-otp` | `email` | Requests a recovery code for an existing mailbox. |
 | `/email-otp/reset-password` | `email`, `otp`, `password` | Applies the host's credential policy and sets the password. `RevokeSessionsOnPasswordReset` revokes existing sessions when enabled. |

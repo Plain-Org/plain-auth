@@ -4894,6 +4894,12 @@
       "label": "Answer an HTTP verification with a null token and no session cookie when automatic sign-in is off",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "verification issued unexpected session"
+    },
+    {
+      "label": "Refresh the signed-in owner's cached session after verification, leave another user's session alone, and return the auto sign-in session's token",
+      "test": "adapters/sqlstore/emailotp_session_cookie_test.go",
+      "marker": "the cached session still shows the address unverified",
+      "complete": true
     }
   ],
   "plugin/email-otp/POST /sign-in/email-otp": [

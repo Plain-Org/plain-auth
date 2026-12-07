@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,595 of 6,312 inventory entries are fully verified (57.0%).**
+**3,596 of 6,312 inventory entries are fully verified (57.0%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,595 |
-| Partially verified | 1,402 |
+| Fully verified | 3,596 |
+| Partially verified | 1,401 |
 | No linked test evidence | 1,315 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,115 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,116 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -101,7 +101,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
 | [Device authorization](plugins/device-authorization.md) | 187 | 34 | 3 |
 | [Electron](plugins/electron.md) | 0 | 12 | 40 |
-| [Email otp](plugins/email-otp.md) | 256 | 45 | 0 |
+| [Email otp](plugins/email-otp.md) | 258 | 44 | 0 |
 | [Expo](plugins/expo.md) | 0 | 5 | 14 |
 | [Generic OAuth](plugins/generic-oauth.md) | 579 | 88 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
