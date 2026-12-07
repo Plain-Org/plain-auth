@@ -1,0 +1,103 @@
+package goapi_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	auth "github.com/Plain-Org/plain-auth"
+)
+
+// Plugins and hosts can read the trusted origins and check a URL against
+// them: the instance's own origin and the configured patterns always, the
+// origins TrustedOriginsForRequest adds only within that request, and safe
+// relative paths only when asked. DisableOriginCheck changes no answer.
+func TestTrustedOriginHelpers(t *testing.T) {
+	type answer struct {
+		Origins []string
+		Trusted map[string]bool
+	}
+	probes := []string{"https://tenant.example/welcome", "/orders?view=recent", "//evil.example"}
+	check := auth.Plugin{ID: "origin-check", Endpoints: []auth.Endpoint{{Method: "GET", Path: "/origin-check", Handler: func(c auth.EndpointContext) (any, error) {
+		out := answer{Origins: c.TrustedOrigins(), Trusted: map[string]bool{}}
+		for _, raw := range probes {
+			out.Trusted[raw] = c.IsTrustedOrigin(raw, true)
+		}
+		return out, nil
+	}}}}
+	a := newHTTPAuth(t, auth.Options{BaseURL: "https://auth.example", DisableOriginCheck: true, Plugins: []auth.Plugin{check},
+		TrustedOrigins: []string{"https://static.example", "https://*.wild.example", "myapp://"},
+		TrustedOriginsForRequest: func(r *http.Request) ([]string, error) {
+			if r.Header.Get("X-Tenant") != "" {
+				return []string{"https://tenant.example"}, nil
+			}
+			return nil, nil
+		}})
+	static := []string{"https://auth.example", "https://static.example", "https://*.wild.example", "myapp://"}
+	if got := a.TrustedOrigins(); !slices.Equal(got, static) {
+		t.Fatal("the trusted origins are", got)
+	}
+	for raw, want := range map[string]bool{
+		"https://auth.example/callback":  true,
+		"https://static.example/home":    true,
+		"https://a.wild.example":         true,
+		"myapp://callback/done":          true,
+		"https://evil.example":           false,
+		"https://tenant.example/welcome": false,
+		"javascript:alert(1)":            false,
+		"https://user@static.example":    false,
+	} {
+		if a.IsTrustedOrigin(raw, false) != want || a.IsTrustedOrigin(raw, true) != want {
+			t.Errorf("IsTrustedOrigin(%q) is not %v", raw, want)
+		}
+	}
+	for raw, want := range map[string]bool{"/orders?view=recent#top": true, "//evil.example": false, `/\evil.example`: false, "/a%2Fb": false, "/x\ty": false} {
+		if a.IsTrustedOrigin(raw, true) != want {
+			t.Errorf("IsTrustedOrigin(%q, true) is not %v", raw, want)
+		}
+		if a.IsTrustedOrigin(raw, false) {
+			t.Errorf("IsTrustedOrigin(%q, false) trusted a relative path", raw)
+		}
+	}
+	ask := func(tenant bool) answer {
+		t.Helper()
+		r := httptest.NewRequest("GET", "https://auth.example/api/auth/origin-check", nil)
+		if tenant {
+			r.Header.Set("X-Tenant", "one")
+		}
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		var out answer
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || w.Code != 200 {
+			t.Fatal("the plugin endpoint answered", w.Code, w.Body.String())
+		}
+		return out
+	}
+	with, without := ask(true), ask(false)
+	if !slices.Equal(with.Origins, append(slices.Clone(static), "https://tenant.example")) || !slices.Equal(without.Origins, static) {
+		t.Fatal("the request's trusted origins are", with.Origins, "and", without.Origins)
+	}
+	if !with.Trusted["https://tenant.example/welcome"] || without.Trusted["https://tenant.example/welcome"] {
+		t.Fatal("a request-added origin was trusted", with.Trusted, without.Trusted)
+	}
+	if !with.Trusted["/orders?view=recent"] || with.Trusted["//evil.example"] {
+		t.Fatal("the endpoint's relative path checks answered", with.Trusted)
+	}
+}
+
+// With DynamicBaseURL the fallback's origin comes first, then every allowed
+// host on the schemes it can serve.
+func TestTrustedOriginsWithDynamicBaseURL(t *testing.T) {
+	a := newHTTPAuth(t, auth.Options{DynamicBaseURL: &auth.DynamicBaseURLOptions{AllowedHosts: []string{"app.example", "localhost:3000"}, Fallback: "https://fallback.example"},
+		TrustedOrigins: []string{"https://static.example"}})
+	want := []string{"https://fallback.example", "https://app.example", "https://localhost:3000", "http://localhost:3000", "https://static.example"}
+	if got := a.TrustedOrigins(); !slices.Equal(got, want) {
+		t.Fatal("the trusted origins are", got)
+	}
+	if !a.IsTrustedOrigin("http://localhost:3000/cb", false) || a.IsTrustedOrigin("http://app.example", false) || !strings.HasPrefix(a.TrustedOrigins()[0], "https://fallback") {
+		t.Fatal("the allowed hosts are not trusted on their schemes")
+	}
+}

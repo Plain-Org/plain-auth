@@ -67,7 +67,7 @@ func TestNativeClientLifecycle(t *testing.T) {
 	}
 	_, err = second.SignInEmail(ctx, client.SignInRequest{Email: email, Password: "wrong-password"})
 	var apiErr *authn.APIError
-	if !errors.As(err, &apiErr) || apiErr.Status != 401 || apiErr.Code != "INVALID_EMAIL_OR_PASSWORD" {
+	if !errors.As(err, &apiErr) || apiErr.Status != 401 || apiErr.Code != "INVALID_EMAIL_OR_PASSWORD" || apiErr.StatusText() != "Unauthorized" {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	signed, err := second.SignInEmail(ctx, client.SignInRequest{Email: email, Password: password, CallbackURL: "/profile"})
@@ -126,7 +126,7 @@ func TestTransportErrorsAndCancellation(t *testing.T) {
 	}
 	_, err = c.GetSession(t.Context())
 	var apiErr *authn.APIError
-	if !errors.As(err, &apiErr) || apiErr.Status != 502 || apiErr.Message == "" {
+	if !errors.As(err, &apiErr) || apiErr.Status != 502 || apiErr.Message == "" || apiErr.StatusText() != "Bad Gateway" {
 		t.Fatalf("missing status: %v", err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())

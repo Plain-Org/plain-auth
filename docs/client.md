@@ -32,7 +32,7 @@ func login(ctx context.Context, endpoint, email, password string) (*plainauth.Se
 }
 ```
 
-`GetSession` returns `nil, nil` when the caller has no active session. A signed-in guest has a session and an `isAnonymous` user field. Typed methods also cover email signup, listing sessions, revoking one session, revoking other sessions, revoking all sessions and signing out. When an endpoint returns an HTTP error, `errors.As` exposes the numeric status along with the server’s error code and message. Caller cancellation passes through the supplied context.
+`GetSession` returns `nil, nil` when the caller has no active session. A signed-in guest has a session and an `isAnonymous` user field. Typed methods also cover email signup, listing sessions, revoking one session, revoking other sessions, revoking all sessions and signing out. When an endpoint returns an HTTP error, `errors.As` exposes the numeric status along with the server’s error code and message, and `StatusText` gives the status's standard text, such as `Unauthorized`. Caller cancellation passes through the supplied context.
 
 Use `c.Do(ctx, method, route, input, output)` for JSON plugin and account endpoints. Routes begin with a slash and are relative to the auth mount. Pass a Go struct or map as input and a pointer to decode the response, or use `nil` for either argument.
 

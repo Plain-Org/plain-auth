@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/Plain-Org/plain-auth/internal/httporigin"
@@ -24,8 +25,10 @@ type requestScope struct {
 	// reached is the origin of the host the request reached, from its Host
 	// or a trusted X-Forwarded-Host, whether allowed or not.
 	reached string
-	// origins are the rules TrustedOriginsForRequest added.
+	// origins are the rules TrustedOriginsForRequest added, and added the
+	// patterns they were compiled from.
 	origins []httporigin.Rule
+	added   []string
 }
 
 // CheckRequestOrigin applies the handler's cross-site request check to a
@@ -59,35 +62,61 @@ func (a *Auth) withRequestScope(r *http.Request) (*http.Request, error) {
 		}
 	}
 	if a.opts.TrustedOriginsForRequest != nil {
-		rules, err := a.requestTrustedOrigins(r)
+		added, rules, err := a.requestTrustedOrigins(r)
 		if err != nil {
 			return nil, err
 		}
-		scope.origins = rules
+		scope.added, scope.origins = added, rules
 	}
 	return r.WithContext(context.WithValue(r.Context(), requestScopeKey{a}, scope)), nil
 }
 
-// requestTrustedOrigins runs TrustedOriginsForRequest for r.
-func (a *Auth) requestTrustedOrigins(r *http.Request) ([]httporigin.Rule, error) {
+// requestTrustedOrigins runs TrustedOriginsForRequest for r and returns the
+// patterns it added with their compiled rules.
+func (a *Auth) requestTrustedOrigins(r *http.Request) ([]string, []httporigin.Rule, error) {
 	list, err := a.opts.TrustedOriginsForRequest(accountObserverRequest(r.Context(), r))
 	var problem *APIError
 	if errors.As(err, &problem) && problem != nil && problem.Status >= 400 && problem.Status <= 599 {
-		return nil, problem
+		return nil, nil, problem
 	}
 	if err != nil {
 		a.Logger().ErrorContext(r.Context(), "auth: TrustedOriginsForRequest failed")
 		// %v keeps the host's text for OnAPIError but not its error types,
 		// so the response is always a generic 500.
-		return nil, fmt.Errorf("auth: TrustedOriginsForRequest: %v", err)
+		return nil, nil, fmt.Errorf("auth: TrustedOriginsForRequest: %v", err)
 	}
 	list = slices.DeleteFunc(slices.Clone(list), func(s string) bool { return s == "" })
 	rules, err := httporigin.Compile("TrustedOriginsForRequest", list)
 	if err != nil {
 		a.Logger().ErrorContext(r.Context(), "auth: TrustedOriginsForRequest returned an invalid origin")
-		return nil, err
+		return nil, nil, err
 	}
-	return rules, nil
+	return list, rules, nil
+}
+
+// TrustedOrigins returns the origin patterns trusted on every request: the
+// BaseURL origin, or the DynamicBaseURL fallback's, then the DynamicBaseURL
+// allowed hosts on the schemes they serve, TrustedOrigins and
+// AUTH_TRUSTED_ORIGINS. Endpoint code uses EndpointContext.TrustedOrigins,
+// which adds the origins TrustedOriginsForRequest returned.
+func (a *Auth) TrustedOrigins() []string {
+	var list []string
+	if base, err := url.Parse(a.opts.BaseURL); err == nil && a.opts.BaseURL != "" {
+		if origin := httporigin.Canonical(base); origin != "" {
+			list = append(list, origin)
+		}
+	}
+	return append(list, a.opts.TrustedOrigins...)
+}
+
+// IsTrustedOrigin reports whether raw matches a trusted origin, as browser
+// requests and callbacks are checked, or, with allowRelativePaths, is a safe
+// path on this instance: one leading slash, and no backslash, control
+// character or encoded separator. DisableOriginCheck does not change the
+// answer. Endpoint code uses EndpointContext.IsTrustedOrigin, which also
+// trusts the origins TrustedOriginsForRequest added.
+func (a *Auth) IsTrustedOrigin(raw string, allowRelativePaths bool) bool {
+	return a.trustedTarget(context.Background(), raw, allowRelativePaths, false)
 }
 
 // originRules returns the static trusted origins, followed by any that

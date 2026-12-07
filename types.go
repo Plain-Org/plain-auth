@@ -432,6 +432,10 @@ type APIError struct {
 
 func (e *APIError) Error() string { return e.Message }
 
+// StatusText returns the standard text for the error's HTTP status, such as
+// "Bad Request", or "" for an unknown status.
+func (e *APIError) StatusText() string { return http.StatusText(e.Status) }
+
 // MissingPermissionsError identifies individual grants that an actor may not delegate.
 type MissingPermissionsError struct {
 	*APIError

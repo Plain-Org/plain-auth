@@ -189,6 +189,23 @@ func (c EndpointContext) RequestOrigin() (string, bool) {
 	return c.Auth.reachedOrigin(c.context())
 }
 
+// TrustedOrigins returns Auth.TrustedOrigins followed by the origins
+// TrustedOriginsForRequest returned for this request.
+func (c EndpointContext) TrustedOrigins() []string {
+	list := c.Auth.TrustedOrigins()
+	if s, _ := c.context().Value(requestScopeKey{c.Auth}).(*requestScope); s != nil {
+		list = append(list, s.added...)
+	}
+	return list
+}
+
+// IsTrustedOrigin is Auth.IsTrustedOrigin for this request: the origins
+// TrustedOriginsForRequest added and, with DynamicBaseURL, the host the
+// request resolved to are trusted too.
+func (c EndpointContext) IsTrustedOrigin(raw string, allowRelativePaths bool) bool {
+	return c.Auth.trustedTarget(c.context(), raw, allowRelativePaths, false)
+}
+
 // ErrorPageURL returns the browser error destination for this request.
 func (c EndpointContext) ErrorPageURL() (string, error) {
 	return c.Auth.errorPageURL(c.context())

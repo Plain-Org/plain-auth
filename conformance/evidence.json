@@ -53650,6 +53650,12 @@
       "label": "Auth.CallbackURL accepts a relative path or a URL whose origin matches a configured trusted origin, wildcards and the AUTH_TRUSTED_ORIGINS list included, and refuses any other",
       "test": "conformance/goapi/trusted_origins_test.go",
       "marker": "{\"/dashboard\", true},"
+    },
+    {
+      "label": "Auth.IsTrustedOrigin and EndpointContext.IsTrustedOrigin check a URL against the trusted origins, wildcards and custom schemes included, accept a safe relative path only when allowed, and ignore DisableOriginCheck",
+      "test": "conformance/goapi/trusted_origin_helpers_test.go",
+      "marker": "t.Errorf(\"IsTrustedOrigin(%q) is not %v\", raw, want)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/rate-limit.mdx": [
@@ -54618,6 +54624,35 @@
       "label": "Behind a frontend that forwards the auth mount, the session cookie is host-only for the frontend, and sign-up, session reads and sign-out work through it",
       "test": "conformance/goapi/reverse_proxy_test.go",
       "marker": "t.Fatal(\"the session outlived sign-out through the proxy:\", session, err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L370/`statusText`": [
+    {
+      "label": "A Go client HTTP error gives its status's standard text through APIError.StatusText, such as Unauthorized for a refused sign-in and Bad Gateway for a gateway failure",
+      "test": "client/client_test.go",
+      "marker": "if !errors.As(err, &apiErr) || apiErr.Status != 401 || apiErr.Code != \"INVALID_EMAIL_OR_PASSWORD\" || apiErr.StatusText() != \"Unauthorized\" {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L153/`trustedOrigins`": [
+    {
+      "label": "Auth.TrustedOrigins lists the instance's origin and the configured patterns, and EndpointContext.TrustedOrigins adds the origins TrustedOriginsForRequest returned for that request",
+      "test": "conformance/goapi/trusted_origin_helpers_test.go",
+      "marker": "t.Fatal(\"the request's trusted origins are\", with.Origins, \"and\", without.Origins)",
+      "complete": true
+    },
+    {
+      "label": "With DynamicBaseURL the trusted origins list the fallback's origin and every allowed host on the schemes it serves",
+      "test": "conformance/goapi/trusted_origin_helpers_test.go",
+      "marker": "want := []string{\"https://fallback.example\", \"https://app.example\", \"https://localhost:3000\", \"http://localhost:3000\", \"https://static.example\"}"
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L428": [
+    {
+      "label": "A plugin endpoint checks URLs with EndpointContext.IsTrustedOrigin against the same origins as built-in endpoints, including the ones TrustedOriginsForRequest added for the request",
+      "test": "conformance/goapi/trusted_origin_helpers_test.go",
+      "marker": "t.Fatal(\"a request-added origin was trusted\", with.Trusted, without.Trusted)",
       "complete": true
     }
   ]

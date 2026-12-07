@@ -729,6 +729,12 @@ func (a *Auth) validateRouteCallbacks(ctx context.Context, route string, body wi
 // trustedURL reports whether raw is a trusted origin or, when relative is
 // set, a trusted callback. The request ctx belongs to may add origins.
 func (a *Auth) trustedURL(ctx context.Context, raw string, relative bool) bool {
+	return a.trustedTarget(ctx, raw, relative, relative && a.opts.DisableOriginCheck)
+}
+
+// trustedTarget is trustedURL; anyTarget accepts every redirect target
+// whose scheme cannot run code, as DisableOriginCheck does.
+func (a *Auth) trustedTarget(ctx context.Context, raw string, relative, anyTarget bool) bool {
 	if strings.ContainsRune(raw, '\\') || strings.IndexFunc(raw, unicode.IsControl) >= 0 {
 		return false
 	}
@@ -736,7 +742,7 @@ func (a *Auth) trustedURL(ctx context.Context, raw string, relative bool) bool {
 	if err != nil || u.User != nil {
 		return false
 	}
-	if relative && a.opts.DisableOriginCheck {
+	if anyTarget {
 		// Redirect targets are accepted as given, except schemes that can run
 		// code or read local data; origins are still checked.
 		return !httporigin.DeniedScheme(u.Scheme)
