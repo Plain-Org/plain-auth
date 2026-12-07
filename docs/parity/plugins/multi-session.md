@@ -4,7 +4,7 @@
 
 ## Interfaces
 
-- [ ] Multi session endpoints, types and options
+- [x] Multi session endpoints, types and options ([test](../../../conformance/core.test.mjs#L560))
   - [x] Remember, list, switch, revoke and sign out accounts per browser with the official client on both servers, leaving another browser's session alone ([test](../../../conformance/core.test.mjs#L560))
   - [x] `multiSessionClient` ([test](../../../conformance/core.test.mjs#L580))
     - [x] Use the public browser client to list, select, revoke, and sign out across independent cookie jars ([test](../../../conformance/core.test.mjs#L560))
@@ -26,9 +26,10 @@
     - [x] Use the public browser client to list, select, revoke, and sign out across independent cookie jars ([test](../../../conformance/core.test.mjs#L560))
     - [x] Switch to the next remembered login after the active one is revoked, and leave none active after the last is revoked ([test](../../../plugins/multisession/multisession_test.go#L177))
     - [x] Refuse revocation with UNAUTHORIZED when the browser has no active login ([test](../../../plugins/multisession/multisession_test.go#L166))
-  - [ ] `MultiSessionConfig`
+  - [x] `MultiSessionConfig` ([test](../../../plugins/multisession/multisession_test.go#L363))
     - [x] Remember five accounts by default while allowing another account to sign in ([test](../../../plugins/multisession/multisession_test.go#L287))
     - [x] Honor a zero limit and reject negative limits ([test](../../../plugins/multisession/multisession_test.go#L247))
+    - [x] Remember five accounts by default, the configured number, or none at zero, keep the newest login active, and refuse a negative limit ([test](../../../plugins/multisession/multisession_test.go#L363))
     - [x] `maximumSessions` ([test](../../../plugins/multisession/multisession_test.go#L287))
       - [x] Remember five accounts per browser when no maximum is set ([test](../../../plugins/multisession/multisession_test.go#L287))
       - [x] Remember only the first two of three accounts under a maximum of two, on both servers ([test](../../../conformance/core.test.mjs#L576))

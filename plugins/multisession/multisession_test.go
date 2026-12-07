@@ -356,3 +356,34 @@ func TestDeviceListShowsEachAccountOnce(t *testing.T) {
 		}
 	}
 }
+
+// MaximumSessions caps the accounts a device remembers: five by default,
+// the configured number, or none at zero, while the newest login stays the
+// active session; a negative limit is refused.
+func TestMaximumSessionsTable(t *testing.T) {
+	two, zero := 2, 0
+	for _, tc := range []struct {
+		name    string
+		limit   *int
+		signUps int
+		want    int
+	}{{"default", nil, 6, 5}, {"two", &two, 3, 2}, {"zero", &zero, 2, 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, tc.limit)
+			c, _ := f.device(t)
+			var newest string
+			for i := range tc.signUps {
+				newest = register(t, c, tc.name+string(rune('a'+i))+"@example.test", true)
+			}
+			rows, err := c.ListDeviceSessions(t.Context())
+			if err != nil || len(rows) != tc.want {
+				t.Fatalf("%d accounts remembered, want %d: %v", len(rows), tc.want, err)
+			}
+			assertActive(t, c, newest)
+		})
+	}
+	negative := -1
+	if _, err := multisession.New(multisession.Options{MaximumSessions: &negative}); err == nil {
+		t.Fatal("a negative maximum was accepted")
+	}
+}

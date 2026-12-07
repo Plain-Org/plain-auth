@@ -4733,6 +4733,12 @@
       "label": "Honor a zero limit and reject negative limits",
       "test": "plugins/multisession/multisession_test.go",
       "marker": "zero maximum still remembers accounts"
+    },
+    {
+      "label": "Remember five accounts by default, the configured number, or none at zero, keep the newest login active, and refuse a negative limit",
+      "test": "plugins/multisession/multisession_test.go",
+      "marker": "func TestMaximumSessionsTable(",
+      "complete": true
     }
   ],
   "plugin-symbol/multi-session/multiSession": [
