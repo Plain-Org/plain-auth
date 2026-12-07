@@ -9,8 +9,9 @@
   - [x] `createCimdClientDiscovery` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
     - [x] Discover clients from metadata documents through the OAuth provider's endpoints: authorize, consent, PKCE code exchange, UserInfo, refresh, same-origin keys and refetched fields, never a local client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
   - [ ] `cimd`
-  - [ ] `fetchClientMetadataResource`
-    - [x] Fetch metadata resources over HTTPS GET and HEAD only, pinning the vetted public addresses of one lookup, returning redirects unfollowed, refusing upgrades and bounding concurrent lookups ([test](../../../plugins/cimd/transport_test.go#L57))
+  - [x] `fetchClientMetadataResource` ([test](../../../plugins/cimd/transport_test.go#L167))
+    - [x] Fetch metadata resources over HTTPS GET and HEAD only, pinning the vetted public addresses of one lookup, returning redirects unfollowed, refusing upgrades and bounding concurrent lookups ([test](../../../plugins/cimd/transport_test.go#L58))
+    - [x] Fetch over HTTPS only, pinned to vetted public addresses, refusing private answers and literals, requiring a certificate that names the host or IP literal, with the 16-lookup bound tested in TestTransportLookupLimit ([test](../../../plugins/cimd/transport_test.go#L167))
   - [x] `CimdClientCreatedEvent` ([test](../../../plugins/cimd/resolver_test.go#L430))
     - [x] Report a newly stored client with its document and request headers ([test](../../../plugins/cimd/resolver_test.go#L430))
   - [x] `CimdClientRefreshedEvent` ([test](../../../plugins/cimd/resolver_test.go#L430))

@@ -53736,6 +53736,12 @@
       "label": "Fetch metadata resources over HTTPS GET and HEAD only, pinning the vetted public addresses of one lookup, returning redirects unfollowed, refusing upgrades and bounding concurrent lookups",
       "test": "plugins/cimd/transport_test.go",
       "marker": "func TestTransport("
+    },
+    {
+      "label": "Fetch over HTTPS only, pinned to vetted public addresses, refusing private answers and literals, requiring a certificate that names the host or IP literal, with the 16-lookup bound tested in TestTransportLookupLimit",
+      "test": "plugins/cimd/transport_test.go",
+      "marker": "a certificate without the IP literal was accepted",
+      "complete": true
     }
   ],
   "plugin-symbol/cimd/CimdMetadataFetchPolicy": [

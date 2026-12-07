@@ -3,6 +3,7 @@ package cimd
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"net"
 	"net/http"
@@ -154,6 +155,16 @@ func TestTransport(t *testing.T) {
 	res.Body.Close()
 	if literalLookups.Load() != 0 || strings.Join(*literalDials, ",") != "[2606:4700::1111]:443" || read().sni != "" {
 		t.Fatal("an IP literal was looked up or sent SNI", literalLookups.Load(), *literalDials, read().sni)
+	}
+	// With verification on, the certificate must name the host or the IP
+	// literal: the test certificate names example.com only.
+	var hostname x509.HostnameError
+	if _, err := get(t, tr, http.MethodGet, "https://other.example/c"); !errors.As(err, &hostname) {
+		t.Fatal("a certificate for another host was accepted", err)
+	}
+	verified, _, _ := pinnedServer(t, func(http.ResponseWriter, *http.Request) {}, nil, nil)
+	if _, err := get(t, verified, http.MethodGet, "https://[2606:4700::1111]/c"); !errors.As(err, &hostname) {
+		t.Fatal("a certificate without the IP literal was accepted", err)
 	}
 }
 
