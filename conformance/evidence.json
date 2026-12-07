@@ -10894,6 +10894,12 @@
       "label": "Refuse a wrong password for a registered number with 401 INVALID_PHONE_NUMBER_OR_PASSWORD",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "PhoneSignInRequest{PhoneNumber: number, Password: \"wrong-password\"}"
+    },
+    {
+      "label": "A number no account holds and a phone-only account without a password answer 401 INVALID_PHONE_NUMBER_OR_PASSWORD and an over-long password 400 PASSWORD_TOO_LONG, each without a cookie; a wrong password, rememberMe, two-factor and validator refusals are covered by their own cases",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin/phone-number/POST /phone-number/send-otp": [
@@ -10934,6 +10940,12 @@
       "label": "Sign up exactly once when six verify requests race for one code across two handlers",
       "test": "adapters/sqlstore/phone_code_hooks_test.go",
       "marker": "t.Fatal(\"six concurrent verifications signed up\", signedUp, \"times with\", spends, \"spends\")"
+    },
+    {
+      "label": "Without sign-up on verification, a new number's code is spent, the route answers 500 FAILED_TO_UPDATE_USER without a cookie, and no account is created; the other branches are covered by the phone account cases",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin/phone-number/POST /phone-number/request-password-reset": [
@@ -10964,6 +10976,12 @@
       "label": "Refuse a wrong reset code, accept the delivered code once and refuse its replay with OTP_NOT_FOUND",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "phoneError(t, browser.ResetPhonePassword(ctx, number, code, \"correct-phrase-129\"), 400, \"OTP_NOT_FOUND\")"
+    },
+    {
+      "label": "An unverified number's code answers 400 PHONE_NUMBER_PENDING_VERIFICATION and leaves the password, a code for a number no account holds answers 400 UNEXPECTED_ERROR, and a too short or too long new password answers before the code is judged, leaving it unspent for the reset that follows; wrong and spent codes are covered by their own cases",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin/phone-number/ consumePhoneNumberOTP (server API only)": [
@@ -11074,6 +11092,12 @@
       "label": "Answer 401 PHONE_NUMBER_NOT_VERIFIED over HTTP to an unverified number's password sign-in and call the code sender once",
       "test": "adapters/sqlstore/phone_delivery_test.go",
       "marker": "t.Fatal(\"an unverified phone sign-in answered\", status, body, sends)"
+    },
+    {
+      "label": "With RequireVerification, a reset code for an imported unverified number answers 400 PHONE_NUMBER_PENDING_VERIFICATION and the password keeps working; the sign-in refusal and verification request are covered by the account policy case",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/PhoneNumberOptions/callbackOnVerification": [
@@ -11214,6 +11238,12 @@
       "label": "Sign in with a phone number and the password set by phone reset, after a wrong password is refused",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "t.Fatal(\"phone login did not bind the reset credential\")"
+    },
+    {
+      "label": "A phone-only account created by verification has no password, so password sign-in answers 401 INVALID_PHONE_NUMBER_OR_PASSWORD until a reset sets one, after which it signs in",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L210": [
@@ -39904,6 +39934,12 @@
       "label": "Send no password reset code to an unverified number",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "t.Fatal(\"unverified reset leaked a delivery\")"
+    },
+    {
+      "label": "Resetting the password of an unverified number answers 400 PHONE_NUMBER_PENDING_VERIFICATION and the account's password still signs in",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L401/`phoneNumberUserTableFields.phoneNumber`": [
@@ -40322,6 +40358,11 @@
       "label": "Answer with the same phone error codes on both servers for a wrong code, a spent code, a wrong password, a held number and a direct number change",
       "test": "conformance/phone-contract.mjs",
       "marker": "\"PHONE_NUMBER_CANNOT_BE_UPDATED\");"
+    },
+    {
+      "label": "UNEXPECTED_ERROR, PHONE_NUMBER_PENDING_VERIFICATION, INVALID_PHONE_NUMBER_OR_PASSWORD and OTP_NOT_FOUND answer over HTTP with their status and message",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {"
     }
   ],
   "plugin-symbol/phone-number/phoneNumber": [

@@ -12,30 +12,34 @@
     - [x] Send codes through one runtime's released phone client and verify them through the other's on a shared database ([test](../../../conformance/phone-user-fields.mjs#L54))
   - [ ] `PHONE_NUMBER_ERROR_CODES`
     - [x] Answer with the same phone error codes on both servers for a wrong code, a spent code, a wrong password, a held number and a direct number change ([test](../../../conformance/phone-contract.mjs#L58))
+    - [x] UNEXPECTED_ERROR, PHONE_NUMBER_PENDING_VERIFICATION, INVALID_PHONE_NUMBER_OR_PASSWORD and OTP_NOT_FOUND answer over HTTP with their status and message ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
   - [ ] `phoneNumber`
     - [x] Build the plugin with phonenumber.New and run send, verify, reset, password sign-in, linking and profile guards over HTTP ([test](../../../adapters/sqlstore/phone_accounts_test.go#L19))
   - [ ] `consumePhoneNumberOTP (server API only)`
     - [x] Spend a code exactly once across competing processes and keep the operation off HTTP ([test](../../../adapters/sqlstore/phone_test.go#L150))
     - [x] Consume a phone code from Go with only the code's delete hooks running, creating no user or session ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L917))
-  - [ ] `POST /sign-in/phone-number`
+  - [x] `POST /sign-in/phone-number` ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
     - [x] Return a session after a valid password and challenge an enrolled account ([test](../../../adapters/sqlstore/phone_accounts_test.go#L300))
     - [x] Refuse a wrong password for a registered number with 401 INVALID_PHONE_NUMBER_OR_PASSWORD ([test](../../../adapters/sqlstore/phone_accounts_test.go#L106))
+    - [x] A number no account holds and a phone-only account without a password answer 401 INVALID_PHONE_NUMBER_OR_PASSWORD and an over-long password 400 PASSWORD_TOO_LONG, each without a cookie; a wrong password, rememberMe, two-factor and validator refusals are covered by their own cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
   - [x] `POST /phone-number/send-otp` ([test](../../../adapters/sqlstore/phone_options_test.go#L162))
     - [x] Deliver a fresh code through the Go SDK and persist its attempt counter ([test](../../../adapters/sqlstore/phone_test.go#L90))
     - [x] Answer 501 SEND_OTP_NOT_IMPLEMENTED from the send route when SendOTP is unset, before the number validator runs, and store no code ([test](../../../adapters/sqlstore/phone_options_test.go#L162))
-  - [ ] `POST /phone-number/verify`
+  - [x] `POST /phone-number/verify` ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
     - [x] Verify a first-use number, suppress session creation, link to an owner and reject reuse ([test](../../../conformance/phone-contract.mjs#L68))
     - [x] Count an incorrect anonymous link attempt, spend a correct proof and keep the caller signed out on both servers ([test](../../../conformance/phone-contract.mjs#L31))
     - [x] Exchange phone proofs between both runtimes, accept declared new-user inputs, then preserve the profile on returning verification and phone replacement ([test](../../../conformance/phone-user-fields.mjs#L87))
     - [x] ValidateUserInfo sees the new phone user with the verified number and can refuse it with a 403 ([test](../../../conformance/goapi/user_validation_test.go#L162))
     - [x] Sign up exactly once when six verify requests race for one code across two handlers ([test](../../../adapters/sqlstore/phone_code_hooks_test.go#L232))
+    - [x] Without sign-up on verification, a new number's code is spent, the route answers 500 FAILED_TO_UPDATE_USER without a cookie, and no account is created; the other branches are covered by the phone account cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
   - [x] `POST /phone-number/request-password-reset` ([test](../../../conformance/phone-contract.mjs#L45))
     - [x] Hide unknown and unverified users from reset callers and suppress ineligible SMS ([test](../../../adapters/sqlstore/phone_accounts_test.go#L284))
     - [x] Answer status true to a reset request for a verified number on both servers and deliver a six-digit code to it ([test](../../../conformance/phone-contract.mjs#L45))
-  - [ ] `POST /phone-number/reset-password`
+  - [x] `POST /phone-number/reset-password` ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
     - [x] Reset the verified owner’s credential once and reject a proof after ownership changes ([test](../../../adapters/sqlstore/phone_accounts_test.go#L152))
     - [x] Deliver the verified phone profile to the callback after password recovery ([test](../../../adapters/sqlstore/password_reset_hook_test.go#L66))
     - [x] Refuse a wrong reset code, accept the delivered code once and refuse its replay with OTP_NOT_FOUND ([test](../../../adapters/sqlstore/phone_accounts_test.go#L100))
+    - [x] An unverified number's code answers 400 PHONE_NUMBER_PENDING_VERIFICATION and leaves the password, a code for a number no account holds answers 400 UNEXPECTED_ERROR, and a too short or too long new password answers before the code is judged, leaving it unspent for the reset that follows; wrong and spent codes are covered by their own cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
   - [x] `UserWithPhoneNumber` ([test](../../../conformance/phone-contract.mjs#L41))
     - [x] Return the verified phone number and clear the verification flag on disassociation ([test](../../../conformance/phone-contract.mjs#L62))
     - [x] Return phoneNumber and phoneNumberVerified on the user after verification on both servers ([test](../../../conformance/phone-contract.mjs#L41))
@@ -58,9 +62,10 @@
     - [x] `phoneNumberValidator` ([test](../../../adapters/sqlstore/phone_options_test.go#L178))
       - [x] Reject a number before invoking the delivery adapter ([test](../../../adapters/sqlstore/phone_test.go#L73))
       - [x] Refuse a number the validator rejects with 400 INVALID_PHONE_NUMBER on the send route, password sign-in, verification and reset requests, texting nothing and setting no session cookie (deviation: the validator guards every phone route) ([test](../../../adapters/sqlstore/phone_options_test.go#L178))
-    - [ ] `requireVerification`
+    - [x] `requireVerification` ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
       - [x] Gate imported unverified phone credentials and request a verification proof ([test](../../../adapters/sqlstore/phone_accounts_test.go#L289))
       - [x] Answer 401 PHONE_NUMBER_NOT_VERIFIED over HTTP to an unverified number's password sign-in and call the code sender once ([test](../../../adapters/sqlstore/phone_delivery_test.go#L61))
+      - [x] With RequireVerification, a reset code for an imported unverified number answers 400 PHONE_NUMBER_PENDING_VERIFICATION and the password keeps working; the sign-in refusal and verification request are covered by the account policy case ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
     - [x] `callbackOnVerification` ([test](../../../adapters/sqlstore/phone_accounts_test.go#L31))
       - [x] Run the callback on confirmed signup, existing-account verification and owner linking ([test](../../../adapters/sqlstore/phone_accounts_test.go#L156))
       - [x] Pass the verified number and a user holding that number to the verification callback ([test](../../../adapters/sqlstore/phone_accounts_test.go#L31))
@@ -111,6 +116,7 @@
     - [ ] Sign In with Phone Number
       - [x] Sign in using the canonical account credential ([test](../../../conformance/phone-contract.mjs#L53))
       - [x] Sign in with a phone number and the password set by phone reset, after a wrong password is refused ([test](../../../adapters/sqlstore/phone_accounts_test.go#L112))
+      - [x] A phone-only account created by verification has no password, so password sign-in answers 401 INVALID_PHONE_NUMBER_OR_PASSWORD until a reset sets one, after which it signs in ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
       - [ ] `POST /sign-in/phone-number`
         - [x] Answer a phone-number password sign-in with only a token and the user, on both servers ([test](../../../conformance/phone-contract.mjs#L52))
         - [x] Sign in with phoneNumber and password (rememberMe false), refuse a wrong password, return only the token and user, and hold a session for that token, on both servers ([test](../../../conformance/phone-contract.mjs#L54))
@@ -175,9 +181,10 @@
         - [x] Give a first-use phone account the email the temporary-email function returns, on both servers ([test](../../../conformance/phone-contract.mjs#L42))
       - [x] `getTempName` ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L209))
         - [x] Use the configured name function for a first-use phone account, and the number itself when none is set ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L209))
-    - [ ] `requireVerification`
+    - [x] `requireVerification` ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
       - [x] Refuse an unverified number's password sign-in with PHONE_NUMBER_NOT_VERIFIED and text it a verification code ([test](../../../adapters/sqlstore/phone_accounts_test.go#L289))
       - [x] Send no password reset code to an unverified number ([test](../../../adapters/sqlstore/phone_accounts_test.go#L284))
+      - [x] Resetting the password of an unverified number answers 400 PHONE_NUMBER_PENDING_VERIFICATION and the account's password still signs in ([test](../../../adapters/sqlstore/phone_branches_test.go#L102))
   - [x] Schema ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Generate the user table with the two phone-number columns with the same DDL as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] User Table ([test](../../../conformance/schema.test.mjs#L106))
