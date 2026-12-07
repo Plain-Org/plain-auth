@@ -281,4 +281,20 @@ func TestAdvertisedMetadataOrder(t *testing.T) {
 		!slices.Equal(openid.ClaimsSupported, []string{"email", "sub"}) {
 		t.Fatal("the advertised metadata did not appear exactly as configured", openid, server)
 	}
+	// The introspection and revocation lists keep their defaults.
+	if !slices.Equal(server.IntrospectionEndpointAuthMethods, []string{"client_secret_basic", "client_secret_post", "private_key_jwt"}) ||
+		!slices.Equal(server.RevocationEndpointAuthMethods, server.IntrospectionEndpointAuthMethods) {
+		t.Fatal("the advertised token methods changed the other endpoints' lists", server.IntrospectionEndpointAuthMethods, server.RevocationEndpointAuthMethods)
+	}
+	// An unconfigured scope or an empty, repeated or unknown method is refused.
+	for name, meta := range map[string]op.IssuerMetadataOptions{
+		"unconfigured scope": {Scopes: []string{"billing"}},
+		"empty method":       {TokenAuthMethods: []string{""}},
+		"repeated method":    {TokenAuthMethods: []string{"none", "none"}},
+		"unknown method":     {TokenAuthMethods: []string{"tls_client_auth"}},
+	} {
+		if _, err := op.New(op.Options{Scopes: []string{"openid", "email", "reports"}, Metadata: meta}); err == nil {
+			t.Errorf("New accepted advertised metadata with an %s", name)
+		}
+	}
 }

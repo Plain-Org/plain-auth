@@ -19708,6 +19708,12 @@
       "label": "Advertise exactly the configured scopes and client authentication methods, in order, in both discovery documents, and the configured claims in the OpenID document",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
       "marker": "t.Fatal(\"the advertised metadata did not appear exactly as configured\", openid, server)"
+    },
+    {
+      "label": "Advertise the configured scopes, token methods and claims in order, keep the other endpoints' method lists, and refuse an unconfigured scope or an empty, repeated or unknown method",
+      "test": "plugins/oauthprovider/openid_metadata_test.go",
+      "marker": "New accepted advertised metadata with an %s",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L8": [
