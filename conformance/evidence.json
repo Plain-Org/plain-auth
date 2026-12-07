@@ -55148,5 +55148,13 @@
       "marker": "t.Fatal(\"New accepted a store without the plugin's columns:\", err)",
       "complete": true
     }
+  ],
+  "docs/content/docs/guides/your-first-plugin.mdx#L232": [
+    {
+      "label": "generate, migrate and check combine a repeated --user-fields or --session-fields flag, so a plugin's field file adds its columns beside the application's, and a name declared in two files is refused before anything is printed",
+      "test": "cmd/authctl/user_fields_test.go",
+      "marker": "t.Fatalf(\"a name in two files answered %v and printed %q\", err, stdout.String())",
+      "complete": true
+    }
   ]
 }

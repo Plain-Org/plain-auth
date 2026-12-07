@@ -30,7 +30,7 @@ func createAdmin(ctx context.Context, args []string, in io.Reader, out, errOut i
 	name := fs.String("name", "Admin", "Administrator display name")
 	roles := fs.String("role", "admin", "Comma-separated roles to grant")
 	data := fs.String("data", "", "JSON object with the image and additional user fields to set")
-	userFile := schemaPathFlag(fs, "user-fields", "user fields")
+	userFiles := schemaPathsFlag(fs, "user-fields", "user fields")
 	unverified := fs.Bool("no-email-verified", false, "Leave the email unverified")
 	force := fs.Bool("force", false, "Create the administrator even when the database already has users")
 	yes := yesFlag(fs, "Same as --force")
@@ -53,7 +53,7 @@ func createAdmin(ctx context.Context, args []string, in io.Reader, out, errOut i
 		bootstrap.Roles = append(bootstrap.Roles, strings.TrimSpace(role))
 	}
 	var err error
-	if bootstrap.UserFields, err = loadSchemaFile(*userFile, "user fields", schema.ReadUserFields); err != nil {
+	if bootstrap.UserFields, err = loadFieldFiles(*userFiles, "user fields", schema.ReadUserFields); err != nil {
 		return err
 	}
 	if bootstrap.Image, bootstrap.Values, err = adminData(*data); err != nil {

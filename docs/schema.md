@@ -142,6 +142,8 @@ authctl check schema --dialect postgres --account-fields account-fields.json
 
 Account ownership, credentials, scopes and timestamps use reserved column names. The CLI validates both logical names and physical aliases before applying a migration. [Configure provider account mapping](social.md#store-fields-on-a-linked-account) · [Account migration tests](../cmd/authctl/account_fields_test.go)
 
+Each of `--user-fields`, `--session-fields`, `--account-fields` and `--organization-role-fields` may repeat, and the files are combined. Pass a plugin's field file beside your own, since the CLI cannot read the plugins your Go program installs; a name declared in two files is refused before anything is printed or written. [Repeated field file test](../cmd/authctl/user_fields_test.go)
+
 ## OAuth authorization-server tables
 
 Use the `oauth-provider` profile to prepare storage for an application that will issue tokens to registered clients. You can add it to an existing Plain Auth database and use the resource manager to maintain audiences and client links. HTTP authorization and token issuance have separate checklist entries. [Resource management](oauth-resource-management.md) · [Authorization-server checklist](parity/plugins/oauth-provider.md)

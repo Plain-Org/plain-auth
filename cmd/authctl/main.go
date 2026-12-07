@@ -32,7 +32,7 @@ const usage = `Usage: authctl <command>
   init, check, generate, migrate and create-admin accept -c/--cwd DIR to run in DIR.
 
   check, generate and migrate accept --plugins with comma-separated schema profiles.
-  check, generate and migrate accept --user-fields FILE, --session-fields FILE, --account-fields FILE and --organization-role-fields FILE with JSON field definitions.
+  check, generate and migrate accept --user-fields FILE, --session-fields FILE, --account-fields FILE and --organization-role-fields FILE with JSON field definitions; repeat a flag to combine files, such as a plugin's.
   With the siwe plugin, --wallet-schema FILE selects the physical wallet table and columns.
   migrate --api-key-ledger includes the API-key schema and reserves existing key digests.
 `
@@ -74,10 +74,10 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		fs.SetOutput(errOut)
 		dialect := fs.String("dialect", "", "Database dialect (sqlite, postgres, mysql)")
 		pluginNames := fs.String("plugins", "", "Comma-separated schema profiles ("+strings.Join(schema.Profiles(), ", ")+")")
-		userFile := schemaPathFlag(fs, "user-fields", "user fields")
-		sessionFile := schemaPathFlag(fs, "session-fields", "session fields")
-		accountFile := schemaPathFlag(fs, "account-fields", "account fields")
-		roleFile := schemaPathFlag(fs, "organization-role-fields", "organization role fields")
+		userFiles := schemaPathsFlag(fs, "user-fields", "user fields")
+		sessionFiles := schemaPathsFlag(fs, "session-fields", "session fields")
+		accountFiles := schemaPathsFlag(fs, "account-fields", "account fields")
+		roleFiles := schemaPathsFlag(fs, "organization-role-fields", "organization role fields")
 		walletFile := schemaPathFlag(fs, "wallet-schema", "wallet schema")
 		dir := workDirFlag(fs)
 		var output string
@@ -113,11 +113,11 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 				profiles = append(profiles, strings.TrimSpace(name))
 			}
 		}
-		users, err := loadSchemaFile(*userFile, "user fields", schema.ReadUserFields)
+		users, err := loadFieldFiles(*userFiles, "user fields", schema.ReadUserFields)
 		if err != nil {
 			return err
 		}
-		sessions, err := loadSchemaFile(*sessionFile, "session fields", schema.ReadSessionFields)
+		sessions, err := loadFieldFiles(*sessionFiles, "session fields", schema.ReadSessionFields)
 		if err != nil {
 			return err
 		}
@@ -125,11 +125,11 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		accounts, err := loadSchemaFile(*accountFile, "account fields", schema.ReadAccountFields)
+		accounts, err := loadFieldFiles(*accountFiles, "account fields", schema.ReadAccountFields)
 		if err != nil {
 			return err
 		}
-		roles, err := loadSchemaFile(*roleFile, "organization role fields", schema.ReadRoleFields)
+		roles, err := loadFieldFiles(*roleFiles, "organization role fields", schema.ReadRoleFields)
 		if err != nil {
 			return err
 		}
@@ -200,6 +200,42 @@ func schemaPathFlag(fs *flag.FlagSet, name, description string) *string {
 		return nil
 	})
 	return &file
+}
+
+// schemaPathsFlag is schemaPathFlag for a flag that may repeat, such as
+// one field file for the application and one for each plugin.
+func schemaPathsFlag(fs *flag.FlagSet, name, description string) *[]string {
+	var files []string
+	fs.Func(name, "Read "+description+" from a JSON file; repeat to combine files", func(value string) error {
+		if value == "" {
+			return fmt.Errorf("a %s file is required", description)
+		}
+		files = append(files, value)
+		return nil
+	})
+	return &files
+}
+
+// loadFieldFiles reads each file and combines their declarations, refusing
+// a name declared in more than one file.
+func loadFieldFiles[F any](paths []string, description string, parse func(io.Reader) (map[string]F, error)) (map[string]F, error) {
+	var merged map[string]F
+	for _, path := range paths {
+		fields, err := loadSchemaFile(path, description, parse)
+		if err != nil {
+			return nil, err
+		}
+		for name, f := range fields {
+			if _, taken := merged[name]; taken {
+				return nil, fmt.Errorf("read %s: %q is declared in more than one file", description, name)
+			}
+			if merged == nil {
+				merged = make(map[string]F)
+			}
+			merged[name] = f
+		}
+	}
+	return merged, nil
 }
 
 func loadSchemaFile[T any](path, description string, parse func(io.Reader) (T, error)) (T, error) {

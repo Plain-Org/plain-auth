@@ -334,7 +334,7 @@
     - [ ] Custom Table Names
     - [ ] Extending Core Schema
       - [x] Generate, inspect and migrate declared provider account fields across SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/account_fields_test.go#L13))
-      - [x] authctl generate, migrate and check schema apply user and session field declarations on SQLite, PostgreSQL and MySQL, adding new columns to a populated user table ([test](../../cmd/authctl/user_fields_test.go#L67))
+      - [x] authctl generate, migrate and check schema apply user and session field declarations on SQLite, PostgreSQL and MySQL, adding new columns to a populated user table ([test](../../cmd/authctl/user_fields_test.go#L68))
       - [x] On both runtimes declared user fields share one column shape and round-trip through sign-up, sign-in, update-user and get-session: a required field is enforced, defaults apply, hidden fields stay out of sign-up, sign-in and get-session responses, the renamed column persists, and update-user refuses a client write to a server-owned field ([test](../../conformance/user-fields.mjs#L32))
       - [x] On both runtimes declared session fields get the same column shape as the other runtime's, apply defaults, omit non-returned fields and persist updateSession writes ([test](../../conformance/session-fields.mjs#L22))
       - [ ] `type`
@@ -1212,4 +1212,5 @@
     - [x] Server initiation ([test](../../conformance/goapi/plugins_test.go#L15))
       - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount with the usual origin checks, and New refuses duplicate plugin IDs, routes that clash with another plugin or a core route, and invalid paths ([test](../../conformance/goapi/plugins_test.go#L15))
     - Client initiation — *not applicable: JavaScript only*
-    - [ ] Oh yeah, the schemas!
+    - [x] Oh yeah, the schemas! ([test](../../cmd/authctl/user_fields_test.go#L257))
+      - [x] generate, migrate and check combine a repeated --user-fields or --session-fields flag, so a plugin's field file adds its columns beside the application's, and a name declared in two files is refused before anything is printed ([test](../../cmd/authctl/user_fields_test.go#L257))

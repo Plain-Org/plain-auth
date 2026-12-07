@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -218,5 +219,49 @@ func TestGenerateDateFieldDDL(t *testing.T) {
 	writeFieldConfig(t, path, `{"deadline":{"type":"date","default":"2025-02-29T01:00:00Z"}}`)
 	if out, err := fieldCommand(t, "generate", "--dialect", "sqlite", "--user-fields", path); err == nil || out != "" {
 		t.Fatal("invalid timestamp default produced SQL")
+	}
+}
+
+// A repeated field flag combines its files, so a plugin's field file can
+// sit beside the application's; a name declared in two files is refused
+// before anything is printed or written.
+func TestRepeatedFieldFiles(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	app := write("app.json", `{"plan":{"type":"string"}}`)
+	plugin := write("plugin.json", `{"birthday":{"type":"string"}}`)
+	clash := write("clash.json", `{"plan":{"type":"string"}}`)
+	device := write("device.json", `{"device":{"type":"string"}}`)
+	locale := write("locale.json", `{"locale":{"type":"string"}}`)
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		var stdout bytes.Buffer
+		if err := run(t.Context(), []string{"generate", "--dialect", dialect, "--user-fields", app, "--user-fields", plugin, "--session-fields", device, "--session-fields", locale}, &stdout, io.Discard); err != nil {
+			t.Fatal(dialect, err)
+		}
+		for _, column := range []string{"plan", "birthday", "device", "locale"} {
+			if !strings.Contains(stdout.String(), column) {
+				t.Errorf("%s: the combined schema lacks %s", dialect, column)
+			}
+		}
+	}
+	var stdout bytes.Buffer
+	err := run(t.Context(), []string{"generate", "--dialect", "sqlite", "--user-fields", app, "--user-fields", clash}, &stdout, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), `"plan" is declared in more than one file`) || stdout.Len() != 0 {
+		t.Fatalf("a name in two files answered %v and printed %q", err, stdout.String())
+	}
+	t.Setenv("AUTH_DSN", filepath.Join(dir, "auth.db"))
+	if err := run(t.Context(), []string{"migrate", "--dialect", "sqlite", "--user-fields", app, "--user-fields", plugin}, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	stdout.Reset()
+	if err := run(t.Context(), []string{"check", "--dialect", "sqlite", "--user-fields", app, "--user-fields", plugin}, &stdout, io.Discard); err != nil || !strings.Contains(stdout.String(), "Schema check passed.") {
+		t.Fatalf("checking the combined fields answered %v %q", err, stdout.String())
 	}
 }

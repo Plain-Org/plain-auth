@@ -41,7 +41,7 @@
   - [x] Open the MySQL store from a go-sql-driver DSN, round-trip creation timestamps at millisecond precision, reopen the populated schema and serve sign-up, sign-in, get-session, revocation and sign-out over HTTP ([test](../../adapters/sqlstore/engines_test.go#L24))
   - [x] Schema generation & migration ([test](../../cmd/authctl/main_test.go#L29))
     - [x] Emit table DDL from authctl generate for PostgreSQL, MySQL and SQLite ([test](../../cmd/authctl/main_test.go#L29))
-    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L68))
     - [x] Run authctl migrate twice on PostgreSQL and MySQL, add a configured session column to a populated table and report drift with authctl check ([test](../../cmd/authctl/session_fields_live_test.go#L71))
   - Joins — *not applicable: JavaScript database adapter option*
 
@@ -59,7 +59,7 @@
   - [x] Open the PostgreSQL store from a pgx connection string, reopen the populated schema and serve sign-up, sign-in, get-session, revocation and sign-out over HTTP ([test](../../adapters/sqlstore/engines_test.go#L24))
   - [x] Schema generation & migration ([test](../../cmd/authctl/main_test.go#L29))
     - [x] Emit table DDL from authctl generate for PostgreSQL, MySQL and SQLite ([test](../../cmd/authctl/main_test.go#L29))
-    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L68))
     - [x] Run authctl migrate twice on PostgreSQL and MySQL, add a configured session column to a populated table and report drift with authctl check ([test](../../cmd/authctl/session_fields_live_test.go#L71))
   - Joins — *not applicable: JavaScript database adapter option*
   - [ ] Use a non-default schema
@@ -87,7 +87,7 @@
     - [x] Roll back a failed initialization atomically ([test](../../adapters/sqlstore/sqlite_test.go#L49))
     - [x] Emit table DDL from authctl generate for PostgreSQL, MySQL and SQLite ([test](../../cmd/authctl/main_test.go#L29))
     - [x] Run authctl migrate twice against a SQLite file ([test](../../cmd/authctl/main_test.go#L38))
-    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate the configured schema with authctl, apply it with authctl migrate and pass authctl check on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L68))
   - Joins — *not applicable: JavaScript database adapter option*
 
 ## Create a Database Adapter
@@ -221,7 +221,7 @@
     - [x] Write user and session date fields through either runtime on one shared SQLite database, then read the same ISO instants through the other runtime and from the stored column ([test](../../conformance/date-fields.mjs#L5))
   - [ ] `supportsBooleans`
     - [x] Set a boolean session field to false through either runtime on a SQLite database both runtimes share, find 0 in the stored row, and read it back as false ([test](../../conformance/session-fields.mjs#L75))
-    - [x] Read a migrated boolean user column backfilled with false as a Go false on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L165))
+    - [x] Read a migrated boolean user column backfilled with false as a Go false on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L166))
   - [ ] `supportsArrays`
     - [x] Return string[] and number[] organization role fields as typed arrays from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements ([test](../../adapters/sqlstore/organization_role_fields_test.go#L143))
     - [x] Read a number[] organization role field back with its decimal, negative and zero elements, and an empty string[] field as an empty array, from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements ([test](../../adapters/sqlstore/organization_role_fields_test.go#L191))
@@ -287,17 +287,17 @@ Plain Auth ships SQL adapters for SQLite, PostgreSQL and MySQL. The checklist al
   - [x] MySQL ([test](../../adapters/sqlstore/engines_test.go#L24))
     - [x] Run the account and session lifecycle against MySQL ([test](../../adapters/sqlstore/account_contract_test.go#L15))
     - [x] Run the user, credential and session store contract against MySQL, including reopening a populated schema ([test](../../adapters/sqlstore/engines_test.go#L24))
-    - [x] Generate, migrate and check a MySQL schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate, migrate and check a MySQL schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L68))
     - [x] Compare the core MySQL tables that Open migrates with a fresh install of the other runtime's pinned SQL ([test](../../adapters/sqlstore/schema_test.go#L18))
   - [x] SQLite ([test](../../adapters/sqlstore/engines_test.go#L24))
     - [x] Run the account and session lifecycle against SQLite ([test](../../adapters/sqlstore/account_contract_test.go#L15))
     - [x] Run the user, credential and session store contract against SQLite, including reopening a populated schema ([test](../../adapters/sqlstore/engines_test.go#L24))
     - [x] Generate SQL for every dialect and migrate a SQLite file twice with authctl ([test](../../cmd/authctl/main_test.go#L14))
-    - [x] Generate, migrate and check a SQLite schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate, migrate and check a SQLite schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L68))
   - [x] PostgreSQL ([test](../../adapters/sqlstore/engines_test.go#L24))
     - [x] Run the account and session lifecycle against PostgreSQL ([test](../../adapters/sqlstore/account_contract_test.go#L15))
     - [x] Run the user, credential and session store contract against PostgreSQL, including reopening a populated schema ([test](../../adapters/sqlstore/engines_test.go#L24))
-    - [x] Generate, migrate and check a PostgreSQL schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L67))
+    - [x] Generate, migrate and check a PostgreSQL schema with authctl, then sign up against the migrated database ([test](../../cmd/authctl/user_fields_test.go#L68))
     - [x] Compare the core PostgreSQL tables that Open migrates with a fresh install of the other runtime's pinned SQL ([test](../../adapters/sqlstore/schema_test.go#L18))
   - [ ] MS SQL
 - [ ] Kysely Organization Dialects

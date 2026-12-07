@@ -80,6 +80,6 @@ For a writable field, an explicit value takes precedence. Explicit null clears a
 
 Supported values include strings, booleans, signed 32-bit integers, and timestamps. Set a timestamp with a Go `time.Time` or an RFC 3339 string. The public profile returns a UTC string with three fractional digits. SQL storage details are in the [schema guide](schema.md#configure-user-session-and-account-fields). A required field needs a supplied value or a valid default when the account is created. Explicit null is valid only on nullable fields. Choose logical and physical names that are distinct from core, plugin and reserved request fields.
 
-Use `--user-fields FILE` with `authctl generate`, `authctl migrate` and `authctl check schema`. Applications can read the same declaration with `schema.ReadUserFields`. [Schema commands](schema.md#configure-user-session-and-account-fields)
+Use `--user-fields FILE` with `authctl generate`, `authctl migrate` and `authctl check schema`. Repeat the flag to combine files, such as your own and one a [plugin](plugins.md#add-fields-to-users-and-sessions) ships for its fields; a name declared in two files is refused. Applications can read the same declaration with `schema.ReadUserFields`. [Schema commands](schema.md#configure-user-session-and-account-fields)
 
 The [feature checklist](parity/plugins/additional-fields.md) tracks the additional-fields interface.
