@@ -141,3 +141,87 @@ func TestCatalogPresetParams(t *testing.T) {
 		t.Fatal("Reddit did not send its duration:", q)
 	}
 }
+
+// Presets send the scopes a host appends after their defaults, or only the
+// ones it sets in their place, with each scope's case and punctuation kept;
+// preset parameters such as Slack's team, WeChat's language and Roblox's
+// prompt follow the host's AuthorizationParams.
+func TestCatalogPresetScopesAndParams(t *testing.T) {
+	scopes := func(name string, provider auth.OAuthProvider) string {
+		t.Helper()
+		return startAuthorization(t, name, provider, nil).Query().Get("scope")
+	}
+	with := func(name string, extra ...string) auth.OAuthProvider {
+		t.Helper()
+		p, err := New(name, "client", "secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Config.Scopes = append(p.Config.Scopes, extra...)
+		return p
+	}
+	only := func(name string, scopes ...string) auth.OAuthProvider {
+		p := with(name)
+		p.Config.Scopes = scopes
+		return p
+	}
+	for _, tc := range []struct {
+		name     string
+		provider auth.OAuthProvider
+		want     string
+	}{
+		{"linear", with("linear", "write", "issues:create", "comments:create", "timeSchedule:write", "admin"), "read write issues:create comments:create timeSchedule:write admin"},
+		{"railway", with("railway", "offline_access", "workspace:viewer", "workspace:member", "workspace:admin", "project:viewer", "project:member"),
+			"openid email profile offline_access workspace:viewer workspace:member workspace:admin project:viewer project:member"},
+		{"reddit", with("reddit", "read", "submit", "subscribe", "history"), "identity read submit subscribe history"},
+		{"cloudflare", with("cloudflare", "workers-platform.read"), "user-details.read workers-platform.read"},
+		{"facebook", with("facebook", "user_friends"), "email public_profile user_friends"},
+		{"facebook", only("facebook", "user_friends"), "user_friends"},
+		{"kakao", with("kakao", "openid"), "account_email profile_image profile_nickname openid"},
+		{"kakao", only("kakao", "profile_image", "profile_nickname"), "profile_image profile_nickname"},
+	} {
+		if got := scopes(tc.name, tc.provider); got != tc.want {
+			t.Errorf("%s scopes %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	// Railway's refresh token needs consent alongside offline_access.
+	railway := with("railway", "offline_access")
+	railway.AuthorizationParams.Set("prompt", "consent")
+	if q := startAuthorization(t, "railway", railway, nil).Query(); q.Get("prompt") != "consent" || !strings.Contains(q.Get("scope"), "offline_access") {
+		t.Fatal("Railway did not ask for consent with offline access:", q)
+	}
+	// Reddit's permanent duration travels with the added scopes.
+	reddit := Reddit("client", "secret", RedditOptions{Duration: "permanent"})
+	reddit.Config.Scopes = append(reddit.Config.Scopes, "read", "history")
+	if q := startAuthorization(t, "reddit", reddit, nil).Query(); q.Get("duration") != "permanent" || q.Get("scope") != "identity read history" {
+		t.Fatal("Reddit did not keep its duration with added scopes:", q)
+	}
+	// PayPal sends no scope unless one is configured.
+	if q := startAuthorization(t, "paypal", with("paypal"), nil).Query(); q.Has("scope") {
+		t.Fatal("PayPal sent a scope by default:", q)
+	}
+	// Slack signs in to one workspace with team.
+	slack := with("slack")
+	slack.AuthorizationParams.Set("team", "T1234567890")
+	if q := startAuthorization(t, "slack", slack, nil).Query(); q.Get("team") != "T1234567890" || q.Get("scope") != "openid profile email" {
+		t.Fatal("Slack did not send the workspace:", q)
+	}
+	// WeChat sends lang=cn by default and a host's language in its place.
+	if q := startAuthorization(t, "wechat", with("wechat"), nil).Query(); q.Get("lang") != "cn" || q.Get("appid") != "client" {
+		t.Fatal("WeChat did not send its default language:", q)
+	}
+	english := with("wechat")
+	english.AuthorizationParams.Set("lang", "en")
+	if q := startAuthorization(t, "wechat", english, nil).Query(); q.Get("lang") != "en" || q.Get("scope") != "snsapi_login" {
+		t.Fatal("WeChat did not send the configured language:", q)
+	}
+	// Roblox prompts for account choice and consent unless the host replaces it.
+	if q := startAuthorization(t, "roblox", with("roblox"), nil).Query(); q.Get("prompt") != "select_account consent" {
+		t.Fatal("Roblox did not send its default prompt:", q)
+	}
+	login := with("roblox")
+	login.AuthorizationParams.Set("prompt", "login")
+	if q := startAuthorization(t, "roblox", login, nil).Query(); q.Get("prompt") != "login" {
+		t.Fatal("Roblox did not send the configured prompt:", q)
+	}
+}

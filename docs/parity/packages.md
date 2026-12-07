@@ -208,7 +208,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Leave user fields marked not returned out of the sign-up result while returning the visible fields, on four stores ([test](../../adapters/sqlstore/user_fields_test.go#L113))
   - Shared utilities for deprecate (`./utils/deprecate`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for email (`./utils/email`)
-    - [x] Give Reddit, Roblox, TikTok and WeChat profiles without an address the same stable <id>@<provider>.placeholder.invalid email that another runtime produces from the same fixture ([test](../../providers/catalog_test.go#L203))
+    - [x] Give Reddit, Roblox, TikTok and WeChat profiles without an address the same stable <id>@<provider>.placeholder.invalid email that another runtime produces from the same fixture ([test](../../providers/catalog_test.go#L214))
   - Shared utilities for error codes (`./utils/error-codes`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for fetch metadata (`./utils/fetch-metadata`)
   - [ ] Shared utilities for host (`./utils/host`)
@@ -233,7 +233,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Report a selected plugin's missing column as a JSON schema finding and exit with status 1 ([test](../../cmd/authctl/check_test.go#L97))
   - Database adapter contract (`./db/adapter`) — *not applicable: JavaScript only*
   - [ ] OAuth protocol operations (`./oauth2`)
-    - [x] Send each catalog provider's authorization URL, scopes, extra parameters and PKCE challenge as another runtime does, then exchange the code ([test](../../providers/catalog_test.go#L163))
+    - [x] Send each catalog provider's authorization URL, scopes, extra parameters and PKCE challenge as another runtime does, then exchange the code ([test](../../providers/catalog_test.go#L164))
   - [ ] Underlying OAuth operations (`./oauth2/internal`)
     - [x] Verify a Google ID token against its signing key, accepting the bare issuer form, and refuse a wrong issuer, audience or nonce ([test](../../providers/providers_test.go#L48))
   - [ ] Instrumentation and tracing (`./instrumentation`)

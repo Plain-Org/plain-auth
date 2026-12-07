@@ -435,6 +435,13 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 		disableSignUp = disableSignUp || returned.DisableSignUp
 		p.RequireEmailVerification = p.RequireEmailVerification || returned.RequireEmailVerification
 	}
+	// A Google account outside the hosted domain has no usable profile: the
+	// browser goes to the error callback, as in another runtime, where a
+	// directly submitted ID token answers 401.
+	if id == "google" && !googleDomainAllowed(p.GoogleHostedDomain, profile) {
+		a.Logger().ErrorContext(ctx, "Google sign-in rejected: the ID token's hosted domain does not satisfy GoogleHostedDomain")
+		return fail("unable_to_get_user_info")
+	}
 	result, created, err := a.completeProfile(ctx, r, id, flow.CallbackURL, profile, tokens, OAuthLoginOptions{AccountFields: accountFields, DisableSignUp: disableSignUp, RequireEmailVerification: p.RequireEmailVerification, AllowVerifiedEmailLink: p.AllowVerifiedEmailLink, LinkUserID: flow.LinkUserID, LinkSessionToken: a.cookieToken(r.Header)})
 	// A refusal by ValidateUserInfo comes first, so no other mapping can
 	// rewrite the application's code.

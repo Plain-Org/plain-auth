@@ -40,7 +40,7 @@ func TestCatalogBrowserFlows(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var challenge string
+			var challenge, exchangeRedirect string
 			tokenCalls, profileCalls := 0, 0
 			provider.HTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				var body []byte
@@ -79,6 +79,7 @@ func TestCatalogBrowserFlows(t *testing.T) {
 					if id != "fixture-client" || secret != "fixture-secret" || r.Form.Get("grant_type") != "authorization_code" || r.Form.Get("code") != "fixture-code" {
 						t.Fatal("invalid token contract")
 					}
+					exchangeRedirect = r.Form.Get("redirect_uri")
 					verifier := r.Form.Get("code_verifier")
 					if settings.PKCE {
 						if oauth2.S256ChallengeFromVerifier(verifier) != challenge {
@@ -177,6 +178,11 @@ func TestCatalogBrowserFlows(t *testing.T) {
 			if (challenge != "") != settings.PKCE {
 				t.Fatal("authorization PKCE mismatch")
 			}
+			// Each preset returns to its own callback route under the mount.
+			callback := base + "/api/auth/callback/" + name
+			if q.Get("redirect_uri") != callback {
+				t.Fatalf("the authorization redirect_uri is %q, want %q", q.Get("redirect_uri"), callback)
+			}
 			req = httptest.NewRequest("GET", base+"/api/auth/callback/"+name+"?code=fixture-code&device_id=device&state="+url.QueryEscape(q.Get("state")), nil)
 			for _, c := range res.Result().Cookies() {
 				req.AddCookie(c)
@@ -185,6 +191,11 @@ func TestCatalogBrowserFlows(t *testing.T) {
 			h.ServeHTTP(res, req)
 			if res.Code != 302 || tokenCalls != 1 || profileCalls != 1 {
 				t.Fatalf("finish %d %s (token/profile %d/%d)", res.Code, res.Body, tokenCalls, profileCalls)
+			}
+			// The code exchange repeats the same callback, except WeChat's,
+			// which takes none.
+			if want := callback; name == "wechat" && exchangeRedirect != "" || name != "wechat" && exchangeRedirect != want {
+				t.Fatalf("the exchange redirect_uri is %q, want %q", exchangeRedirect, want)
 			}
 			req = httptest.NewRequest("GET", base+"/api/auth/get-session", nil)
 			for _, c := range res.Result().Cookies() {
@@ -332,6 +343,41 @@ func TestCatalogRefreshContracts(t *testing.T) {
 			token, err := refresh(ctx, p.Config, "rotate")
 			if err != nil || token.AccessToken != "new" || token.RefreshToken != "new-refresh" || token.Expiry.IsZero() {
 				t.Fatalf("refresh %v %v", token, err)
+			}
+		})
+	}
+}
+
+// Under a custom mount, every catalog preset sends that mount's callback
+// route as its redirect URI.
+func TestCatalogCallbackUnderBasePath(t *testing.T) {
+	for name := range catalog {
+		t.Run(name, func(t *testing.T) {
+			provider, err := New(name, "fixture-client", "fixture-secret")
+			if err != nil {
+				t.Fatal(err)
+			}
+			store, err := sqlite.Open(":memory:")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			const base = "https://app.example.org"
+			h, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: base, BasePath: "/identity", SocialProviders: map[string]auth.OAuthProvider{name: provider}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequest("POST", base+"/identity/sign-in/social", strings.NewReader(`{"provider":"`+name+`","callbackURL":"/done"}`))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Origin", base)
+			res := httptest.NewRecorder()
+			h.ServeHTTP(res, req)
+			target, err := url.Parse(res.Header().Get("Location"))
+			if res.Code != 200 || err != nil {
+				t.Fatalf("start %d %s", res.Code, res.Body)
+			}
+			if got := target.Query().Get("redirect_uri"); got != base+"/identity/callback/"+name {
+				t.Fatalf("the redirect_uri under a base path is %q", got)
 			}
 		})
 	}

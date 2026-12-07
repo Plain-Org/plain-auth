@@ -623,7 +623,7 @@
       - [x] account-info with useAccountCookie returns the signed-in account's provider identity ([test](../../conformance/goapi/account_cookie_test.go#L201))
       - [x] account-info by account record ID returns the same account, user and data object on both runtimes, with the provider key in account.accountId ([test](../../conformance/provider-credentials.mjs#L71))
       - [x] account-info by accountId returns the provider subject without the access token ([test](../../adapters/sqlstore/provider_credentials_test.go#L163))
-      - [x] A Go AccountInfo call by account record ID returns the raw profile as data for every catalog provider except WeChat ([test](../../providers/catalog_test.go#L215))
+      - [x] A Go AccountInfo call by account record ID returns the raw profile as data for every catalog provider except WeChat ([test](../../providers/catalog_test.go#L226))
     - [x] Requesting Additional Scopes ([test](../../conformance/social-user-fields.mjs#L307))
       - [x] Request additional scopes as the signed-in owner and merge the approved grant once across both servers ([test](../../conformance/social-user-fields.mjs#L307))
     - [ ] Customizing the Authorization URL
@@ -670,28 +670,28 @@
       - [x] A native Apple ID token resolves to its sub claim as the account subject ([test](../../providers/apple_microsoft_test.go#L78))
       - [x] A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field ([test](../../providers/apple_microsoft_test.go#L40))
     - [ ] Discord
-      - [x] A browser sign-in through the Discord preset gives the same email, name, image and emailVerified (true from the verified field) as the other runtime's provider ([test](../../providers/catalog_test.go#L203))
-      - [x] The catalog's Discord profile mapping, called directly, returns the id snowflake as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
+      - [x] A browser sign-in through the Discord preset gives the same email, name, image and emailVerified (true from the verified field) as the other runtime's provider ([test](../../providers/catalog_test.go#L214))
+      - [x] The catalog's Discord profile mapping, called directly, returns the id snowflake as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] Facebook
-      - [x] A browser sign-in through the Facebook preset gives the same email, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L203))
-      - [x] The catalog's Facebook profile mapping, called directly, returns the app-scoped id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
+      - [x] A browser sign-in through the Facebook preset gives the same email, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L214))
+      - [x] The catalog's Facebook profile mapping, called directly, returns the app-scoped id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] GitHub
       - [x] When /user returns a null email, the preset takes the primary address from /user/emails, copies its verified flag either way and uses the numeric id as subject ([test](../../providers/providers_test.go#L58))
       - [x] When GitHub's /user returns a null email, a browser sign-in takes the primary verified address from /user/emails, marks it verified and keys the account by the numeric id ([test](../../providers/provider_flows_test.go#L134))
     - [ ] Kakao
-      - [x] A browser sign-in through the Kakao preset gives the same email, name and image as the other runtime's provider, with the email verified ([test](../../providers/catalog_test.go#L203))
-      - [x] The catalog's Kakao profile mapping, called directly, returns the numeric id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
-      - [x] A Kakao address flagged is_email_valid=false stays unverified even when is_email_verified is true ([test](../../providers/catalog_test.go#L257))
+      - [x] A browser sign-in through the Kakao preset gives the same email, name and image as the other runtime's provider, with the email verified ([test](../../providers/catalog_test.go#L214))
+      - [x] The catalog's Kakao profile mapping, called directly, returns the numeric id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
+      - [x] A Kakao address flagged is_email_valid=false stays unverified even when is_email_verified is true ([test](../../providers/catalog_test.go#L268))
     - [ ] LinkedIn
-      - [x] A browser sign-in through the LinkedIn preset gives the same email, name and image as the other runtime's provider, with email_verified copied as verified ([test](../../providers/catalog_test.go#L203))
-      - [x] The catalog's LinkedIn profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
+      - [x] A browser sign-in through the LinkedIn preset gives the same email, name and image as the other runtime's provider, with email_verified copied as verified ([test](../../providers/catalog_test.go#L214))
+      - [x] The catalog's LinkedIn profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] Microsoft Entra ID
       - [x] The Microsoft provider uses the oid claim as subject and marks the email verified only when verified_primary_email lists it, per tenant mode ([test](../../providers/apple_microsoft_test.go#L170))
       - [x] An email without Microsoft's verification claim is unverified ([test](../../providers/apple_microsoft_test.go#L177))
       - [x] The single-tenant Entra preset keys accounts by oid within the tenant and, when no email is reachable, falls back to an unverified <oid>@microsoft-entra-id.placeholder.invalid address ([test](../../providers/entra_test.go#L20))
-    - [x] Roblox ([test](../../providers/catalog_test.go#L203))
-      - [x] A browser sign-in through the Roblox preset with a profile that has no email gives the same <sub>@roblox.placeholder.invalid address, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L203))
-      - [x] The catalog's Roblox profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
+    - [x] Roblox ([test](../../providers/catalog_test.go#L214))
+      - [x] A browser sign-in through the Roblox preset with a profile that has no email gives the same <sub>@roblox.placeholder.invalid address, name and image as the other runtime's provider, with the email unverified ([test](../../providers/catalog_test.go#L214))
+      - [x] The catalog's Roblox profile mapping, called directly, returns sub as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L253))
     - [ ] Create a placeholder email with `mapProfileToUser`
     - [ ] Provider-specific notes
       - [ ] Apple
@@ -702,13 +702,13 @@
       - [x] Microsoft Entra ID ([test](../../providers/apple_microsoft_test.go#L170))
         - [x] The Microsoft provider anchors the account on oid and leaves the email unverified unless Microsoft lists it as a verified address ([test](../../providers/apple_microsoft_test.go#L170))
         - [x] The Entra preset requires an oid within the configured tenant and refuses tokens without one, from another tenant or for another audience ([test](../../providers/entra_test.go#L20))
-      - [x] Facebook ([test](../../providers/catalog_test.go#L203))
-        - [x] A browser sign-in through the Facebook preset stores the Facebook email unverified, as the other runtime's provider does ([test](../../providers/catalog_test.go#L203))
+      - [x] Facebook ([test](../../providers/catalog_test.go#L214))
+        - [x] A browser sign-in through the Facebook preset stores the Facebook email unverified, as the other runtime's provider does ([test](../../providers/catalog_test.go#L214))
   - [ ] Provider Options
     - [ ] clientId
     - [x] scope ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] A provider's Config.Scopes is the scope of the sign-in authorization request ([test](../../conformance/goapi/provider_contract_test.go#L67))
-      - [x] Each catalog preset requests its configured scopes in the authorization URL ([test](../../providers/catalog_test.go#L162))
+      - [x] Each catalog preset requests its configured scopes in the authorization URL ([test](../../providers/catalog_test.go#L163))
     - [x] redirectURI ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L22))
     - [x] disableSignUp ([test](../../conformance/goapi/oauth_signup_test.go#L131))
@@ -726,7 +726,7 @@
       - [x] At sign-up, a provider's mapped claims are stored for input fields, required mapped fields are enforced and input:false fields are ignored, on both runtimes ([test](../../conformance/social-user-fields.mjs#L110))
       - [x] With OverrideUserInfoOnSignIn, a returning sign-in applies the mapped input fields and ignores the input:false ones ([test](../../conformance/social-user-fields.mjs#L145))
       - [x] Linking a new identity by email copies only its writable mapped fields and copies nothing from a profile that fails validation ([test](../../adapters/sqlstore/oauth_link_profile_test.go#L37))
-      - [x] Each catalog provider takes the account subject from its documented profile field, separately from the user ID ([test](../../providers/catalog_test.go#L242))
+      - [x] Each catalog provider takes the account subject from its documented profile field, separately from the user ID ([test](../../providers/catalog_test.go#L253))
       - [x] Server-Owned Fields and Authorization Claims ([test](../../conformance/social-user-fields.mjs#L128))
         - [x] Provider mappings of the input:false accountClass and internalRisk fields are ignored: accountClass keeps its default and is returned, and internalRisk stays 9 and is not returned, on both runtimes ([test](../../conformance/social-user-fields.mjs#L128))
         - [x] With HostedDomain set, One Tap refuses a Google ID token from another Workspace domain or with no hd claim ([test](../../adapters/sqlstore/onetap_test.go#L146))
@@ -737,8 +737,8 @@
     - [x] refreshAccessToken ([test](../../conformance/provider-credentials.mjs#L70))
       - [x] A custom Refresh receives the stored refresh token; refresh-token returns its rotated refresh token and get-access-token then returns its new access token, the same on both runtimes ([test](../../conformance/provider-credentials.mjs#L70))
       - [x] A custom Refresh that returns no refresh token keeps the stored one and its expiry ([test](../../adapters/sqlstore/provider_credentials_test.go#L215))
-    - [x] clientKey ([test](../../providers/catalog_test.go#L173))
-      - [x] The TikTok preset sends its client key, passed as the provider's client ID, as client_key rather than client_id in the authorization URL ([test](../../providers/catalog_test.go#L173))
+    - [x] clientKey ([test](../../providers/catalog_test.go#L174))
+      - [x] The TikTok preset sends its client key, passed as the provider's client ID, as client_key rather than client_id in the authorization URL ([test](../../providers/catalog_test.go#L174))
       - [x] The TikTok code exchange sends client_key and no client_id ([test](../../providers/catalog_test.go#L70))
     - [x] getUserInfo ([test](../../conformance/goapi/oauth_test.go#L85))
       - [x] A custom Resolve fetches the profile with the access token, and its result becomes the session user ([test](../../conformance/goapi/oauth_test.go#L85))

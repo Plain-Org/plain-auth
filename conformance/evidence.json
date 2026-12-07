@@ -29237,6 +29237,12 @@
       "label": "Refuse a proxied preview sign-in whose Google profile names a different hosted domain",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
       "marker": "t.Fatal(\"preview accepted a different hosted domain\")"
+    },
+    {
+      "label": "HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())",
+      "complete": true
     }
   ],
   "provider-option/huggingface/clientId": [
@@ -29391,6 +29397,12 @@
       "label": "Send each catalog provider's fixed authorization parameters, including Roblox's prompt=select_account consent",
       "test": "providers/catalog_test.go",
       "marker": "for k, v := range settings.Params {"
+    },
+    {
+      "label": "Roblox sends select_account consent by default and a configured prompt in its place",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"Roblox did not send the configured prompt:\", q)",
+      "complete": true
     }
   ],
   "provider-option/salesforce/clientId": [
@@ -29560,6 +29572,12 @@
       "label": "Send each catalog provider's fixed authorization parameters, including WeChat's lang=cn",
       "test": "providers/catalog_test.go",
       "marker": "for k, v := range settings.Params {"
+    },
+    {
+      "label": "WeChat sends lang=cn by default and a configured language in its place",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"WeChat did not send the configured language:\", q)",
+      "complete": true
     }
   ],
   "oauth-preset/auth0/domain": [
@@ -29753,6 +29771,17 @@
       "label": "For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri",
       "test": "providers/profile_presets_test.go",
       "marker": "if target.String() != sample.Authorize || query.Get(\"scope\") != strings.Join(sample.Scopes, \" \") || query.Get(\"redirect_uri\") != callback || query.Get(\"code_challenge_method\") != \"S256\" {"
+    },
+    {
+      "label": "The Atlassian preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Atlassian preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/atlassian.mdx#L25": [
@@ -29794,6 +29823,17 @@
       "label": "In the cloudflare subtest, the return to /api/auth/callback/cloudflare with the code and state completes the exchange and issues a session",
       "test": "providers/catalog_test.go",
       "marker": "req = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=fixture-code&device_id=device&state=\"+url.QueryEscape(q.Get(\"state\")), nil)"
+    },
+    {
+      "label": "The Cloudflare preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Cloudflare preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/cloudflare.mdx#L27": [
@@ -29827,6 +29867,12 @@
       "label": "Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "Cloudflare sends an added workers-platform.read scope after user-details.read",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"cloudflare\", with(\"cloudflare\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/cloudflare.mdx#L98": [
@@ -30017,6 +30063,17 @@
       "label": "For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri",
       "test": "providers/profile_presets_test.go",
       "marker": "if target.String() != sample.Authorize || query.Get(\"scope\") != strings.Join(sample.Scopes, \" \") || query.Get(\"redirect_uri\") != callback || query.Get(\"code_challenge_method\") != \"S256\" {"
+    },
+    {
+      "label": "The Discord preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Discord preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/discord.mdx#L17": [
@@ -30057,6 +30114,17 @@
       "label": "In the dropbox subtest, the return to /api/auth/callback/dropbox with the code and state completes the exchange and issues a session",
       "test": "providers/catalog_test.go",
       "marker": "req = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=fixture-code&device_id=device&state=\"+url.QueryEscape(q.Get(\"state\")), nil)"
+    },
+    {
+      "label": "The Dropbox preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Dropbox preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/dropbox.mdx#L19": [
@@ -30093,6 +30161,17 @@
       "label": "For the gumroad, hubspot, line, patreon, slack and yandex presets with BasePath /identity, the authorization URL carries redirect_uri https://app.example/identity/callback/<id>, and the token request must send the same redirect_uri",
       "test": "providers/profile_presets_test.go",
       "marker": "if target.String() != sample.Authorize || query.Get(\"scope\") != strings.Join(sample.Scopes, \" \") || query.Get(\"redirect_uri\") != callback || query.Get(\"code_challenge_method\") != \"S256\" {"
+    },
+    {
+      "label": "The Facebook preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Facebook preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/facebook.mdx#L14/App ID": [
@@ -30149,6 +30228,12 @@
       "label": "Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "Facebook sends added scopes after its defaults, and only the configured ones when they replace them",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"facebook\", only(\"facebook\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/figma.mdx#L9": [
@@ -30161,6 +30246,17 @@
       "label": "In the figma subtest, the return to /api/auth/callback/figma with the code and state completes the exchange and issues a session",
       "test": "providers/catalog_test.go",
       "marker": "req = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=fixture-code&device_id=device&state=\"+url.QueryEscape(q.Get(\"state\")), nil)"
+    },
+    {
+      "label": "The Figma preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Figma preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/figma.mdx#L25": [
@@ -30197,6 +30293,17 @@
       "label": "In the gitlab subtest, the return to /api/auth/callback/gitlab with the code and state completes the exchange and issues a session",
       "test": "providers/catalog_test.go",
       "marker": "req = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=fixture-code&device_id=device&state=\"+url.QueryEscape(q.Get(\"state\")), nil)"
+    },
+    {
+      "label": "The GitLab preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the GitLab preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/gitlab.mdx#L17": [
@@ -30248,6 +30355,12 @@
       "label": "A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount",
       "test": "conformance/goapi/dynamic_base_url_test.go",
       "marker": "if redirect != \"https://b.example/api/auth/callback/local\" {"
+    },
+    {
+      "label": "The Google preset sends the application's own callback route under localhost and production base URLs, and exchanges the code there",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"the Google code exchange is wrong:\", done.Code, server.exchanges)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L24/`http://localhost:3000/api/auth/callback/google`": [
@@ -30260,6 +30373,12 @@
       "label": "Starting sign-in/social for the provider registered as google sends redirect_uri <BaseURL>/identity/callback/google",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
       "marker": "t.Fatal(\"direct OAuth origin was not preserved\", rec.Code, err)"
+    },
+    {
+      "label": "Google sign-in on http://localhost:3000 sends http://localhost:3000/api/auth/callback/google as redirect_uri",
+      "test": "providers/google_flow_test.go",
+      "marker": "for _, base := range []string{\"http://localhost:3000\", \"https://example.com\"} {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L25/`https://your-domain.com/api/auth/callback/google`": [
@@ -30272,6 +30391,12 @@
       "label": "A social sign-in started on host b.example sends redirect_uri https://b.example/api/auth/callback/local under the default mount",
       "test": "conformance/goapi/dynamic_base_url_test.go",
       "marker": "if redirect != \"https://b.example/api/auth/callback/local\" {"
+    },
+    {
+      "label": "Google sign-in on a production base URL sends its /api/auth/callback/google route as redirect_uri",
+      "test": "providers/google_flow_test.go",
+      "marker": "for _, base := range []string{\"http://localhost:3000\", \"https://example.com\"} {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L33": [
@@ -30284,6 +30409,12 @@
       "label": "With providers.Google(\"client\", \"secret\") registered as google, sign-in/social answers an authorization URL carrying the configured scope and prompt",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "The Google preset sends users to Google's authorization endpoint with openid email profile, a nonce and state, then verifies the ID token against Google's keys and signs them in",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"the Google authorization request is wrong:\", target)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L52/Important: Set Your Base URL": [
@@ -30324,6 +30455,12 @@
       "label": "With providers.Google registered as google, sign-in/social with provider google answers an authorization URL",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "sign-in/social with provider google redirects to Google and its callback signs the user in with the ID token's profile",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"the Google sign-in did not sign the user in:\", res.Body.String())",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L78/`provider`": [
@@ -30344,6 +30481,12 @@
       "label": "The Google provider's Resolve accepts a code-exchange ID token signed by its key with issuer https://accounts.google.com, the client ID as audience and the flow nonce, and refuses a wrong issuer, audience or nonce",
       "test": "providers/providers_test.go",
       "marker": "func TestGoogleVerifiesIDToken("
+    },
+    {
+      "label": "A Google ID token submitted to sign-in/social is checked against Google's published keys, audience and nonce, and signs in without a redirect",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"a Google ID token did not sign in directly:\", res.Code, res.Body.String())",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L149": [
@@ -30361,6 +30504,12 @@
       "label": "On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is refused with INVALID_TOKEN",
       "test": "adapters/sqlstore/oauth_proxy_test.go",
       "marker": "t.Fatal(\"preview accepted a different hosted domain\")"
+    },
+    {
+      "label": "HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"a direct ID token of the hosted domain was refused:\", res.Code, res.Body.String())",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L173": [
@@ -30386,6 +30535,12 @@
       "label": "Re-linking an identity the user owns merges the new grant's scopes into the stored account scope (profile,email plus write)",
       "test": "adapters/sqlstore/oauth_account_update_test.go",
       "marker": "next.Scope = \"profile,email,write\""
+    },
+    {
+      "label": "Linking Google again with more scopes asks for them on top of the defaults and records them on the account",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatalf(\"the linked account did not record the added scope: %+v %v\", accounts, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/google.mdx#L233": [
@@ -30406,6 +30561,12 @@
       "label": "On both runtimes, additionalParams on sign-in/social and link-social reach the authorization URL (prompt consent, ui_locales fr)",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.equal(q.get(\"ui_locales\"),\"fr\");"
+    },
+    {
+      "label": "A sign-in call's additionalParams can send hd to Google",
+      "test": "providers/google_flow_test.go",
+      "marker": "t.Fatal(\"additionalParams did not send hd:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/huggingface.mdx#L9": [
@@ -30418,6 +30579,17 @@
       "label": "The huggingface authorization URL requests its default scopes, email among them",
       "test": "providers/catalog_test.go",
       "marker": "q.Get(\"scope\") != strings.Join(settings.Scopes, \" \")"
+    },
+    {
+      "label": "The Hugging Face preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Hugging Face preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/huggingface.mdx#L17": [
@@ -30454,6 +30626,17 @@
       "label": "For kakao and each other catalog provider, the test returns the provider's code to <BaseURL>/api/auth/callback/<id> with the flow's state and cookies",
       "test": "providers/catalog_test.go",
       "marker": "req = httptest.NewRequest(\"GET\", base+\"/api/auth/callback/\"+name+\"?code=fixture-code"
+    },
+    {
+      "label": "The Kakao preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Kakao preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/kakao.mdx#L17": [
@@ -30482,6 +30665,12 @@
       "label": "Replacing a provider's Config.Scopes sends exactly those scopes on the sign-in authorization URL (shown with providers.Google and scope openid)",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "Kakao sends an added openid scope after its defaults, and only the configured ones when they replace them",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"kakao\", only(\"kakao\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/kick.mdx#L9": [
@@ -30494,6 +30683,17 @@
       "label": "For kick, as for every catalog provider, the code exchange carries the client ID and secret given to providers.New",
       "test": "providers/catalog_test.go",
       "marker": "t.Fatal(\"invalid token contract\")"
+    },
+    {
+      "label": "The Kick preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Kick preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/kick.mdx#L17": [
@@ -30590,6 +30790,17 @@
       "label": "The linear authorization URL requests exactly its default scope read",
       "test": "providers/catalog_test.go",
       "marker": "q.Get(\"scope\") != strings.Join(settings.Scopes, \" \")"
+    },
+    {
+      "label": "The Linear preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Linear preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L19": [
@@ -30631,6 +30842,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends added scopes after read, each kept verbatim",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L61/`read`": [
@@ -30651,6 +30868,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends the write scope verbatim after its default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L63/`issues:create`": [
@@ -30663,6 +30886,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends the issues:create scope verbatim after its default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L64/`comments:create`": [
@@ -30675,6 +30904,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends the comments:create scope verbatim after its default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L65/`timeSchedule:write`": [
@@ -30687,6 +30922,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends the timeSchedule:write scope verbatim after its default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linear.mdx#L66/`admin`": [
@@ -30699,6 +30940,12 @@
       "label": "On both runtimes, sign-in/social and link-social with scopes [contacts] request the provider's default scope plus contacts",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Linear sends the admin scope verbatim after its default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"linear\", with(\"linear\", \"write\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/linkedin.mdx#L9": [
@@ -30711,6 +30958,17 @@
       "label": "The linkedin authorization URL requests its default OpenID Connect scopes profile, email and openid",
       "test": "providers/catalog_test.go",
       "marker": "q.Get(\"scope\") != strings.Join(settings.Scopes, \" \")"
+    },
+    {
+      "label": "The LinkedIn preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the LinkedIn preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/linkedin.mdx#L25": [
@@ -30772,6 +31030,17 @@
       "label": "For naver, as for every catalog provider, the code exchange carries the client ID and secret given to providers.New",
       "test": "providers/catalog_test.go",
       "marker": "t.Fatal(\"invalid token contract\")"
+    },
+    {
+      "label": "The Naver preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Naver preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/naver.mdx#L17": [
@@ -30808,6 +31077,17 @@
       "label": "For notion, as for every catalog provider, the code exchange carries the client ID and secret given to providers.New",
       "test": "providers/catalog_test.go",
       "marker": "t.Fatal(\"invalid token contract\")"
+    },
+    {
+      "label": "The Notion preset sends the application's own callback route as redirect_uri on the authorization request and the code exchange",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the authorization redirect_uri is %q, want %q\", q.Get(\"redirect_uri\"), callback)",
+      "complete": true
+    },
+    {
+      "label": "Under a custom mount the Notion preset sends that mount's callback route",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatalf(\"the redirect_uri under a base path is %q\", got)"
     }
   ],
   "docs/content/docs/authentication/notion.mdx#L21": [
@@ -31265,6 +31545,12 @@
       "label": "On both runtimes, scopes passed at sign-in are added to the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "PayPal sends no scope by default",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"PayPal sent a scope by default:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/paypal.mdx#L114/`mapProfileToUser`": [
@@ -31379,6 +31665,12 @@
       "label": "On both runtimes, scopes passed at sign-in are added to the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends added workspace and project scopes after its OpenID defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L74/`openid`": [
@@ -31415,6 +31707,12 @@
       "label": "The railway preset's refresh request authenticates with HTTP Basic using the configured client ID and secret",
       "test": "providers/catalog_test.go",
       "marker": "if basic != e.Refresh.Basic || (basic && (u != \"client\" || pw != \"secret\")) {"
+    },
+    {
+      "label": "Railway asks for consent with offline_access",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"Railway did not ask for consent with offline access:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L78/`workspace:viewer`": [
@@ -31422,6 +31720,12 @@
       "label": "On both runtimes, extra scopes passed to signIn.social or linkSocial are requested together with the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends the workspace:viewer scope verbatim after its defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L79/`workspace:member`": [
@@ -31429,6 +31733,12 @@
       "label": "On both runtimes, extra scopes passed to signIn.social or linkSocial are requested together with the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends the workspace:member scope verbatim after its defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L80/`workspace:admin`": [
@@ -31436,6 +31746,12 @@
       "label": "On both runtimes, extra scopes passed to signIn.social or linkSocial are requested together with the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends the workspace:admin scope verbatim after its defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L81/`project:viewer`": [
@@ -31443,6 +31759,12 @@
       "label": "On both runtimes, extra scopes passed to signIn.social or linkSocial are requested together with the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends the project:viewer scope verbatim after its defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/railway.mdx#L82/`project:member`": [
@@ -31450,6 +31772,12 @@
       "label": "On both runtimes, extra scopes passed to signIn.social or linkSocial are requested together with the provider's configured scopes",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Railway sends the project:member scope verbatim after its defaults",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"railway\", with(\"railway\", \"offline_access\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/reddit.mdx": [
@@ -31527,6 +31855,12 @@
       "label": "On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Reddit sends added scopes after identity and keeps a permanent duration",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"Reddit did not keep its duration with added scopes:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/reddit.mdx#L82/`identity`": [
@@ -31552,6 +31886,12 @@
       "label": "On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Reddit sends the read scope after identity",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"reddit\", with(\"reddit\", \"read\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/reddit.mdx#L84/`submit`": [
@@ -31564,6 +31904,12 @@
       "label": "On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Reddit sends the submit scope after identity",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"reddit\", with(\"reddit\", \"read\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/reddit.mdx#L85/`subscribe`": [
@@ -31576,6 +31922,12 @@
       "label": "On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Reddit sends the subscribe scope after identity",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"reddit\", with(\"reddit\", \"read\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/reddit.mdx#L86/`history`": [
@@ -31588,6 +31940,12 @@
       "label": "On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);"
+    },
+    {
+      "label": "Reddit sends the history scope after identity",
+      "test": "providers/catalog_options_test.go",
+      "marker": "{\"reddit\", with(\"reddit\", \"read\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/roblox.mdx": [
@@ -31819,6 +32177,12 @@
       "label": "Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "Slack sends a configured team so the sign-in targets one workspace",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"Slack did not send the workspace:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/slack.mdx#L90": [
@@ -32349,6 +32713,12 @@
       "label": "Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "if q := start(\"/sign-in/social\", \"\"); q.Get(\"scope\") != \"openid\" || q.Get(\"prompt\") != \"select_account consent\" {"
+    },
+    {
+      "label": "WeChat sends lang=cn by default and a configured language in its place",
+      "test": "providers/catalog_options_test.go",
+      "marker": "t.Fatal(\"WeChat did not send the configured language:\", q)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/wechat.mdx#L53": [
