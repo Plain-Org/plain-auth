@@ -161,6 +161,7 @@
     - [x] Session cookies are Secure by default on an HTTPS base URL and not on HTTP, UseSecureCookies forces either setting, and reserved prefixes are checked ([test](../../cookies_test.go#L136))
   - [ ] Safari, ITP, and Cross-Domain Setups
     - [ ] Using a Reverse Proxy
+      - [x] Behind a frontend that forwards the auth mount, the session cookie is host-only for the frontend, and sign-up, session reads and sign-out work through it ([test](../../conformance/goapi/reverse_proxy_test.go#L74))
       - [ ] Example with Netlify
       - [ ] Example with Vercel
     - [x] Using a Shared Parent Domain ([test](../../conformance/goapi/cookie_scope_browser_test.go#L122))
@@ -424,6 +425,7 @@
           - [x] Run before a user is updated, with the change applied ([test](../../conformance/goapi/database_user_hooks_test.go#L90))
           - [x] Run before a user and its sessions are deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L227))
           - [x] Run before an account is created, updated or deleted ([test](../../conformance/goapi/database_user_hooks_test.go#L302))
+          - [x] Before hooks run for user, session and account creates, updates and deletes, before the store changes ([test](../../conformance/goapi/database_hooks_example_test.go#L203))
         - [ ] Behavior
           - [x] Cancel a creation with ErrSkipWrite, edit the stored fields, and reject edits to other fields ([test](../../conformance/goapi/database_hooks_test.go#L165))
           - [x] Cancel a session update or delete with ErrSkipWrite, let one declined row keep every session of a revocation, and reject edits to fields an update does not store ([test](../../conformance/goapi/database_session_hooks_test.go#L193))

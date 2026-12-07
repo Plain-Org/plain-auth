@@ -742,6 +742,12 @@
       "label": "WithBearerToken sends a signed bearer credential without cookies, keeps bearer and cookie identities apart, and refuses a revoked or malformed bearer",
       "test": "client/bearer_test.go",
       "marker": "func TestSignedBearerClient("
+    },
+    {
+      "label": "The client's Do sends a map and decodes into a struct, a supplied client's jar holds the session, and a canceled context stops a call",
+      "test": "client/client_test.go",
+      "marker": "t.Fatal(\"a canceled call answered\", err)",
+      "complete": true
     }
   ],
   "go/databases": [
@@ -24007,6 +24013,11 @@
       "label": "Run before an account is created, updated or deleted",
       "test": "conformance/goapi/database_user_hooks_test.go",
       "marker": "// A declined credential cancels the sign-up; an accepted one is reported with its stored ID."
+    },
+    {
+      "label": "Before hooks run for user, session and account creates, updates and deletes, before the store changes",
+      "test": "conformance/goapi/database_hooks_example_test.go",
+      "marker": "t.Errorf(\"the %s before hook never ran (all: %v)\", e, ran)"
     }
   ],
   "docs/content/docs/concepts/database.mdx#L884/Behavior": [
@@ -24231,6 +24242,12 @@
       "label": "Configure verification hooks for password reset and account deletion links, browser OAuth flows, magic links, one-time tokens, email and phone codes, two-factor challenges, delivered codes and remembered browsers, passkey challenges, wallet nonces, enterprise sign-in state, SAML logout bindings and requests, SSO domain tokens and OAuth authorization codes, and refuse the plugins, hooks and stores that would bypass them",
       "test": "conformance/goapi/database_verification_hooks_test.go",
       "marker": "func TestDatabaseVerificationHooksRefuseBypassingFeatures(t *testing.T) {"
+    },
+    {
+      "label": "One DatabaseHooks value edits a new user and a profile update before they are stored, sees the stored rows after, and observes session, account and verification creates",
+      "test": "conformance/goapi/database_hooks_example_test.go",
+      "marker": "t.Fatal(\"the after hooks did not see the stored rows:\", stored)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/email-password.mdx#L15": [
@@ -54581,6 +54598,14 @@
       "label": "authctl generate never connects to AUTH_DSN: a missing SQLite file or an unreachable server gives the same schema and no file",
       "test": "cmd/authctl/cli_options_test.go",
       "marker": "t.Fatal(\"generate created the AUTH_DSN database file\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cookies.mdx#L137": [
+    {
+      "label": "Behind a frontend that forwards the auth mount, the session cookie is host-only for the frontend, and sign-up, session reads and sign-out work through it",
+      "test": "conformance/goapi/reverse_proxy_test.go",
+      "marker": "t.Fatal(\"the session outlived sign-out through the proxy:\", session, err)",
       "complete": true
     }
   ]

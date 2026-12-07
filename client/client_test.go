@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -131,5 +133,56 @@ func TestTransportErrorsAndCancellation(t *testing.T) {
 	cancel()
 	if _, err := c.GetSession(ctx); !errors.Is(err, context.Canceled) {
 		t.Fatalf("context cancellation: %v", err)
+	}
+}
+
+// Do sends a map and decodes into a struct, a supplied client's jar holds
+// the session cookie for its owner, and a canceled context stops a call.
+func TestClientContract(t *testing.T) {
+	db, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	const origin = "https://client.example.test"
+	limit := false
+	auth, err := authn.New(authn.Options{BaseURL: origin, Store: db, Secret: "client-fixture-secret-0123456789-abcdefgh", EmailAndPassword: true, RateLimit: &limit})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jar, _ := cookiejar.New(nil)
+	wire := &http.Client{Jar: jar, Transport: transport(func(req *http.Request) (*http.Response, error) {
+		// A real transport stops a canceled request before sending it.
+		if err := req.Context().Err(); err != nil {
+			return nil, err
+		}
+		w := httptest.NewRecorder()
+		auth.ServeHTTP(w, req)
+		return w.Result(), nil
+	})}
+	c, err := client.New(origin, wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var signed struct {
+		Token string
+		User  struct{ Email string }
+	}
+	if err := c.Do(t.Context(), "POST", "/sign-up/email", map[string]any{"name": "Do", "email": "do@example.test", "password": "local fixture password"}, &signed); err != nil ||
+		signed.Token == "" || signed.User.Email != "do@example.test" {
+		t.Fatalf("Do did not sign up: %+v %v", signed, err)
+	}
+	u, _ := url.Parse(origin)
+	held := false
+	for _, cookie := range jar.Cookies(u) {
+		held = held || strings.HasSuffix(cookie.Name, "session_token")
+	}
+	if !held {
+		t.Fatal("the supplied client's jar holds no session cookie")
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := c.GetSession(ctx); !errors.Is(err, context.Canceled) {
+		t.Fatal("a canceled call answered", err)
 	}
 }

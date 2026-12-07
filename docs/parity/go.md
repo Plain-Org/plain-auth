@@ -4,7 +4,7 @@
 
 These checks exercise the Go HTTP client, router mounts and SQL drivers.
 
-- [ ] Native Go HTTP client
+- [x] Native Go HTTP client ([test](../../client/client_test.go#L186))
   - [x] Use the typed, cookie-backed client for signup, login and session management ([test](../../client/client_test.go#L23))
   - [x] Preserve caller cancellation and HTTP error status ([test](../../client/client_test.go#L113))
   - [x] Manage accounts, recover passwords and verify authenticator and backup codes using a native client ([test](../../client/account_test.go#L21))
@@ -20,6 +20,7 @@ These checks exercise the Go HTTP client, router mounts and SQL drivers.
   - [x] The typed client enables a delivered second factor, sends and verifies its code during sign-in, and keeps the remembered-browser grant in its cookie jar ([test](../../client/twofactor_delivery_test.go#L17))
   - [x] The typed client's anonymous sign-in refuses an invalid generated guest email, then signs a guest in with the default name, and signing up ends the guest session ([test](../../client/anonymous_test.go#L19))
   - [x] WithBearerToken sends a signed bearer credential without cookies, keeps bearer and cookie identities apart, and refuses a revoked or malformed bearer ([test](../../client/bearer_test.go#L16))
+  - [x] The client's Do sends a map and decodes into a struct, a supplied client's jar holds the session, and a canceled context stops a call ([test](../../client/client_test.go#L186))
 - [ ] Environment configuration
   - [x] Ignore unrelated host settings when resolving the signing key, public URL, origins and runtime mode ([test](../../env_test.go#L46))
   - [x] Resolve public URL and mount path from explicit options and process settings ([test](../../env_test.go#L20))
