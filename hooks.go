@@ -246,24 +246,17 @@ func (a *Auth) callEndpoint(w http.ResponseWriter, r *http.Request, path, actual
 	return out, outErr
 }
 
-// runHandler calls endpoint on req, in a "handler {route}" span with a
-// Tracer. The handler gets the span's context on req itself, and the
-// request returned has the caller's context back with everything else the
-// handler changed, so after hooks see the same request.
-func (a *Auth) runHandler(req *http.Request, path string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (*http.Request, any, error) {
-	if a.opts.Tracer == nil {
-		out, err := endpoint(req, body)
-		return req, out, err
-	}
-	parent := req.Context()
+// tracedHandler calls endpoint in a "handler {route}" span on a copy of req
+// that carries the span, and returns that copy as the handler left it.
+func (a *Auth) tracedHandler(req *http.Request, path string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (*http.Request, any, error) {
 	var out any
 	var err error
-	_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
+	_ = a.traced(req.Context(), "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
 		req = req.WithContext(ctx)
 		out, err = endpoint(req, body)
 		return err
 	})
-	return req.WithContext(parent), out, err
+	return req, out, err
 }
 
 // dispatchEndpoint is callEndpoint without its spans. rejected, when not
@@ -279,7 +272,10 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		}
 	}
 	if len(a.beforeHooks) == 0 && len(a.afterHooks) == 0 && !a.dbHooks.set() && a.opts.ValidateUserInfo == nil {
-		_, out, err := a.runHandler(r, path, body, endpoint)
+		if a.opts.Tracer == nil {
+			return endpoint(r, body)
+		}
+		_, out, err := a.tracedHandler(r, path, body, endpoint)
 		return out, err
 	}
 	c := &HookContext{
@@ -310,7 +306,19 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 			return nil, err
 		}
 	}
-	c.Request, c.Result, c.Err = a.runHandler(c.Request, path, wireBody(c.Body), endpoint)
+	if a.opts.Tracer == nil {
+		c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
+	} else {
+		before := c.Request
+		var seen *http.Request
+		seen, c.Result, c.Err = a.tracedHandler(before, path, wireBody(c.Body), endpoint)
+		// A handler that passes values to after hooks replaces c.Request
+		// itself, from the context without its span; otherwise after hooks
+		// get the request as the handler left it, without the span.
+		if c.Request == before {
+			c.Request = seen.WithContext(before.Context())
+		}
+	}
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err
 	}

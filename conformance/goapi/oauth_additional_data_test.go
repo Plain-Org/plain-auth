@@ -25,8 +25,15 @@ import (
 // expiry. A value that is not an object, or is larger than 8 KiB, is
 // refused before anything is stored.
 func TestOAuthAdditionalData(t *testing.T) {
-	for _, strategy := range []auth.OAuthStateStrategy{auth.OAuthStateDatabase, auth.OAuthStateCookie} {
-		t.Run(string(strategy), func(t *testing.T) {
+	// With a Tracer, the handler runs in its own span and still hands the
+	// flow's data to the after hooks.
+	for _, variant := range []string{"database", "cookie", "database/traced"} {
+		strategy := auth.OAuthStateStrategy(strings.TrimSuffix(variant, "/traced"))
+		var tracer auth.Tracer
+		if strings.HasSuffix(variant, "/traced") {
+			tracer = &recordingTracer{}
+		}
+		t.Run(variant, func(t *testing.T) {
 			provider := singleUseProvider(t)
 			inner, err := sqlite.Open(":memory:")
 			if err != nil {
@@ -59,7 +66,7 @@ func TestOAuthAdditionalData(t *testing.T) {
 			}
 			app := httptest.NewUnstartedServer(nil)
 			base := "http://" + app.Listener.Addr().String()
-			node, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: base, RateLimit: new(bool), OAuthStateStrategy: strategy,
+			node, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: base, RateLimit: new(bool), OAuthStateStrategy: strategy, Tracer: tracer,
 				SocialProviders: map[string]auth.OAuthProvider{"local": social("local"), "other": social("other")},
 				ValidateUserInfo: func(ctx context.Context, _ auth.UserInfoValidation) error {
 					record("user check", auth.OAuthAdditionalData(ctx))
