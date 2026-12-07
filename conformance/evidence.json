@@ -30326,6 +30326,11 @@
       "label": "A refresh answered without a new refresh token keeps the stored refresh token and its expiry",
       "test": "adapters/sqlstore/provider_credentials_test.go",
       "marker": "t.Fatalf(\"a refresh without rotation answered %d %s\", res.Code, res.Body)"
+    },
+    {
+      "label": "An ID token returned by a refresh comes back from GetAccessToken, POST /get-access-token and POST /refresh-token, and the refresh token never comes back from get-access-token",
+      "test": "adapters/sqlstore/provider_credentials_test.go",
+      "marker": "if res := httpCall(\"get-access-token\", body, cookie); res.Code != 200 || !strings.Contains(res.Body.String(), `\"idToken\":\"id-1\"`) || strings.Contains(res.Body.String(), \"refreshToken\") || strings.Contains(res.Body.String(), \"rotate-\") {"
     }
   ],
   "docs/content/docs/authentication/discord.mdx#L9": [

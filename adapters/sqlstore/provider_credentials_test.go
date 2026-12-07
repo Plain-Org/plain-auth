@@ -57,7 +57,7 @@ func TestProviderCredentialRoutes(t *testing.T) {
 					return
 				}
 				issued.Store(n)
-				fmt.Fprintf(w, `{"access_token":"access-%d","refresh_token":"rotate-%d","expires_in":120,"scope":"read","refresh_token_expires_in":600,"token_type":"Bearer"}`, n, n)
+				fmt.Fprintf(w, `{"access_token":"access-%d","refresh_token":"rotate-%d","id_token":"id-%d","expires_in":120,"scope":"read","refresh_token_expires_in":600,"token_type":"Bearer"}`, n, n, n)
 			}))
 			defer provider.Close()
 			subject := rand.Text()
@@ -142,7 +142,7 @@ func TestProviderCredentialRoutes(t *testing.T) {
 				go func() {
 					defer wg.Done()
 					result, err := h.GetAccessToken(ctx, nil, selector)
-					if err != nil || result.AccessToken != "access-1" || len(result.Scopes) != 2 {
+					if err != nil || result.AccessToken != "access-1" || result.IDToken != "id-1" || len(result.Scopes) != 2 {
 						t.Errorf("read %#v %v", result, err)
 					}
 				}()
@@ -151,12 +151,14 @@ func TestProviderCredentialRoutes(t *testing.T) {
 			if count.Load() != 1 {
 				t.Fatalf("automatic refreshes %d", count.Load())
 			}
-			if res := httpCall("get-access-token", body, cookie); res.Code != 200 || strings.Contains(res.Body.String(), "refreshToken") || strings.Contains(res.Body.String(), "rotate-") {
+			// The refreshed ID token comes back with the access token, and the
+			// refresh token never does.
+			if res := httpCall("get-access-token", body, cookie); res.Code != 200 || !strings.Contains(res.Body.String(), `"idToken":"id-1"`) || strings.Contains(res.Body.String(), "refreshToken") || strings.Contains(res.Body.String(), "rotate-") {
 				t.Fatalf("access response %s", res.Body)
 			}
 			res := httpCall("refresh-token", body, cookie)
 			var refreshed auth.RefreshTokenResult
-			if err = json.Unmarshal(res.Body.Bytes(), &refreshed); err != nil || res.Code != 200 || refreshed.RefreshToken != "rotate-2" || refreshed.Scope == nil || *refreshed.Scope != "read,write" || refreshed.RefreshTokenExpiresAt == nil {
+			if err = json.Unmarshal(res.Body.Bytes(), &refreshed); err != nil || res.Code != 200 || refreshed.RefreshToken != "rotate-2" || refreshed.IDToken == nil || *refreshed.IDToken != "id-2" || refreshed.Scope == nil || *refreshed.Scope != "read,write" || refreshed.RefreshTokenExpiresAt == nil {
 				t.Fatalf("rotated response %d %s", res.Code, res.Body)
 			}
 			if res := httpCall("account-info?accountId="+id, "", cookie); res.Code != 200 || !strings.Contains(res.Body.String(), subject) || strings.Contains(res.Body.String(), "access-") {

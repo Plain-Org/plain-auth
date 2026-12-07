@@ -132,7 +132,8 @@
       - [x] Through POST /refresh-token, a provider's custom refresh function receives the stored refresh token and its rotated refresh token is returned, matching the other runtime ([test](../../conformance/provider-credentials.mjs#L70))
   - [ ] Refresh tokens
     - [x] Four concurrent GetAccessToken calls for an access token within five seconds of expiry refresh it only once, using the stored refresh token ([test](../../adapters/sqlstore/provider_credentials_test.go#L152))
-    - [x] A refresh answered without a new refresh token keeps the stored refresh token and its expiry ([test](../../adapters/sqlstore/provider_credentials_test.go#L215))
+    - [x] A refresh answered without a new refresh token keeps the stored refresh token and its expiry ([test](../../adapters/sqlstore/provider_credentials_test.go#L217))
+    - [x] An ID token returned by a refresh comes back from GetAccessToken, POST /get-access-token and POST /refresh-token, and the refresh token never comes back from get-access-token ([test](../../adapters/sqlstore/provider_credentials_test.go#L156))
 
 ## Discord
 
