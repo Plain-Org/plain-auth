@@ -149,3 +149,39 @@ func TestMCPRegistrationLinksResource(t *testing.T) {
 		t.Fatal("the registered client was not linked to the MCP resource", registered.Resources, registered.ApplicationType)
 	}
 }
+
+// Advertised provider scopes, when set, choose the resource document's
+// scopes over the configured ones, still without the authorization
+// server's own.
+func TestMCPAdvertisedScopes(t *testing.T) {
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"jwt", "oauth-provider"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { store.Close() })
+	const resource = "https://api.example.test/mcp"
+	opts := oauthprovider.Options{Scopes: []string{"openid", "profile", "mcp:read", "mcp:write"}, Metadata: oauthprovider.IssuerMetadataOptions{Scopes: []string{"openid", "mcp:read"}},
+		Authorization: oauthprovider.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}}
+	plugin, err := mcp.New(mcp.Options{Options: opts, Resource: resource})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := auth.NewJWT(auth.JWTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := auth.New(auth.Options{Store: store, BaseURL: "https://auth.example.test", Secret: strings.Repeat("p", 32), Plugins: []auth.Plugin{keys, plugin}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"} {
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", "https://auth.example.test"+path, nil))
+		var got struct {
+			Scopes []string `json:"scopes_supported"`
+		}
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &got) != nil || !reflect.DeepEqual(got.Scopes, []string{"mcp:read"}) {
+			t.Fatal("the resource document did not take the advertised scopes", path, w.Code, w.Body.String())
+		}
+	}
+}

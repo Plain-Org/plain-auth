@@ -52025,6 +52025,12 @@
       "label": "Advertise exactly the configured scopes and client authentication methods, in order, in both discovery documents, and the configured claims in the OpenID document",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
       "marker": "t.Fatal(\"the advertised metadata did not appear exactly as configured\", openid, server)"
+    },
+    {
+      "label": "Publish the advertised scopes, without the authorization server's own, in both protected resource documents",
+      "test": "plugins/mcp/plugin_test.go",
+      "marker": "the resource document did not take the advertised scopes",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/getIssuer": [
@@ -58409,6 +58415,22 @@
       "label": "Guard email sign-up, sign-in and password reset before their handlers for every provider, and let verified requests through",
       "test": "plugins/captcha/captcha_test.go",
       "marker": "func TestDefaultRoutesForEveryProvider(",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/mcp/McpProtectedRequestHandlerOptions/isScopeSatisfied": [
+    {
+      "label": "Apply a hierarchical scope matcher in the protected handler, and answer insufficient_scope with the JSON-RPC body when it refuses",
+      "test": "plugins/mcp/handler_test.go",
+      "marker": "func TestProtectedHandlerScopeMatcher(",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/mcp/RequireMcpAuthOptions/isScopeSatisfied": [
+    {
+      "label": "Pass RequireAuth's scope matcher to the verifier, and answer insufficient_scope with the JSON-RPC body when it refuses",
+      "test": "plugins/mcp/require_auth_test.go",
+      "marker": "func TestRequireAuthScopeMatcher(",
       "complete": true
     }
   ]

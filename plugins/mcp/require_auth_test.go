@@ -237,3 +237,35 @@ func TestRequireAuthOptions(t *testing.T) {
 		}
 	}
 }
+
+// RequireAuth passes its scope matcher to the verifier: a hierarchical one
+// lets a token with "mcp" through for "mcp:tools", and one that refuses
+// answers the insufficient_scope challenge with the JSON-RPC body.
+func TestRequireAuthScopeMatcher(t *testing.T) {
+	a, store := instance(t, auth.JWTOptions{}, auth.Options{})
+	resource := a.PublicURL()
+	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	call := func(match func(string, map[string]bool) bool, scope string) *httptest.ResponseRecorder {
+		t.Helper()
+		h, err := mcp.RequireAuth(a, store, ok, mcp.AuthOptions{RequiredScopes: []string{"mcp:tools"}, ScopeSatisfied: match})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", resource, nil)
+		r.Header.Set("Authorization", "Bearer "+accessToken(t, a, resource, map[string]any{"scope": scope}))
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	hierarchical := func(required string, granted map[string]bool) bool {
+		prefix, _, _ := strings.Cut(required, ":")
+		return granted[required] || granted[prefix]
+	}
+	if w := call(hierarchical, "mcp"); w.Code != 204 {
+		t.Fatal("RequireAuth did not apply the hierarchical matcher", w.Code, w.Body.String())
+	}
+	w := call(func(string, map[string]bool) bool { return false }, "mcp mcp:tools")
+	if w.Code != 403 || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope", scope="mcp:tools"`) || !strings.Contains(w.Body.String(), `"code":-32000`) {
+		t.Fatal("a refusing matcher did not answer insufficient_scope", w.Code, w.Header(), w.Body.String())
+	}
+}

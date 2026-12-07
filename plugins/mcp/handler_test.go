@@ -340,3 +340,25 @@ func TestProtectedHandlerRemote(t *testing.T) {
 		t.Fatal("an introspection failure did not reach OnError cleanly", w.Code, reported)
 	}
 }
+
+// A scope matcher reaches the protected handler: a hierarchical one lets a
+// token with "mcp" through for "mcp:tools", and one that refuses answers
+// the insufficient_scope challenge with the JSON-RPC body.
+func TestProtectedHandlerScopeMatcher(t *testing.T) {
+	f := newFixture(t)
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	hierarchical := func(required string, granted map[string]bool) bool {
+		prefix, _, _ := strings.Cut(required, ":")
+		return granted[required] || granted[prefix]
+	}
+	opts := mcp.ProtectedHandlerOptions{RequiredScopes: []string{"mcp:tools"}}
+	opts.ScopeSatisfied = hierarchical
+	if w := serve(f.handler(opts, next), "Bearer "+f.token(map[string]any{"scope": "mcp"}), ""); w.Code != 204 {
+		t.Fatal("a hierarchical matcher was not applied", w.Code, w.Body.String())
+	}
+	opts.ScopeSatisfied = func(string, map[string]bool) bool { return false }
+	w := serve(f.handler(opts, next), "Bearer "+f.token(map[string]any{"scope": "mcp mcp:tools"}), "")
+	if w.Code != 403 || !strings.Contains(w.Header().Get("WWW-Authenticate"), `error="insufficient_scope", scope="mcp:tools"`) || !strings.Contains(w.Body.String(), `"code":-32000`) {
+		t.Fatal("a refusing matcher did not answer insufficient_scope", w.Code, w.Header(), w.Body.String())
+	}
+}

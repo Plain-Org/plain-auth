@@ -8,7 +8,7 @@
   - [x] `createMcpProtectedRequestHandler` ([test](../../../conformance/mcp.mjs#L38))
     - [x] Protect an MCP route with the same challenges, expose header, content type and JSON-RPC body as the other runtime's handler for missing, foreign, expired, under-scoped and DPoP-bound tokens, and reach the route with its claims ([test](../../../conformance/mcp.mjs#L38))
     - [x] Answer scope failures and DPoP failures with the other runtime's exact challenges, step up with WriteInsufficientScope in the request's scheme, pass the route's own 403 through, and send outages to OnError ([test](../../../plugins/mcp/handler_test.go#L131))
-  - [ ] `McpProtectedRequestHandlerOptions`
+  - [x] `McpProtectedRequestHandlerOptions` ([test](../../../conformance/mcp.mjs#L38))
     - [x] Configure the protected handler with the verifier's options, required and challenge scopes and DPoP, on both runtimes; the route reads claims from the request context as a documented deviation ([test](../../../conformance/mcp.mjs#L38))
     - [x] `issuer` ([test](../../../conformance/mcp.mjs#L38))
       - [x] Refuse a token from another issuer, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
@@ -24,7 +24,8 @@
       - [x] Answer a token missing a required scope with 403 insufficient_scope, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
     - [x] `challengeScopes` ([test](../../../conformance/mcp.mjs#L38))
       - [x] Advertise the challenge scope hint for requests without a token, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
-    - [ ] `isScopeSatisfied`
+    - [x] `isScopeSatisfied` ([test](../../../plugins/mcp/handler_test.go#L347))
+      - [x] Apply a hierarchical scope matcher in the protected handler, and answer insufficient_scope with the JSON-RPC body when it refuses ([test](../../../plugins/mcp/handler_test.go#L347))
     - [x] `dpop` ([test](../../../conformance/mcp.mjs#L38))
       - [x] Check DPoP-bound tokens' proofs with the configured algorithms and refuse a replayed proof, on both runtimes ([test](../../../conformance/mcp.mjs#L38))
   - [ ] `McpOptions`
@@ -136,8 +137,9 @@
       - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L108))
     - [x] `customTokenResponseFields` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customTokenResponseFields to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `advertisedMetadata`
+    - [x] `advertisedMetadata` ([test](../../../plugins/mcp/plugin_test.go#L184))
       - [x] Advertise exactly the configured scopes and client authentication methods, in order, in both discovery documents, and the configured claims in the OpenID document ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L282))
+      - [x] Publish the advertised scopes, without the authorization server's own, in both protected resource documents ([test](../../../plugins/mcp/plugin_test.go#L184))
     - [x] `prefix` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward prefix to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `generateClientId` ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L102))
@@ -167,7 +169,7 @@
       - [x] Forward dpop to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
   - [ ] `mcp`
     - [x] Issue resource-bound tokens through the MCP plugin's code flow, step-up and refresh, and accept them with RequireAuth, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L193))
-  - [ ] `RequireMcpAuthOptions`
+  - [x] `RequireMcpAuthOptions` ([test](../../../plugins/mcp/require_auth_test.go#L71))
     - [x] Configure the guard's resource, issuer, JWKS URL, scopes and DPoP, each optional ([test](../../../plugins/mcp/require_auth_test.go#L71))
     - [x] Apply an explicit issuer, replay store and proof algorithms, and refuse an instance without a public URL unless the resource is given ([test](../../../plugins/mcp/require_auth_test.go#L159))
     - [x] `resource` ([test](../../../plugins/mcp/require_auth_test.go#L71))
@@ -182,7 +184,8 @@
     - [x] `requiredScopes` ([test](../../../plugins/mcp/require_auth_test.go#L217))
       - [x] Answer a token missing a required scope with 403 ([test](../../../plugins/mcp/require_auth_test.go#L109))
       - [x] Answer a token missing a required scope with a 403 insufficient_scope challenge naming the scope ([test](../../../plugins/mcp/require_auth_test.go#L217))
-    - [ ] `isScopeSatisfied`
+    - [x] `isScopeSatisfied` ([test](../../../plugins/mcp/require_auth_test.go#L244))
+      - [x] Pass RequireAuth's scope matcher to the verifier, and answer insufficient_scope with the JSON-RPC body when it refuses ([test](../../../plugins/mcp/require_auth_test.go#L244))
     - [x] `dpop` ([test](../../../plugins/mcp/require_auth_test.go#L210))
       - [x] Default the DPoP replay store to the instance's database, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_test.go#L22))
       - [x] Keep an explicit DPoP replay store and advertise the configured proof algorithms in the DPoP challenge ([test](../../../plugins/mcp/require_auth_test.go#L210))
