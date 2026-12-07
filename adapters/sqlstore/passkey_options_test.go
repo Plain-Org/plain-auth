@@ -133,6 +133,8 @@ func TestPasskeyAuthenticatorSelection(t *testing.T) {
 		{"configured cross-platform", required, "", with(map[string]any{"authenticatorAttachment": "cross-platform", "residentKey": "required", "requireResidentKey": true})},
 		{"request replaces configured", required, "platform", with(map[string]any{"authenticatorAttachment": "platform", "residentKey": "required", "requireResidentKey": true})},
 		{"configured platform", pk.AuthenticatorSelection{Attachment: protocol.Platform, ResidentKey: protocol.ResidentKeyRequirementDiscouraged}, "", with(map[string]any{"authenticatorAttachment": "platform", "residentKey": "discouraged"})},
+		{"discouraged verification", pk.AuthenticatorSelection{UserVerification: protocol.VerificationDiscouraged}, "", with(map[string]any{"userVerification": "discouraged"})},
+		{"required verification", pk.AuthenticatorSelection{UserVerification: protocol.VerificationRequired}, "", with(map[string]any{"userVerification": "required"})},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := newPasskeyPeers(t, "sqlite", pk.Options{AuthenticatorSelection: tc.config}, auth.Options{})
@@ -148,6 +150,22 @@ func TestPasskeyAuthenticatorSelection(t *testing.T) {
 				t.Fatalf("registration options without a resolver asked for %v, want credProps", got)
 			}
 		})
+	}
+	// Sign-in options ask for the same user verification.
+	for _, uv := range []protocol.UserVerificationRequirement{protocol.VerificationDiscouraged, protocol.VerificationPreferred, protocol.VerificationRequired} {
+		p := newPasskeyPeers(t, "sqlite", pk.Options{AuthenticatorSelection: pk.AuthenticatorSelection{UserVerification: uv}}, auth.Options{})
+		if options, _ := p.call(t, p.first, "generate-authenticate-options", nil, 200); options["userVerification"] != string(uv) {
+			t.Fatalf("sign-in options for %s asked for %v", uv, options["userVerification"])
+		}
+	}
+	for _, bad := range []pk.Options{
+		{AuthenticatorSelection: pk.AuthenticatorSelection{UserVerification: "sometimes"}},
+		{RequireUserVerification: true, AuthenticatorSelection: pk.AuthenticatorSelection{UserVerification: protocol.VerificationDiscouraged}},
+	} {
+		bad.RPID, bad.RPName, bad.Origins = "localhost", "Local", []string{"http://localhost"}
+		if _, err := pk.New(bad); err == nil {
+			t.Errorf("passkey.New accepted user verification %+v", bad)
+		}
 	}
 	p := newPasskeyPeers(t, "sqlite", pk.Options{}, auth.Options{})
 	for _, refused := range []struct {

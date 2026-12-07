@@ -38741,6 +38741,12 @@
       "label": "Ask for required user verification in the sign-in options when it is configured, on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(login.data.userVerification, \"required\");"
+    },
+    {
+      "label": "UserVerification asks registration and sign-in for discouraged, preferred or required user verification",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "t.Fatalf(\"sign-in options for %s asked for %v\", uv, options[\"userVerification\"])",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/Provider": [
@@ -39523,6 +39529,11 @@
       "label": "Advertise the configured authenticator attachment and resident-key requirement in registration options",
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "func TestPasskeyAuthenticatorSelection("
+    },
+    {
+      "label": "AuthenticatorSelection.UserVerification asks registration and sign-in options for discouraged, preferred or required user verification, and New refuses another value or a conflict with RequireUserVerification",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "t.Fatalf(\"sign-in options for %s asked for %v\", uv, options[\"userVerification\"])"
     }
   ],
   "plugin-symbol/passkey/PasskeyOptions/registration": [

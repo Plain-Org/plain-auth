@@ -89,7 +89,7 @@ type Options struct {
 	// Authentication configures passkey sign-in.
 	Authentication AuthenticationOptions
 	// AuthenticatorSelection chooses the authenticators that registration
-	// options ask for. User verification stays RequireUserVerification.
+	// options ask for, and the user verification both ceremonies ask for.
 	AuthenticatorSelection  AuthenticatorSelection
 	RPID                    string
 	RPName                  string
@@ -113,6 +113,11 @@ type AuthenticatorSelection struct {
 	// in here. Discouraged makes such credentials likely, and preferred
 	// allows them on authenticators that cannot store discoverable ones.
 	ResidentKey protocol.ResidentKeyRequirement
+	// UserVerification asks registration and sign-in for user verification:
+	// "required", "preferred" or "discouraged". Empty uses
+	// Options.RequireUserVerification: required when it is set, preferred
+	// otherwise. Only required refuses a credential without the flag.
+	UserVerification protocol.UserVerificationRequirement
 }
 
 type service struct {
@@ -220,6 +225,16 @@ func New(o Options) (authn.Plugin, error) {
 		uv = protocol.VerificationRequired
 	}
 	sel := o.AuthenticatorSelection
+	switch sel.UserVerification {
+	case "":
+	case protocol.VerificationRequired, protocol.VerificationPreferred, protocol.VerificationDiscouraged:
+		if o.RequireUserVerification && sel.UserVerification != protocol.VerificationRequired {
+			return authn.Plugin{}, errors.New("passkey: RequireUserVerification needs user verification required")
+		}
+		uv = sel.UserVerification
+	default:
+		return authn.Plugin{}, errors.New("passkey: user verification must be required, preferred or discouraged")
+	}
 	if sel.Attachment != "" && sel.Attachment != protocol.Platform && sel.Attachment != protocol.CrossPlatform {
 		return authn.Plugin{}, errors.New("passkey: authenticator attachment must be platform or cross-platform")
 	}
