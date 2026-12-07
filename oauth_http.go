@@ -521,6 +521,7 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 		target, _ = a.origin(r.Context())
 	}
 	if popup != nil && flow.LinkUserID == "" {
+		a.warnPopupWithoutBearer(r.Context())
 		return popup.page(w.Header(), a.sessionCookie(result.Token, true).Value, target, nil), nil
 	}
 	return Redirect(target), nil

@@ -44,6 +44,7 @@ type Auth struct {
 	admin                 *AdminOptions
 	adminStore            AdminStore
 	missingClientIP       sync.Once
+	popupWithoutBearer    sync.Once
 	deviceSessionResponse SessionResponseFunc
 	deviceSessions        DeviceSessionStore
 	maxDeviceSessions     int

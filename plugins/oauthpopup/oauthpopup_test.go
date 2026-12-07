@@ -1,10 +1,13 @@
 package oauthpopup_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
+	"github.com/Plain-Org/plain-auth/plugins/bearer"
 	"github.com/Plain-Org/plain-auth/plugins/oauthpopup"
 	"github.com/Plain-Org/plain-auth/plugins/openapi"
 	"golang.org/x/oauth2"
@@ -23,6 +27,15 @@ const authBase = "https://identity.example"
 const opener = "https://app.example"
 
 func service(t *testing.T, enabled bool, configured ...oauthpopup.Options) *plainauth.Auth {
+	t.Helper()
+	a, err := plainauth.New(serviceOptions(t, enabled, configured...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+func serviceOptions(t *testing.T, enabled bool, configured ...oauthpopup.Options) plainauth.Options {
 	t.Helper()
 	store, err := sqlite.Open(":memory:")
 	if err != nil {
@@ -51,11 +64,7 @@ func service(t *testing.T, enabled bool, configured ...oauthpopup.Options) *plai
 			e.Header.Add("Set-Cookie", "host_marker=1; Path=/; HttpOnly")
 		}}}
 	}
-	a, err := plainauth.New(opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return a
+	return opts
 }
 func get(a http.Handler, path string, cs ...*http.Cookie) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("GET", authBase+"/identity"+path, nil)
@@ -186,6 +195,37 @@ func TestPopupMarkerAndSingleUseOAuthState(t *testing.T) {
 	replayed := message(t, callback(g, g.marker))
 	if replayed["token"] != nil || replayed["error"] == nil {
 		t.Fatal("replayed grant issued a token")
+	}
+}
+
+// A popup that hands its session token to the opener without the bearer
+// plugin logs a warning once per instance; with bearer it logs none.
+func TestPopupWarnsWithoutBearer(t *testing.T) {
+	for _, withBearer := range []bool{false, true} {
+		var logs bytes.Buffer
+		opts := serviceOptions(t, true)
+		opts.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+		if withBearer {
+			opts.Plugins = append(opts.Plugins, bearer.New(bearer.Options{}))
+		}
+		a, err := plainauth.New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range 2 {
+			w := get(a, start(fmt.Sprintf("nonce-%d", i)))
+			dest, _ := url.Parse(w.Header().Get("Location"))
+			if token := message(t, get(a, "/callback/work?code=fixture&state="+dest.Query().Get("state"), w.Result().Cookies()...))["token"]; token == nil {
+				t.Fatal("the popup handed no token")
+			}
+		}
+		want := 1
+		if withBearer {
+			want = 0
+		}
+		if got := strings.Count(logs.String(), "bearer plugin is not registered"); got != want {
+			t.Fatalf("with bearer %v the warning was logged %d times: %s", withBearer, got, logs.String())
+		}
 	}
 }
 

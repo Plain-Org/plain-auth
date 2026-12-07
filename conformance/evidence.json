@@ -13755,6 +13755,12 @@
       "label": "Keep ordinary redirects and host cookies, bind the popup marker to state, and prevent duplicate session issuance",
       "test": "plugins/oauthpopup/oauthpopup_test.go",
       "marker": "func TestPopupMarkerAndSingleUseOAuthState("
+    },
+    {
+      "label": "Warn once per instance when a popup hands its session token to the opener without the bearer plugin, and not at all with it",
+      "test": "plugins/oauthpopup/oauthpopup_test.go",
+      "marker": "with bearer %v the warning was logged %d times: %s",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-popup/OAuthPopupData": [

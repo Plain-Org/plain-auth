@@ -1,6 +1,7 @@
 package plainauth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -149,6 +150,18 @@ func (a *Auth) callbackPopup(h http.Header, r *http.Request, state string) *popu
 		return nil
 	}
 	return &opener
+}
+
+// warnPopupWithoutBearer logs once per instance, as another runtime does,
+// that a popup hands its session token to an opener that cannot use it in
+// a cross-site frame without the bearer plugin.
+func (a *Auth) warnPopupWithoutBearer(ctx context.Context) {
+	if a.HasPlugin("bearer") {
+		return
+	}
+	a.popupWithoutBearer.Do(func() {
+		a.Logger().WarnContext(ctx, "OAuth popup hands the session token to the opener, but the bearer plugin is not registered, so an embedded cross-site app cannot authenticate with it; add the bearer plugin")
+	})
 }
 
 func (opener popupOpener) page(h http.Header, token, redirect string, failure *popupError) HTMLPage {
