@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"net/url"
 	"slices"
@@ -22,7 +23,9 @@ import (
 // Introspecting an opaque access token re-derives the extensions' and the
 // host's access-token claims from the stored grant, without a grant type
 // or session, below the resource's and the issuer's claims; a refresh
-// token's introspection carries none.
+// token's introspection carries none. ValidateAccessToken carries them too,
+// for a client and for the issuer. A callback that refuses with an APIError
+// makes the token inactive on every path; any other error fails the request.
 func TestOpaqueIntrospectionClaims(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
 		t.Run(dialect, func(t *testing.T) {
@@ -47,22 +50,32 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			const secret = "introspection-claims-secret"
 			digest := sha256.Sum256([]byte(secret))
 			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata") VALUES ('app','app',?,'client_secret_post','[]',?,?,?)`,
-				base64.RawURLEncoding.EncodeToString(digest[:]), `["reports","offline_access"]`, `["authorization_code","refresh_token"]`, `{"tier":"gold"}`)
+				base64.RawURLEncoding.EncodeToString(digest[:]), `["reports","offline_access"]`, `["authorization_code","refresh_token","urn:test:check"]`, `{"tier":"gold"}`)
 			write(`INSERT INTO "oauthResource" ("id","identifier","name","customClaims") VALUES ('urn:reports','urn:reports','Reports',?)`, `{"plan":"resource"}`)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:reports','app')`)
 
 			var mu sync.Mutex
 			var inputs []op.TokenClaimsInput
+			var refuse error
 			p, err := op.New(op.Options{Scopes: []string{"reports", "offline_access"},
 				Tokens: op.TokenOptions{CustomAccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
 					mu.Lock()
 					defer mu.Unlock()
 					inputs = append(inputs, in)
+					if refuse != nil {
+						return nil, refuse
+					}
 					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test"}, nil
 				}},
 				Extensions: []op.Extension{{AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
 					return map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}, nil
-				}}}})
+				}, Grants: map[string]op.GrantHandler{"urn:test:check": func(in op.GrantInput) (op.TokenResponse, error) {
+					payload, err := in.Provider.ValidateAccessToken(in.Form.Get("token"), in.Form.Get("caller"))
+					if err != nil {
+						return op.TokenResponse{}, err
+					}
+					return op.TokenResponse{AccessToken: "checked", TokenType: "Bearer", Fields: map[string]any{"payload": payload}}, nil
+				}}}}})
 			must(err)
 			const origin = "https://introspection-claims.example.test"
 			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("i", 40), Store: s, Plugins: []auth.Plugin{p}, RateLimit: new(bool)})
@@ -76,7 +89,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			must(err)
 			write(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`,
 				rand.Text(), base64.RawURLEncoding.EncodeToString(codeDigest[:]), string(value), s.date(now), s.date(now), s.date(now.Add(time.Minute)))
-			post := func(path string, form url.Values) map[string]any {
+			send := func(path string, form url.Values) (int, map[string]any) {
 				t.Helper()
 				form.Set("client_id", "app")
 				form.Set("client_secret", secret)
@@ -86,10 +99,20 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 				h.ServeHTTP(out, req)
 				var body map[string]any
 				must(json.Unmarshal(out.Body.Bytes(), &body))
-				if out.Code != 200 {
-					t.Fatal(path, out.Code, body)
+				return out.Code, body
+			}
+			post := func(path string, form url.Values) map[string]any {
+				t.Helper()
+				code, body := send(path, form)
+				if code != 200 {
+					t.Fatal(path, code, body)
 				}
 				return body
+			}
+			validate := func(token, caller string) map[string]any {
+				t.Helper()
+				payload, _ := post("/oauth2/token", url.Values{"grant_type": {"urn:test:check"}, "token": {token}, "caller": {caller}})["payload"].(map[string]any)
+				return payload
 			}
 			tokens := post("/oauth2/token", url.Values{"grant_type": {"authorization_code"}, "code": {raw}, "code_verifier": {verifier}, "resource": {"urn:reports"}})
 			if strings.Count(tokens["access_token"].(string), ".") == 2 {
@@ -116,6 +139,30 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			refresh := post("/oauth2/introspect", url.Values{"token": {tokens["refresh_token"].(string)}, "token_type_hint": {"refresh_token"}})
 			if refresh["active"] != true || refresh["tier"] != nil || refresh["user_email"] != nil {
 				t.Fatal("a refresh token's introspection carried contributed claims", refresh)
+			}
+			access := tokens["access_token"].(string)
+			for _, caller := range []string{"app", ""} {
+				if payload := validate(access, caller); payload["active"] != true || payload["tier"] != `"gold"` || payload["user_email"] != "owner@example.test" ||
+					payload["plan"] != "resource" || payload["client_id"] != "app" {
+					t.Fatalf("ValidateAccessToken for %q did not carry the contributed claims: %v", caller, payload)
+				}
+			}
+			mu.Lock()
+			refuse = &auth.APIError{Status: 403, Code: "LEFT_TENANT", Message: "The user left the tenant"}
+			mu.Unlock()
+			if claims := post("/oauth2/introspect", url.Values{"token": {access}}); len(claims) != 1 || claims["active"] != false {
+				t.Fatal("a refusing callback left the token active at introspection", claims)
+			}
+			for _, caller := range []string{"app", ""} {
+				if payload := validate(access, caller); len(payload) != 1 || payload["active"] != false {
+					t.Fatalf("a refusing callback left the token active for %q: %v", caller, payload)
+				}
+			}
+			mu.Lock()
+			refuse = errors.New("the claims source is down")
+			mu.Unlock()
+			if code, body := send("/oauth2/introspect", url.Values{"token": {access}}); code != 500 || body["active"] != nil {
+				t.Fatal("a failing callback did not fail introspection", code, body)
 			}
 		})
 	}

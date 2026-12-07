@@ -28,7 +28,10 @@ type TokenClaimsInput struct {
 }
 
 // TokenClaimsFunc contributes application claims to an access token. It runs
-// outside store transactions; an error aborts issuance.
+// outside store transactions; an error aborts issuance. It runs again for an
+// opaque access token at introspection, validation and UserInfo, where an
+// *auth.APIError reports the token inactive and any other error fails the
+// request.
 type TokenClaimsFunc func(context.Context, TokenClaimsInput) (map[string]any, error)
 
 // providerClaim reports a protocol claim the issuer owns, including one a

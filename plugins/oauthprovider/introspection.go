@@ -111,8 +111,8 @@ func (opts Options) introspect(c auth.EndpointContext) (any, error) {
 	if claims["active"] != true {
 		return claims, nil
 	}
-	if err := opts.addContributedClaims(c, claims, access, digest, userInfoURL); err != nil {
-		return nil, err
+	if active, err := opts.addContributedClaims(c, claims, access, nil, digest, userInfoURL); err != nil || !active {
+		return map[string]any{"active": false}, err
 	}
 	return opts.addTokenIdentity(claims, access.ClientID, access.UserID, access.SubjectType, access.RedirectURIs, nil)
 }

@@ -76,7 +76,14 @@ func (p *ProviderAPI) ValidateAccessToken(token, clientID string) (map[string]an
 	if err != nil {
 		return nil, err
 	}
-	return opaqueAccessClaims(access, digest, c.Auth.OAuthIssuer(), userInfoURL), nil
+	claims = opaqueAccessClaims(access, digest, c.Auth.OAuthIssuer(), userInfoURL)
+	if claims["active"] != true {
+		return claims, nil
+	}
+	if active, err := opts.addContributedClaims(p.c, claims, access, nil, digest, userInfoURL); err != nil || !active {
+		return inactive, err
+	}
+	return claims, nil
 }
 
 // issuerView validates a token through the issuer's own lookup, the one

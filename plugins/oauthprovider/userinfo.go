@@ -172,7 +172,7 @@ func (opts Options) userInfoAccess(c auth.EndpointContext, store UserInfoStore, 
 		}
 	}
 	var record *UserInfoRecord
-	_, err = opts.retryResolved(c, func(ctx context.Context) (err error) {
+	c, err = opts.retryResolved(c, func(ctx context.Context) (err error) {
 		record, err = store.LookupOAuthUserInfo(ctx, query)
 		return err
 	})
@@ -191,6 +191,10 @@ func (opts Options) userInfoAccess(c auth.EndpointContext, store UserInfoStore, 
 		claims = opaqueAccessClaims(record.Opaque, query.Digest, c.Auth.OAuthIssuer(), endpoint)
 		if claims["active"] != true {
 			return nil, nil, nil
+		}
+		// The grant's account comes from the same snapshot.
+		if active, err := opts.addContributedClaims(c, claims, record.Opaque, record.User, query.Digest, endpoint); err != nil || !active {
+			return nil, nil, err
 		}
 	}
 	return record, claims, nil

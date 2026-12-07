@@ -52322,12 +52322,12 @@
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/customAccessTokenClaims": [
     {
-      "label": "Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL; opaque introspection does not add them yet",
+      "label": "Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_machine_resources_test.go",
       "marker": "t.Fatal(\"the contributed access token claims were not layered\", claims)"
     },
     {
-      "label": "Run the host's access-token claims at opaque-token introspection with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims",
+      "label": "Run the host's access-token claims for an opaque token at introspection and ValidateAccessToken with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "introspection did not carry the contributed claims under the resource's and issuer's",
       "complete": true
@@ -58447,6 +58447,11 @@
       "label": "Run CustomAccessTokenClaims at opaque introspection with the consent tenant and the user",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "the host's callback ran %d times at introspection"
+    },
+    {
+      "label": "A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "a refusing callback left the token active at introspection"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L241": [

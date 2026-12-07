@@ -134,7 +134,7 @@
       - [x] Forward customIdTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `customAccessTokenClaims`
       - [x] Forward customAccessTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-      - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L108))
+      - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L131))
     - [x] `customTokenResponseFields` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customTokenResponseFields to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `advertisedMetadata` ([test](../../../plugins/mcp/plugin_test.go#L184))
