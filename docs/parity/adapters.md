@@ -214,7 +214,7 @@
   - `adapterId` — *not applicable: JavaScript adapter factory option; the other runtime reads the id for telemetry, a memory-store misconfiguration warning, CLI generator selection and schema-check messages, while Go stores are concrete types with no adapter registry or telemetry and authctl takes --dialect*
   - [ ] `supportsNumericIds`
   - [ ] `supportsUUIDs`
-  - [ ] `supportsJSON`
+  - [x] `supportsJSON` ([test](../../adapters/sqlstore/organization_role_fields_test.go#L192))
     - [x] Keep JSON string, boolean, number, object, empty-array and null values of an organization role field intact on SQLite text, PostgreSQL jsonb and MySQL json columns ([test](../../adapters/sqlstore/organization_role_fields_test.go#L192))
   - [x] `supportsDates` ([test](../../adapters/sqlstore/date_fields_test.go#L17))
     - [x] Store date fields at UTC millisecond precision and read them back as ISO strings on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/date_fields_test.go#L17))
@@ -224,9 +224,11 @@
     - [x] Read a migrated boolean user column backfilled with false as a Go false on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/user_fields_test.go#L165))
   - [ ] `supportsArrays`
     - [x] Return string[] and number[] organization role fields as typed arrays from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements ([test](../../adapters/sqlstore/organization_role_fields_test.go#L143))
+    - [x] Read a number[] organization role field back with its decimal, negative and zero elements, and an empty string[] field as an empty array, from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements ([test](../../adapters/sqlstore/organization_role_fields_test.go#L191))
   - [ ] `transaction`
     - [x] Roll back a registration whose initial session insert fails, leaving no user, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/engines_test.go#L77))
     - [x] Roll back an email-code sign-up whose required session field is missing, then succeed on retry, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L191))
+    - [x] Roll back an email-code sign-up whose required session field is missing, leaving no user, then sign up with the same code once the field has a default, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L223))
   - [ ] `disableIdGeneration`
   - `mapKeysTransformInput` — *not applicable: JavaScript database adapter option; Go stores write each field to its own column or document key in typed code*
   - `mapKeysTransformOutput` — *not applicable: JavaScript database adapter option; Go stores scan rows straight into typed values*

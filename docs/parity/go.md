@@ -33,7 +33,7 @@ These checks exercise the Go HTTP client, router mounts and SQL drivers.
   - [x] Resolve the native client destination from an explicit URL or AUTH_URL while ignoring unrelated host settings ([test](../../client/environment_test.go#L17))
   - [x] Protect records with a purpose and an explicitly configured key version ([test](../../twofactor_test.go#L22))
   - [x] With AUTH_ENV=production and no ErrorPage, the default error page at <mount>/error redirects to / with the error code ([test](../../error_page_test.go#L39))
-- [ ] HTTP framework mounts
+- [x] HTTP framework mounts ([test](../../integrations/routers/routers_test.go#L36))
   - [x] ServeMux signup, session lookup and sign-out with multiple cookies ([test](../../integrations/routers/routers_test.go#L49))
   - [x] chi signup, session lookup and sign-out with multiple cookies ([test](../../integrations/routers/routers_test.go#L57))
   - [x] Gorilla signup, session lookup and sign-out with multiple cookies ([test](../../integrations/routers/routers_test.go#L65))

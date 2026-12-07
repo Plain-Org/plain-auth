@@ -16,7 +16,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Create, retrieve, update, list and revoke user-owned keys with the official client ([test](../../conformance/core.test.mjs#L887))
     - [x] Manage organization keys alongside separately authenticated automation clients ([test](../../conformance/core.test.mjs#L938))
     - [x] Answer the released client's expired-key purge with 404 on both runtimes, because that call is for server code only ([test](../../conformance/core.test.mjs#L1233))
-  - [ ] Configuration and result types (`./types`)
+  - Configuration and result types (`./types`) — *not applicable: JavaScript only*
 
 ## Authentication server and framework bindings
 
@@ -31,6 +31,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Keep another account’s profile and hidden inputs out of protected duplicate signup and verification output ([test](../../adapters/sqlstore/user_fields_test.go#L264))
     - [x] ValidateUserInfo refuses an email sign-up with a 403, or with the private duplicate answer in protected mode ([test](../../conformance/goapi/user_validation_test.go#L62))
     - [x] Sign-up answers VALIDATION_ERROR for an address outside the reference format, refuses a value for a plugin's own user field with FIELD_NOT_ALLOWED and gives a defaulted one its default ([test](../../conformance/goapi/credential_contract_test.go#L100))
+    - [x] Produce the same sign-up, session, sign-in, failed sign-in and sign-out responses as another runtime through the released client ([test](../../conformance/core.test.mjs#L216))
     - [x] Return the signed-in user and session with the default seven-day lifetime ([test](../../conformance/core.test.mjs#L200))
     - [x] Support the sliding session window, deferred writes and expiration ([test](../../session_refresh_test.go#L46))
     - [x] Expose the application credential type and keep the presented key out of browser session lookup ([test](../../adapters/sqlstore/apikey_session_test.go#L215))
@@ -41,7 +42,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Use live authorization on independently opened JWT and administration nodes for signed or encrypted session views ([test](../../adapters/sqlstore/session_cache_test.go#L20))
     - [x] Read configured user fields under their logical names and keep hidden storage values out of session views ([test](../../adapters/sqlstore/user_fields_test.go#L47))
     - [x] Renew the session in its sliding window, defer or disable renewal by option, query or browser-only login, and clear revoked or expired sessions ([test](../../session_refresh_test.go#L48))
-  - [ ] Minimal server initialization (`./minimal`)
+    - [x] With a custom session view on both runtimes, get-session answers null without a session and 404 to POST, sends no-store and no-cache over the view's own cache headers while keeping its other headers and partitioned cookies, renews the session cookie unless disableRefresh has a non-empty value (deferred refresh reports needsRefresh instead) and still renews with disableCookieCache, clears stale session data cookies, hides projection and storage failures behind a 500, and clears the cookie of a revoked session ([test](../../conformance/custom-session-contract.mjs#L45))
+  - Minimal server initialization (`./minimal`) — *not applicable: JavaScript only*
   - [ ] Social provider registration and profiles (`./social-providers`)
     - [x] Verify the signature and claims of a Google ID token against a test issuer ([test](../../providers/providers_test.go#L19))
   - [ ] Client integration (`./client`)
@@ -61,19 +63,25 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] The typed client's anonymous sign-in refuses an invalid generated guest email, then signs a guest in with the default name, and signing up ends the guest session ([test](../../client/anonymous_test.go#L19))
     - [x] WithBearerToken sends a signed bearer credential without cookies, keeps bearer and cookie identities apart, and refuses a revoked or malformed bearer ([test](../../client/bearer_test.go#L16))
   - Client-side plugin registration (`./client/plugins`) — *not applicable: JavaScript only*
-  - [ ] Configuration and result types (`./types`)
+  - Configuration and result types (`./types`) — *not applicable: JavaScript only*
   - [ ] Cryptographic functions (`./crypto`)
+    - [x] Accept a password hashed by another runtime's hashPassword at sign-in, then replace it on password change ([test](../../conformance/email-password-options.mjs#L57))
   - [ ] Session cookie handling (`./cookies`)
-  - [ ] Cookie parsing and serialization (`./cookies/utils`)
+    - [x] Sign a session cookie exactly like another runtime's fixture and read that runtime's signed cookie back ([test](../../cookies_test.go#L12))
+  - Cookie parsing and serialization (`./cookies/utils`) — *not applicable: JavaScript only*
   - [ ] OAuth protocol operations (`./oauth2`)
+    - [x] Send an S256 PKCE challenge, exchange the code with the matching verifier and refresh tokens for a public client without a secret ([test](../../providers/provider_flows_test.go#L195))
   - React client hooks (`./react`) — *not applicable: JavaScript only*
   - Solid client bindings (`./solid`) — *not applicable: JavaScript only*
   - Lynx client bindings (`./lynx`) — *not applicable: JavaScript only*
   - [ ] Authentication test fixtures (`./test`)
+    - [x] Build a test server from application options on four stores, save a fixture user, sign it in with headers and cookies another instance accepts, and delete it with its sessions ([test](../../authtest/server_test.go#L23))
   - [ ] Programmatic API (`./api`)
+    - [x] Call sign-up and sign-in from Go code with email verification gating, duplicate-safe registration, typed API error codes, disabled sign-up and no automatic sign-in ([test](../../conformance/goapi/account_lifecycle_test.go#L15))
   - [ ] Database interfaces (`./db`)
+    - [x] Create the default user, session, account and verification schema identical to another runtime's migration, unchanged on a repeated run ([test](../../conformance/schema.test.mjs#L37))
   - Vue client bindings (`./vue`) — *not applicable: JavaScript only*
-  - [ ] Plugin registration (`./plugins`)
+  - Plugin registration (`./plugins`) — *not applicable: JavaScript only*
   - SvelteKit request handling (`./svelte-kit`) — *not applicable: JavaScript only*
   - SolidStart request handling (`./solid-start`) — *not applicable: JavaScript only*
   - Svelte client bindings (`./svelte`) — *not applicable: JavaScript only*
@@ -82,7 +90,9 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - TanStack Start for Solid (`./tanstack-start/solid`) — *not applicable: JavaScript only*
   - Node host integration (`./node`) — *not applicable: JavaScript only*
   - [ ] Database adapter contract (`./db/adapter`)
+    - [x] Pass the store contract, including a full sign-in flow, on SQLite, PostgreSQL and MySQL stores opened by dialect name ([test](../../adapters/sqlstore/storetest_test.go#L17))
   - [ ] Minimal database adapter contract (`./db/adapter/minimal`)
+    - [x] Run sign-up, sign-in, revocation and sign-out through plainauth.New on a store that implements only the core interface ([test](../../storetest/minimal_test.go#L112))
   - [ ] Schema discovery and migration (`./db/migration`)
     - [x] Emit SQL DDL for SQLite, PostgreSQL and MySQL to standard output ([test](../../cmd/authctl/main_test.go#L29))
     - [x] Compare every base-profile combination and independent SCIM profile witnesses across all three dialects ([test](../../conformance/schema.test.mjs#L106))
@@ -97,52 +107,79 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - Adapter binding for drizzle (`./adapters/drizzle`) — *not applicable: JavaScript only*
   - [ ] Adapter binding for mongodb (`./adapters/mongodb`)
   - [ ] Adapter binding for memory (`./adapters/memory`)
+    - [x] Pass the store contract, including its account and session refresh groups, with the in-memory store ([test](../../adapters/memory/storetest_test.go#L13))
   - [ ] Database adapter selection (`./adapters`)
+    - [x] Check a custom map-backed store against the exported store contract, including sign-up, sign-in, revocation and sign-out ([test](../../storetest/minimal_test.go#L112))
   - [ ] Plugin interface for access (`./plugins/access`)
     - [x] Check all or any requested actions across resources and reject empty or ungranted requests ([test](../../plugins/access/access_test.go#L13))
     - [x] Compare nested permission decisions with the pinned client using the same test cases ([test](../../conformance/access.test.mjs#L6))
     - [x] A role reports a copy of its grants that a new role can extend without changing the original ([test](../../plugins/access/access_test.go#L74))
   - [ ] Plugin interface for admin (`./plugins/admin`)
-  - [ ] Plugin interface for admin permissions (`./plugins/admin/access`)
+    - [x] Create, get, list, update, ban, unban, set passwords for, impersonate and remove users, check permissions, and list or revoke their sessions under configured roles on three SQL engines ([test](../../adapters/sqlstore/admin_test.go#L21))
+  - [x] Plugin interface for admin permissions (`./plugins/admin/access`) ([test](../../plugins/admin/admin_test.go#L42))
+    - [x] Expose the default administrative statements and the built-in admin and user roles as copies that custom roles can extend ([test](../../plugins/admin/admin_test.go#L42))
   - [ ] Plugin interface for anonymous (`./plugins/anonymous`)
-  - [ ] Plugin interface for bearer (`./plugins/bearer`)
+    - [x] Sign a guest in, refuse a repeat guest sign-in, upgrade by sign-up and delete a guest through the released client on both runtimes ([test](../../conformance/core.test.mjs#L808))
+  - [x] Plugin interface for bearer (`./plugins/bearer`) ([test](../../conformance/core.test.mjs#L1293))
+    - [x] Issue, read and revoke bearer sessions with and without required signatures like another runtime ([test](../../conformance/core.test.mjs#L1293))
   - [ ] Plugin interface for captcha (`./plugins/captcha`)
+    - [x] Verify reCAPTCHA, Turnstile, hCaptcha and CaptchaFox tokens in each provider's request format and answer failures with the recorded status, code and message ([test](../../plugins/captcha/captcha_test.go#L53))
   - [ ] Plugin interface for custom session (`./plugins/custom-session`)
+    - [x] Replace the get-session response with an application projection, keep refresh cookies, return null when signed out and hide callback failures ([test](../../plugins/customsession/customsession_test.go#L18))
   - [ ] Plugin interface for email otp (`./plugins/email-otp`)
+    - [x] Deliver and verify email codes for sign-in, verification and password reset, with retry limits, resends and single use, on three SQL engines ([test](../../adapters/sqlstore/emailotp_test.go#L24))
   - [ ] Plugin interface for generic oauth (`./plugins/generic-oauth`)
+    - [x] Sign in through a hand-configured OAuth provider with its own endpoints, PKCE and a nonce through the social sign-in and callback routes ([test](../../conformance/goapi/oauth_test.go#L21))
   - [ ] Plugin interface for jwt (`./plugins/jwt`)
+    - [x] Issue and independently verify signed tokens, publish keys at a configured path, rotate keys, honor the header switch and custom payloads, and stop issuing once the session is revoked on three SQL engines ([test](../../adapters/sqlstore/jwt_test.go#L28))
   - [ ] Plugin interface for haveibeenpwned (`./plugins/haveibeenpwned`)
+    - [x] Refuse breached passwords at registration, password change, recovery and administration with the default range checks on both runtimes ([test](../../conformance/password-screening.mjs#L24))
   - [ ] Plugin interface for magic link (`./plugins/magic-link`)
+    - [x] Mail a sign-in link, verify it once into a session, create or promote the mailbox owner and refuse untrusted callbacks on three SQL engines ([test](../../adapters/sqlstore/magiclink_test.go#L23))
   - [ ] Plugin interface for multi session (`./plugins/multi-session`)
+    - [x] Remember, list, switch, revoke and sign out accounts per browser through the released client on both runtimes ([test](../../conformance/core.test.mjs#L560))
   - [x] Plugin interface for oauth proxy (`./plugins/oauth-proxy`) ([test](../../adapters/sqlstore/oauth_proxy_test.go#L45))
     - [x] Initialize the Go plugin and complete a browser-bound authorization across separate stores ([test](../../adapters/sqlstore/oauth_proxy_test.go#L45))
   - [ ] Plugin interface for organization (`./plugins/organization`)
+    - [x] Create an organization with its owner, set and list active organizations, and invite, resend and accept members with role checks ([test](../../plugins/organization/organization_test.go#L30))
   - [ ] Plugin interface for organization permissions (`./plugins/organization/access`)
+    - [x] Expose the default organization statements and the owner, admin and member roles as copies that custom roles can extend ([test](../../plugins/organization/default_roles_test.go#L14))
   - [ ] Plugin interface for one time token (`./plugins/one-time-token`)
+    - [x] Generate and redeem single-use session transfer tokens with the released client's guards, deadlines and cookies on both runtimes ([test](../../conformance/core.test.mjs#L1728))
   - [ ] Plugin interface for one tap (`./plugins/one-tap`)
+    - [x] Verify a Google ID token bound to a host-issued nonce and browser cookie, issue the owner's session once, keep the owner by subject, and refuse invalid claims, hosted-domain mismatches, personal accounts and disabled sign-ups on three SQL engines ([test](../../adapters/sqlstore/onetap_test.go#L27))
   - [ ] Plugin interface for open api (`./plugins/open-api`)
+    - [x] Generate the mounted schema with enabled core, plugin and custom routes, credential alternatives, required fields, error responses and public models, leaving out disabled routes and private fields ([test](../../plugins/openapi/openapi_test.go#L76))
   - [ ] Plugin interface for phone number (`./plugins/phone-number`)
+    - [x] Deliver phone codes, consume each once across instances with attempt limits, expiry and purpose separation, and refuse invalid numbers on memory and three SQL engines ([test](../../adapters/sqlstore/phone_test.go#L51))
   - [ ] Plugin interface for two factor (`./plugins/two-factor`)
+    - [x] Enroll an authenticator, require and verify the second factor at sign-in, regenerate backup codes and disable the factor across separate instances on three SQL engines ([test](../../adapters/sqlstore/twofactor_test.go#L26))
   - [ ] Plugin interface for username (`./plugins/username`)
+    - [x] Register, sign in by username, check availability, rename and clear usernames with display names across four stores ([test](../../adapters/sqlstore/username_test.go#L23))
   - [ ] Plugin interface for siwe (`./plugins/siwe`)
+    - [x] Issue a wallet nonce, verify the signed message into one session, link chains, and unlink and delete wallets on three SQL engines ([test](../../adapters/sqlstore/siwe_test.go#L50))
   - [ ] Plugin interface for device authorization (`./plugins/device-authorization`)
+    - [x] Issue device and user codes, let the signed-in owner verify, approve or deny them, and poll for a non-cacheable token on three SQL engines ([test](../../adapters/sqlstore/deviceauthorization_test.go#L20))
 
 ## Client ID metadata documents
 
 - [ ] Client ID metadata documents
   - [ ] Default interface (`.`)
+    - [x] Resolve OAuth clients from their metadata documents and complete authorization with stored consent, PKCE code exchange, UserInfo and refresh, then refetch documents, authenticate private_key_jwt clients and refuse mismatched documents on three SQL engines ([test](../../adapters/sqlstore/oauth_cimd_test.go#L63))
   - Node host integration (`./node`) — *not applicable: JavaScript only*
 
 ## Command-line tools
 
 - [ ] Command-line tools
   - [ ] Programmatic API (`./api`)
+    - [x] Generate the same SQL schema as another runtime for every verified plugin combination on three dialects through the Go schema generator ([test](../../conformance/schema.test.mjs#L106))
 
 ## Core authentication contracts
 
 - [ ] Core authentication contracts
-  - [ ] Default interface (`.`)
+  - Default interface (`.`) — *not applicable: JavaScript only*
   - [ ] Programmatic API (`./api`)
+    - [x] Register a plugin endpoint, dispatch it with request context and response headers, apply origin checks, and refuse duplicate, colliding or invalid registrations ([test](../../conformance/goapi/plugins_test.go#L14))
   - [ ] Request-local execution context (`./async_hooks`)
     - Runtime target node — *not applicable: JavaScript runtime*
     - Runtime target deno — *not applicable: JavaScript runtime*
@@ -150,7 +187,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - Runtime target workerd — *not applicable: JavaScript runtime*
     - Runtime target edge — *not applicable: JavaScript runtime*
     - Runtime target browser — *not applicable: JavaScript runtime*
-  - [ ] Authentication context (`./context`)
+  - Authentication context (`./context`) — *not applicable: JavaScript only*
   - [ ] Environment configuration (`./env`)
     - [x] Ignore unrelated host settings when resolving the signing key, public URL, origins and runtime mode ([test](../../env_test.go#L46))
     - [x] Resolve public URL and mount path from explicit options and process settings ([test](../../env_test.go#L20))
@@ -165,27 +202,40 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Protect records with a purpose and an explicitly configured key version ([test](../../twofactor_test.go#L22))
     - [x] With AUTH_ENV=production and no ErrorPage, the default error page at <mount>/error redirects to / with the error code ([test](../../error_page_test.go#L39))
   - [ ] Error representation (`./error`)
-  - [ ] Shared utilities for async (`./utils/async`)
-  - [ ] Shared utilities for db (`./utils/db`)
-  - [ ] Shared utilities for deprecate (`./utils/deprecate`)
+    - [x] Answer a failed sign-in with the same status, code and message as another runtime ([test](../../conformance/core.test.mjs#L216))
+  - Shared utilities for async (`./utils/async`) — *not applicable: JavaScript only*
+  - [x] Shared utilities for db (`./utils/db`) ([test](../../adapters/sqlstore/user_fields_test.go#L113))
+    - [x] Leave user fields marked not returned out of the sign-up result while returning the visible fields, on four stores ([test](../../adapters/sqlstore/user_fields_test.go#L113))
+  - Shared utilities for deprecate (`./utils/deprecate`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for email (`./utils/email`)
-  - [ ] Shared utilities for error codes (`./utils/error-codes`)
+    - [x] Give Reddit, Roblox, TikTok and WeChat profiles without an address the same stable <id>@<provider>.placeholder.invalid email that another runtime produces from the same fixture ([test](../../providers/catalog_test.go#L203))
+  - Shared utilities for error codes (`./utils/error-codes`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for fetch metadata (`./utils/fetch-metadata`)
   - [ ] Shared utilities for host (`./utils/host`)
+    - [x] Treat only public names and addresses as public hosts, refusing loopback names and addresses, cloud metadata and internal names, and private, link-local or documentation addresses ([test](../../internal/publicnet/host_test.go#L15))
   - [ ] Shared utilities for id (`./utils/id`)
   - [ ] Shared utilities for ip (`./utils/ip`)
-  - [ ] Shared utilities for is api error (`./utils/is-api-error`)
-  - [ ] Shared utilities for json (`./utils/json`)
+    - [x] Resolve the client address through trusted proxy chains, ignore forwarded headers from an untrusted peer, unmap IPv4-mapped addresses, fail closed on malformed hops, mask IPv6 rate-limit keys to the configured prefix and refuse invalid proxy prefixes or header names ([test](../../ip_test.go#L32))
+  - Shared utilities for is api error (`./utils/is-api-error`) — *not applicable: JavaScript only*
+  - Shared utilities for json (`./utils/json`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for redirect uri (`./utils/redirect-uri`)
+    - [x] Accept HTTPS redirect URIs, and for native clients loopback HTTP and reverse-domain or host-bearing private-use schemes; refuse script schemes, fragments, bare custom authorities, reserved schemes, credentials and non-loopback HTTP ([test](../../plugins/oauthprovider/registration_test.go#L44))
   - [ ] Shared utilities for state (`./utils/state`)
-  - [ ] Shared utilities for string (`./utils/string`)
+    - [x] Keep database-backed OAuth states as oauth-state verification rows (another runtime keys them auth-state:<state>), refuse an expired one and sweep expired rows on a later write ([test](../../adapters/sqlstore/verification_cleanup_test.go#L85))
+  - Shared utilities for string (`./utils/string`) — *not applicable: JavaScript only*
   - [ ] Shared utilities for url (`./utils/url`)
+    - [x] Add query parameters to absolute, root-relative and custom-scheme deep links before any fragment, keeping existing parameters ([test](../../internal/httporigin/query_test.go#L19))
   - [ ] Social provider registration and profiles (`./social-providers`)
+    - [x] Complete each catalog provider's browser sign-in and map its profile to the user that another runtime produces from the same fixture ([test](../../providers/catalog_test.go#L21))
   - [ ] Database interfaces (`./db`)
+    - [x] Migrate a fresh and a repeated Go SQLite database to exactly the default tables, columns, indexes and foreign keys that another runtime creates ([test](../../conformance/schema.test.mjs#L55))
   - [ ] Underlying database operations (`./db/internal`)
-  - [ ] Database adapter contract (`./db/adapter`)
+    - [x] Report a selected plugin's missing column as a JSON schema finding and exit with status 1 ([test](../../cmd/authctl/check_test.go#L97))
+  - Database adapter contract (`./db/adapter`) — *not applicable: JavaScript only*
   - [ ] OAuth protocol operations (`./oauth2`)
+    - [x] Send each catalog provider's authorization URL, scopes, extra parameters and PKCE challenge as another runtime does, then exchange the code ([test](../../providers/catalog_test.go#L163))
   - [ ] Underlying OAuth operations (`./oauth2/internal`)
+    - [x] Verify a Google ID token against its signing key, accepting the bare issuer form, and refuse a wrong issuer, audience or nonce ([test](../../providers/providers_test.go#L48))
   - [ ] Instrumentation and tracing (`./instrumentation`)
     - Runtime target workerd — *not applicable: JavaScript runtime*
     - Runtime target edge — *not applicable: JavaScript runtime*
@@ -224,9 +274,11 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Read translated errors through real HTTP on both runtimes ([test](../../conformance/i18n-contract.mjs#L26))
     - [x] Refuse to install without a translation dictionary ([test](../../plugins/i18n/i18n_test.go#L86))
     - [x] Translate a coded OAuth error and leave an uncoded rate-limit response unchanged ([test](../../plugins/i18n/i18n_test.go#L235))
+    - [x] Configure dictionaries, fallback locale, detection order, cookie name, profile field and locale callback together and get the same translations on both runtimes ([test](../../conformance/i18n-contract.mjs#L15))
   - [ ] Client integration (`./client`)
     - [x] Read the translated message, original message, stable code and HTTP status through the published browser client ([test](../../conformance/i18n-contract.mjs#L26))
-  - [ ] Bundled locale dictionaries (`./locales`)
+  - [x] Bundled locale dictionaries (`./locales`) ([test](../../conformance/i18n-contract.mjs#L9))
+    - [x] Embed all 22 bundled locale dictionaries with every message matching the pinned package ([test](../../conformance/i18n-contract.mjs#L9))
 
 ## Kysely adapter
 
@@ -238,11 +290,13 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 
 - [ ] Model Context Protocol
   - [ ] Default interface (`.`)
+    - [x] Protect an MCP route with the same challenges, expose header, content type and JSON-RPC body as another runtime for missing, foreign, expired, under-scoped and DPoP-bound tokens ([test](../../conformance/mcp.mjs#L38))
 
 ## In-memory adapter
 
 - [ ] In-memory adapter
   - [ ] Default interface (`.`)
+    - [x] Pass the exported store contract, with its account and session refresh groups, on the in-memory store ([test](../../adapters/memory/storetest_test.go#L14))
 
 ## MongoDB adapter
 
@@ -253,9 +307,13 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 
 - [ ] OAuth authorization server
   - [ ] Default interface (`.`)
+    - [x] Redeem a PKCE authorization code once on a database shared with another runtime, refuse a wrong verifier, redirect URI or client, introspect the issued token at the peer and revoke it when the code is replayed ([test](../../conformance/oauth-authorization-code.mjs#L5))
   - [ ] Client integration (`./client`)
+    - [x] Carry a signed authorization query through the Go client's email sign-up to the code redirect, and through sign-in past a second factor ([test](../../adapters/sqlstore/oauth_browser_login_test.go#L95))
   - [ ] Protected resource client (`./resource-client`)
+    - [x] Protect a route with the resource verifier, answering missing, failed, DPoP-bound and under-scoped requests with the same challenges, expose header and bodies as another runtime's resource client ([test](../../conformance/resource-verifier.mjs#L168))
   - [ ] Low-level protocol operations (`./internal`)
+    - [x] Register a discovered client's metadata document under the registration rules, refusing back-channel targets, shared secrets, another source's client, unknown scopes and untrusted jwks_uri origins ([test](../../plugins/oauthprovider/client_discovery_test.go#L51))
 
 ## Passkeys
 
@@ -263,7 +321,9 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Default interface (`.`)
     - [x] List only credentials owned by the authenticated account ([test](../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../adapters/sqlstore/passkey_test.go#L282))
+    - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../adapters/sqlstore/passkey_test.go#L96))
   - [ ] Client integration (`./client`)
+    - [x] Enroll a passkey without a prior session, creating the account and session, then sign in with that discoverable credential through the published client and a Chrome virtual authenticator on both servers ([test](../../conformance/passkey-first-browser.mjs#L70))
 
 ## Prisma adapter
 
@@ -293,7 +353,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Register persisted OIDC providers and read sanitized configuration through the official client on both implementations ([test](../../conformance/sso-providers.mjs#L12))
     - [x] Create reusable enterprise sessions through both browser callback routes while preserving a single linked account ([test](../../conformance/sso-browser.mjs#L43))
     - [x] Require each domain to publish the token and accept split TXT character strings and labeled values ([test](../../conformance/sso-domains.mjs#L97))
-  - [ ] Client integration (`./client`)
+  - [x] Client integration (`./client`) ([test](../../conformance/sso-providers.mjs#L80))
+    - [x] Register on one runtime and read and list the provider on the other through the published client's GET provider routes ([test](../../conformance/sso-providers.mjs#L80))
 
 ## Stripe billing
 
@@ -332,7 +393,9 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Send the requested locale and default customer updates to Checkout, and refuse invalid locales and unknown fields before Stripe, on three SQL engines ([test](../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
     - [x] Answer Stripe's Checkout Session with a redirect preference, read it again on a pending retry without a second creation, and store nothing from Stripe, on three SQL engines ([test](../../adapters/sqlstore/stripe_checkout_release_test.go#L502))
     - [x] Answer the same Checkout Session plus redirect through the browser client on both runtimes ([test](../../conformance/stripe-organization-fixture.mjs#L157))
+    - [x] Start checkout on the user's sign-up customer and on an organization's own customer, sync an organization rename to its customer and refuse deleting an organization with an active subscription, through the browser client on both runtimes ([test](../../conformance/stripe-organization-fixture.mjs#L504))
   - [ ] Client integration (`./client`)
+    - [x] Send restore and billing-portal calls without arguments as POST through the published browser client on both runtimes, where a client without the plugin sends GET ([test](../../conformance/stripe-lifecycle-fixture.mjs#L364))
 
 ## Telemetry
 
@@ -344,4 +407,5 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 
 - [ ] Adapter and provisioning test utilities
   - [ ] Database adapter contract tests (`./adapter`)
+    - [x] Run the exported store contract kit against the smallest map-backed custom store ([test](../../storetest/minimal_test.go#L113))
   - [ ] SCIM lifecycle test helpers (`./scim`)

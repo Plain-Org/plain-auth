@@ -45,6 +45,11 @@
       "test": "conformance/goapi/credential_contract_test.go",
       "marker": "func TestPluginUserFieldsRefused(t *testing.T) {",
       "complete": true
+    },
+    {
+      "label": "Produce the same sign-up, session, sign-in, failed sign-in and sign-out responses as another runtime through the released client",
+      "test": "conformance/core.test.mjs",
+      "marker": "test(\"the official client sees the same email account and session lifecycle\""
     }
   ],
   "core/getSession": [
@@ -97,6 +102,11 @@
       "label": "Renew the session in its sliding window, defer or disable renewal by option, query or browser-only login, and clear revoked or expired sessions",
       "test": "session_refresh_test.go",
       "marker": "for _, name := range []string{\"sliding\", \"deferred\", \"disabled\", \"dont-remember\", \"concurrent-revoke\", \"expiry\"} {"
+    },
+    {
+      "label": "With a custom session view on both runtimes, get-session answers null without a session and 404 to POST, sends no-store and no-cache over the view's own cache headers while keeping its other headers and partitioned cookies, renews the session cookie unless disableRefresh has a non-empty value (deferred refresh reports needsRefresh instead) and still renews with disableCookieCache, clears stale session data cookies, hides projection and storage failures behind a 500, and clears the cookie of a revoked session",
+      "test": "conformance/custom-session-contract.mjs",
+      "marker": "export async function compareCustomSession("
     }
   ],
   "core/signInEmail": [
@@ -436,6 +446,12 @@
       "label": "Return a rate-limit error with a retry duration",
       "test": "conformance/goapi/http_test.go",
       "marker": "func TestCredentialHTTPRateLimit("
+    },
+    {
+      "label": "A request over the limit answers 429 with X-Retry-After set to the seconds until requests are admitted again (10 for the default rule, 3 for a 3-second rule)",
+      "test": "ratelimit_test.go",
+      "marker": "if w := get(a); w.Code != 429 || w.Header().Get(\"X-Retry-After\") != \"10\" {",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/plugins.mdx#L109": [
@@ -562,6 +578,11 @@
       "label": "GET list-sessions answers 401 without a session and returns both active sessions of the signed-in user after sign-up and sign-in",
       "test": "conformance/goapi/http_test.go",
       "marker": "t.Fatalf(\"expected two active sessions: %+v, %v\", sessions, err)"
+    },
+    {
+      "label": "list-sessions returns the caller's unexpired sessions, including an older one, leaves expired ones out, and refuses a caller whose session is past the freshness age with 403 SESSION_NOT_FRESH",
+      "test": "conformance/goapi/session_endpoints_test.go",
+      "marker": "func TestListSessionsFreshAndLive(t *testing.T) {"
     }
   ],
   "docs/content/docs/concepts/session-management.mdx#L138": [
@@ -642,7 +663,8 @@
     {
       "label": "The handler mounted on ServeMux, chi, Gorilla Mux, Gin, Echo v5 and Fiber v3 serves sign-up, get-session, organization and role operations as JSON and a host-owned route that reads the session, and sign-out returns at least two Set-Cookie headers and revokes the session",
       "test": "integrations/routers/routers_test.go",
-      "marker": "func TestFrameworkMounts("
+      "marker": "func TestFrameworkMounts(",
+      "complete": true
     }
   ],
   "go/client": [
@@ -1939,6 +1961,11 @@
       "label": "/link-social checks the body, then the session (401 UNAUTHORIZED), then the provider (404 PROVIDER_NOT_FOUND); a browser link answers {url, redirect} with a Location unless disableRedirect is set; an ID-token link the provider refuses, without an email or with an empty subject answers INVALID_TOKEN, USER_EMAIL_NOT_FOUND or FAILED_TO_GET_USER_INFO and links nothing. Unlike the reference, the ID token's nonce is required",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "func TestLinkSocialContract(t *testing.T) {"
+    },
+    {
+      "label": "On both runtimes, a browser link refuses an identity whose email differs from the user's unless allowDifferentEmails is set, which links it without changing the user's email, and refuses one another user owns; the trust and email checks come before the ownership check. Refusals land on the error callback, or on the error page when none is given, and the checked refusals link nothing",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "export async function compareDifferentEmailLinks(t, harness) {"
     }
   ],
   "cli/init": [
@@ -2228,6 +2255,11 @@
       "label": "The Vercel preset turns token refresh off",
       "test": "providers/catalog_test.go",
       "marker": "t.Fatal(\"unexpected refresh support\")"
+    },
+    {
+      "label": "Vercel's secretless client authenticates its code exchange through a custom hook, which keeps the code, redirect URI and PKCE verifier, or through a signed private_key_jwt client assertion for the token endpoint. A secret combined with an assertion, and a secret method without a secret, are refused",
+      "test": "providers/token_auth_test.go",
+      "marker": "func TestVercelClientAuthentication(t *testing.T) {"
     }
   ],
   "provider/zoom": [
@@ -2446,6 +2478,11 @@
       "label": "Enforce shared SQL counters across two independent auth instances on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/ratelimit_test.go",
       "marker": "func TestSharedRateLimit("
+    },
+    {
+      "label": "With SecondaryStorage and no RateLimitStorage, replicas share counters kept in the storage under one key per client and route, with the window as the TTL, and a storage error stops the request; NewMemoryRateLimitStorage keeps the counters in the process instead",
+      "test": "conformance/goapi/secondary_rate_limits_test.go",
+      "marker": "local := replica(authn.NewMemoryRateLimitStorage())"
     }
   ],
   "docs/content/docs/concepts/rate-limit.mdx#L54": [
@@ -2965,6 +3002,11 @@
       "label": "List the signed-in owner's passkey with its stored signature counter",
       "test": "adapters/sqlstore/passkey_test.go",
       "marker": "t.Fatal(\"counter not persisted\")"
+    },
+    {
+      "label": "Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines",
+      "test": "adapters/sqlstore/passkey_test.go",
+      "marker": "func TestPasskeySoftwareAuthenticator("
     }
   ],
   "plugin/passkey/POST /passkey/update-passkey": [
@@ -3228,6 +3270,11 @@
       "label": "A LINE ID token signs in directly at LINE() and New(\"line\") once LINE's verify endpoint accepts it for that channel with the nonce, sending only the client ID, token and nonce; a request without a nonce never reaches LINE (deviation: the nonce is required), a token LINE refuses answers INVALID_TOKEN, and New(\"line\") hands hooks the raw verified claims",
       "test": "providers/line_test.go",
       "marker": "func TestLINEDirectIDToken(t *testing.T) {"
+    },
+    {
+      "label": "Two LINE channels under their own keys keep their own client IDs, secrets, callbacks and accounts. The same unverified email at the second key answers account_not_linked, a crossed state answers state_mismatch, and a direct ID token works only at its own channel's key",
+      "test": "providers/line_test.go",
+      "marker": "func TestLINEChannelsUnderSeparateKeys(t *testing.T) {"
     }
   ],
   "provider/notion": [
@@ -3642,6 +3689,11 @@
       "label": "Answer the same Checkout Session plus redirect through the browser client on both runtimes",
       "test": "conformance/stripe-organization-fixture.mjs",
       "marker": "assert.deepEqual(purchase, { ...JSON.parse(JSON.stringify(remote.state.checkout)), redirect: false });"
+    },
+    {
+      "label": "Start checkout on the user's sign-up customer and on an organization's own customer, sync an organization rename to its customer and refuse deleting an organization with an active subscription, through the browser client on both runtimes",
+      "test": "conformance/stripe-organization-fixture.mjs",
+      "marker": "export async function organizationCustomerSync(t, { reference, goFixture, instrument }) {"
     }
   ],
   "docs/content/docs/plugins/stripe.mdx#L221": [
@@ -8873,6 +8925,11 @@
       "label": "Translate a coded OAuth error and leave an uncoded rate-limit response unchanged",
       "test": "plugins/i18n/i18n_test.go",
       "marker": "OAuth error did not use the translation hook"
+    },
+    {
+      "label": "Configure dictionaries, fallback locale, detection order, cookie name, profile field and locale callback together and get the same translations on both runtimes",
+      "test": "conformance/i18n-contract.mjs",
+      "marker": "goFixture(t, [], { CONFORMANCE_I18N: \"1\" })"
     }
   ],
   "docs/content/docs/plugins/i18n.mdx#L163": [
@@ -11365,6 +11422,12 @@
       "label": "Compare cookie-authenticated mutations and absolute login callback decisions for HTTP(S) wildcard origins on both servers",
       "test": "conformance/trusted-origins.mjs",
       "marker": "only authorized updates change the account"
+    },
+    {
+      "label": "On both runtimes the rule https://*.shop.example.test admits HTTPS subdomains at any depth for cookie mutations and login callbacks, and refuses the bare domain, another port and http",
+      "test": "conformance/trusted-origins.mjs",
+      "marker": "[\"https://web.eu.shop.example.test\", true],",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/options.mdx#L148": [
@@ -12655,6 +12718,12 @@
       "label": "Retain live JWT issuance, protected session checks and administrative controls after a physical schema migration on another node",
       "test": "adapters/sqlstore/session_cache_test.go",
       "marker": "live administrative migration failed to suppress stale identity"
+    },
+    {
+      "label": "With a 90-second cookie cache, get-session sets a signed HttpOnly Secure snapshot and serves later reads from it without a store query until maxAge; tampered or mismatched snapshots are refused, disableCookieCache forces a live read, and the native GetSession check ignores the snapshot",
+      "test": "session_cache_compact_test.go",
+      "marker": "if cache.MaxAge != 90 || !cache.HttpOnly || !cache.Secure {",
+      "complete": true
     }
   ],
   "plugin-symbol/custom-session/customSession": [
@@ -14888,6 +14957,12 @@
       "label": "Exchange scalar session defaults and updates across runtimes through the released client, including private input and renamed columns",
       "test": "conformance/session-fields.mjs",
       "marker": "export async function compareSessionFields("
+    },
+    {
+      "label": "On both runtimes declared session fields share one column shape, get defaults on sign-in, accept owner updates through update-session, keep fields marked not returned out of responses and refuse client writes to server-owned fields",
+      "test": "conformance/session-fields.mjs",
+      "marker": "preferred_locale: \"es\", count: 7, flag: 0, privateNote: \"persist privately\", internalRisk: 9,",
+      "complete": true
     }
   ],
   "plugin-symbol/test-utils/TestAuthOptions": [
@@ -15324,6 +15399,12 @@
       "label": "On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session: required fields are enforced, defaults apply, hidden fields stay out of responses, the renamed column persists and client writes to server-owned fields are refused",
       "test": "conformance/user-fields.mjs",
       "marker": "export async function compareUserFields("
+    },
+    {
+      "label": "On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session, with required fields, defaults, hidden values, a renamed column and refused client writes to server-owned fields",
+      "test": "conformance/user-fields.mjs",
+      "marker": "{ preferred_locale: \"es\", count: 0, flag: null, privateNote: \"new\", internalRisk: 9, accountClass: \"standard\" }",
+      "complete": true
     }
   ],
   "plugin-symbol/one-time-token/oneTimeTokenClient": [
@@ -23909,6 +23990,11 @@
       "label": "Decline an authorization code exchange with ErrSkipWrite after its client, redirect URI, PKCE and session checks: the exchange answers invalid_grant and the code stays usable",
       "test": "adapters/sqlstore/oauth_code_hooks_test.go",
       "marker": "// A declined exchange keeps the code."
+    },
+    {
+      "label": "A user or session create before hook's edits are stored, and ErrSkipWrite, an APIError or another error from it cancels the sign-up with nothing stored",
+      "test": "conformance/goapi/database_hooks_test.go",
+      "marker": "t.Fatal(\"the hook edits were not stored\", out)"
     }
   ],
   "docs/content/docs/concepts/database.mdx#L886": [
@@ -23943,6 +24029,11 @@
       "label": "Run after an account is created or updated, with its stored ID",
       "test": "conformance/goapi/database_user_hooks_test.go",
       "marker": "// Setting a first password creates the credential through the hooks."
+    },
+    {
+      "label": "After hooks run once a change is stored on SQLite, PostgreSQL and MySQL: the user and session create and update hooks read the stored row back through the store, the session delete hook finds the session gone, and the credential account create hook receives the stored account",
+      "test": "adapters/sqlstore/database_hooks_test.go",
+      "marker": "\"renamed:Ada Byron,refreshed:true,deleted:true\""
     }
   ],
   "docs/content/docs/concepts/database.mdx#L889/Behavior": [
@@ -24010,6 +24101,11 @@
       "label": "Run one verification delete after hook among concurrent SAML LogoutResponses for one request, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/sso_saml_hooks_test.go",
       "marker": "// Concurrent LogoutResponses for one request run one delete after hook."
+    },
+    {
+      "label": "After hooks run only once the write has committed, so a new session is already readable from another connection, and six concurrent sign-ups of one email fire one user after hook, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/database_hooks_test.go",
+      "marker": "// The new session is already readable from another connection."
     }
   ],
   "docs/content/docs/concepts/database.mdx#L891/Example Usage": [
@@ -26087,14 +26183,16 @@
     {
       "label": "Mail that need not finish before the response runs after it through BackgroundTasks",
       "test": "conformance/goapi/background_tasks_test.go",
-      "marker": "func TestBackgroundTasksRunAfterTheResponse(t *testing.T) {"
+      "marker": "func TestBackgroundTasksRunAfterTheResponse(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/guides/cloudflare.mdx#L54": [
     {
       "label": "A host runner receives deferred work; Go servers pass a WaitGroup's Go method instead of waitUntil",
       "test": "conformance/goapi/background_tasks_test.go",
-      "marker": "func TestBackgroundTasksRunAfterTheResponse(t *testing.T) {"
+      "marker": "func TestBackgroundTasksRunAfterTheResponse(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/options.mdx#L515": [
@@ -26297,6 +26395,12 @@
       "label": "The database strategy never answers state_invalid: an altered state cookie is state_mismatch on both runtimes",
       "test": "conformance/oauth-callback-state.mjs",
       "marker": "[\"database\", \"altered-cookie\", \"state_mismatch\"],"
+    },
+    {
+      "label": "With the database strategy the state cookie holds an unsealed browser value and the flow is stored, so the callback decrypts nothing. Only the cookie strategy seals the flow into the cookie",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "if sealed := strings.HasPrefix(captured.Value, \"authn.v1.\"); sealed != (strategy == auth.OAuthStateCookie) {",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/database.mdx#L150": [
@@ -26377,6 +26481,11 @@
       "label": "With revokeOtherSessions:true, change-password deletes the caller's and another browser's sessions and returns a replacement token",
       "test": "conformance/goapi/database_session_hooks_test.go",
       "marker": "t.Fatal(\"unexpected change-password hooks\", out, got)"
+    },
+    {
+      "label": "change-password without revokeOtherSessions answers with no new token and leaves another browser's session signed in",
+      "test": "conformance/goapi/password_endpoints_test.go",
+      "marker": "t.Fatal(\"change-password without revocation ended another session\")"
     }
   ],
   "docs/content/docs/authentication/email-password.mdx#L428": [
@@ -26400,6 +26509,11 @@
       "label": "Both runtimes issue and consume each other's HS256 session_data JWTs signed with the shared secret",
       "test": "conformance/session-cache-compact.mjs",
       "marker": "assert.equal(decodeProtectedHeader(value).alg, \"HS256\");"
+    },
+    {
+      "label": "With the JWT plugin's SessionCookieCache set, jwt-strategy session_data cookies are signed with the plugin's published key and verify against the key set, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"snapshot failed verification with the published key\", err)"
     }
   ],
   "docs/content/docs/concepts/email.mdx#L61": [
@@ -26470,7 +26584,8 @@
     {
       "label": "In custom-scheme rules ** crosses /: dev://** admits a multi-segment path and a bare host, and a /** segment admits any number of path segments",
       "test": "conformance/goapi/trusted_origins_test.go",
-      "marker": "{\"dev://192.168.1.2:8081/--/auth/callback\", true}, {\"dev://any.host\", true},"
+      "marker": "{\"dev://192.168.1.2:8081/--/auth/callback\", true}, {\"dev://any.host\", true},",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/options.mdx#L225": [
@@ -26556,6 +26671,11 @@
       "label": "change-email answers an address another account holds exactly like a free one, sends no mail and changes neither account",
       "test": "conformance/goapi/change_email_test.go",
       "marker": "t.Fatal(\"asking for a taken address changed an account\")"
+    },
+    {
+      "label": "On both runtimes, with requireEmailVerification, autoSignIn false or both, a sign-up for a registered email succeeds with a null token, a synthetic user (new id, requested name, stored email, no image) and no cookies, while the default configuration answers 422 USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+      "test": "conformance/existing-signup.mjs",
+      "marker": "assert.equal(replay.data.token, null);"
     }
   ],
   "docs/content/docs/reference/security.mdx#L294": [
@@ -26744,7 +26864,8 @@
     {
       "label": "A code the provider refuses redirects with error=invalid_code",
       "test": "conformance/goapi/oauth_callback_errors_test.go",
-      "marker": "{\"\", url.Values{\"code\": {\"rejected\"}}, page + \"?error=invalid_code\"},"
+      "marker": "{\"\", url.Values{\"code\": {\"rejected\"}}, page + \"?error=invalid_code\"},",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/errors/unable_to_get_user_info.mdx#L6": [
@@ -26935,7 +27056,8 @@
     {
       "label": "A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie",
       "test": "adapters/sqlstore/verification_hooks_test.go",
-      "marker": "t.Fatal(\"a declined OAuth state answered\", res.StatusCode, problem.Code)"
+      "marker": "t.Fatal(\"a declined OAuth state answered\", res.StatusCode, problem.Code)",
+      "complete": true
     },
     {
       "label": "A verification create hook that declines an enterprise sign-in's state fails /sign-in/sso with 500 STATE_GENERATION_ERROR and sets no state cookie",
@@ -26947,7 +27069,8 @@
     {
       "label": "A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie",
       "test": "adapters/sqlstore/verification_hooks_test.go",
-      "marker": "t.Fatal(\"a declined OAuth state answered\", res.StatusCode, problem.Code)"
+      "marker": "t.Fatal(\"a declined OAuth state answered\", res.StatusCode, problem.Code)",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/options.mdx#L909/`customizeDefaultErrorPage`": [
@@ -27270,7 +27393,8 @@
     {
       "label": "Keep JSON string, boolean, number, object, empty-array and null values of an organization role field intact on SQLite text, PostgreSQL jsonb and MySQL json columns",
       "test": "adapters/sqlstore/organization_role_fields_test.go",
-      "marker": "t.Fatalf(\"stored JSON or array lost its logical type: %#v; want %#v\", extra, want)"
+      "marker": "t.Fatalf(\"stored JSON or array lost its logical type: %#v; want %#v\", extra, want)",
+      "complete": true
     }
   ],
   "database/DBAdapterFactoryConfig/supportsDates": [
@@ -27303,6 +27427,11 @@
       "label": "Return string[] and number[] organization role fields as typed arrays from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements",
       "test": "adapters/sqlstore/organization_role_fields_test.go",
       "marker": "func TestOrganizationRoleStructuredFields("
+    },
+    {
+      "label": "Read a number[] organization role field back with its decimal, negative and zero elements, and an empty string[] field as an empty array, from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements",
+      "test": "adapters/sqlstore/organization_role_fields_test.go",
+      "marker": "!reflect.DeepEqual(extra[\"weights\"], members)"
     }
   ],
   "database/DBAdapterFactoryConfig/transaction": [
@@ -27315,6 +27444,11 @@
       "label": "Roll back an email-code sign-up whose required session field is missing, then succeed on retry, on memory, SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/emailotp_user_fields_test.go",
       "marker": "func TestEmailOTPProfileSignupRollsBackSessionFailure("
+    },
+    {
+      "label": "Roll back an email-code sign-up whose required session field is missing, leaving no user, then sign up with the same code once the field has a default, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_user_fields_test.go",
+      "marker": "t.Fatal(\"failed issuance left a user and profile behind\", err)"
     }
   ],
   "docs/content/docs/concepts/database.mdx#L7": [
@@ -27384,6 +27518,12 @@
       "label": "CheckSchema reports the tables and columns still missing on SQLite, PostgreSQL and MySQL without writing to the database",
       "test": "adapters/sqlstore/check_test.go",
       "marker": "func TestReadOnlySchemaCheck(t *testing.T) {"
+    },
+    {
+      "label": "After Open creates the core tables, CheckSchema lists a missing plugin table and a missing column, OpenWithSchema applies schema.Generate's SQL for that column, and a later check no longer reports it, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/check_test.go",
+      "marker": "full, err := OpenWithSchema(ctx, dialect, dsn, sql)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/database.mdx#L126": [
@@ -28053,7 +28193,8 @@
     {
       "label": "On both runtimes a provider resolver maps profile values into declared user fields at registration",
       "test": "conformance/social-user-fields.mjs",
-      "marker": "export async function compareSocialUserFields("
+      "marker": "export async function compareSocialUserFields(",
+      "complete": true
     },
     {
       "label": "A provider resolver's AdditionalFields populate declared user fields at social registration on SQLite, PostgreSQL and MySQL",
@@ -28178,6 +28319,11 @@
       "label": "The Go client's SignInSocial starts a browser sign-in that the callback completes at the callback URL, and a direct ID-token sign-in that returns a session token",
       "test": "conformance/goapi/oauth_signup_test.go",
       "marker": "out, err := c.SignInSocial(t.Context(), in)"
+    },
+    {
+      "label": "POST /sign-in/social with a provider ID answers the authorization URL, and the callback signs that browser in with the provider's user",
+      "test": "conformance/goapi/oauth_test.go",
+      "marker": "t.Fatalf(\"session: %#v, %v\", session, err)"
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L57": [
@@ -28197,6 +28343,11 @@
       "label": "additionalParams on signIn.social and linkSocial reach the authorization URL, and state, client_id, redirect_uri, response_type, code_challenge, code_challenge_method, nonce and scope each answer 400, on both runtimes",
       "test": "conformance/social-signup.mjs",
       "marker": "export async function authorizationParameters("
+    },
+    {
+      "label": "A call's additionalParams override the Google preset's built-in include_granted_scopes=true when the keys collide",
+      "test": "providers/google_test.go",
+      "marker": "t.Fatal(\"a call's additionalParams did not win:\", q.Get(\"include_granted_scopes\"))"
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L411": [
@@ -28247,6 +28398,11 @@
       "label": "When /user returns a null email, the preset takes the primary address from /user/emails, copies its verified flag either way and uses the numeric id as subject",
       "test": "providers/providers_test.go",
       "marker": "func TestGitHubVerifiedEmail(t *testing.T) {"
+    },
+    {
+      "label": "When GitHub's /user returns a null email, a browser sign-in takes the primary verified address from /user/emails, marks it verified and keys the account by the numeric id",
+      "test": "providers/provider_flows_test.go",
+      "marker": "accounts[0].AccountID != \"42\""
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L423/Kakao": [
@@ -28320,6 +28476,12 @@
       "label": "When /user returns a null email, the preset reads the primary address from /user/emails and copies its verified flag",
       "test": "providers/providers_test.go",
       "marker": "func TestGitHubVerifiedEmail(t *testing.T) {"
+    },
+    {
+      "label": "The GitHub preset requests read:user user:email by default, and when /user returns a null email the browser sign-in uses the primary verified address from /user/emails",
+      "test": "providers/provider_flows_test.go",
+      "marker": "if session.User.Email != \"octo@example.org\" || !session.User.EmailVerified",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L470/Microsoft Entra ID": [
@@ -28742,6 +28904,11 @@
       "label": "With an Apple native bundle ID configured, the Services ID stays the provider's browser client ID",
       "test": "providers/apple_audiences_test.go",
       "marker": "t.Fatal(\"native audience replaced browser client ID\")"
+    },
+    {
+      "label": "For Google, a directly submitted ID token may name the primary or any additional client ID as its audience; an authorized party, when present, must be one of them and is required when the token has several audiences. The ID token from the code exchange must name the primary client ID",
+      "test": "providers/google_test.go",
+      "marker": "func TestGoogleAdditionalClientIDs(t *testing.T) {"
     }
   ],
   "provider-option/shared/clientSecret": [
@@ -28801,6 +28968,11 @@
       "label": "A custom VerifyIDToken on a preset receives the raw token and nonce and decides the sign-in; its error answers INVALID_TOKEN without a session",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "t.Fatal(\"the custom verifier saw\", seen)"
+    },
+    {
+      "label": "On /link-social, a custom VerifyIDToken decides ID-token links: a token it refuses answers INVALID_TOKEN, a profile without an email USER_EMAIL_NOT_FOUND and one with a blank subject FAILED_TO_GET_USER_INFO, and nothing is linked",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "for token, want := range map[string]string{\"refused\": \"INVALID_TOKEN\", \"no-email\": \"USER_EMAIL_NOT_FOUND\", \"no-subject\": \"FAILED_TO_GET_USER_INFO\"} {"
     }
   ],
   "provider-option/shared/getUserInfo": [
@@ -29727,6 +29899,11 @@
       "label": "In the cognito subtest, the token request carries the configured client ID and secret with the code",
       "test": "providers/issuer_test.go",
       "marker": "if err := r.ParseForm(); err != nil || r.Form.Get(\"code\") != \"issuer-code\" || r.Form.Get(\"client_id\") != \"client\" || r.Form.Get(\"client_secret\") != \"secret\" {"
+    },
+    {
+      "label": "In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session",
+      "test": "providers/issuer_test.go",
+      "marker": "if res.Code != 302 || tokenCalls != 1 || keyCalls != 1 {"
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L53": [
@@ -29734,6 +29911,11 @@
       "label": "In the cognito subtest, POST /api/auth/sign-in/social with provider cognito answers with the hosted authorization URL, with spaces in the scope encoded as %20",
       "test": "providers/issuer_test.go",
       "marker": "if name == \"cognito\" && strings.Contains(loc.RawQuery, \"+\") {"
+    },
+    {
+      "label": "POST /api/auth/sign-in/social with provider cognito answers with an authorization URL carrying the configured identity_provider, and a call's additionalParams.identity_provider replaces it",
+      "test": "providers/provider_flows_test.go",
+      "marker": "map[string]any{\"additionalParams\": map[string]any{\"identity_provider\": \"COGNITO\"}}"
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L82/`scope`": [
@@ -29746,6 +29928,12 @@
       "label": "Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "google.Config.Scopes = []string{\"openid\"}"
+    },
+    {
+      "label": "Scopes appended to the Cognito preset's Config.Scopes follow the default openid profile email in the authorization URL, joined with %20 and never +",
+      "test": "providers/provider_flows_test.go",
+      "marker": "\"openid profile email phone aws.cognito.signin.user.admin\"",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L85/`openid`": [
@@ -29787,6 +29975,11 @@
       "label": "A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned",
       "test": "conformance/goapi/oauth_test.go",
       "marker": "if err = json.NewDecoder(res.Body).Decode(&session); err != nil || session.User.Email != \"person@example.org\" || session.Session.Token == \"\" {"
+    },
+    {
+      "label": "A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned",
+      "test": "conformance/goapi/oauth_test.go",
+      "marker": "session.User.Email != \"person@example.org\" || session.Session.Token == \"\""
     }
   ],
   "docs/content/docs/authentication/cognito.mdx#L97/`refreshAccessToken`": [
@@ -31045,7 +31238,8 @@
     {
       "label": "The paypal preset, like each catalog preset, sends the configured client ID and secret in its code exchange",
       "test": "providers/catalog_test.go",
-      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {"
+      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {",
+      "complete": true
     },
     {
       "label": "The paypal preset authenticates to its sandbox token endpoint with HTTP Basic. The test checks each catalog preset's client authentication style",
@@ -31262,7 +31456,8 @@
     {
       "label": "Reddit sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Reddit provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31399,7 +31594,8 @@
     {
       "label": "Roblox sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Roblox provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31458,7 +31654,8 @@
     {
       "label": "Salesforce sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Salesforce provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31487,7 +31684,8 @@
     {
       "label": "The Salesforce code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code",
       "test": "providers/catalog_test.go",
-      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {"
+      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {",
+      "complete": true
     },
     {
       "label": "The other runtime's Salesforce provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31552,7 +31750,8 @@
     {
       "label": "Slack sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Slack provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31631,14 +31830,16 @@
     {
       "label": "After the Slack callback, account-info returns the provider profile object recorded from the other runtime's Slack provider",
       "test": "providers/catalog_test.go",
-      "marker": "if !reflect.DeepEqual(actualData, wantData) {"
+      "marker": "if !reflect.DeepEqual(actualData, wantData) {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/spotify.mdx": [
     {
       "label": "Spotify sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Spotify provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31697,7 +31898,8 @@
     {
       "label": "TikTok sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's TikTok provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31761,7 +31963,8 @@
     {
       "label": "Twitch sign-in/social, the callback code exchange and get-session complete with an ID token signed for the Twitch issuer, giving the expected user",
       "test": "providers/issuer_test.go",
-      "marker": "func TestNamedIssuerFlows("
+      "marker": "func TestNamedIssuerFlows(",
+      "complete": true
     },
     {
       "label": "Running the other runtime's Twitch provider against local fixtures reproduces the checked-in authorization endpoint, token endpoint, scope, claims request, PKCE setting and expected profile",
@@ -31825,7 +32028,8 @@
     {
       "label": "Twitter sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Twitter provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31894,7 +32098,8 @@
     {
       "label": "Vercel sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Vercel provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -31917,6 +32122,11 @@
       "label": "A Vercel app signs in through the browser under a custom base path whose callback reaches the token request",
       "test": "providers/token_auth_test.go",
       "marker": "func TestVercelClientAuthentication(t *testing.T) {"
+    },
+    {
+      "label": "A secretless Vercel app signs in under a custom base path: its code exchange carries redirect_uri https://app.example.org/identity/callback/vercel and a code_verifier matching the S256 challenge, authenticated by an OIDC workload assertion instead of a secret",
+      "test": "providers/token_auth_test.go",
+      "marker": "oauth2.S256ChallengeFromVerifier(f.Get(\"code_verifier\")) != challenge"
     }
   ],
   "docs/content/docs/authentication/vercel.mdx#L21": [
@@ -31952,7 +32162,8 @@
     {
       "label": "The Vercel code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code",
       "test": "providers/catalog_test.go",
-      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {"
+      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {",
+      "complete": true
     },
     {
       "label": "The Vercel token request uses form-body (not HTTP Basic) client authentication, as the catalog records",
@@ -31977,7 +32188,8 @@
     {
       "label": "The Vercel userinfo sub becomes the account subject, matching the other runtime's Vercel provider",
       "test": "providers/catalog_test.go",
-      "marker": "if err != nil || mapped.Subject != want.Subject {"
+      "marker": "if err != nil || mapped.Subject != want.Subject {",
+      "complete": true
     },
     {
       "label": "Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs",
@@ -31989,7 +32201,8 @@
     {
       "label": "After the Vercel callback, get-session returns the expected email and emailVerified from the Vercel userinfo",
       "test": "providers/catalog_test.go",
-      "marker": "if actual.Email != want.Email || actual.EmailVerified != want.EmailVerified || actual.Name != want.Name || !reflect.DeepEqual(actual.Image, want.Image) {"
+      "marker": "if actual.Email != want.Email || actual.EmailVerified != want.EmailVerified || actual.Name != want.Name || !reflect.DeepEqual(actual.Image, want.Image) {",
+      "complete": true
     },
     {
       "label": "Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs",
@@ -32001,7 +32214,8 @@
     {
       "label": "After the Vercel callback, get-session returns the expected name and image from the Vercel userinfo",
       "test": "providers/catalog_test.go",
-      "marker": "if actual.Email != want.Email || actual.EmailVerified != want.EmailVerified || actual.Name != want.Name || !reflect.DeepEqual(actual.Image, want.Image) {"
+      "marker": "if actual.Email != want.Email || actual.EmailVerified != want.EmailVerified || actual.Name != want.Name || !reflect.DeepEqual(actual.Image, want.Image) {",
+      "complete": true
     },
     {
       "label": "Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs",
@@ -32025,7 +32239,8 @@
     {
       "label": "VK sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's VK provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -32079,7 +32294,8 @@
     {
       "label": "WeChat sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's WeChat provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -32171,7 +32387,8 @@
     {
       "label": "Zoom sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     },
     {
       "label": "The other runtime's Zoom provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile",
@@ -32189,6 +32406,11 @@
       "label": "With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange",
       "test": "providers/profile_presets_test.go",
       "marker": "callback := base + \"/callback/\" + name"
+    },
+    {
+      "label": "For each catalog preset, zoom included, a GET to /api/auth/callback/<name> with the code and state finishes the sign-in with a 302, after one token request and one profile request",
+      "test": "providers/catalog_test.go",
+      "marker": "if res.Code != 302 || tokenCalls != 1 || profileCalls != 1 {"
     }
   ],
   "docs/content/docs/authentication/zoom.mdx#L46": [
@@ -32196,13 +32418,20 @@
       "label": "For every catalog provider, including zoom, the client ID and secret passed to New reach the token exchange in the form the provider requires",
       "test": "providers/catalog_test.go",
       "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\""
+    },
+    {
+      "label": "The zoom preset's code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code",
+      "test": "providers/catalog_test.go",
+      "marker": "if id != \"fixture-client\" || secret != \"fixture-secret\" || r.Form.Get(\"grant_type\") != \"authorization_code\" || r.Form.Get(\"code\") != \"fixture-code\" {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/zoom.mdx#L65": [
     {
       "label": "For every catalog provider, including zoom, POST /sign-in/social with the provider name redirects to its authorization endpoint, and the callback creates a session with the mapped profile",
       "test": "providers/catalog_test.go",
-      "marker": "func TestCatalogBrowserFlows("
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/BaseOAuthProviderOptions/clientId": [
@@ -34827,7 +35056,8 @@
     {
       "label": "A LINE ID token signs in directly at LINE() and New(\"line\") once LINE's verify endpoint accepts it for that channel with the nonce, sending only the client ID, token and nonce; a request without a nonce never reaches LINE (deviation: the nonce is required), a token LINE refuses answers INVALID_TOKEN, and New(\"line\") hands hooks the raw verified claims",
       "test": "providers/line_test.go",
-      "marker": "func TestLINEDirectIDToken(t *testing.T) {"
+      "marker": "func TestLINEDirectIDToken(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/line.mdx#L79": [
@@ -52528,6 +52758,1093 @@
       "label": "Follow a plan's line items and add-ons when an existing subscription changes plan, keeping a shared add-on",
       "test": "adapters/sqlstore/stripe_plan_items_test.go",
       "marker": "the shared meter was not kept"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L19/`-c, --cwd`": [
+    {
+      "label": "--cwd runs generate in another directory, where a relative --output lands and nothing is written outside it; -c with a missing directory fails before anything is written",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatal(\"a command ignored the working directory:\", name)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L20/`--output`": [
+    {
+      "label": "--output writes the schema to the named file, creating missing parent directories and printing where it went, or to one timestamped .sql file inside an existing directory or a path ending in a separator; a failed generation writes nothing",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatal(\"the schema file or the notice is wrong:\", out.String())",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L22/`-y, --yes`": [
+    {
+      "label": "generate replaces an existing --output file only with -y or --yes; without either it fails without prompting, naming --yes, and leaves the file unchanged",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "if err := generate(\"--output\", target); err == nil || !strings.Contains(err.Error(), \"--yes\") {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L24/`--dialect`": [
+    {
+      "label": "generate takes the target database from --dialect: it prints CREATE TABLE DDL for postgres, mysql and sqlite, refuses an unsupported value and fails without --dialect",
+      "test": "cmd/authctl/main_test.go",
+      "marker": "if err := runCommand(\"generate\", \"--dialect\", \"invalid\"); err == nil {"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L55": [
+    {
+      "label": "authctl migrate builds the default schema on a fresh SQLite database and leaves it unchanged on a repeat run, matching another runtime's migrated tables, columns, indexes, foreign keys, views and triggers",
+      "test": "conformance/schema.test.mjs",
+      "marker": "assert.deepEqual(actual, expected, stage + \" schema structure\");"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L66/`--yes`": [
+    {
+      "label": "migrate accepts -y and --yes and succeeds against a SQLite database with either, reading no input",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "if err := run(context.Background(), []string{\"migrate\", \"--dialect\", \"sqlite\", flag}, io.Discard, io.Discard); err != nil {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L74": [
+    {
+      "label": "In a separate process, plain check runs the schema check: on drift it exits 1 and names the missing column, and after migrate it exits 0 printing 'Schema check passed.'",
+      "test": "cmd/authctl/check_test.go",
+      "marker": "out, stderr = command(dsn, 0, \"check\", \"--dialect\", \"sqlite\", \"--plugins\", \"last-login-method\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L82": [
+    {
+      "label": "The schema check behind check schema reads the live SQLite, PostgreSQL or MySQL catalog and reports missing tables, missing columns (also on a view) and extra required columns that would reject writes, ignoring optional, defaulted and generated extras and unmanaged tables; a repeat run reports the same finding",
+      "test": "adapters/sqlstore/check_test.go",
+      "marker": "t.Fatal(\"required extra field or read-only behavior\", v)"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L96/`-c, --cwd`": [
+    {
+      "label": "check -c resolves a relative SQLite AUTH_DSN inside the given directory and passes against the database migrated there",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "{\"check\", \"--dialect\", \"sqlite\", \"--plugins\", \"admin\", \"-c\", project},"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L99": [
+    {
+      "label": "create-admin refuses a missing database without creating it. It creates the first administrator from a password read on standard input, never echoing it, so they sign in with the admin role and a verified email and can list users. It refuses a database that already has users without --force or --yes, and with --yes still refuses to grant the admin role again",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "t.Fatal(\"provisioned administrator login\", err)"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L111/`--email`": [
+    {
+      "label": "create-admin creates the administrator under the --email address, prints it and lets them sign in with it, and refuses an address another account already uses, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "if err != nil || !strings.HasSuffix(out, \"\\nEmail: first@example.test\\nRole: admin\\n\") {"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L113/`--name`": [
+    {
+      "label": "create-admin names the administrator Admin by default and uses --name otherwise, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "t.Fatalf(\"the options were not applied: %+v %v\", user, physical)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L114/`--role`": [
+    {
+      "label": "create-admin grants the admin role by default and the trimmed comma-separated --role roles otherwise, refusing roles an account already holds, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "if err != nil || !strings.HasSuffix(out, \"\\nRole: support,auditor\\n\") {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L115/`--data`": [
+    {
+      "label": "create-admin sets the image and declared additional user fields from the --data JSON object. Before anything is written it refuses malformed JSON, non-objects, trailing data, non-string images and undeclared keys. It ignores name, email, role and emailVerified keys. Tested on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "*user.Image != \"https://cdn.example/a.png\"",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L116/`--no-email-verified`": [
+    {
+      "label": "create-admin marks the email verified by default and leaves it unverified with --no-email-verified, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "out, err = create(\"--force\", \"--email\", \"second@example.test\", \"--name\", \"Support\", \"--role\", \"support, auditor\", \"--no-email-verified\",",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L118/`--force`": [
+    {
+      "label": "create-admin refuses a database that already has users unless --force is given, which then creates the administrator, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "if _, err := create(\"--email\", \"second@example.test\", \"--role\", \"support\"); err == nil || !strings.Contains(err.Error(), \"--force or --yes\") || count() != 1 {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L119/`--yes`": [
+    {
+      "label": "-y and --yes each let create-admin create an administrator in a database that already has users, without prompting, on SQLite, PostgreSQL and MySQL",
+      "test": "cmd/authctl/admin_test.go",
+      "marker": "t.Fatal(flag, \"did not create the administrator:\", out, err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L121": [
+    {
+      "label": "init writes a new environment file holding a 64-character AUTH_SECRET and the quoted public AUTH_URL, keeps the secret out of standard output, and refuses to replace or alter an existing file",
+      "test": "cmd/authctl/setup_test.go",
+      "marker": "if len(strings.TrimPrefix(first, \"AUTH_SECRET=\")) != 64 || second != \"AUTH_URL='https://service.example/login'\\n\" {"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L150": [
+    {
+      "label": "info prints a diagnostic report with the authctl version, the Go runtime, platform and CPU count, the SQL drivers with their versions and the schema profiles, and refuses positional arguments",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatalf(\"info lacks %q:\\n%s\", want, out.String())",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L164/Better Auth": [
+    {
+      "label": "info reports the library module version from build information, using a replacement module's version, and reports development when there is no build information",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatalf(\"replaced modules were reported as %s and %v\", r.Authctl.Version, got)"
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L166/Databases": [
+    {
+      "label": "info lists the SQLite, PostgreSQL and MySQL drivers built into authctl with their module versions, in text and JSON",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatalf(\"no version for %s\", d.Driver)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L171/`--json`": [
+    {
+      "label": "-j and --json print the info report as JSON whose Go version, platform, architecture, CPU count and schema profiles match the running binary, with an authctl version and a version for each of the three SQL drivers",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatal(flag, \"did not print JSON:\", err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L188": [
+    {
+      "label": "authctl secret prints only an AUTH_SECRET assignment on stdout, whose value decodes from hexadecimal to 32 bytes",
+      "test": "cmd/authctl/main_test.go",
+      "marker": "secret, err := hex.DecodeString(raw)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L196": [
+    {
+      "label": "Without -y or --yes, generate refuses to replace an existing --output file, names --yes in its error and leaves the file unchanged; either flag then replaces it, and migrate accepts both flags",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "!strings.Contains(err.Error(), \"--yes\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L17": [
+    {
+      "label": "client.New uses the path of a full URL passed in as its auth mount, and with no URL reads AUTH_URL, mounting under /api/auth for a bare origin or under its path, ignoring other URL variables and failing when AUTH_URL is empty",
+      "test": "client/environment_test.go",
+      "marker": "checkEnvironmentClient(t, \"https://explicit.example.org/login\", \"https://explicit.example.org/login/get-session\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L80/Example: Sign In": [
+    {
+      "label": "SignInEmail signs a client in with an email and password and returns the session token and callback redirect",
+      "test": "client/client_test.go",
+      "marker": "signed, err := second.SignInEmail(ctx, client.SignInRequest{Email: email, Password: password, CallbackURL: \"/profile\"})",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L363/`data`": [
+    {
+      "label": "A successful client call returns the decoded response with a nil error, here the sign-in's redirect flag and callback URL",
+      "test": "client/client_test.go",
+      "marker": "if err != nil || !signed.Redirect || signed.URL != \"/profile\" {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L364/`error`": [
+    {
+      "label": "A failed sign-in returns an error that errors.As exposes as an APIError with the 401 status and INVALID_EMAIL_OR_PASSWORD code",
+      "test": "client/client_test.go",
+      "marker": "apiErr.Status != 401 || apiErr.Code != \"INVALID_EMAIL_OR_PASSWORD\"",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L368/`message`": [
+    {
+      "label": "APIError.Message carries the server's error message, such as Failed to create user, together with its status and code",
+      "test": "client/anonymous_test.go",
+      "marker": "api.Status != status || api.Code != code || api.Message != message",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L369/`status`": [
+    {
+      "label": "APIError.Status holds the HTTP status code, including a 502 from a gateway whose body is not JSON, which still gets a message",
+      "test": "client/client_test.go",
+      "marker": "apiErr.Status != 502 || apiErr.Message == \"\"",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/client.mdx#L510/Example: Magic Link Plugin": [
+    {
+      "label": "The typed client requests a magic link, verifies its token into the cookie jar and refuses a second verification",
+      "test": "client/magiclink_test.go",
+      "marker": "if err = c.SignInMagicLink(ctx, client.MagicLinkRequest{Email: \"sdk@example.test\", Name: \"SDK\"}); err != nil {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/hooks.mdx#L270": [
+    {
+      "label": "A plugin endpoint creates a session through EndpointContext.IssueSession, which runs the session create hooks, and a skipped session answers 401",
+      "test": "conformance/goapi/database_hooks_test.go",
+      "marker": "// A plugin-issued session runs the session hooks."
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L11": [
+    {
+      "label": "A plugin listed in Options.Plugins serves its endpoint under the auth mount, with the instance and the decoded body in its context",
+      "test": "conformance/goapi/plugins_test.go",
+      "marker": "if res.Header.Get(\"X-Fixture\") != \"received\" {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L144/`baseURL`": [
+    {
+      "label": "With a dynamic base URL and a fallback, Auth.PublicURL returns the fallback auth URL including its /identity mount path",
+      "test": "conformance/goapi/dynamic_base_url_test.go",
+      "marker": "if fallback.PublicURL() != \"https://auth.example/identity\" {"
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L151/`internalAdapter`": [
+    {
+      "label": "A plugin endpoint creates a session through EndpointContext.IssueSession, which runs the session create hooks, and a skipped session answers 401",
+      "test": "conformance/goapi/database_hooks_test.go",
+      "marker": "// A plugin-issued session runs the session hooks."
+    }
+  ],
+  "docs/content/docs/concepts/plugins.mdx#L154/`isTrustedOrigin`": [
+    {
+      "label": "Auth.CallbackURL accepts a relative path or a URL whose origin matches a configured trusted origin, wildcards and the AUTH_TRUSTED_ORIGINS list included, and refuses any other",
+      "test": "conformance/goapi/trusted_origins_test.go",
+      "marker": "{\"/dashboard\", true},"
+    }
+  ],
+  "docs/content/docs/concepts/rate-limit.mdx": [
+    {
+      "label": "Routes without their own rule get 100 requests per 10 seconds and the 101st answers 429 with X-Retry-After 10; RateLimitDefault changes the window and maximum, and requests are admitted again once the window has passed",
+      "test": "ratelimit_test.go",
+      "marker": "func TestDefaultRateLimitWindow(t *testing.T) {"
+    }
+  ],
+  "docs/content/docs/concepts/session-management.mdx": [
+    {
+      "label": "The official client reads the session back through the cookie set at sign-up, and its token is the one the server issued, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.equal(active.session.token, registered.token);"
+    }
+  ],
+  "docs/content/docs/concepts/session-management.mdx#L291": [
+    {
+      "label": "With the JWT plugin's SessionCookieCache and the jwt strategy, the session_data snapshot verifies against the published key set and binds the user and session token; snapshots signed with the secret or another key, with the wrong type, audience, subject, session or issuer, or by a key past its grace period are refused, and New refuses the option with another strategy, the JWT response header on or a custom signer",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTSessionCookieCache(t *testing.T) {"
+    }
+  ],
+  "docs/content/docs/concepts/session-management.mdx#L442/`false`": [
+    {
+      "label": "Without renewal, a snapshot past its maxAge is no longer served: with the session revoked in the store, get-session at maxAge returns no session",
+      "test": "session_cache_compact_test.go",
+      "marker": "t.Fatal(\"outer expiry ignored\")"
+    }
+  ],
+  "docs/content/docs/concepts/typescript.mdx#L67": [
+    {
+      "label": "On both runtimes configured user fields, including one stored under another column name, come back on the user that getSession returns through the released client after the other runtime updates them, and returned: false fields stay hidden",
+      "test": "conformance/user-fields.mjs",
+      "marker": "const read = await actor.getSession();"
+    }
+  ],
+  "docs/content/docs/concepts/typescript.mdx#L93": [
+    {
+      "label": "On both runtimes fields accept user input by default at sign-up and update-user, while an input: false field ignores a sign-up value and keeps its default, ignores empty update values and refuses any other with FIELD_NOT_ALLOWED",
+      "test": "conformance/user-fields.mjs",
+      "marker": "const refused = await consumer.updateUser({ accountClass: \"untrusted\", locale: \"discard\" });",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/users-accounts.mdx#L181": [
+    {
+      "label": "Without DeleteUserEnabled, delete-user answers 404 NOT_FOUND to callers with or without a session; once enabled, the signed-in owner's account is deleted through the mailed link or token",
+      "test": "conformance/goapi/delete_user_test.go",
+      "marker": "t.Fatal(\"a disabled delete-user answered\", code)"
+    }
+  ],
+  "docs/content/docs/concepts/users-accounts.mdx#L230/How callback verification works:": [
+    {
+      "label": "Opening the mailed link as the signed-in owner deletes the account and redirects to callbackURL, a request without a session or from another account is refused, and posting the mailed token to delete-user deletes the signed-in owner's account",
+      "test": "conformance/goapi/delete_user_test.go",
+      "marker": "t.Fatal(\"deleting with the mailed token answered\", out, err)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/users-accounts.mdx#L403": [
+    {
+      "label": "Each sign-in method linked to a user is listed as its own account, and the record id from list-accounts passed as accountId to unlink-account removes that provider account; another user's id or an unknown id answers ACCOUNT_NOT_FOUND",
+      "test": "conformance/goapi/delete_user_test.go",
+      "marker": "statusBody(t, h.post(\"/unlink-account\", `{\"accountId\":\"`+adas[\"work\"]+`\"}`, ada, 200))"
+    }
+  ],
+  "docs/content/docs/concepts/users-accounts.mdx#L458": [
+    {
+      "label": "On both runtimes, with linking on, a provider sign-in whose verified email matches an existing verified user links to that user and later sign-ins reuse the link; with implicit linking off only the owner's explicit link attaches it, and with linking off neither a sign-in nor an explicit link attaches the identity while one created during that time still signs in",
+      "test": "conformance/social-link-policy.mjs",
+      "marker": "for (const mode of [\"default\", \"explicit\", \"disabled\", \"disabled-existing\"]) {"
+    }
+  ],
+  "docs/content/docs/guides/dynamic-base-url.mdx": [
+    {
+      "label": "One configuration serves several allowed hosts, exact, wildcard preview and localhost: each request's host sets the origin of its emailed links, the Secure cookie default and the origin check, and an unlisted host uses the fallback or fails without naming the allowlist",
+      "test": "conformance/goapi/dynamic_base_url_test.go",
+      "marker": "func TestDynamicBaseURL(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/guides/your-first-plugin.mdx#L96": [
+    {
+      "label": "A before hook that checks the sign-up body refuses /sign-up/email with 400 and its message before the matching plugin hooks run, and the address cannot sign in afterwards",
+      "test": "conformance/goapi/endpoint_hooks_test.go",
+      "marker": "if out[\"message\"] != \"Email must end with @example.com\" || seen() != \"user-before:/sign-up/email\" {"
+    }
+  ],
+  "docs/content/docs/guides/your-first-plugin.mdx#L206": [
+    {
+      "label": "A plugin listed in Options.Plugins serves its endpoint under the auth mount with the usual origin checks, and New refuses duplicate plugin IDs, routes that clash with another plugin or a core route, and invalid paths",
+      "test": "conformance/goapi/plugins_test.go",
+      "marker": "func TestPluginRegistrationAndDispatch(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/account_already_linked_to_different_user.mdx": [
+    {
+      "label": "An explicit link of a provider identity another user already owns returns to the error callback with account_already_linked_to_different_user and links nothing, on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "expect:\"/retry?error=account_already_linked_to_different_user\"",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/account_already_linked_to_different_user.mdx#L26": [
+    {
+      "label": "A link is matched by provider and account ID, not by email: even when the provider email equals the signed-in user's, the link is refused with account_already_linked_to_different_user if another user owns that identity, on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "expect:\"/retry?error=account_already_linked_to_different_user\"",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/account_not_linked.mdx": [
+    {
+      "label": "With account linking or implicit linking turned off, a sign-in whose verified email matches an existing user returns to the error callback with account_not_linked, without linking or a session, while the default policy links it, on both runtimes",
+      "test": "conformance/social-link-policy.mjs",
+      "marker": "export async function compareImplicitLinking(t, {reference, goFixture, instrument}) {"
+    }
+  ],
+  "docs/content/docs/reference/errors/account_not_linked.mdx#L19": [
+    {
+      "label": "With linking on, listing the provider as trusted lets a same-email sign-in with an unverified provider email link to the verified user and sign in, where the untrusted provider gets account_not_linked, on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "{trusted:true, profile:unverified, asOwner:false, expect:\"/complete\"}"
+    }
+  ],
+  "docs/content/docs/reference/errors/account_not_linked.mdx#L24": [
+    {
+      "label": "A same-email sign-in links only when the provider verified the email (or is trusted) and the existing user's own email is verified; otherwise it returns account_not_linked, even from a trusted provider, on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "export async function compareTrustedProviders(t, harness) {"
+    }
+  ],
+  "docs/content/docs/reference/errors/email_doesn't_match.mdx": [
+    {
+      "label": "An explicit link whose provider email differs from the signed-in user's returns to the error callback with email_does_not_match and links nothing, on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "{profile:other, asOwner:true, expect:\"/retry?error=email_does_not_match\"}",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/email_not_found.mdx": [
+    {
+      "label": "A provider profile without an email returns to the error callback with error=email_not_found and issues no session",
+      "test": "conformance/goapi/oauth_callback_errors_test.go",
+      "marker": "{\"/retry\", url.Values{\"code\": {\"no-email\"}}, \"/retry?error=email_not_found\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/email_not_found.mdx#L14": [
+    {
+      "label": "When GitHub refuses the email list (an app without the email permission), a user with no public email gets email_not_found and no session, while a public email signs in unverified",
+      "test": "providers/provider_flows_test.go",
+      "marker": "if f.callback.Header().Get(\"Location\") != \"/oops?error=email_not_found\" {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/email_not_found.mdx#L25": [
+    {
+      "label": "The authorization request carries the provider's configured scopes plus any the sign-in or link asks for, on both runtimes",
+      "test": "conformance/social-signup.mjs",
+      "marker": "assert.deepEqual(q.get(\"scope\").split(\" \").sort(),[\"contacts\",\"profile\"]);",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/invalid_callback_request.mdx#L21": [
+    {
+      "label": "A provider's form-posted callback is redirected to the GET callback route, and a callback without a state, sent directly or forwarded from a form post, goes to the configured error page with state_not_found",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "t.Fatal(\"a form post without a state answered\", w.Code, forwarded)"
+    }
+  ],
+  "docs/content/docs/reference/errors/no_code.mdx": [
+    {
+      "label": "A callback with a verified state but neither a code nor an error lands on the error page with error=no_code and issues no session",
+      "test": "conformance/goapi/oauth_callback_errors_test.go",
+      "marker": "{\"\", url.Values{}, page + \"?error=no_code\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/no_code.mdx#L13": [
+    {
+      "label": "When the provider returns an error instead of a code, such as a declined consent, the callback passes that error and its description to the error page instead of no_code, and issues no session",
+      "test": "conformance/goapi/oauth_callback_errors_test.go",
+      "marker": "\"error_description\": {\"Consent was declined\"}}"
+    }
+  ],
+  "docs/content/docs/reference/errors/no_code.mdx#L24": [
+    {
+      "label": "GitHub's authorization request carries the callback redirect URI and an S256 PKCE challenge, and the callback exchanges the code with its verifier to sign in",
+      "test": "providers/provider_flows_test.go",
+      "marker": "q.Get(\"redirect_uri\") != \"https://app.example.org/api/auth/callback/github\""
+    }
+  ],
+  "docs/content/docs/reference/errors/no_code.mdx#L29": [
+    {
+      "label": "The authorization request and the code exchange both send {base}/api/auth/callback/{registration} as redirect_uri, and the provider's return to that route completes the sign-in",
+      "test": "providers/line_test.go",
+      "marker": "exchange.Get(\"redirect_uri\") != \"https://app.example.org/api/auth/callback/\"+key",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L22": [
+    {
+      "label": "Each registration's authorization request names its own callback route, {base}/api/auth/callback/{registration}, and the provider's return there completes that registration's sign-in",
+      "test": "providers/line_test.go",
+      "marker": "q.Get(\"client_id\") != channel+\"-channel\" || q.Get(\"redirect_uri\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/signup_disabled.mdx": [
+    {
+      "label": "With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401)",
+      "test": "conformance/goapi/oauth_signup_test.go",
+      "marker": "if got := signin(\"closed\", \"fourth\", true); got != \"declined\" {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_invalid.mdx#L36": [
+    {
+      "label": "Sign-in start sets the <CookiePrefix>.oauth_state cookie (sealed with the cookie strategy). The callback needs it and clears it once used",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "t.Fatal(\"no state cookie\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_not_found.mdx#L17": [
+    {
+      "label": "A callback reached directly, without a started flow or a state, redirects to the error page with state_not_found. A form post without a state is forwarded and answers the same",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "t.Fatal(\"a callback without a state answered\", w.Code, w.Header().Get(\"Location\"))",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_not_found.mdx#L30": [
+    {
+      "label": "A sign-in started through /sign-in/social sends the provider a state that the callback accepts, completing at the callbackURL for both strategies",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "t.Fatalf(\"the sign-in answered %d %q\", status, location)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/state_not_found.mdx#L35": [
+    {
+      "label": "The provider callback at <mount>/callback/<id> reads GET query parameters, and a provider's form POST to it is redirected to that GET callback with a query",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "t.Fatal(\"a form post without a state answered\", w.Code, forwarded)"
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_create_user.mdx#L6": [
+    {
+      "label": "A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user",
+      "test": "conformance/goapi/database_decided_hooks_test.go",
+      "marker": "if got := d.social(); !strings.Contains(got, \"error=unable_to_create_user\") {"
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_create_user.mdx#L35": [
+    {
+      "label": "A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user",
+      "test": "conformance/goapi/database_decided_hooks_test.go",
+      "marker": "if got := d.social(); !strings.Contains(got, \"error=unable_to_create_user\") {"
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_get_user_info.mdx": [
+    {
+      "label": "A provider profile that cannot be read, is malformed or has a placeholder subject sends the browser to the error callback with error=unable_to_get_user_info and no session",
+      "test": "conformance/goapi/oauth_callback_errors_test.go",
+      "marker": "{\"/retry\", url.Values{\"code\": {\"unreadable\"}}, \"/retry?error=unable_to_get_user_info\"},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_get_user_info.mdx#L13": [
+    {
+      "label": "A user-info endpoint that answers 401, returns a non-object or a profile without a usable id lands on error=unable_to_get_user_info without signing the browser in",
+      "test": "conformance/goapi/oauth_userinfo_url_test.go",
+      "marker": "{\"error status\", `{\"id\":\"1\",\"email\":\"person@example.org\"}`, \"unable_to_get_user_info\", 401},",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_link_account.mdx": [
+    {
+      "label": "With account linking disabled, an explicit link lands on the error callback with unable_to_link_account, sets no session cookie and links nothing on both runtimes",
+      "test": "conformance/social-link-policy.mjs",
+      "marker": "assert.equal(landing.searchParams.get(\"error\"),asOwner ? \"unable_to_link_account\" : \"account_not_linked\");"
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_link_account.mdx#L15": [
+    {
+      "label": "A provider missing from trustedProviders, with an unverified email, cannot be linked explicitly and lands on unable_to_link_account on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "{profile:unverified, asOwner:true, expect:\"/retry?error=unable_to_link_account\"}"
+    }
+  ],
+  "docs/content/docs/reference/errors/unable_to_link_account.mdx#L25": [
+    {
+      "label": "Listing the provider in trustedProviders lets a signed-in user link it with an unverified provider email on both runtimes",
+      "test": "conformance/social-link-options.mjs",
+      "marker": "{trusted:true, profile:unverified, asOwner:true, expect:\"/complete\"}",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/errors/unknown.mdx": [
+    {
+      "label": "A malformed error code reaches the styled error page as UNKNOWN, with the description escaped",
+      "test": "conformance/goapi/error_page_test.go",
+      "marker": "if !strings.Contains(body, \"UNKNOWN\")"
+    }
+  ],
+  "docs/content/docs/reference/options.mdx#L261": [
+    {
+      "label": "With a verification sender, required verification and send-on-sign-in, sign-up mails one link, a repeat sign-up mails nothing, an unverified sign-in is refused with EMAIL_NOT_VERIFIED and mails another, and following the first link verifies the address so sign-in succeeds",
+      "test": "conformance/goapi/account_lifecycle_test.go",
+      "marker": "e.Code != \"EMAIL_NOT_VERIFIED\" || len(messages) != 2",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/reference/options.mdx#L331": [
+    {
+      "label": "Every catalog provider configured in SocialProviders completes a browser sign-in: /sign-in/social returns its authorization URL with the catalog's scopes and parameters, and the callback makes one token and one profile call and issues a session for the mapped user",
+      "test": "providers/catalog_test.go",
+      "marker": "if res.Code != 302 || tokenCalls != 1 || profileCalls != 1 {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/email-password.mdx#L129": [
+    {
+      "label": "verify-email redirects an empty or unknown token to its callbackURL with error=INVALID_TOKEN (401 INVALID_TOKEN without a callback), and the mailed link verifies the address and redirects to its callbackURL without setting a session cookie",
+      "test": "conformance/goapi/verification_endpoints_test.go",
+      "marker": "to != \"/done?error=INVALID_TOKEN\""
+    }
+  ],
+  "docs/content/docs/authentication/paypal.mdx": [
+    {
+      "label": "PayPal sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/paypal.mdx#L86": [
+    {
+      "label": "PayPal sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/polar.mdx": [
+    {
+      "label": "Polar sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/polar.mdx#L9": [
+    {
+      "label": "For each catalog preset, polar included, the client ID and secret passed to New complete a sign-in that asks for the preset's default scopes and finishes at /api/auth/callback/<name> with a 302 after one token request and one profile request",
+      "test": "providers/catalog_test.go",
+      "marker": "if res.Code != 302 || tokenCalls != 1 || profileCalls != 1 {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/railway.mdx": [
+    {
+      "label": "Railway sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/railway.mdx#L47": [
+    {
+      "label": "Railway sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows(",
+      "complete": true
+    }
+  ],
+  "published/better-auth/./crypto": [
+    {
+      "label": "Accept a password hashed by another runtime's hashPassword at sign-in, then replace it on password change",
+      "test": "conformance/email-password-options.mjs",
+      "marker": "assert.equal((await signIn(prior)).error, null);"
+    }
+  ],
+  "published/better-auth/./cookies": [
+    {
+      "label": "Sign a session cookie exactly like another runtime's fixture and read that runtime's signed cookie back",
+      "test": "cookies_test.go",
+      "marker": "func TestBetterCallCookieFixture("
+    }
+  ],
+  "published/better-auth/./oauth2": [
+    {
+      "label": "Send an S256 PKCE challenge, exchange the code with the matching verifier and refresh tokens for a public client without a secret",
+      "test": "providers/provider_flows_test.go",
+      "marker": "func TestCloudflarePublicClient("
+    }
+  ],
+  "published/better-auth/./test": [
+    {
+      "label": "Build a test server from application options on four stores, save a fixture user, sign it in with headers and cookies another instance accepts, and delete it with its sessions",
+      "test": "authtest/server_test.go",
+      "marker": "func TestFixtureUserLifecycle("
+    }
+  ],
+  "published/better-auth/./api": [
+    {
+      "label": "Call sign-up and sign-in from Go code with email verification gating, duplicate-safe registration, typed API error codes, disabled sign-up and no automatic sign-in",
+      "test": "conformance/goapi/account_lifecycle_test.go",
+      "marker": "func TestVerificationGatedSignUpAndSignIn("
+    }
+  ],
+  "published/better-auth/./db": [
+    {
+      "label": "Create the default user, session, account and verification schema identical to another runtime's migration, unchanged on a repeated run",
+      "test": "conformance/schema.test.mjs",
+      "marker": "test(\"fresh and repeated Go SQLite migrations produce the upstream default schema\""
+    }
+  ],
+  "published/better-auth/./db/adapter": [
+    {
+      "label": "Pass the store contract, including a full sign-in flow, on SQLite, PostgreSQL and MySQL stores opened by dialect name",
+      "test": "adapters/sqlstore/storetest_test.go",
+      "marker": "func TestStoreContract("
+    }
+  ],
+  "published/better-auth/./db/adapter/minimal": [
+    {
+      "label": "Run sign-up, sign-in, revocation and sign-out through plainauth.New on a store that implements only the core interface",
+      "test": "storetest/minimal_test.go",
+      "marker": "func TestMinimalStore("
+    }
+  ],
+  "published/better-auth/./adapters/memory": [
+    {
+      "label": "Pass the store contract, including its account and session refresh groups, with the in-memory store",
+      "test": "adapters/memory/storetest_test.go",
+      "marker": "func TestStoreContract("
+    }
+  ],
+  "published/better-auth/./adapters": [
+    {
+      "label": "Check a custom map-backed store against the exported store contract, including sign-up, sign-in, revocation and sign-out",
+      "test": "storetest/minimal_test.go",
+      "marker": "func TestMinimalStore("
+    }
+  ],
+  "published/better-auth/./plugins/admin": [
+    {
+      "label": "Create, get, list, update, ban, unban, set passwords for, impersonate and remove users, check permissions, and list or revoke their sessions under configured roles on three SQL engines",
+      "test": "adapters/sqlstore/admin_test.go",
+      "marker": "func TestAdminLifecycleAcrossEngines("
+    }
+  ],
+  "published/better-auth/./plugins/admin/access": [
+    {
+      "label": "Expose the default administrative statements and the built-in admin and user roles as copies that custom roles can extend",
+      "test": "plugins/admin/admin_test.go",
+      "marker": "func TestDefaultAdministrativeRoles(",
+      "complete": true
+    }
+  ],
+  "published/better-auth/./plugins/anonymous": [
+    {
+      "label": "Sign a guest in, refuse a repeat guest sign-in, upgrade by sign-up and delete a guest through the released client on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "the pinned anonymous client signs in, upgrades and deletes guests on either server"
+    }
+  ],
+  "published/better-auth/./plugins/bearer": [
+    {
+      "label": "Issue, read and revoke bearer sessions with and without required signatures like another runtime",
+      "test": "conformance/core.test.mjs",
+      "marker": "bearer sessions match the pinned header, identity and revocation contract",
+      "complete": true
+    }
+  ],
+  "published/better-auth/./plugins/captcha": [
+    {
+      "label": "Verify reCAPTCHA, Turnstile, hCaptcha and CaptchaFox tokens in each provider's request format and answer failures with the recorded status, code and message",
+      "test": "plugins/captcha/captcha_test.go",
+      "marker": "func TestProviderContracts("
+    }
+  ],
+  "published/better-auth/./plugins/custom-session": [
+    {
+      "label": "Replace the get-session response with an application projection, keep refresh cookies, return null when signed out and hide callback failures",
+      "test": "plugins/customsession/customsession_test.go",
+      "marker": "func TestProjectedSessionHTTP("
+    }
+  ],
+  "published/better-auth/./plugins/email-otp": [
+    {
+      "label": "Deliver and verify email codes for sign-in, verification and password reset, with retry limits, resends and single use, on three SQL engines",
+      "test": "adapters/sqlstore/emailotp_test.go",
+      "marker": "func TestEmailOTPDeliveryAndProof("
+    }
+  ],
+  "published/better-auth/./plugins/generic-oauth": [
+    {
+      "label": "Sign in through a hand-configured OAuth provider with its own endpoints, PKCE and a nonce through the social sign-in and callback routes",
+      "test": "conformance/goapi/oauth_test.go",
+      "marker": "func TestOAuthBrowserFlow("
+    }
+  ],
+  "published/better-auth/./plugins/jwt": [
+    {
+      "label": "Issue and independently verify signed tokens, publish keys at a configured path, rotate keys, honor the header switch and custom payloads, and stop issuing once the session is revoked on three SQL engines",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTIssuanceAndKeyRotation("
+    }
+  ],
+  "published/better-auth/./plugins/haveibeenpwned": [
+    {
+      "label": "Refuse breached passwords at registration, password change, recovery and administration with the default range checks on both runtimes",
+      "test": "conformance/password-screening.mjs",
+      "marker": "export async function comparePasswordScreening("
+    }
+  ],
+  "published/better-auth/./plugins/magic-link": [
+    {
+      "label": "Mail a sign-in link, verify it once into a session, create or promote the mailbox owner and refuse untrusted callbacks on three SQL engines",
+      "test": "adapters/sqlstore/magiclink_test.go",
+      "marker": "func TestMagicLinkMailboxOwnership("
+    }
+  ],
+  "published/better-auth/./plugins/multi-session": [
+    {
+      "label": "Remember, list, switch, revoke and sign out accounts per browser through the released client on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "test(\"the official multi-session client remembers"
+    }
+  ],
+  "published/better-auth/./plugins/organization": [
+    {
+      "label": "Create an organization with its owner, set and list active organizations, and invite, resend and accept members with role checks",
+      "test": "plugins/organization/organization_test.go",
+      "marker": "func TestMemberScopedOrganizationLifecycle("
+    }
+  ],
+  "published/better-auth/./plugins/organization/access": [
+    {
+      "label": "Expose the default organization statements and the owner, admin and member roles as copies that custom roles can extend",
+      "test": "plugins/organization/default_roles_test.go",
+      "marker": "func TestDefaultRolesAndRoleParsing("
+    }
+  ],
+  "published/better-auth/./plugins/one-time-token": [
+    {
+      "label": "Generate and redeem single-use session transfer tokens with the released client's guards, deadlines and cookies on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "session transfers match the released client generation guards"
+    }
+  ],
+  "published/better-auth/./plugins/one-tap": [
+    {
+      "label": "Verify a Google ID token bound to a host-issued nonce and browser cookie, issue the owner's session once, keep the owner by subject, and refuse invalid claims, hosted-domain mismatches, personal accounts and disabled sign-ups on three SQL engines",
+      "test": "adapters/sqlstore/onetap_test.go",
+      "marker": "func TestOneTapGoogleSignIn("
+    }
+  ],
+  "published/better-auth/./plugins/open-api": [
+    {
+      "label": "Generate the mounted schema with enabled core, plugin and custom routes, credential alternatives, required fields, error responses and public models, leaving out disabled routes and private fields",
+      "test": "plugins/openapi/openapi_test.go",
+      "marker": "func TestMountedSchemaAndPublicModels("
+    }
+  ],
+  "published/better-auth/./plugins/phone-number": [
+    {
+      "label": "Deliver phone codes, consume each once across instances with attempt limits, expiry and purpose separation, and refuse invalid numbers on memory and three SQL engines",
+      "test": "adapters/sqlstore/phone_test.go",
+      "marker": "func TestPhoneNumberProof("
+    }
+  ],
+  "published/better-auth/./plugins/two-factor": [
+    {
+      "label": "Enroll an authenticator, require and verify the second factor at sign-in, regenerate backup codes and disable the factor across separate instances on three SQL engines",
+      "test": "adapters/sqlstore/twofactor_test.go",
+      "marker": "func TestTwoFactorAcrossAuthInstances("
+    }
+  ],
+  "published/better-auth/./plugins/username": [
+    {
+      "label": "Register, sign in by username, check availability, rename and clear usernames with display names across four stores",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "func TestUsernameLifecycleAcrossStores("
+    }
+  ],
+  "published/better-auth/./plugins/siwe": [
+    {
+      "label": "Issue a wallet nonce, verify the signed message into one session, link chains, and unlink and delete wallets on three SQL engines",
+      "test": "adapters/sqlstore/siwe_test.go",
+      "marker": "func TestSIWEWalletIdentity("
+    }
+  ],
+  "published/better-auth/./plugins/device-authorization": [
+    {
+      "label": "Issue device and user codes, let the signed-in owner verify, approve or deny them, and poll for a non-cacheable token on three SQL engines",
+      "test": "adapters/sqlstore/deviceauthorization_test.go",
+      "marker": "func TestDeviceAuthorizationFlow("
+    }
+  ],
+  "published/cimd/.": [
+    {
+      "label": "Resolve OAuth clients from their metadata documents and complete authorization with stored consent, PKCE code exchange, UserInfo and refresh, then refetch documents, authenticate private_key_jwt clients and refuse mismatched documents on three SQL engines",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "func TestCIMDClients("
+    }
+  ],
+  "published/cli/./api": [
+    {
+      "label": "Generate the same SQL schema as another runtime for every verified plugin combination on three dialects through the Go schema generator",
+      "test": "conformance/schema.test.mjs",
+      "marker": "test(\"the CLI emits"
+    }
+  ],
+  "published/core/./api": [
+    {
+      "label": "Register a plugin endpoint, dispatch it with request context and response headers, apply origin checks, and refuse duplicate, colliding or invalid registrations",
+      "test": "conformance/goapi/plugins_test.go",
+      "marker": "func TestPluginRegistrationAndDispatch("
+    }
+  ],
+  "published/core/./error": [
+    {
+      "label": "Answer a failed sign-in with the same status, code and message as another runtime",
+      "test": "conformance/core.test.mjs",
+      "marker": "test(\"the official client sees the same email account and session lifecycle\""
+    }
+  ],
+  "published/core/./utils/db": [
+    {
+      "label": "Leave user fields marked not returned out of the sign-up result while returning the visible fields, on four stores",
+      "test": "adapters/sqlstore/user_fields_test.go",
+      "marker": "t.Fatalf(\"visible hidden/physical key %s\", k)",
+      "complete": true
+    }
+  ],
+  "published/core/./utils/email": [
+    {
+      "label": "Give Reddit, Roblox, TikTok and WeChat profiles without an address the same stable <id>@<provider>.placeholder.invalid email that another runtime produces from the same fixture",
+      "test": "providers/catalog_test.go",
+      "marker": "if actual.Email != want.Email || actual.EmailVerified != want.EmailVerified"
+    }
+  ],
+  "published/core/./utils/host": [
+    {
+      "label": "Treat only public names and addresses as public hosts, refusing loopback names and addresses, cloud metadata and internal names, and private, link-local or documentation addresses",
+      "test": "internal/publicnet/host_test.go",
+      "marker": "t.Error(\"wrong public host answer\", host, got)"
+    }
+  ],
+  "published/core/./utils/ip": [
+    {
+      "label": "Resolve the client address through trusted proxy chains, ignore forwarded headers from an untrusted peer, unmap IPv4-mapped addresses, fail closed on malformed hops, mask IPv6 rate-limit keys to the configured prefix and refuse invalid proxy prefixes or header names",
+      "test": "ip_test.go",
+      "marker": "t.Errorf(\"%s via %s: got %s, want %s\", tc.header, tc.peer, got, tc.want)"
+    }
+  ],
+  "published/core/./utils/redirect-uri": [
+    {
+      "label": "Accept HTTPS redirect URIs, and for native clients loopback HTTP and reverse-domain or host-bearing private-use schemes; refuse script schemes, fragments, bare custom authorities, reserved schemes, credentials and non-loopback HTTP",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "if err := r.validateRedirect(tc.uri, tc.app); (err == nil) != tc.ok {"
+    }
+  ],
+  "published/core/./utils/state": [
+    {
+      "label": "Keep database-backed OAuth states as oauth-state verification rows (another runtime keys them auth-state:<state>), refuse an expired one and sweep expired rows on a later write",
+      "test": "adapters/sqlstore/verification_cleanup_test.go",
+      "marker": "t.Fatal(\"a sweeping store kept expired OAuth states\")"
+    }
+  ],
+  "published/core/./utils/url": [
+    {
+      "label": "Add query parameters to absolute, root-relative and custom-scheme deep links before any fragment, keeping existing parameters",
+      "test": "internal/httporigin/query_test.go",
+      "marker": "t.Errorf(\"SetQuery(%q) = %q, want %q\", target, got, want)"
+    }
+  ],
+  "published/core/./social-providers": [
+    {
+      "label": "Complete each catalog provider's browser sign-in and map its profile to the user that another runtime produces from the same fixture",
+      "test": "providers/catalog_test.go",
+      "marker": "func TestCatalogBrowserFlows("
+    }
+  ],
+  "published/core/./db": [
+    {
+      "label": "Migrate a fresh and a repeated Go SQLite database to exactly the default tables, columns, indexes and foreign keys that another runtime creates",
+      "test": "conformance/schema.test.mjs",
+      "marker": "assert.deepEqual(actual, expected, stage + \" schema structure\");"
+    }
+  ],
+  "published/core/./db/internal": [
+    {
+      "label": "Report a selected plugin's missing column as a JSON schema finding and exit with status 1",
+      "test": "cmd/authctl/check_test.go",
+      "marker": "t.Fatalf(\"drift JSON check: %q, %q\", out, stderr)"
+    }
+  ],
+  "published/core/./oauth2": [
+    {
+      "label": "Send each catalog provider's authorization URL, scopes, extra parameters and PKCE challenge as another runtime does, then exchange the code",
+      "test": "providers/catalog_test.go",
+      "marker": "t.Fatal(\"unexpected authorization contract\")"
+    }
+  ],
+  "published/core/./oauth2/internal": [
+    {
+      "label": "Verify a Google ID token against its signing key, accepting the bare issuer form, and refuse a wrong issuer, audience or nonce",
+      "test": "providers/providers_test.go",
+      "marker": "t.Fatal(\"accepted invalid identity token\")"
+    }
+  ],
+  "published/i18n/./locales": [
+    {
+      "label": "Embed all 22 bundled locale dictionaries with every message matching the pinned package",
+      "test": "conformance/i18n-contract.mjs",
+      "marker": "all bundled locale dictionaries must match the pinned package",
+      "complete": true
+    }
+  ],
+  "published/mcp/.": [
+    {
+      "label": "Protect an MCP route with the same challenges, expose header, content type and JSON-RPC body as another runtime for missing, foreign, expired, under-scoped and DPoP-bound tokens",
+      "test": "conformance/mcp.mjs",
+      "marker": "export async function compareMcpHandler("
+    }
+  ],
+  "published/memory-adapter/.": [
+    {
+      "label": "Pass the exported store contract, with its account and session refresh groups, on the in-memory store",
+      "test": "adapters/memory/storetest_test.go",
+      "marker": "storetest.Run(t, func(*testing.T) auth.Store { return memory.New() })"
+    }
+  ],
+  "published/oauth-provider/.": [
+    {
+      "label": "Redeem a PKCE authorization code once on a database shared with another runtime, refuse a wrong verifier, redirect URI or client, introspect the issued token at the peer and revoke it when the code is replayed",
+      "test": "conformance/oauth-authorization-code.mjs",
+      "marker": "export async function exerciseAuthorizationCode("
+    }
+  ],
+  "published/oauth-provider/./client": [
+    {
+      "label": "Carry a signed authorization query through the Go client's email sign-up to the code redirect, and through sign-in past a second factor",
+      "test": "adapters/sqlstore/oauth_browser_login_test.go",
+      "marker": "t.Fatal(\"SDK did not receive an authorization redirect\")"
+    }
+  ],
+  "published/oauth-provider/./resource-client": [
+    {
+      "label": "Protect a route with the resource verifier, answering missing, failed, DPoP-bound and under-scoped requests with the same challenges, expose header and bodies as another runtime's resource client",
+      "test": "conformance/resource-verifier.mjs",
+      "marker": "assert.equal(got.challenge, want.challenge, name);"
+    }
+  ],
+  "published/oauth-provider/./internal": [
+    {
+      "label": "Register a discovered client's metadata document under the registration rules, refusing back-channel targets, shared secrets, another source's client, unknown scopes and untrusted jwks_uri origins",
+      "test": "plugins/oauthprovider/client_discovery_test.go",
+      "marker": "func TestRegisterMetadataDocument("
+    }
+  ],
+  "published/passkey/./client": [
+    {
+      "label": "Enroll a passkey without a prior session, creating the account and session, then sign in with that discoverable credential through the published client and a Chrome virtual authenticator on both servers",
+      "test": "conformance/passkey-first-browser.mjs",
+      "marker": "const signed=await client.signIn.passkey()"
+    }
+  ],
+  "published/sso/./client": [
+    {
+      "label": "Register on one runtime and read and list the provider on the other through the published client's GET provider routes",
+      "test": "conformance/sso-providers.mjs",
+      "marker": "assert.deepEqual(page.providers, [fetched]);",
+      "complete": true
+    }
+  ],
+  "published/stripe/./client": [
+    {
+      "label": "Send restore and billing-portal calls without arguments as POST through the published browser client on both runtimes, where a client without the plugin sends GET",
+      "test": "conformance/stripe-lifecycle-fixture.mjs",
+      "marker": "// Calls without arguments are POST requests through the plugin's client,"
+    }
+  ],
+  "published/test-utils/./adapter": [
+    {
+      "label": "Run the exported store contract kit against the smallest map-backed custom store",
+      "test": "storetest/minimal_test.go",
+      "marker": "storetest.Run(t, func(*testing.T) auth.Store { return newMapStore() })"
+    }
+  ],
+  "docs/content/docs/guides/cloudflare.mdx#L38": [
+    {
+      "label": "With CF-Connecting-IP listed first in ClientIP.Headers behind a trusted proxy, that header's address becomes the session IP over X-Forwarded-For, a missing or malformed value falls through to the next header, and requests without an address share one rate-limit counter per route with a single warning",
+      "test": "conformance/goapi/client_address_test.go",
+      "marker": "func TestClientAddressHeaders(",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L342": [
+    {
+      "label": "With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise",
+      "test": "conformance/apple-native.mjs",
+      "marker": "const result = await client.signIn.social({provider:\"apple\", idToken:{token,nonce}});"
     }
   ]
 }

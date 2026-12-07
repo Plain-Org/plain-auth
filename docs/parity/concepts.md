@@ -20,89 +20,120 @@
 - [ ] CLI
   - [ ] Generate
     - [ ] Options
-      - [ ] `-c, --cwd`
-      - [ ] `--output`
-      - [ ] `--config`
-      - [ ] `-y, --yes`
-      - [ ] `--adapter`
+      - [x] `-c, --cwd` ([test](../../cmd/authctl/cli_options_test.go#L47))
+        - [x] --cwd runs generate in another directory, where a relative --output lands and nothing is written outside it; -c with a missing directory fails before anything is written ([test](../../cmd/authctl/cli_options_test.go#L47))
+      - [x] `--output` ([test](../../cmd/authctl/cli_options_test.go#L82))
+        - [x] --output writes the schema to the named file, creating missing parent directories and printing where it went, or to one timestamped .sql file inside an existing directory or a path ending in a separator; a failed generation writes nothing ([test](../../cmd/authctl/cli_options_test.go#L82))
+      - `--config` — *not applicable: JavaScript only*
+      - [x] `-y, --yes` ([test](../../cmd/authctl/cli_options_test.go#L87))
+        - [x] generate replaces an existing --output file only with -y or --yes; without either it fails without prompting, naming --yes, and leaves the file unchanged ([test](../../cmd/authctl/cli_options_test.go#L87))
+      - `--adapter` — *not applicable: JavaScript only*
       - [ ] `--dialect`
+        - [x] generate takes the target database from --dialect: it prints CREATE TABLE DDL for postgres, mysql and sqlite, refuses an unsupported value and fails without --dialect ([test](../../cmd/authctl/main_test.go#L50))
     - [ ] Generate Without a Database Connection
-      - [ ] `schemaGeneratorOptions.adapter`
-      - [ ] `schemaGeneratorOptions.dialect`
+      - `schemaGeneratorOptions.adapter` — *not applicable: JavaScript only*
+      - `schemaGeneratorOptions.dialect` — *not applicable: JavaScript only*
   - [ ] Migrate
+    - [x] authctl migrate builds the default schema on a fresh SQLite database and leaves it unchanged on a repeat run, matching another runtime's migrated tables, columns, indexes, foreign keys, views and triggers ([test](../../conformance/schema.test.mjs#L55))
     - [ ] Options
-      - [ ] `--config`
-      - [ ] `--yes`
+      - `--config` — *not applicable: JavaScript only*
+      - [x] `--yes` ([test](../../cmd/authctl/cli_options_test.go#L135))
+        - [x] migrate accepts -y and --yes and succeeds against a SQLite database with either, reading no input ([test](../../cmd/authctl/cli_options_test.go#L135))
       - [ ] Using PostgreSQL with a non-default schema?
   - [ ] Check
+    - [x] In a separate process, plain check runs the schema check: on drift it exits 1 and names the missing column, and after migrate it exits 0 printing 'Schema check passed.' ([test](../../cmd/authctl/check_test.go#L100))
     - [ ] Schema
+      - [x] The schema check behind check schema reads the live SQLite, PostgreSQL or MySQL catalog and reports missing tables, missing columns (also on a view) and extra required columns that would reject writes, ignoring optional, defaulted and generated extras and unmanaged tables; a repeat run reports the same finding ([test](../../adapters/sqlstore/check_test.go#L68))
     - [ ] Options
       - [ ] `-c, --cwd`
-      - [ ] `--config`
+        - [x] check -c resolves a relative SQLite AUTH_DSN inside the given directory and passes against the database migrated there ([test](../../cmd/authctl/cli_options_test.go#L33))
+      - `--config` — *not applicable: JavaScript only*
   - [ ] Create Admin
+    - [x] create-admin refuses a missing database without creating it. It creates the first administrator from a password read on standard input, never echoing it, so they sign in with the admin role and a verified email and can list users. It refuses a database that already has users without --force or --yes, and with --yes still refuses to grant the admin role again ([test](../../cmd/authctl/admin_test.go#L80))
     - [ ] Options
       - [ ] `--email`
+        - [x] create-admin creates the administrator under the --email address, prints it and lets them sign in with it, and refuses an address another account already uses, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L166))
       - [ ] `--password`
-      - [ ] `--name`
-      - [ ] `--role`
-      - [ ] `--data`
-      - [ ] `--no-email-verified`
-      - [ ] `--config`
-      - [ ] `--force`
-      - [ ] `--yes`
+      - [x] `--name` ([test](../../cmd/authctl/admin_test.go#L186))
+        - [x] create-admin names the administrator Admin by default and uses --name otherwise, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L186))
+      - [x] `--role` ([test](../../cmd/authctl/admin_test.go#L181))
+        - [x] create-admin grants the admin role by default and the trimmed comma-separated --role roles otherwise, refusing roles an account already holds, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L181))
+      - [x] `--data` ([test](../../cmd/authctl/admin_test.go#L185))
+        - [x] create-admin sets the image and declared additional user fields from the --data JSON object. Before anything is written it refuses malformed JSON, non-objects, trailing data, non-string images and undeclared keys. It ignores name, email, role and emailVerified keys. Tested on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L185))
+      - [x] `--no-email-verified` ([test](../../cmd/authctl/admin_test.go#L179))
+        - [x] create-admin marks the email verified by default and leaves it unverified with --no-email-verified, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L179))
+      - `--config` — *not applicable: JavaScript only*
+      - [x] `--force` ([test](../../cmd/authctl/admin_test.go#L173))
+        - [x] create-admin refuses a database that already has users unless --force is given, which then creates the administrator, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L173))
+      - [x] `--yes` ([test](../../cmd/authctl/admin_test.go#L200))
+        - [x] -y and --yes each let create-admin create an administrator in a database that already has users, without prompting, on SQLite, PostgreSQL and MySQL ([test](../../cmd/authctl/admin_test.go#L200))
   - [ ] Init
+    - [x] init writes a new environment file holding a 64-character AUTH_SECRET and the quoted public AUTH_URL, keeps the secret out of standard output, and refuses to replace or alter an existing file ([test](../../cmd/authctl/setup_test.go#L25))
     - [ ] Options
-      - [ ] `--name`
-      - [ ] `--framework`
-      - [ ] `--plugins`
-      - [ ] `--database`
-      - [ ] `--package-manager`
-  - [ ] Upgrade
-    - [ ] Options
-      - [ ] `--cwd`
-      - [ ] `--yes`
+      - `--name` — *not applicable: JavaScript only*
+      - `--framework` — *not applicable: JavaScript only*
+      - `--plugins` — *not applicable: JavaScript only*
+      - `--database` — *not applicable: JavaScript only*
+      - `--package-manager` — *not applicable: JavaScript only*
+  - Upgrade — *not applicable: JavaScript only*
+    - Options
+      - `--cwd`
+      - `--yes`
   - [ ] Info
+    - [x] info prints a diagnostic report with the authctl version, the Go runtime, platform and CPU count, the SQL drivers with their versions and the schema profiles, and refuses positional arguments ([test](../../cmd/authctl/cli_options_test.go#L150))
     - [ ] Output
       - [ ] System
-      - [ ] Package Manager
+      - Package Manager — *not applicable: JavaScript only*
       - [ ] authentication
-      - [ ] Frameworks
-      - [ ] Databases
+        - [x] info reports the library module version from build information, using a replacement module's version, and reports development when there is no build information ([test](../../cmd/authctl/cli_options_test.go#L190))
+      - Frameworks — *not applicable: JavaScript only*
+      - [x] Databases ([test](../../cmd/authctl/cli_options_test.go#L167))
+        - [x] info lists the SQLite, PostgreSQL and MySQL drivers built into authctl with their module versions, in text and JSON ([test](../../cmd/authctl/cli_options_test.go#L167))
     - [ ] Options
-      - [ ] `--config`
-      - [ ] `--json`
+      - `--config` — *not applicable: JavaScript only*
+      - [x] `--json` ([test](../../cmd/authctl/cli_options_test.go#L160))
+        - [x] -j and --json print the info report as JSON whose Go version, platform, architecture, CPU count and schema profiles match the running binary, with an authctl version and a version for each of the three SQL drivers ([test](../../cmd/authctl/cli_options_test.go#L160))
     - [ ] Examples
-  - [ ] Secret
-  - [ ] Scripts and CI
-  - [ ] Common Issues
-    - [ ] Error: Cannot find module X
+  - [x] Secret ([test](../../cmd/authctl/main_test.go#L24))
+    - [x] authctl secret prints only an AUTH_SECRET assignment on stdout, whose value decodes from hexadecimal to 32 bytes ([test](../../cmd/authctl/main_test.go#L24))
+  - [x] Scripts and CI ([test](../../cmd/authctl/cli_options_test.go#L87))
+    - [x] Without -y or --yes, generate refuses to replace an existing --output file, names --yes in its error and leaves the file unchanged; either flag then replaces it, and migrate accepts both flags ([test](../../cmd/authctl/cli_options_test.go#L87))
+  - Common Issues — *not applicable: JavaScript only*
+    - Error: Cannot find module X
 
 ## Client
 
 - [ ] Client
-  - [ ] Create Client Instance
+  - [x] Create Client Instance ([test](../../client/environment_test.go#L27))
+    - [x] client.New uses the path of a full URL passed in as its auth mount, and with no URL reads AUTH_URL, mounting under /api/auth for a bare origin or under its path, ignoring other URL variables and failing when AUTH_URL is empty ([test](../../client/environment_test.go#L27))
   - [ ] Usage
-    - [ ] Example: Sign In
-    - [ ] Hooks
-      - [ ] Example: useSession
-    - [ ] Fetch Options
-    - [ ] Disabling Default Fetch Plugins
-    - [ ] Session Options
-      - [ ] `clientSessionOptionsType.refetchInterval`
-      - [ ] `clientSessionOptionsType.refetchOnWindowFocus`
-      - [ ] `clientSessionOptionsType.refetchWhenOffline`
-    - [ ] Disable Default Fetch Plugins
-    - [ ] Disabling Hook Rerenders
+    - [x] Example: Sign In ([test](../../client/client_test.go#L71))
+      - [x] SignInEmail signs a client in with an email and password and returns the session token and callback redirect ([test](../../client/client_test.go#L71))
+    - Hooks — *not applicable: JavaScript only*
+      - Example: useSession
+    - Fetch Options — *not applicable: JavaScript only*
+    - Disabling Default Fetch Plugins — *not applicable: JavaScript only*
+    - Session Options — *not applicable: JavaScript only*
+      - `clientSessionOptionsType.refetchInterval`
+      - `clientSessionOptionsType.refetchOnWindowFocus`
+      - `clientSessionOptionsType.refetchWhenOffline`
+    - Disable Default Fetch Plugins — *not applicable: JavaScript only*
+    - Disabling Hook Rerenders — *not applicable: JavaScript only*
     - [ ] Handling Errors
-      - [ ] `data`
-      - [ ] `error`
-      - [ ] `message`
-      - [ ] `status`
+      - [x] `data` ([test](../../client/client_test.go#L72))
+        - [x] A successful client call returns the decoded response with a nil error, here the sign-in's redirect flag and callback URL ([test](../../client/client_test.go#L72))
+      - [x] `error` ([test](../../client/client_test.go#L68))
+        - [x] A failed sign-in returns an error that errors.As exposes as an APIError with the 401 status and INVALID_EMAIL_OR_PASSWORD code ([test](../../client/client_test.go#L68))
+      - [x] `message` ([test](../../client/anonymous_test.go#L111))
+        - [x] APIError.Message carries the server's error message, such as Failed to create user, together with its status and code ([test](../../client/anonymous_test.go#L111))
+      - [x] `status` ([test](../../client/client_test.go#L127))
+        - [x] APIError.Status holds the HTTP status code, including a 502 from a gateway whose body is not JSON, which still gets a message ([test](../../client/client_test.go#L127))
       - [ ] `statusText`
       - [ ] Error Codes
-    - [ ] SSR Hydration
+    - SSR Hydration — *not applicable: JavaScript only*
     - [ ] Plugins
-      - [ ] Example: Magic Link Plugin
+      - [x] Example: Magic Link Plugin ([test](../../client/magiclink_test.go#L62))
+        - [x] The typed client requests a magic link, verifies its token into the cookie jar and refuses a second verification ([test](../../client/magiclink_test.go#L62))
 
 ## Cookies
 
@@ -111,6 +142,7 @@
     - [x] The Go and reference servers each issue and consume the other's base64url+HMAC session_data cookies on shared SQLite ([test](../../conformance/session-cache-compact.mjs#L29))
   - [ ] `jwt`
     - [x] Both runtimes issue and consume each other's HS256 session_data JWTs signed with the shared secret ([test](../../conformance/session-cache-compact.mjs#L42))
+    - [x] With the JWT plugin's SessionCookieCache set, jwt-strategy session_data cookies are signed with the plugin's published key and verify against the key set, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/jwt_test.go#L568))
   - [x] `jwe` ([test](../../session_cache_jose_test.go#L189))
     - [x] The JWE subtest of TestJOSESessionCookieValidityAndRotation encrypts snapshots with a key derived from the configured secrets ([test](../../session_cache_jose_test.go#L189))
   - [x] Cookie Prefix ([test](../../cookies_test.go#L26))
@@ -150,10 +182,11 @@
     - [x] Generating Schema ([test](../../cmd/authctl/main_test.go#L29))
       - [x] authctl generate writes CREATE TABLE statements for PostgreSQL, MySQL and SQLite and refuses an unknown profile and an unsupported dialect ([test](../../cmd/authctl/main_test.go#L29))
       - [x] The Go schema generator's DDL equals the other runtime's compiled migration SQL for every verified profile combination on SQLite, PostgreSQL and MySQL, and authctl generate prints the same DDL with no profile or with a single one ([test](../../conformance/schema.test.mjs#L106))
-    - [ ] Programmatic Migrations
+    - [x] Programmatic Migrations ([test](../../adapters/sqlstore/check_test.go#L48))
       - [x] OpenWithSchema, run twice, upgrades a PostgreSQL or MySQL core schema holding a user to twelve plugin profiles, keeps the user, and matches the catalog of a database built directly from the same generated DDL ([test](../../adapters/sqlstore/profiles_test.go#L14))
       - [x] OpenWithSchema, run twice over a populated SQLite database for each verified profile combination, keeps the existing user and yields the schema the other runtime's migrations create ([test](../../conformance/schema.test.mjs#L129))
       - [x] CheckSchema reports the tables and columns still missing on SQLite, PostgreSQL and MySQL without writing to the database ([test](../../adapters/sqlstore/check_test.go#L17))
+      - [x] After Open creates the core tables, CheckSchema lists a missing plugin table and a missing column, OpenWithSchema applies schema.Generate's SQL for that column, and a later check no longer reports it, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/check_test.go#L48))
   - [ ] Schema Validation
     - [x] authctl check schema returns [] and exit 0 on a matching database, missing-column findings and exit 1 on drift, and exit 2 without creating an unreadable target ([test](../../cmd/authctl/check_test.go#L42))
     - [x] CheckSchema reports missing tables, missing columns and extra required columns read-only on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/check_test.go#L17))
@@ -332,7 +365,7 @@
         - [x] On both runtimes a server-owned hidden field starts at its default in storage and is omitted from responses ([test](../../conformance/user-fields.mjs#L32))
         - [x] On both runtimes provider mapping cannot set a server-owned hidden field, which keeps its default in storage and stays out of responses ([test](../../conformance/social-user-fields.mjs#L110))
         - [x] An administrator's API request supplying a server-owned hidden field is refused with FIELD_NOT_ALLOWED and stores nothing ([test](../../adapters/sqlstore/admin_user_fields_test.go#L119))
-      - [ ] Example: Mapping Profile to User For `firstName` and `lastName`
+      - [x] Example: Mapping Profile to User For `firstName` and `lastName` ([test](../../conformance/social-user-fields.mjs#L110))
         - [x] On both runtimes a provider resolver maps profile values into declared user fields at registration ([test](../../conformance/social-user-fields.mjs#L110))
         - [x] A provider resolver's AdditionalFields populate declared user fields at social registration on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/oauth_user_fields_test.go#L112))
     - [ ] ID Generation
@@ -399,6 +432,7 @@
           - [x] Decline a guess at a phone code with ErrSkipWrite before the provider is asked: no attempt is counted ([test](../../conformance/goapi/database_verification_code_hooks_test.go#L954))
           - [x] Decline a guess at a two-factor challenge or delivered code with ErrSkipWrite before it is compared: nothing is counted and the challenge stays usable ([test](../../adapters/sqlstore/twofactor_hooks_test.go#L365))
           - [x] Decline an authorization code exchange with ErrSkipWrite after its client, redirect URI, PKCE and session checks: the exchange answers invalid_grant and the code stays usable ([test](../../adapters/sqlstore/oauth_code_hooks_test.go#L365))
+          - [x] A user or session create before hook's edits are stored, and ErrSkipWrite, an APIError or another error from it cancels the sign-up with nothing stored ([test](../../conformance/goapi/database_hooks_test.go#L142))
       - [ ] 2. After Hook
         - [x] Observe the stored user and session after creation, and remove an undelivered session when an after hook fails ([test](../../conformance/goapi/database_hooks_test.go#L213))
         - [ ] Purpose
@@ -407,6 +441,7 @@
           - [x] Run after a user is updated, with the stored row visible to the store ([test](../../conformance/goapi/database_user_hooks_test.go#L112))
           - [x] Run after the store creates a user or session during a social, magic link, email code or phone sign-in, with the owner the store chose ([test](../../conformance/goapi/database_decided_hooks_test.go#L92))
           - [x] Run after an account is created or updated, with its stored ID ([test](../../conformance/goapi/database_user_hooks_test.go#L345))
+          - [x] After hooks run once a change is stored on SQLite, PostgreSQL and MySQL: the user and session create and update hooks read the stored row back through the store, the session delete hook finds the session gone, and the credential account create hook receives the stored account ([test](../../adapters/sqlstore/database_hooks_test.go#L212))
         - [ ] Behavior
           - [x] Fire one after hook for concurrent sign-ups of one email and none for a sign-up that stores nothing ([test](../../adapters/sqlstore/database_hooks_test.go#L111))
           - [x] Run session update and delete after hooks once the change is stored, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/database_hooks_test.go#L126))
@@ -421,6 +456,7 @@
           - [x] Run one verification delete after hook among concurrent exchanges of an authorization code, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/oauth_code_hooks_test.go#L391))
           - [x] Store one SSO domain token and run its create after hook once among concurrent requests, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/sso_hooks_test.go#L473))
           - [x] Run one verification delete after hook among concurrent SAML LogoutResponses for one request, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/sso_saml_hooks_test.go#L238))
+          - [x] After hooks run only once the write has committed, so a new session is already readable from another connection, and six concurrent sign-ups of one email fire one user after hook, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/database_hooks_test.go#L77))
         - [x] Example Usage ([test](../../conformance/goapi/database_user_hooks_test.go#L227))
           - [x] Derive user fields in a before hook and call another service from an after hook ([test](../../conformance/goapi/database_hooks_test.go#L128))
           - [x] Log a session as sign-out deletes it, or keep it by declining the delete ([test](../../conformance/goapi/database_session_hooks_test.go#L166))
@@ -543,8 +579,9 @@
           - [x] Hash and verify passwords with the instance hasher and its concurrency limit ([test](../../conformance/goapi/endpoint_hooks_test.go#L349))
         - [x] `ctx.context.password.verify` ([test](../../conformance/goapi/endpoint_hooks_test.go#L349))
           - [x] Hash and verify passwords with the instance hasher and its concurrency limit ([test](../../conformance/goapi/endpoint_hooks_test.go#L349))
-      - [ ] Adapter
+      - Adapter — *not applicable: JavaScript only*
       - [ ] Internal Adapter
+        - [x] A plugin endpoint creates a session through EndpointContext.IssueSession, which runs the session create hooks, and a skipped session answers 401 ([test](../../conformance/goapi/database_hooks_test.go#L278))
       - [ ] generateId
       - [x] runInBackground ([test](../../conformance/goapi/background_tasks_test.go#L97))
         - [x] Auth.RunInBackground hands a task to the runner, or a new goroutine without one, with a context the finished request no longer cancels ([test](../../conformance/goapi/background_tasks_test.go#L97))
@@ -564,6 +601,7 @@
     - [ ] Sign In
       - [x] POST /sign-in/social answers the provider URL with PKCE and a browser-bound state, and the callback signs that browser in ([test](../../conformance/goapi/oauth_test.go#L21))
       - [x] The Go client's SignInSocial starts a browser sign-in that the callback completes at the callback URL, and a direct ID-token sign-in that returns a session token ([test](../../conformance/goapi/oauth_signup_test.go#L76))
+      - [x] POST /sign-in/social with a provider ID answers the authorization URL, and the callback signs that browser in with the provider's user ([test](../../conformance/goapi/oauth_test.go#L178))
     - [ ] Link account
       - [x] The Go client's LinkSocial starts a link for the signed-in browser, and the callback adds the provider account without issuing a new session ([test](../../adapters/sqlstore/oauth_link_session_test.go#L151))
       - [x] /link-social needs a session and a known provider, and answers the authorization URL, redirecting unless disableRedirect is set ([test](../../conformance/goapi/provider_contract_test.go#L164))
@@ -590,6 +628,7 @@
       - [x] Request additional scopes as the signed-in owner and merge the approved grant once across both servers ([test](../../conformance/social-user-fields.mjs#L307))
     - [ ] Customizing the Authorization URL
       - [x] additionalParams on signIn.social and linkSocial reach the authorization URL, and state, client_id, redirect_uri, response_type, code_challenge, code_challenge_method, nonce and scope each answer 400, on both runtimes ([test](../../conformance/social-signup.mjs#L39))
+      - [x] A call's additionalParams override the Google preset's built-in include_granted_scopes=true when the keys collide ([test](../../providers/google_test.go#L79))
     - [x] Passing Additional Data Through OAuth Flow ([test](../../conformance/goapi/oauth_additional_data_test.go#L27))
       - [x] additionalData on /sign-in/social and /link-social is kept with the browser flow, under the database and the cookie state strategy, and reaches the callback; a value that is not an object, exceeds 8 KiB or holds a number no float64 holds answers 400 VALIDATION_ERROR before a flow is stored ([test](../../conformance/goapi/oauth_additional_data_test.go#L27))
       - [x] Accessing Additional Data in Hooks ([test](../../conformance/goapi/oauth_additional_data_test.go#L77))
@@ -638,6 +677,7 @@
       - [x] The catalog's Facebook profile mapping, called directly, returns the app-scoped id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
     - [ ] GitHub
       - [x] When /user returns a null email, the preset takes the primary address from /user/emails, copies its verified flag either way and uses the numeric id as subject ([test](../../providers/providers_test.go#L58))
+      - [x] When GitHub's /user returns a null email, a browser sign-in takes the primary verified address from /user/emails, marks it verified and keys the account by the numeric id ([test](../../providers/provider_flows_test.go#L134))
     - [ ] Kakao
       - [x] A browser sign-in through the Kakao preset gives the same email, name and image as the other runtime's provider, with the email verified ([test](../../providers/catalog_test.go#L203))
       - [x] The catalog's Kakao profile mapping, called directly, returns the numeric id as subject, equal to the other runtime's account subject ([test](../../providers/catalog_test.go#L242))
@@ -656,8 +696,9 @@
     - [ ] Provider-specific notes
       - [ ] Apple
         - [x] A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field ([test](../../providers/apple_microsoft_test.go#L40))
-      - [ ] GitHub
+      - [x] GitHub ([test](../../providers/provider_flows_test.go#L129))
         - [x] When /user returns a null email, the preset reads the primary address from /user/emails and copies its verified flag ([test](../../providers/providers_test.go#L58))
+        - [x] The GitHub preset requests read:user user:email by default, and when /user returns a null email the browser sign-in uses the primary verified address from /user/emails ([test](../../providers/provider_flows_test.go#L129))
       - [x] Microsoft Entra ID ([test](../../providers/apple_microsoft_test.go#L170))
         - [x] The Microsoft provider anchors the account on oid and leaves the email unverified unless Microsoft lists it as a verified address ([test](../../providers/apple_microsoft_test.go#L170))
         - [x] The Entra preset requires an oid within the configured tenant and refuses tokens without one, from another tenant or for another audience ([test](../../providers/entra_test.go#L20))
@@ -720,11 +761,12 @@
 ## Plugins
 
 - [ ] Plugins
-  - [ ] Using a Plugin
+  - [x] Using a Plugin ([test](../../conformance/goapi/plugins_test.go#L29))
+    - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount, with the instance and the decoded body in its context ([test](../../conformance/goapi/plugins_test.go#L29))
   - [ ] Creating a Plugin
     - [ ] What can a plugin do?
   - [ ] Create a Server plugin
-    - [ ] Register a plugin type
+    - Register a plugin type — *not applicable: JavaScript only*
     - [ ] Endpoints
       - [x] Register a Go plugin endpoint and detect duplicate registrations ([test](../../conformance/goapi/plugins_test.go#L14))
       - [ ] Context Object
@@ -733,6 +775,7 @@
       - [ ] `options`
       - [ ] `tables`
       - [ ] `baseURL`
+        - [x] With a dynamic base URL and a fallback, Auth.PublicURL returns the fallback auth URL including its /identity mount path ([test](../../conformance/goapi/dynamic_base_url_test.go#L170))
       - [x] `session` ([test](../../conformance/goapi/endpoint_hooks_test.go#L91))
         - [x] Read the caller's session from an endpoint or hook context ([test](../../conformance/goapi/endpoint_hooks_test.go#L91))
       - [ ] `secret`
@@ -740,13 +783,15 @@
         - [x] Name and build cookies with the instance prefix and attributes, including the session cookie ([test](../../conformance/goapi/endpoint_hooks_test.go#L394))
       - [x] `logger` ([test](../../conformance/goapi/logger_test.go#L59))
         - [x] Use the instance logger from plugin hooks and keep records from separate hosts isolated ([test](../../conformance/goapi/logger_test.go#L59))
-      - [ ] `db`
-      - [ ] `adapter`
+      - `db` — *not applicable: JavaScript only*
+      - `adapter` — *not applicable: JavaScript only*
       - [ ] `internalAdapter`
+        - [x] A plugin endpoint creates a session through EndpointContext.IssueSession, which runs the session create hooks, and a skipped session answers 401 ([test](../../conformance/goapi/database_hooks_test.go#L278))
       - [x] `createAuthCookie` ([test](../../conformance/goapi/endpoint_hooks_test.go#L444))
         - [x] Build a cookie with the instance prefix, path, HttpOnly, SameSite, Secure and shared-domain attributes ([test](../../conformance/goapi/endpoint_hooks_test.go#L444))
       - [ ] `trustedOrigins`
       - [ ] `isTrustedOrigin`
+        - [x] Auth.CallbackURL accepts a relative path or a URL whose origin matches a configured trusted origin, wildcards and the AUTH_TRUSTED_ORIGINS list included, and refuses any other ([test](../../conformance/goapi/trusted_origins_test.go#L28))
       - [ ] Rules for Endpoints
     - [ ] Schema
       - [ ] Fields
@@ -787,17 +832,18 @@
       - [ ] `sessionMiddleware`
       - [ ] `requireResourceOwnership`
       - [ ] `requireOrgRole`
-  - [ ] Creating a client plugin
-    - [ ] Endpoint Interface
-    - [ ] Get actions
-    - [ ] Get Atoms
-    - [ ] Path methods
-    - [ ] Fetch plugins
-    - [ ] Atom Listeners
+  - Creating a client plugin — *not applicable: JavaScript only*
+    - Endpoint Interface
+    - Get actions
+    - Get Atoms
+    - Path methods
+    - Fetch plugins
+    - Atom Listeners
 
 ## Rate Limit
 
 - [ ] Rate Limit
+  - [x] Routes without their own rule get 100 requests per 10 seconds and the 101st answers 429 with X-Retry-After 10; RateLimitDefault changes the window and maximum, and requests are admitted again once the window has passed ([test](../../ratelimit_test.go#L146))
   - [x] `/sign-in/email` ([test](../../ratelimit_test.go#L121))
     - [x] The fourth sign-in request within 10 seconds is refused by the built-in 3-per-10-second rule ([test](../../ratelimit_test.go#L121))
   - [x] `/two-factor/*` ([test](../../ratelimit_test.go#L121))
@@ -840,6 +886,7 @@
       - [x] RateLimitDefault sets the window and maximum, an exact-path rule overrides it with X-Retry-After on the 429, and a nil wildcard rule exempts its routes ([test](../../ratelimit_test.go#L34))
     - [ ] Storage
       - [x] Enforce shared SQL counters across two independent auth instances on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/ratelimit_test.go#L18))
+      - [x] With SecondaryStorage and no RateLimitStorage, replicas share counters kept in the storage under one key per client and route, with the window as the TTL, and a storage error stops the request; NewMemoryRateLimitStorage keeps the counters in the process instead ([test](../../conformance/goapi/secondary_rate_limits_test.go#L86))
       - [x] Using Database ([test](../../adapters/sqlstore/ratelimit_test.go#L18))
         - [x] RateLimitStorage set to the SQL store keeps counters in the rateLimit table, shared by two auth instances on SQLite, PostgreSQL and MySQL, and the HTTP handler answers 429 with X-Retry-After from the stored counter ([test](../../adapters/sqlstore/ratelimit_test.go#L18))
       - [x] Using Secondary Storage ([test](../../adapters/redis/storage_test.go#L355))
@@ -847,12 +894,13 @@
         - [x] A Redis store set only as SecondaryStorage shares the sign-in limit between replicas on separate databases ([test](../../adapters/redis/sessions_test.go#L116))
       - [x] Custom Storage ([test](../../conformance/goapi/rate_limit_storage_test.go#L43))
         - [x] A host RateLimitStorage decides each limited request with the client|route key and the rule, its delay becomes a 429 with X-Retry-After, and its error stops the request ([test](../../conformance/goapi/rate_limit_storage_test.go#L43))
-  - [ ] Handling Rate Limit Errors
+  - [x] Handling Rate Limit Errors ([test](../../ratelimit_test.go#L165))
     - [x] Return a rate-limit error with a retry duration ([test](../../conformance/goapi/http_test.go#L145))
+    - [x] A request over the limit answers 429 with X-Retry-After set to the seconds until requests are admitted again (10 for the default rule, 3 for a 3-second rule) ([test](../../ratelimit_test.go#L165))
     - [x] `X-Retry-After` ([test](../../ratelimit_test.go#L29))
       - [x] A rejected request gets 429 and X-Retry-After set to the seconds left in the window, rounded up (2 for a 1.5s window) ([test](../../ratelimit_test.go#L29))
-    - [ ] Global Handling
-    - [ ] Per Request Handling
+    - Global Handling — *not applicable: JavaScript only*
+    - Per Request Handling — *not applicable: JavaScript only*
     - [x] Schema ([test](../../conformance/schema.test.mjs#L106))
       - [x] Checks that authctl's DDL equals the pinned reference migrations (with rateLimit storage set to database) for every base profile combination, including rate-limit, on SQLite, PostgreSQL and MySQL ([test](../../conformance/schema.test.mjs#L106))
       - [x] `rateLimitTableFields.id` ([test](../../conformance/schema.test.mjs#L106))
@@ -867,6 +915,7 @@
 ## Session Management
 
 - [ ] Session Management
+  - [x] The official client reads the session back through the cookie set at sign-up, and its token is the one the server issued, on both runtimes ([test](../../conformance/core.test.mjs#L202))
   - [x] Session table ([test](../../conformance/core.test.mjs#L216))
     - [x] Through the official client on both runtimes, getSession bodies carrying the session's id, token, userId, expiresAt, ipAddress and userAgent are deep-compared between the Go fixture and the reference ([test](../../conformance/core.test.mjs#L216))
     - [x] `id` ([test](../../conformance/schema.test.mjs#L37))
@@ -893,10 +942,11 @@
     - [x] Get Session ([test](../../conformance/core.test.mjs#L216))
       - [x] Return the signed-in user and session with the default seven-day lifetime ([test](../../conformance/core.test.mjs#L200))
       - [x] The official client's getSession returns null before sign-up, the user and session after it, the new session after sign-in and null after sign-out, with bodies deep-compared against the reference ([test](../../conformance/core.test.mjs#L216))
-    - [ ] Use Session
+    - Use Session — *not applicable: JavaScript only*
     - [ ] List Sessions
       - [x] Return both active logins for the signed-in user ([test](../../conformance/goapi/http_test.go#L94))
       - [x] GET list-sessions answers 401 without a session and returns both active sessions of the signed-in user after sign-up and sign-in ([test](../../conformance/goapi/http_test.go#L97))
+      - [x] list-sessions returns the caller's unexpired sessions, including an older one, leaves expired ones out, and refuses a caller whose session is past the freshness age with 403 SESSION_NOT_FRESH ([test](../../conformance/goapi/session_endpoints_test.go#L173))
     - [x] Revoke Session ([test](../../conformance/oauth-refresh-introspection.mjs#L66))
       - [x] Revoke the current token and expire session cookies ([test](../../conformance/goapi/http_test.go#L102))
       - [x] From a second browser session of the same user, revoke-session with the first session's token returns 200 and deletes that session's row, on both runtimes ([test](../../conformance/oauth-refresh-introspection.mjs#L66))
@@ -916,6 +966,7 @@
       - [x] Clear each received cache chunk on the issuing host and shared domain using the configured cookie namespace ([test](../../cookies_test.go#L173))
       - [x] Exchange HMAC-signed snapshots, browser-only lifetimes and chunked cookies in both directions on shared SQLite ([test](../../conformance/session-cache-compact.mjs#L62))
       - [x] Retain live JWT issuance, protected session checks and administrative controls after a physical schema migration on another node ([test](../../adapters/sqlstore/session_cache_test.go#L135))
+      - [x] With a 90-second cookie cache, get-session sets a signed HttpOnly Secure snapshot and serves later reads from it without a store query until maxAge; tampered or mismatched snapshots are refused, disableCookieCache forces a live read, and the native GetSession check ignores the snapshot ([test](../../session_cache_compact_test.go#L84))
       - [x] Notes ([test](../../conformance/session-cache-compact.mjs#L98))
         - [x] After sign-out, another browser holding the snapshot chunks still gets the cached session until maxAge, matching the documented revocation caveat ([test](../../conformance/session-cache-compact.mjs#L98))
       - [x] If immediate session revocation is critical: ([test](../../conformance/session-cache-compact.mjs#L99))
@@ -935,6 +986,7 @@
         - [ ] Comparison:
         - [ ] When to use each:
     - [ ] JWKS-backed cookie-cache JWTs
+      - [x] With the JWT plugin's SessionCookieCache and the jwt strategy, the session_data snapshot verifies against the published key set and binds the user and session token; snapshots signed with the secret or another key, with the wrong type, audience, subject, session or issuer, or by a key past its grace period are refused, and New refuses the option with another strategy, the JWT response header on or a custom signer ([test](../../adapters/sqlstore/jwt_test.go#L478))
   - [x] Sessions in Secondary Storage ([test](../../adapters/sqlstore/secondary_sessions_test.go#L102))
     - [x] SecondaryStorage holds a copy of each session; unlike the reference's default, the session also stays in the database, which StoreSessionInDatabase must confirm ([test](../../adapters/sqlstore/secondary_sessions_test.go#L266))
     - [x] On SQLite, PostgreSQL and MySQL each issued session is copied into SecondaryStorage with its remaining lifetime and served from there by another replica, the database answers after a flush, and every revocation and user change deletes the copy ([test](../../adapters/sqlstore/secondary_sessions_test.go#L102))
@@ -946,6 +998,7 @@
     - [ ] Basic Stateless Setup
     - [ ] Understanding `refreshCache`
       - [ ] `false`
+        - [x] Without renewal, a snapshot past its maxAge is no longer served: with the session revoked in the store, get-session at maxAge returns no session ([test](../../session_cache_compact_test.go#L135))
       - [ ] `true`
       - [ ] `object`
     - [x] Versioning Stateless Sessions ([test](../../session_cache_compact_test.go#L120))
@@ -956,9 +1009,9 @@
       - [x] Exercise all three versioned cache strategies, revocation and typed errors using the native client across two auth hosts ([test](../../client/session_cache_version_test.go#L17))
       - [x] A host with a different SessionCookieCache.Version ignores snapshots issued under the prior version and returns live data ([test](../../session_cache_compact_test.go#L120))
     - [ ] Stateless with Secondary Storage
-  - [ ] Customizing Session Response
+  - [x] Customizing Session Response ([test](../../conformance/core.test.mjs#L427))
     - [x] With the Go custom-session projection, the official client getSession returns the same application-defined payload as the reference customSession plugin ([test](../../conformance/core.test.mjs#L427))
-    - [ ] Infer on the Client
+    - Infer on the Client — *not applicable: JavaScript only*
     - [x] Caveats on Customizing Session Response ([test](../../conformance/session-cache-compact.mjs#L103))
       - [x] Caveat 3: the cookie cache holds only the base session, and the projection runs on each fetch, so a cached read returns the projected view of the snapshot ([test](../../conformance/session-cache-compact.mjs#L103))
       - [x] Mutating the list-device-sessions endpoint ([test](../../conformance/core.test.mjs#L592))
@@ -967,12 +1020,14 @@
 ## TypeScript
 
 - [ ] TypeScript
-  - [ ] TypeScript Config
-    - [ ] Strict Mode
-  - [ ] Inferring Types
+  - TypeScript Config — *not applicable: JavaScript only*
+    - Strict Mode
+  - Inferring Types — *not applicable: JavaScript only*
   - [ ] Additional Fields
-    - [ ] The `input` property
-    - [ ] Inferring Additional Fields on Client
+    - [x] On both runtimes configured user fields, including one stored under another column name, come back on the user that getSession returns through the released client after the other runtime updates them, and returned: false fields stay hidden ([test](../../conformance/user-fields.mjs#L56))
+    - [x] The `input` property ([test](../../conformance/user-fields.mjs#L67))
+      - [x] On both runtimes fields accept user input by default at sign-up and update-user, while an input: false field ignores a sign-up value and keeps its default, ignores empty update values and refuses any other with FIELD_NOT_ALLOWED ([test](../../conformance/user-fields.mjs#L67))
+    - Inferring Additional Fields on Client — *not applicable: JavaScript only*
 
 ## User & Accounts
 
@@ -1003,9 +1058,11 @@
     - [x] Verify Password ([test](../../conformance/goapi/account_test.go#L36))
       - [x] verify-password returns 200 for the signed-in user's correct password and 400 for a wrong one ([test](../../conformance/goapi/account_test.go#L36))
   - [ ] Delete User
-    - [ ] Adding Verification Before Deletion
+    - [x] Without DeleteUserEnabled, delete-user answers 404 NOT_FOUND to callers with or without a session; once enabled, the signed-in owner's account is deleted through the mailed link or token ([test](../../conformance/goapi/delete_user_test.go#L191))
+    - [x] Adding Verification Before Deletion ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
       - [x] With SendDeleteAccountVerification set, delete-user sends a deletion link and token to the account owner instead of deleting at once ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
-      - [ ] How callback verification works:
+      - [x] How callback verification works: ([test](../../conformance/goapi/delete_user_test.go#L184))
+        - [x] Opening the mailed link as the signed-in owner deletes the account and redirects to callbackURL, a request without a session or from another account is refused, and posting the mailed token to delete-user deletes the signed-in owner's account ([test](../../conformance/goapi/delete_user_test.go#L184))
       - [x] Callback URL ([test](../../conformance/goapi/account_lifecycle_test.go#L135))
         - [x] Opening the emailed /delete-user/callback link while signed in as the owner returns a 302 redirect (callbackURL /goodbye) and deletes the account ([test](../../conformance/goapi/account_lifecycle_test.go#L135))
       - [x] Authentication Check ([test](../../conformance/goapi/delete_user_test.go#L126))
@@ -1030,12 +1087,14 @@
       - [x] afterDelete ([test](../../conformance/goapi/mail_request_test.go#L71))
         - [x] Run a callback with the user and request after deletion ([test](../../conformance/goapi/mail_request_test.go#L71))
   - [ ] Accounts
+    - [x] Each sign-in method linked to a user is listed as its own account, and the record id from list-accounts passed as accountId to unlink-account removes that provider account; another user's id or an unknown id answers ACCOUNT_NOT_FOUND ([test](../../conformance/goapi/delete_user_test.go#L217))
     - [x] List User Accounts ([test](../../client/account_test.go#L74))
       - [x] List only the current user’s linked accounts and decode provider scopes ([test](../../adapters/sqlstore/identity_test.go#L30))
       - [x] The Go client's ListAccounts returns the signed-in user's single credential account with its record id ([test](../../client/account_test.go#L74))
     - [x] Token Encryption ([test](../../adapters/sqlstore/oauth_encryption_test.go#L18))
       - [x] Unlike the reference, account hooks cannot rewrite tokens; EncryptOAuthTokens seals access, refresh and ID tokens at rest and GetAccessToken and RefreshToken return them decrypted on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/oauth_encryption_test.go#L18))
     - [ ] Account Linking
+      - [x] On both runtimes, with linking on, a provider sign-in whose verified email matches an existing verified user links to that user and later sign-ins reuse the link; with implicit linking off only the owner's explicit link attaches it, and with linking off neither a sign-in nor an explicit link attaches the identity while one created during that time still signs in ([test](../../conformance/social-link-policy.mjs#L7))
       - [x] Forced Linking ([test](../../conformance/social-link-options.mjs#L75))
         - [x] Forced linking through trusted providers matches the reference on sign-in and explicit links ([test](../../conformance/social-link-options.mjs#L75))
       - [x] Disable Implicit Linking ([test](../../conformance/social-link-policy.mjs#L5))
@@ -1052,6 +1111,7 @@
 ## Dynamic Base URL
 
 - [ ] Dynamic Base URL
+  - [x] One configuration serves several allowed hosts, exact, wildcard preview and localhost: each request's host sets the origin of its emailed links, the Secure cookie default and the origin check, and an unlisted host uses the fallback or fails without naming the allowlist ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
   - [x] Basic Setup ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
     - [x] DynamicBaseURL with an AllowedHosts allowlist replaces a fixed BaseURL ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
   - [x] Common Deployment Patterns ([test](../../conformance/goapi/dynamic_base_url_test.go#L73))
@@ -1077,8 +1137,8 @@
   - [ ] Caching
     - [x] Cookie Cache ([test](../../session_cache_compact_test.go#L92))
       - [x] With SessionCookieCache MaxAge 90s, get-session emits a 90-second HttpOnly Secure snapshot cookie, later reads are served from it without a store query or renewal, and the snapshot stops being honored at its expiry ([test](../../session_cache_compact_test.go#L92))
-    - [ ] Framework Caching
-  - [ ] Background Tasks
+    - Framework Caching — *not applicable: JavaScript only*
+  - [x] Background Tasks ([test](../../conformance/goapi/background_tasks_test.go#L55))
     - [x] Mail that need not finish before the response runs after it through BackgroundTasks ([test](../../conformance/goapi/background_tasks_test.go#L55))
   - [x] SSR Optimizations ([test](../../integrations/routers/routers_test.go#L125))
     - [x] An application route under each router mount reads the session on the server with GetSession(r.Context(), r.Header): 401 before sign-in and the signed-in user's email after; handing it to a client is the application's concern ([test](../../integrations/routers/routers_test.go#L125))
@@ -1103,9 +1163,9 @@
         - [x] authctl migrate --plugins passkey on a populated SQLite database deep-equals the reference live migration, including passkey_userId_idx ([test](../../conformance/schema.test.mjs#L129))
       - [x] twoFactor ([test](../../conformance/schema.test.mjs#L129))
         - [x] authctl migrate --plugins two-factor on a populated SQLite database deep-equals the reference live migration, including twoFactor_secret_idx ([test](../../conformance/schema.test.mjs#L129))
-  - [ ] Bundle Size Optimization
-    - [ ] Usage
-      - [ ] Limitations:
+  - Bundle Size Optimization — *not applicable: JavaScript only*
+    - Usage
+      - Limitations:
 
 ## Create your first plugin
 
@@ -1115,8 +1175,10 @@
     - [ ] Creating the server plugin
     - [ ] Defining a schema
     - [ ] Authorization logic
-  - [ ] Client Plugin
+      - [x] A before hook that checks the sign-up body refuses /sign-up/email with 400 and its message before the matching plugin hooks run, and the address cannot sign in afterwards ([test](../../conformance/goapi/endpoint_hooks_test.go#L179))
+  - Client Plugin — *not applicable: JavaScript only*
   - [ ] Initiate your plugin!
-    - [ ] Server initiation
-    - [ ] Client initiation
+    - [x] Server initiation ([test](../../conformance/goapi/plugins_test.go#L14))
+      - [x] A plugin listed in Options.Plugins serves its endpoint under the auth mount with the usual origin checks, and New refuses duplicate plugin IDs, routes that clash with another plugin or a core route, and invalid paths ([test](../../conformance/goapi/plugins_test.go#L14))
+    - Client initiation — *not applicable: JavaScript only*
     - [ ] Oh yeah, the schemas!

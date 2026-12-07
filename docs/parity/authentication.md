@@ -92,12 +92,15 @@
   - [ ] Configure the provider
     - [x] Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) signs in through the hosted domain and verifies ID tokens against the pool's cognito-idp issuer and JWKS ([test](../../providers/issuer_test.go#L48))
     - [x] In the cognito subtest, the token request carries the configured client ID and secret with the code ([test](../../providers/issuer_test.go#L60))
+    - [x] In the cognito subtest, Cognito(id, secret, CognitoOptions{Domain, Region, UserPoolID}) sends sign-in to the hosted domain, exchanges the code with the client ID and secret once, fetches the pool's signing keys once to verify the ID token, and issues a session ([test](../../providers/issuer_test.go#L121))
   - [ ] Sign In with Cognito
     - [x] In the cognito subtest, POST /api/auth/sign-in/social with provider cognito answers with the hosted authorization URL, with spaces in the scope encoded as %20 ([test](../../providers/issuer_test.go#L107))
+    - [x] POST /api/auth/sign-in/social with provider cognito answers with an authorization URL carrying the configured identity_provider, and a call's additionalParams.identity_provider replaces it ([test](../../providers/provider_flows_test.go#L254))
   - [ ] Additional Options:
-    - [ ] `scope`
+    - [x] `scope` ([test](../../providers/provider_flows_test.go#L260))
       - [x] In the cognito subtest, sign-in requests the default scope openid profile email ([test](../../providers/issuer_test.go#L112))
       - [x] Setting the Google preset's Config.Scopes to [openid] replaces its default scopes, and the sign-in and link authorization URLs send scope openid ([test](../../conformance/goapi/provider_contract_test.go#L41))
+      - [x] Scopes appended to the Cognito preset's Config.Scopes follow the default openid profile email in the authorization URL, joined with %20 and never + ([test](../../providers/provider_flows_test.go#L260))
     - [x] `openid` ([test](../../providers/issuer_test.go#L121))
       - [x] In the cognito subtest, sign-in requests openid, and the callback fetches the pool's signing keys once to verify the returned ID token before issuing a session ([test](../../providers/issuer_test.go#L121))
     - [x] `profile` ([test](../../providers/issuer_test.go#L135))
@@ -111,6 +114,7 @@
       - [x] The aws.cognito.signin.user.admin scope reaches the hosted authorize URL with %20 between scopes ([test](../../providers/provider_flows_test.go#L245))
     - [ ] `getUserInfo`
       - [x] Without an ID token, the Cognito provider's Resolve reads the hosted /oauth2/userinfo with the bearer token and maps sub, username and the verification flag ([test](../../providers/issuer_test.go#L142))
+      - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
       - [x] A provider's own Resolve function fetches the profile with the access token, and after the browser sign-in the session user has the email it returned ([test](../../conformance/goapi/oauth_test.go#L177))
     - [x] `identityProvider` ([test](../../providers/provider_flows_test.go#L245))
       - [x] The configured identity provider reaches the hosted authorize URL, and a call can override it ([test](../../providers/provider_flows_test.go#L245))
@@ -192,6 +196,7 @@
       - [x] `POST /sign-out` ([test](../../conformance/core.test.mjs#L211))
         - [x] POST /sign-out through the released client returns {success:true} and clears the session, deep-compared with the reference ([test](../../conformance/core.test.mjs#L211))
     - [ ] Email Verification
+      - [x] verify-email redirects an empty or unknown token to its callbackURL with error=INVALID_TOKEN (401 INVALID_TOKEN without a callback), and the mailed link verifies the address and redirects to its callbackURL without setting a session cookie ([test](../../conformance/goapi/verification_endpoints_test.go#L172))
       - [x] `user` ([test](../../conformance/goapi/account_test.go#L47))
         - [x] send-verification-email delivers exactly one MailLink whose User.Email is the signed-in account owner's ([test](../../conformance/goapi/account_test.go#L47))
       - [x] `url` ([test](../../conformance/goapi/account_test.go#L54))
@@ -204,6 +209,7 @@
         - [x] With RequireEmailVerification, sign-up returns no token and an unverified sign-in fails with EMAIL_NOT_VERIFIED, resending mail ([test](../../conformance/goapi/account_lifecycle_test.go#L15))
       - [ ] Email Enumeration Protection
         - [x] change-email answers an address another account holds exactly like a free one, sends no mail and changes neither account ([test](../../conformance/goapi/change_email_test.go#L189))
+        - [x] On both runtimes, with requireEmailVerification, autoSignIn false or both, a sign-up for a registered email succeeds with a null token, a synthetic user (new id, requested name, stored email, no image) and no cookies, while the default configuration answers 422 USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL ([test](../../conformance/existing-signup.mjs#L57))
         - [x] Plugins that add user fields ([test](../../adapters/sqlstore/existing_signup_test.go#L222))
           - [x] Go adds built-in plugin fields to the synthetic duplicate response automatically ([test](../../adapters/sqlstore/existing_signup_test.go#L222))
           - [x] `coreFields` ([test](../../conformance/synthetic-user.mjs#L5))
@@ -248,6 +254,7 @@
           - [x] change-password with a wrong currentPassword is rejected with 400 ([test](../../conformance/goapi/account_test.go#L62))
         - [ ] Parameter `revokeOtherSessions` (optional)
           - [x] With revokeOtherSessions:true, change-password deletes the caller's and another browser's sessions and returns a replacement token ([test](../../conformance/goapi/database_session_hooks_test.go#L245))
+          - [x] change-password without revokeOtherSessions answers with no new token and leaves another browser's session signed in ([test](../../conformance/goapi/password_endpoints_test.go#L207))
     - [x] Configuration ([test](../../conformance/email-password-options.mjs#L18))
       - [x] On both runtimes the credential is stored in the account table under providerId 'credential', reference scrypt hashes verify, and the length bounds apply to sign-up, password change and reset ([test](../../conformance/email-password-options.mjs#L18))
       - [x] Password ([test](../../conformance/email-password-options.mjs#L54))
@@ -475,7 +482,7 @@
     - [x] Sign In with LINE ([test](../../providers/profile_presets_test.go#L140))
       - [x] With the LINE channel registered as line, sign-in/social then the callback answers 302 with a session whose user has the profile's email and unverified status ([test](../../providers/profile_presets_test.go#L140))
       - [x] For the line catalog entry and each other catalog provider, sign-in/social followed by the callback exchanges the code once, reads the profile once and answers 302 with a session ([test](../../providers/catalog_test.go#L187))
-    - [ ] Sign In with LINE using ID Token (optional)
+    - [x] Sign In with LINE using ID Token (optional) ([test](../../providers/line_test.go#L186))
       - [x] A LINE ID token signs in directly at LINE() and New("line") once LINE's verify endpoint accepts it for that channel with the nonce, sending only the client ID, token and nonce; a request without a nonce never reaches LINE (deviation: the nonce is required), a token LINE refuses answers INVALID_TOKEN, and New("line") hands hooks the raw verified claims ([test](../../providers/line_test.go#L186))
     - [ ] Notes
       - [x] providers.LINE verifies a code-flow ID token by POSTing it as a form, without an Authorization header, to https://api.line.me/oauth2/v2.1/verify ([test](../../providers/line_test.go#L43))
@@ -703,6 +710,7 @@
 ## PayPal
 
 - [ ] PayPal
+  - [x] PayPal sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] Get your PayPal Credentials ([test](../../providers/catalog_options_test.go#L43))
     - [x] Sandbox and live PayPal apps each sign in against their own environment's endpoints ([test](../../providers/catalog_options_test.go#L43))
   - [ ] Configure the provider
@@ -712,7 +720,8 @@
       - [x] `environment` ([test](../../providers/catalog_options_test.go#L43))
         - [x] The sandbox endpoints by default and the live ones with Live ([test](../../providers/catalog_options_test.go#L43))
       - [ ] `requestShippingAddress`
-  - [ ] Sign In with PayPal
+  - [x] Sign In with PayPal ([test](../../providers/catalog_test.go#L21))
+    - [x] PayPal sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
     - [x] `provider` ([test](../../providers/catalog_test.go#L162))
       - [x] POST /sign-in/social with each catalog provider's name, paypal included, redirects to that provider's own authorization endpoint ([test](../../providers/catalog_test.go#L162))
   - [ ] Additional Options:
@@ -732,7 +741,9 @@
 ## Polar
 
 - [ ] Polar
+  - [x] Polar sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [ ] Get your Polar credentials
+    - [x] For each catalog preset, polar included, the client ID and secret passed to New complete a sign-in that asks for the preset's default scopes and finishes at /api/auth/callback/<name> with a 302 after one token request and one profile request ([test](../../providers/catalog_test.go#L186))
     - [ ] Application Name
     - [ ] Client Type
     - [x] Redirect URIs ([test](../../providers/catalog_test.go#L186))
@@ -750,6 +761,7 @@
 ## Railway
 
 - [ ] Railway
+  - [x] Railway sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] Get your Railway credentials ([test](../../providers/catalog_test.go#L85))
     - [x] For each catalog preset that uses PKCE, railway included, the code_verifier in the code exchange hashes to the S256 challenge from the authorization URL ([test](../../providers/catalog_test.go#L85))
     - [x] For each catalog preset, railway included, a GET to /api/auth/callback/<name> with the code and state finishes the sign-in with a 302, after one token request and one profile request ([test](../../providers/catalog_test.go#L186))
@@ -758,7 +770,8 @@
     - [x] The railway preset, like each catalog preset, sends the configured client ID and secret in its code exchange ([test](../../providers/catalog_test.go#L79))
     - [x] The railway preset authenticates to its token endpoint with HTTP Basic. The test checks each catalog preset's client authentication style ([test](../../providers/catalog_test.go#L58))
   - [ ] Usage
-    - [ ] Sign in with Railway
+    - [x] Sign in with Railway ([test](../../providers/catalog_test.go#L21))
+      - [x] Railway sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
       - [x] `provider` ([test](../../providers/catalog_test.go#L162))
         - [x] POST /sign-in/social with each catalog provider's name, railway included, redirects to that provider's own authorization endpoint ([test](../../providers/catalog_test.go#L162))
   - [ ] Options
@@ -824,7 +837,7 @@
 
 ## Roblox
 
-- [ ] Roblox
+- [x] Roblox ([test](../../providers/catalog_test.go#L21))
   - [x] Roblox sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] The other runtime's Roblox provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L33))
   - [x] Get your Roblox Credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -893,13 +906,13 @@
       - [x] On both runtimes, scopes sent with sign-in/social or link-social are added to the provider's default scope in the authorization URL, and a later start without them asks only for the default ([test](../../conformance/social-signup.mjs#L54))
     - [ ] Workspace-Specific Sign In
       - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-    - [ ] Using Slack API After Sign In
+    - [x] Using Slack API After Sign In ([test](../../providers/catalog_test.go#L230))
       - [x] On both runtimes, get-access-token returns the provider access token stored on the signed-in user's account ([test](../../conformance/provider-credentials.mjs#L69))
       - [x] After the Slack callback, account-info returns the provider profile object recorded from the other runtime's Slack provider ([test](../../providers/catalog_test.go#L230))
 
 ## Spotify
 
-- [ ] Spotify
+- [x] Spotify ([test](../../providers/catalog_test.go#L21))
   - [x] Spotify sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] The other runtime's Spotify provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L36))
   - [x] Get your Spotify Credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -916,7 +929,7 @@
 
 ## TikTok
 
-- [ ] TikTok
+- [x] TikTok ([test](../../providers/catalog_test.go#L21))
   - [x] TikTok sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] The other runtime's TikTok provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L14))
   - [x] Get your TikTok Credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -934,7 +947,7 @@
 
 ## Twitch
 
-- [ ] Twitch
+- [x] Twitch ([test](../../providers/issuer_test.go#L25))
   - [x] Twitch sign-in/social, the callback code exchange and get-session complete with an ID token signed for the Twitch issuer, giving the expected user ([test](../../providers/issuer_test.go#L25))
   - [x] Running the other runtime's Twitch provider against local fixtures reproduces the checked-in authorization endpoint, token endpoint, scope, claims request, PKCE setting and expected profile ([test](../../conformance/social-profiles.mjs#L95))
   - [x] Get your Twitch Credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -952,7 +965,7 @@
 
 ## Twitter (X)
 
-- [ ] Twitter (X)
+- [x] Twitter (X) ([test](../../providers/catalog_test.go#L21))
   - [x] Twitter sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] The other runtime's Twitter provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L12))
   - [x] Get your Twitter Credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -978,6 +991,7 @@
     - [x] With a 127.0.0.1 BaseURL, the provider's redirect lands on BaseURL/api/auth/callback/<id> and that callback completes the sign-in ([test](../../conformance/goapi/oauth_test.go#L142))
     - [x] The Vercel code exchange sends a code_verifier matching the S256 code_challenge of its authorization URL ([test](../../providers/catalog_test.go#L85))
     - [x] A Vercel app signs in through the browser under a custom base path whose callback reaches the token request ([test](../../providers/token_auth_test.go#L123))
+    - [x] A secretless Vercel app signs in under a custom base path: its code exchange carries redirect_uri https://app.example.org/identity/callback/vercel and a code_verifier matching the S256 challenge, authenticated by an OIDC workload assertion instead of a secret ([test](../../providers/token_auth_test.go#L154))
   - [x] Configure the provider ([test](../../providers/catalog_test.go#L79))
     - [x] The Vercel code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code ([test](../../providers/catalog_test.go#L79))
     - [x] The other runtime's Vercel provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L37))
@@ -998,13 +1012,13 @@
     - [ ] Available Scopes
       - [x] sign-in/social for Vercel redirects to the catalog authorization endpoint with an empty scope value, since the catalog records no default scopes for Vercel ([test](../../providers/catalog_test.go#L162))
       - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-      - [ ] `openid`
+      - [x] `openid` ([test](../../providers/catalog_test.go#L242))
         - [x] The Vercel userinfo sub becomes the account subject, matching the other runtime's Vercel provider ([test](../../providers/catalog_test.go#L242))
         - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-      - [ ] `email`
+      - [x] `email` ([test](../../providers/catalog_test.go#L203))
         - [x] After the Vercel callback, get-session returns the expected email and emailVerified from the Vercel userinfo ([test](../../providers/catalog_test.go#L203))
         - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
-      - [ ] `profile`
+      - [x] `profile` ([test](../../providers/catalog_test.go#L203))
         - [x] After the Vercel callback, get-session returns the expected name and image from the Vercel userinfo ([test](../../providers/catalog_test.go#L203))
         - [x] Replacing a provider's Config.Scopes and setting AuthorizationParams changes the scope and adds the parameter in the sign-in/social and link-social authorization URLs ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [ ] `offline_access`
@@ -1013,7 +1027,7 @@
 
 ## VK
 
-- [ ] VK
+- [x] VK ([test](../../providers/catalog_test.go#L21))
   - [x] VK sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
   - [x] The other runtime's VK provider, run on local fixtures, reproduces the checked-in catalog entry (endpoints, scopes, PKCE, client auth) and expected profile ([test](../../conformance/social-profiles.mjs#L13))
   - [x] Get your VK ID credentials ([test](../../conformance/goapi/oauth_test.go#L142))
@@ -1062,7 +1076,9 @@
   - [ ] Configure your Zoom App
     - [x] For every catalog provider, including zoom, the provider's return to /api/auth/callback/<name> with the code and state completes the sign-in ([test](../../providers/catalog_test.go#L180))
     - [x] With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange ([test](../../providers/profile_presets_test.go#L67))
-  - [ ] Configure the provider
+    - [x] For each catalog preset, zoom included, a GET to /api/auth/callback/<name> with the code and state finishes the sign-in with a 302, after one token request and one profile request ([test](../../providers/catalog_test.go#L186))
+  - [x] Configure the provider ([test](../../providers/catalog_test.go#L79))
     - [x] For every catalog provider, including zoom, the client ID and secret passed to New reach the token exchange in the form the provider requires ([test](../../providers/catalog_test.go#L79))
-  - [ ] Sign In with Zoom
+    - [x] The zoom preset's code exchange carries the client ID and secret passed to New, with grant_type authorization_code and the callback code ([test](../../providers/catalog_test.go#L79))
+  - [x] Sign In with Zoom ([test](../../providers/catalog_test.go#L21))
     - [x] For every catalog provider, including zoom, POST /sign-in/social with the provider name redirects to its authorization endpoint, and the callback creates a session with the mapped profile ([test](../../providers/catalog_test.go#L21))

@@ -1129,6 +1129,261 @@
         "`scopesSupported`"
       ],
       "reason": "not applicable: scopesSupported is a field of the result of the other runtime's exported discovery helper, which its plugin neither stores nor reads; this library exposes no discovery helper and registration stores the same configuration either way"
+    },
+    {
+      "page": "concepts.md",
+      "section": "CLI",
+      "within": "Options",
+      "labels": [
+        "`--config`",
+        "`--adapter`",
+        "`--framework`",
+        "`--plugins`",
+        "`--database`",
+        "`--package-manager`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "CLI",
+      "within": "Generate Without a Database Connection",
+      "labels": [
+        "`schemaGeneratorOptions.adapter`",
+        "`schemaGeneratorOptions.dialect`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "CLI",
+      "within": "Init",
+      "labels": [
+        "`--name`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "CLI",
+      "within": "CLI",
+      "labels": [
+        "Upgrade",
+        "Common Issues"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "CLI",
+      "within": "Output",
+      "labels": [
+        "Package Manager",
+        "Frameworks"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Client",
+      "within": "Usage",
+      "labels": [
+        "Hooks",
+        "Fetch Options",
+        "Disabling Default Fetch Plugins",
+        "Session Options",
+        "Disable Default Fetch Plugins",
+        "Disabling Hook Rerenders",
+        "SSR Hydration"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Hooks",
+      "within": "Context",
+      "labels": [
+        "Adapter"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Plugins",
+      "within": "Create a Server plugin",
+      "labels": [
+        "Register a plugin type"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Plugins",
+      "within": "Endpoints",
+      "labels": [
+        "`db`",
+        "`adapter`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Plugins",
+      "within": "Plugins",
+      "labels": [
+        "Creating a client plugin"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Rate Limit",
+      "within": "Handling Rate Limit Errors",
+      "labels": [
+        "Global Handling",
+        "Per Request Handling"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Session Management",
+      "within": "Session Management",
+      "labels": [
+        "Use Session"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Session Management",
+      "within": "Customizing Session Response",
+      "labels": [
+        "Infer on the Client"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "TypeScript",
+      "within": "TypeScript",
+      "labels": [
+        "TypeScript Config",
+        "Inferring Types"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "TypeScript",
+      "within": "Additional Fields",
+      "labels": [
+        "Inferring Additional Fields on Client"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Optimizing for Performance",
+      "within": "Caching",
+      "labels": [
+        "Framework Caching"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Optimizing for Performance",
+      "within": "Optimizing for Performance",
+      "labels": [
+        "Bundle Size Optimization"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Create your first plugin",
+      "within": "Create your first plugin",
+      "labels": [
+        "Client Plugin"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "concepts.md",
+      "section": "Create your first plugin",
+      "within": "Initiate your plugin!",
+      "labels": [
+        "Client initiation"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "reference.md",
+      "section": "Instrumentation (Experimental)",
+      "within": "Setup",
+      "labels": [
+        "Node.js getting started"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "reference.md",
+      "section": "Telemetry",
+      "within": "What is being collected?",
+      "labels": [
+        "Runtime",
+        "Framework (if detected)",
+        "Package manager"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "packages.md",
+      "section": "API keys",
+      "within": "API keys",
+      "labels": [
+        "Configuration and result types (`./types`)"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "packages.md",
+      "section": "Authentication server and framework bindings",
+      "within": "Authentication server and framework bindings",
+      "labels": [
+        "Minimal server initialization (`./minimal`)",
+        "Configuration and result types (`./types`)",
+        "Cookie parsing and serialization (`./cookies/utils`)",
+        "Plugin registration (`./plugins`)"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "packages.md",
+      "section": "Core authentication contracts",
+      "within": "Core authentication contracts",
+      "labels": [
+        "Default interface (`.`)",
+        "Authentication context (`./context`)",
+        "Shared utilities for async (`./utils/async`)",
+        "Shared utilities for deprecate (`./utils/deprecate`)",
+        "Shared utilities for error codes (`./utils/error-codes`)",
+        "Shared utilities for is api error (`./utils/is-api-error`)",
+        "Shared utilities for json (`./utils/json`)",
+        "Shared utilities for string (`./utils/string`)",
+        "Database adapter contract (`./db/adapter`)"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "integrations.md",
+      "section": "Expo Integration",
+      "within": "Expo Integration",
+      "labels": [
+        "Configure A authentication Backend"
+      ],
+      "reason": "not applicable: JavaScript only"
     }
   ],
   "backlog": [

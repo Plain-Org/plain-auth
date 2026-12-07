@@ -18,8 +18,9 @@
 - [ ] Cloudflare Guide
   - Node.js Compatibility — *not applicable: Cloudflare Workers runtime*
   - Environment Variables — *not applicable: Cloudflare Workers runtime*
-  - [ ] Client IP
-  - [ ] Background Tasks
+  - [x] Client IP ([test](../../conformance/goapi/client_address_test.go#L20))
+    - [x] With CF-Connecting-IP listed first in ClientIP.Headers behind a trusted proxy, that header's address becomes the session IP over X-Forwarded-For, a missing or malformed value falls through to the next header, and requests without an address share one rate-limit counter per route with a single warning ([test](../../conformance/goapi/client_address_test.go#L20))
+  - [x] Background Tasks ([test](../../conformance/goapi/background_tasks_test.go#L55))
     - [x] A host runner receives deferred work; Go servers pass a WaitGroup's Go method instead of waitUntil ([test](../../conformance/goapi/background_tasks_test.go#L55))
   - Database Connections — *not applicable: Cloudflare Workers runtime*
   - Cloudflare Workers KV — *not applicable: Cloudflare Workers runtime*
@@ -125,7 +126,7 @@
 ## Expo Integration
 
 - [ ] Expo Integration
-  - [ ] Configure A authentication Backend
+  - Configure A authentication Backend — *not applicable: JavaScript only*
   - [ ] Add the Expo Plugin on Your Server
   - Initialize authentication Client — *not applicable: JavaScript only*
   - [x] Scheme and Trusted Origins ([test](../../conformance/goapi/trusted_origins_test.go#L82))
@@ -137,6 +138,7 @@
     - [ ] Authenticating Users
       - [ ] Social Sign-In
       - [ ] IdToken Sign-In
+        - [x] With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise ([test](../../conformance/apple-native.mjs#L37))
     - Session — *not applicable: JavaScript only*
     - Making Authenticated Requests to Your Server — *not applicable: JavaScript only*
       - Example: Usage With TRPC

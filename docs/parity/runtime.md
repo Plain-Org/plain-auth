@@ -52,11 +52,13 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Use live authorization on independently opened JWT and administration nodes for signed or encrypted session views ([test](../../adapters/sqlstore/session_cache_test.go#L20))
     - [x] Read configured user fields under their logical names and keep hidden storage values out of session views ([test](../../adapters/sqlstore/user_fields_test.go#L47))
     - [x] Renew the session in its sliding window, defer or disable renewal by option, query or browser-only login, and clear revoked or expired sessions ([test](../../session_refresh_test.go#L48))
+    - [x] With a custom session view on both runtimes, get-session answers null without a session and 404 to POST, sends no-store and no-cache over the view's own cache headers while keeping its other headers and partitioned cookies, renews the session cookie unless disableRefresh has a non-empty value (deferred refresh reports needsRefresh instead) and still renews with disableCookieCache, clears stale session data cookies, hides projection and storage failures behind a 500, and clears the cookie of a revoked session ([test](../../conformance/custom-session-contract.mjs#L45))
   - [ ] `linkSocialAccount` (`POST /link-social`)
     - [x] Explicitly link a verified OIDC identity to the signed-in user ([test](../../providers/oidc_test.go#L23))
     - [x] Apply extra scopes, login hints and consent parameters per request, and reject reserved OAuth fields ([test](../../conformance/social-signup.mjs#L39))
     - [x] ValidateUserInfo refuses an explicit link with a 403 and leaves the identity unlinked ([test](../../conformance/goapi/user_validation_test.go#L338))
     - [x] /link-social checks the body, then the session (401 UNAUTHORIZED), then the provider (404 PROVIDER_NOT_FOUND); a browser link answers {url, redirect} with a Location unless disableRedirect is set; an ID-token link the provider refuses, without an email or with an empty subject answers INVALID_TOKEN, USER_EMAIL_NOT_FOUND or FAILED_TO_GET_USER_INFO and links nothing. Unlike the reference, the ID token's nonce is required ([test](../../conformance/goapi/provider_contract_test.go#L164))
+    - [x] On both runtimes, a browser link refuses an identity whose email differs from the user's unless allowDifferentEmails is set, which links it without changing the user's email, and refuses one another user owns; the trust and email checks come before the ownership check. Refusals land on the error callback, or on the error page when none is given, and the checked refusals link nothing ([test](../../conformance/social-link-options.mjs#L91))
   - [x] `listSessions` (`GET /list-sessions`) ([test](../../conformance/goapi/session_endpoints_test.go#L173))
     - [x] Return both active logins for the signed-in user ([test](../../conformance/goapi/http_test.go#L94))
     - [x] list-sessions refuses a session older than the freshness age with 403 SESSION_NOT_FRESH and leaves expired sessions out ([test](../../conformance/goapi/session_endpoints_test.go#L173))
@@ -133,6 +135,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Keep another account’s profile and hidden inputs out of protected duplicate signup and verification output ([test](../../adapters/sqlstore/user_fields_test.go#L264))
     - [x] ValidateUserInfo refuses an email sign-up with a 403, or with the private duplicate answer in protected mode ([test](../../conformance/goapi/user_validation_test.go#L62))
     - [x] Sign-up answers VALIDATION_ERROR for an address outside the reference format, refuses a value for a plugin's own user field with FIELD_NOT_ALLOWED and gives a defaulted one its default ([test](../../conformance/goapi/credential_contract_test.go#L100))
+    - [x] Produce the same sign-up, session, sign-in, failed sign-in and sign-out responses as another runtime through the released client ([test](../../conformance/core.test.mjs#L216))
   - [x] `unlinkAccount` (`POST /unlink-account`) ([test](../../conformance/goapi/delete_user_test.go#L230))
     - [x] Keep the last required account and prevent unlinking another user’s account ([test](../../adapters/sqlstore/identity_test.go#L40))
     - [x] unlink-account answers ACCOUNT_NOT_FOUND for another user's or an unknown account, removes the caller's own with {"status":true}, and refuses the last account before any account delete hook runs ([test](../../conformance/goapi/delete_user_test.go#L230))
@@ -212,6 +215,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L283))
     - [x] The LINE channel constructor checks the code-exchange ID token at LINE's verify endpoint and refuses another channel, nonce or issuer, or an expired token ([test](../../providers/line_test.go#L22))
     - [x] A LINE ID token signs in directly at LINE() and New("line") once LINE's verify endpoint accepts it for that channel with the nonce, sending only the client ID, token and nonce; a request without a nonce never reaches LINE (deviation: the nonce is required), a token LINE refuses answers INVALID_TOKEN, and New("line") hands hooks the raw verified claims ([test](../../providers/line_test.go#L186))
+    - [x] Two LINE channels under their own keys keep their own client IDs, secrets, callbacks and accounts. The same unverified email at the second key answers account_not_linked, a crossed state answers state_mismatch, and a direct ID token works only at its own channel's key ([test](../../providers/line_test.go#L234))
   - [ ] `linear`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L283))
@@ -265,6 +269,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `vercel`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] The Vercel preset turns token refresh off ([test](../../providers/catalog_test.go#L292))
+    - [x] Vercel's secretless client authenticates its code exchange through a custom hook, which keeps the code, redirect URI and PKCE verifier, or through a signed private_key_jwt client assertion for the token endpoint. A secret combined with an assertion, and a secret method without a secret, are refused ([test](../../providers/token_auth_test.go#L123))
   - [ ] `vk`
     - [x] Complete the default browser code exchange and map the provider profile using a local fixture ([test](../../providers/catalog_test.go#L21))
     - [x] Send the refresh grant to the provider's token endpoint with its client authentication and fields, and return the new tokens ([test](../../providers/catalog_test.go#L283))
@@ -278,6 +283,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `clientId`
     - [x] For every catalog provider, the configured client ID reaches the token exchange through real /sign-in/social and /callback requests ([test](../../providers/catalog_test.go#L79))
     - [x] With an Apple native bundle ID configured, the Services ID stays the provider's browser client ID ([test](../../providers/apple_audiences_test.go#L47))
+    - [x] For Google, a directly submitted ID token may name the primary or any additional client ID as its audience; an authorized party, when present, must be one of them and is required when the token has several audiences. The ID token from the code exchange must name the primary client ID ([test](../../providers/google_test.go#L86))
   - [x] `clientSecret` ([test](../../providers/catalog_test.go#L80))
     - [x] For every catalog provider, the configured client secret is sent in the token exchange, by basic auth or form fields as the provider requires ([test](../../providers/catalog_test.go#L80))
   - [x] `scope` ([test](../../conformance/social-signup.mjs#L60))
@@ -297,6 +303,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Complete a separately enabled Google One Tap challenge with the direct social grant disabled ([test](../../conformance/core.test.mjs#L666))
   - [ ] `verifyIdToken`
     - [x] A custom VerifyIDToken on a preset receives the raw token and nonce and decides the sign-in; its error answers INVALID_TOKEN without a session ([test](../../conformance/goapi/provider_contract_test.go#L93))
+    - [x] On /link-social, a custom VerifyIDToken decides ID-token links: a token it refuses answers INVALID_TOKEN, a profile without an email USER_EMAIL_NOT_FOUND and one with a blank subject FAILED_TO_GET_USER_INFO, and nothing is linked ([test](../../conformance/goapi/provider_contract_test.go#L225))
   - [x] `getUserInfo` ([test](../../conformance/goapi/oauth_test.go#L177))
     - [x] A custom Resolve function fetches user info from the provider with the issued access token ([test](../../conformance/goapi/oauth_test.go#L177))
     - [x] account-info returns the user and the raw data a custom Resolve produced, the same as the other runtime ([test](../../conformance/provider-credentials.mjs#L76))

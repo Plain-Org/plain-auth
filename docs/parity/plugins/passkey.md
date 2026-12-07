@@ -53,6 +53,7 @@
   - [ ] `GET /passkey/list-user-passkeys`
     - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L282))
+    - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L96))
   - [ ] `POST /passkey/delete-passkey`
     - [x] Remove an owned key and reject subsequent assertions ([test](../../../adapters/sqlstore/passkey_test.go#L296))
     - [x] Refuse to delete another account's passkey ([test](../../../adapters/sqlstore/passkey_test.go#L275))

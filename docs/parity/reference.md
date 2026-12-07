@@ -5,11 +5,13 @@
 ## account_already_linked_to_different_user
 
 - [ ] account_already_linked_to_different_user
+  - [x] An explicit link of a provider identity another user already owns returns to the error callback with account_already_linked_to_different_user and links nothing, on both runtimes ([test](../../conformance/social-link-options.mjs#L97))
   - [x] What is it? ([test](../../conformance/social-link-options.mjs#L97))
     - [x] Linking an identity another user owns returns account_already_linked_to_different_user on both runtimes ([test](../../conformance/social-link-options.mjs#L97))
   - [ ] How to resolve
     - [ ] Typical resolutions
-    - [ ] Common Causes
+    - [x] Common Causes ([test](../../conformance/social-link-options.mjs#L97))
+      - [x] A link is matched by provider and account ID, not by email: even when the provider email equals the signed-in user's, the link is refused with account_already_linked_to_different_user if another user owns that identity, on both runtimes ([test](../../conformance/social-link-options.mjs#L97))
     - [ ] Safer patterns and prevention
     - [ ] Debug locally
     - [ ] Provider considerations
@@ -17,18 +19,22 @@
 ## account_not_linked
 
 - [ ] account_not_linked
+  - [x] With account linking or implicit linking turned off, a sign-in whose verified email matches an existing user returns to the error callback with account_not_linked, without linking or a session, while the default policy links it, on both runtimes ([test](../../conformance/social-link-policy.mjs#L5))
   - [x] What is it? ([test](../../conformance/social-link-options.mjs#L79))
     - [x] A sign-in that cannot link to the existing same-email user returns account_not_linked with no session on both runtimes ([test](../../conformance/social-link-options.mjs#L79))
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Enable or configure account linking
+      - [x] With linking on, listing the provider as trusted lets a same-email sign-in with an unverified provider email link to the verified user and sign in, where the untrusted provider gets account_not_linked, on both runtimes ([test](../../conformance/social-link-options.mjs#L77))
     - [ ] Verify user identity matching
+      - [x] A same-email sign-in links only when the provider verified the email (or is trusted) and the existing user's own email is verified; otherwise it returns account_not_linked, even from a trusted provider, on both runtimes ([test](../../conformance/social-link-options.mjs#L75))
     - [ ] Prompt user action
     - [ ] Review configuration consistency
 
 ## email_doesn't_match
 
 - [ ] email_doesn't_match
+  - [x] An explicit link whose provider email differs from the signed-in user's returns to the error callback with email_does_not_match and links nothing, on both runtimes ([test](../../conformance/social-link-options.mjs#L93))
   - [x] What is it? ([test](../../conformance/social-link-options.mjs#L93))
     - [x] An explicit link whose provider email differs returns to the error callback with email_does_not_match on both runtimes ([test](../../conformance/social-link-options.mjs#L93))
   - [ ] Common Causes
@@ -39,11 +45,14 @@
 ## email_not_found
 
 - [ ] email_not_found
+  - [x] A provider profile without an email returns to the error callback with error=email_not_found and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
   - [x] What is it? ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
     - [x] A profile without an email redirects with error=email_not_found ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
-  - [ ] Common Causes
+  - [x] Common Causes ([test](../../providers/provider_flows_test.go#L174))
+    - [x] When GitHub refuses the email list (an app without the email permission), a user with no public email gets email_not_found and no session, while a public email signs in unverified ([test](../../providers/provider_flows_test.go#L174))
   - [ ] How to resolve
-    - [ ] Request the correct scopes
+    - [x] Request the correct scopes ([test](../../conformance/social-signup.mjs#L54))
+      - [x] The authorization request carries the provider's configured scopes plus any the sign-in or link asks for, on both runtimes ([test](../../conformance/social-signup.mjs#L54))
     - [ ] Verify provider app/dashboard settings
     - [ ] Debug locally
 
@@ -64,6 +73,7 @@
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Verify callback method and parameters
+      - [x] A provider's form-posted callback is redirected to the GET callback route, and a callback without a state, sent directly or forwarded from a form post, goes to the configured error page with state_not_found ([test](../../conformance/goapi/oauth_state_test.go#L309))
     - [ ] Preserve query/body through infrastructure
     - [ ] Debug locally
     - [ ] Edge cases to consider
@@ -85,12 +95,16 @@
 ## no_code
 
 - [ ] no_code
+  - [x] A callback with a verified state but neither a code nor an error lands on the error page with error=no_code and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L104))
   - [x] What is it? ([test](../../conformance/goapi/oauth_callback_errors_test.go#L104))
     - [x] A callback without a code redirects to the error page or callback with error=no_code ([test](../../conformance/goapi/oauth_callback_errors_test.go#L104))
   - [ ] Common Causes
+    - [x] When the provider returns an error instead of a code, such as a declined consent, the callback passes that error and its description to the error page instead of no_code, and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L103))
   - [ ] How to resolve
     - [ ] Use the standard Authorization Code flow
-    - [ ] Verify callback URL and parameter delivery
+      - [x] GitHub's authorization request carries the callback redirect URI and an S256 PKCE challenge, and the callback exchanges the code with its verifier to sign in ([test](../../providers/provider_flows_test.go#L121))
+    - [x] Verify callback URL and parameter delivery ([test](../../providers/line_test.go#L260))
+      - [x] The authorization request and the code exchange both send {base}/api/auth/callback/{registration} as redirect_uri, and the provider's return to that route completes the sign-in ([test](../../providers/line_test.go#L260))
   - [ ] Debug locally
 
 ## oauth_provider_not_found
@@ -99,7 +113,8 @@
   - [ ] What is it?
   - [ ] Common Causes
   - [ ] How to resolve
-    - [ ] Use the correct callback route shape
+    - [x] Use the correct callback route shape ([test](../../providers/line_test.go#L252))
+      - [x] Each registration's authorization request names its own callback route, {base}/api/auth/callback/{registration}, and the provider's return there completes that registration's sign-in ([test](../../providers/line_test.go#L252))
     - [ ] Configure infrastructure to preserve the path
     - [ ] Avoid manual access to the base callback route
   - [ ] Debug locally
@@ -108,6 +123,7 @@
 ## signup_disabled
 
 - [ ] signup_disabled
+  - [x] With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401) ([test](../../conformance/goapi/oauth_signup_test.go#L131))
   - [ ] How to fix
 
 ## state_invalid
@@ -119,9 +135,11 @@
   - [ ] How to resolve
     - [ ] Avoid rotating secrets during active flows
     - [ ] Check proxies and middleware
-    - [ ] Verify cookie names and values
-    - [ ] Switch to the database strategy
+    - [x] Verify cookie names and values ([test](../../conformance/goapi/oauth_state_test.go#L174))
+      - [x] Sign-in start sets the <CookiePrefix>.oauth_state cookie (sealed with the cookie strategy). The callback needs it and clears it once used ([test](../../conformance/goapi/oauth_state_test.go#L174))
+    - [x] Switch to the database strategy ([test](../../conformance/goapi/oauth_state_test.go#L176))
       - [x] The database strategy never answers state_invalid: an altered state cookie is state_mismatch on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L71))
+      - [x] With the database strategy the state cookie holds an unsealed browser value and the flow is stored, so the callback decrypts nothing. Only the cookie strategy seals the flow into the cookie ([test](../../conformance/goapi/oauth_state_test.go#L176))
 
 ## state_mismatch
 
@@ -135,7 +153,7 @@
       - [x] With the cookie strategy an altered state cookie answers state_invalid on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L74))
     - [ ] `state_security_mismatch`
       - [x] A missing or altered state cookie with the database strategy reaches the browser as state_mismatch on both runtimes, at the default error page ([test](../../conformance/oauth-callback-state.mjs#L71))
-    - [ ] `state_generation_error`
+    - [x] `state_generation_error` ([test](../../adapters/sqlstore/verification_hooks_test.go#L146))
       - [x] A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/verification_hooks_test.go#L146))
       - [x] A verification create hook that declines an enterprise sign-in's state fails /sign-in/sso with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/sso_hooks_test.go#L241))
   - [ ] `state_mismatch` - verification not found (database strategy)
@@ -174,10 +192,13 @@
 - [ ] state_not_found
   - [x] What is it? ([test](../../conformance/oauth-callback-state.mjs#L68))
     - [x] A provider callback without a state lands on the error page with state_not_found and no session on both runtimes, for both strategies ([test](../../conformance/oauth-callback-state.mjs#L68))
-  - [ ] Common Causes
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_state_test.go#L302))
+    - [x] A callback reached directly, without a started flow or a state, redirects to the error page with state_not_found. A form post without a state is forwarded and answers the same ([test](../../conformance/goapi/oauth_state_test.go#L302))
   - [ ] How to resolve
-    - [ ] Start the flow via authentication APIs
+    - [x] Start the flow via authentication APIs ([test](../../conformance/goapi/oauth_state_test.go#L202))
+      - [x] A sign-in started through /sign-in/social sends the provider a state that the callback accepts, completing at the callbackURL for both strategies ([test](../../conformance/goapi/oauth_state_test.go#L202))
     - [ ] Verify the callback URL and method
+      - [x] The provider callback at <mount>/callback/<id> reads GET query parameters, and a provider's form POST to it is redirected to that GET callback with a query ([test](../../conformance/goapi/oauth_state_test.go#L309))
     - [ ] Check proxies, rewrites, and middleware
     - [ ] Debug locally
     - [ ] Edge cases to consider
@@ -197,20 +218,24 @@
 
 - [ ] unable_to_create_user
   - [ ] What is it?
+    - [x] A user create hook that skips the write fails a browser social sign-up with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L356))
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Verify database connectivity
     - [ ] Validate schema and constraints
     - [ ] Run migrations
     - [ ] Review custom hooks
+      - [x] A user create hook that skips the write fails a browser social sign-in with error=unable_to_create_user and stores no user ([test](../../conformance/goapi/database_decided_hooks_test.go#L356))
     - [ ] Inspect logs
 
 ## unable_to_get_user_info
 
 - [ ] unable_to_get_user_info
+  - [x] A provider profile that cannot be read, is malformed or has a placeholder subject sends the browser to the error callback with error=unable_to_get_user_info and no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
   - [x] What is it? ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
     - [x] A profile the provider cannot return, or a malformed one, redirects with error=unable_to_get_user_info ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
-  - [ ] Common Causes
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L166))
+    - [x] A user-info endpoint that answers 401, returns a non-object or a profile without a usable id lands on error=unable_to_get_user_info without signing the browser in ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L166))
   - [ ] How to resolve
     - [ ] Request the right data
     - [ ] Verify configuration and environment
@@ -218,23 +243,27 @@
 ## unable_to_link_account
 
 - [ ] unable_to_link_account
+  - [x] With account linking disabled, an explicit link lands on the error callback with unable_to_link_account, sets no session cookie and links nothing on both runtimes ([test](../../conformance/social-link-policy.mjs#L45))
   - [x] What is it? ([test](../../conformance/social-link-options.mjs#L83))
     - [x] An explicit link from an untrusted provider with an unverified email returns unable_to_link_account on both runtimes ([test](../../conformance/social-link-options.mjs#L83))
   - [ ] Common Causes
+    - [x] A provider missing from trustedProviders, with an unverified email, cannot be linked explicitly and lands on unable_to_link_account on both runtimes ([test](../../conformance/social-link-options.mjs#L83))
   - [ ] How to resolve
-    - [ ] Allow linking for the intended provider
+    - [x] Allow linking for the intended provider ([test](../../conformance/social-link-options.mjs#L85))
+      - [x] Listing the provider in trustedProviders lets a signed-in user link it with an unverified provider email on both runtimes ([test](../../conformance/social-link-options.mjs#L85))
     - [ ] Fix database reliability and constraints
     - [ ] Verify environment configuration
 
 ## Unknown error
 
 - [ ] Unknown error
+  - [x] A malformed error code reaches the styled error page as UNKNOWN, with the description escaped ([test](../../conformance/goapi/error_page_test.go#L65))
 
 ## Instrumentation (Experimental)
 
 - [ ] Instrumentation (Experimental)
   - [ ] Setup
-    - [ ] Node.js getting started
+    - Node.js getting started — *not applicable: JavaScript only*
   - [ ] Disable Instrumentation
   - [ ] Supported Spans
     - [ ] Endpoint Spans
@@ -295,13 +324,14 @@
         - [x] A direct Go call has no request, so Auth.CallbackURL and SignUpEmail trust the static origins only ([test](../../conformance/goapi/request_origins_test.go#L172))
     - [ ] Wildcard Support
       - [x] Compare cookie-authenticated mutations and absolute login callback decisions for HTTP(S) wildcard origins on both servers ([test](../../conformance/trusted-origins.mjs#L76))
+      - [x] On both runtimes the rule https://*.shop.example.test admits HTTPS subdomains at any depth for cookie mutations and login callbacks, and refuses the bare domain, another port and http ([test](../../conformance/trusted-origins.mjs#L34))
       - [ ] Pattern Syntax
         - [x] Separate hostname and port matching and restrict numeric address patterns to IPv4 ([test](../../conformance/goapi/trusted_origins_test.go#L13))
         - [x] `?` ([test](../../conformance/trusted-origins.mjs#L43))
           - [x] On both servers, the pattern preview-?.example.test:84?? accepts one character in the host and port, and rejects two characters for one `?` ([test](../../conformance/trusted-origins.mjs#L43))
         - [x] `*` ([test](../../conformance/goapi/trusted_origins_test.go#L30))
           - [x] The pattern https://*.apps.example matches subdomains at any depth and ignores the path ([test](../../conformance/goapi/trusted_origins_test.go#L30))
-        - [ ] ``
+        - [x] `` ([test](../../conformance/goapi/trusted_origins_test.go#L102))
           - [x] In custom-scheme rules ** crosses /: dev://** admits a multi-segment path and a bare host, and a /** segment admits any number of path segments ([test](../../conformance/goapi/trusted_origins_test.go#L102))
       - [ ] Pattern Examples
         - [x] `http://*.example.com` ([test](../../conformance/goapi/trusted_origins_test.go#L47))
@@ -332,7 +362,8 @@
     - [x] Options.Store backed by SQLite, PostgreSQL or MySQL serves sign-up, sign-in, sessions and revocation over the HTTP API after reopening a populated schema ([test](../../adapters/sqlstore/engines_test.go#L89))
   - [ ] `secondaryStorage`
     - [x] SecondaryStorage, which holds the session copies, also holds the rate-limit counters when RateLimitStorage is unset; verification records stay in the database ([test](../../conformance/goapi/secondary_rate_limits_test.go#L66))
-  - [ ] `emailVerification`
+  - [x] `emailVerification` ([test](../../conformance/goapi/account_lifecycle_test.go#L33))
+    - [x] With a verification sender, required verification and send-on-sign-in, sign-up mails one link, a repeat sign-up mails nothing, an unverified sign-in is refused with EMAIL_NOT_VERIFIED and mails another, and following the first link verifies the address so sign-in succeeds ([test](../../conformance/goapi/account_lifecycle_test.go#L33))
     - [x] `sendVerificationEmail` ([test](../../conformance/goapi/account_test.go#L47))
       - [x] The configured SendVerificationEmail sender receives exactly one link for the account owner from /send-verification-email ([test](../../conformance/goapi/account_test.go#L47))
     - [x] `sendOnSignUp` ([test](../../conformance/social-user-fields.mjs#L246))
@@ -382,7 +413,8 @@
       - [x] On both runtimes the hook sets the values of a duplicate sign-up's user fields but cannot add fields a real sign-up lacks ([test](../../conformance/synthetic-user.mjs#L5))
     - [x] `password` ([test](../../conformance/core.test.mjs#L1476))
       - [x] Open and replace host-encoded credentials from either runtime in the same account database ([test](../../conformance/core.test.mjs#L1476))
-  - [ ] `socialProviders`
+  - [x] `socialProviders` ([test](../../providers/catalog_test.go#L186))
+    - [x] Every catalog provider configured in SocialProviders completes a browser sign-in: /sign-in/social returns its authorization URL with the catalog's scopes and parameters, and the callback makes one token and one profile call and issues a session for the mapped user ([test](../../providers/catalog_test.go#L186))
     - [x] `clientId` ([test](../../providers/catalog_test.go#L79))
       - [x] For every catalog provider, the configured client ID reaches the token exchange through real /sign-in/social and /callback requests ([test](../../providers/catalog_test.go#L79))
     - [x] `clientSecret` ([test](../../providers/catalog_test.go#L80))
@@ -427,7 +459,7 @@
   - [ ] `user`
     - [ ] `modelName`
     - [ ] `fields`
-    - [ ] `additionalFields`
+    - [x] `additionalFields` ([test](../../conformance/user-fields.mjs#L61))
       - [x] Declare portable user columns, inspect compatibility and migrate preexisting profiles alongside independent session declarations ([test](../../adapters/sqlstore/user_fields_test.go#L192))
       - [x] Apply public and host-owned fields on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/user_fields_test.go#L47))
       - [x] Apply declared user fields only on first-time email OTP registration and retain the original values during sign-in ([test](../../conformance/user-fields.mjs#L111))
@@ -436,6 +468,7 @@
       - [x] Accept date input with an explicit time zone, persist trusted updates and clear optional timestamps on four stores ([test](../../adapters/sqlstore/date_fields_test.go#L17))
       - [x] Compute server-owned profile defaults on creation and roll back invalid generated values across four stores ([test](../../adapters/sqlstore/computed_fields_test.go#L17))
       - [x] On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session: required fields are enforced, defaults apply, hidden fields stay out of responses, the renamed column persists and client writes to server-owned fields are refused ([test](../../conformance/user-fields.mjs#L32))
+      - [x] On both runtimes declared user fields share one table shape and round-trip through sign-up, sign-in, update-user and get-session, with required fields, defaults, hidden values, a renamed column and refused client writes to server-owned fields ([test](../../conformance/user-fields.mjs#L61))
     - [x] `changeEmail` ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
       - [x] With ChangeEmailEnabled and SendChangeEmailConfirmation, POST /change-email sends the confirmation to the current inbox, the new inbox is then verified, and the change persists ([test](../../conformance/goapi/account_lifecycle_test.go#L94))
     - [x] `deleteUser` ([test](../../conformance/goapi/account_lifecycle_test.go#L116))
@@ -447,7 +480,7 @@
       - [x] Options.SessionTTL set to 22h: the issued session's ExpiresAt minus CreatedAt equals exactly 22h ([test](../../authtest/server_test.go#L88))
     - [x] `updateAge` ([test](../../session_refresh_test.go#L123))
       - [x] Over HTTP get-session, TestSessionRefreshWindow shows no refresh 1ms before the default one-day update age, a refresh exactly at it that extends expiry by the TTL, and no second refresh within the window ([test](../../session_refresh_test.go#L123))
-    - [ ] `additionalFields`
+    - [x] `additionalFields` ([test](../../conformance/session-fields.mjs#L75))
       - [x] Exchange scalar session defaults and updates across runtimes through the released client, including private input and renamed columns ([test](../../conformance/session-fields.mjs#L22))
       - [x] Apply static scalar defaults and trusted-only overrides on memory and three SQL engines ([test](../../adapters/sqlstore/session_fields_test.go#L31))
       - [x] Migrate populated session tables with nullable fields, escaped defaults and preflight checks on all three engines ([test](../../adapters/sqlstore/session_fields_test.go#L233))
@@ -456,6 +489,7 @@
       - [x] Read date-valued session and profile attributes written by either runtime through the same session ([test](../../conformance/date-fields.mjs#L5))
       - [x] Issue separate session defaults and honor trusted fixture overrides without a second callback ([test](../../adapters/sqlstore/computed_fields_test.go#L89))
       - [x] Exchange scalar session defaults and updates across runtimes through the released client, including private input and renamed columns ([test](../../conformance/session-fields.mjs#L22))
+      - [x] On both runtimes declared session fields share one column shape, get defaults on sign-in, accept owner updates through update-session, keep fields marked not returned out of responses and refuse client writes to server-owned fields ([test](../../conformance/session-fields.mjs#L75))
     - [x] `storeSessionInDatabase` ([test](../../adapters/sqlstore/secondary_sessions_test.go#L266))
       - [x] StoreSessionInDatabase keeps sessions in the database alongside their SecondaryStorage copies, and is required with SecondaryStorage ([test](../../adapters/sqlstore/secondary_sessions_test.go#L266))
     - [x] `preserveSessionInDatabase` ([test](../../adapters/sqlstore/preserve_sessions_test.go#L206))
@@ -760,12 +794,12 @@
   - [ ] Why is telemetry collected?
   - [ ] What is being collected?
     - [ ] Anonymous identifier
-    - [ ] Runtime
+    - Runtime — *not applicable: JavaScript only*
     - [ ] Environment
-    - [ ] Framework (if detected)
+    - Framework (if detected) — *not applicable: JavaScript only*
     - [ ] Database (if detected)
     - [ ] System info
-    - [ ] Package manager
+    - Package manager — *not applicable: JavaScript only*
     - [ ] Redacted auth config snapshot
     - [ ] CLI generate (`cli_generate`)
     - [ ] CLI migrate (`cli_migrate`)

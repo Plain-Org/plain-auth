@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,137 of 6,419 inventory entries are fully verified (48.9%).**
+**3,211 of 6,343 inventory entries are fully verified (50.6%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,137 |
-| Partially verified | 1,586 |
-| No linked test evidence | 1,696 |
-| Not applicable to a Go server | 606 |
+| Fully verified | 3,211 |
+| Partially verified | 1,674 |
+| No linked test evidence | 1,458 |
+| Not applicable to a Go server | 682 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,251 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,441 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -75,15 +75,15 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 
 | Checklist | Checked | Open | Not applicable |
 | --- | ---: | ---: | ---: |
-| [Published package interfaces](packages.md) | 117 | 116 | 43 |
-| [Native Go client, routers and databases](go.md) | 51 | 3 | 0 |
-| [Core API, sign-in providers and CLI](runtime.md) | 559 | 104 | 32 |
-| [Database adapters](adapters.md) | 82 | 49 | 163 |
-| [Authentication](authentication.md) | 759 | 188 | 4 |
-| [Core concepts](concepts.md) | 808 | 262 | 1 |
+| [Published package interfaces](packages.md) | 186 | 97 | 57 |
+| [Native Go client, routers and databases](go.md) | 52 | 2 | 0 |
+| [Core API, sign-in providers and CLI](runtime.md) | 566 | 104 | 32 |
+| [Database adapters](adapters.md) | 85 | 48 | 163 |
+| [Authentication](authentication.md) | 791 | 172 | 4 |
+| [Core concepts](concepts.md) | 902 | 173 | 58 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
-| [Framework integrations](integrations.md) | 7 | 24 | 201 |
-| [Reference and configuration](reference.md) | 469 | 227 | 6 |
+| [Framework integrations](integrations.md) | 11 | 21 | 202 |
+| [Reference and configuration](reference.md) | 520 | 206 | 10 |
 
 ## Plugins and integrations
 
@@ -105,7 +105,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Expo](plugins/expo.md) | 0 | 5 | 14 |
 | [Generic OAuth](plugins/generic-oauth.md) | 454 | 150 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
-| [Internationalization](plugins/i18n.md) | 183 | 6 | 0 |
+| [Internationalization](plugins/i18n.md) | 184 | 6 | 0 |
 | [JSON Web Tokens](plugins/jwt.md) | 132 | 42 | 2 |
 | [Last login method](plugins/last-login-method.md) | 100 | 18 | 2 |
 | [Magic link](plugins/magic-link.md) | 108 | 5 | 0 |
@@ -118,12 +118,12 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [One time token](plugins/one-time-token.md) | 76 | 0 | 0 |
 | [OpenAPI](plugins/open-api.md) | 55 | 5 | 5 |
 | [Organization](plugins/organization.md) | 1044 | 73 | 41 |
-| [Passkey](plugins/passkey.md) | 168 | 45 | 10 |
+| [Passkey](plugins/passkey.md) | 169 | 45 | 10 |
 | [Phone number](plugins/phone-number.md) | 148 | 30 | 0 |
 | [SCIM provisioning](plugins/scim.md) | 701 | 43 | 6 |
 | [Sign in with Ethereum](plugins/siwe.md) | 122 | 7 | 0 |
 | [Single sign-on](plugins/sso.md) | 990 | 75 | 10 |
-| [Stripe](plugins/stripe.md) | 480 | 119 | 0 |
+| [Stripe](plugins/stripe.md) | 481 | 119 | 0 |
 | [Test utils](plugins/test-utils.md) | 86 | 10 | 1 |
 | [Username](plugins/username.md) | 126 | 23 | 2 |
 
