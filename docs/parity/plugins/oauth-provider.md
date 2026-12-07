@@ -155,7 +155,8 @@
     - [x] Compare closed, protected, open and resource-scoped registration on both runtimes: initial access token errors, session owners and initial-token references, privilege denial, defaults, dropped caller fields, public, machine and key-based clients, resource links and metadata refusals ([test](../../../conformance/oauth-registration.mjs#L66))
   - [x] `DEFAULT_OAUTH_SCOPES` ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [x] Advertise openid, profile, email and offline_access when no scopes are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
-  - [ ] `getOAuthProviderState`
+  - [x] `getOAuthProviderState` ([test](../../../plugins/oauthprovider/request_state_test.go#L20))
+    - [x] Give host hooks on login routes the verified authorization request, without signature, expiry or markers, with its signing time, and nothing without a valid query ([test](../../../plugins/oauthprovider/request_state_test.go#L20))
   - [ ] `oauthProvider`
     - [x] Advertise the four default scopes without options, and refuse at construction registration scopes outside the scopes, refresh_token without a delegated grant and a short pairwise secret ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L241))
   - [ ] `POST /admin/oauth2/create-client` (server API only)

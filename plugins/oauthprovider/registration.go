@@ -373,6 +373,7 @@ func New(opts Options) (auth.Plugin, error) {
 	}
 	limit := tokenRouteLimit(r.RateLimit, 5)
 	p := ConsentManagement(ConsentOptions{Scopes: opts.Scopes, resolve: opts.retryResolved})
+	p.Middleware = append(p.Middleware, requestStateMiddleware()...)
 	p.WellKnown = opts.issuerDocuments
 	p.OnSessionsEnded = opts.sessionsEnded
 	validateConsent := p.ValidateStore
