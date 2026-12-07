@@ -100,6 +100,11 @@ func TestValidateMetadata(t *testing.T) {
 		"logout origin":     {doc(`"post_logout_redirect_uris":["https://other.example.test/bye"]`), "", `post_logout_redirect_uris value "https://other.example.test/bye" must have the same origin as client_id (https://app.example.test)`},
 		"logout host":       {doc(`"post_logout_redirect_uris":["myapp://other.example/logout"]`), "", `post_logout_redirect_uris value "myapp://other.example/logout" must have the same origin as client_id (https://app.example.test)`},
 		"logout scheme":     {doc(`"post_logout_redirect_uris":["ftp://app.example.test/bye"]`), "", "all values for post_logout_redirect_uris must use HTTP(S) or a private-use scheme"},
+		"explicit port":     {[]byte(`{"client_id":"https://app.example.test:443/client.json"}`), "", `client_id "https://app.example.test:443/client.json" does not match the metadata document URL`},
+		"bare jwks":         {doc(`"token_endpoint_auth_method":"private_key_jwt","jwks":[{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]`), "", "jwks must be an RFC 7517 JWK Set object with a non-empty keys array"},
+		"other curve":       {doc(`"token_endpoint_auth_method":"private_key_jwt","jwks":{"keys":[{"kty":"EC","crv":"P-192","x":"AAAA","y":"AAAA"}]}`), "", "jwks must contain only structurally valid public keys"},
+		"X25519 key":        {doc(`"token_endpoint_auth_method":"private_key_jwt","jwks":{"keys":[{"kty":"OKP","crv":"X25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]}`), "", "jwks must contain only structurally valid public keys"},
+		"mismatched alg":    {doc(`"token_endpoint_auth_method":"private_key_jwt","jwks":{"keys":[{"kty":"OKP","crv":"Ed25519","alg":"ES256","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]}`), "", "jwks must contain only structurally valid public keys"},
 	}
 	for name, tc := range refused {
 		_, _, err := ValidateMetadata(id, tc.raw, ValidationOptions{Profile: tc.profile})
@@ -115,6 +120,12 @@ func TestValidateMetadata(t *testing.T) {
 	}
 	if _, _, err := ValidateMetadata(id, doc(""), ValidationOptions{}); err != nil {
 		t.Fatal("the generic profile required client_name or redirect_uris", err)
+	}
+	// Client credentials scopes are the server's to grant, and a client
+	// credentials document needs no redirect URIs under the generic profile.
+	machine, _, err := ValidateMetadata(id, doc(`"client_credentials_scopes":["a"],"clientCredentialsScopes":["b"],"grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keys.example.test/jwks"`), ValidationOptions{})
+	if err != nil || machine.Extensions != nil || !slices.Equal(machine.GrantTypes, []string{"client_credentials"}) {
+		t.Fatal("a client credentials document was refused or kept its scopes", err, machine.Extensions)
 	}
 	if method, _, _ := ValidateMetadata(id, doc(`"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keys.example.test/jwks"`), ValidationOptions{}); method.TokenEndpointAuthMethod != "private_key_jwt" {
 		t.Fatal("a stated method was replaced", method.TokenEndpointAuthMethod)

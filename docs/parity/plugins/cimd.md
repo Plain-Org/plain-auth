@@ -47,8 +47,8 @@
       - [x] Notify after a stored client is replaced with the previous client, logging a callback error ([test](../../../plugins/cimd/resolver_test.go#L405))
   - [x] `CimdMetadataValidationOptions` ([test](../../../plugins/cimd/validate_test.go#L68))
     - [x] Configure origin-bound members and the protocol profile of document validation ([test](../../../plugins/cimd/validate_test.go#L68))
-    - [x] `originBoundFields` ([test](../../../plugins/cimd/validate_test.go#L132))
-      - [x] Bind post_logout_redirect_uris by default, a custom list instead, or none with an empty list, exempting private-use and loopback redirect URIs ([test](../../../plugins/cimd/validate_test.go#L132))
+    - [x] `originBoundFields` ([test](../../../plugins/cimd/validate_test.go#L143))
+      - [x] Bind post_logout_redirect_uris by default, a custom list instead, or none with an empty list, exempting private-use and loopback redirect URIs ([test](../../../plugins/cimd/validate_test.go#L143))
     - [x] `metadataProfile` ([test](../../../plugins/cimd/validate_test.go#L81))
       - [x] Require client_name and redirect_uris under the MCP 2026-07-28 profile and neither otherwise ([test](../../../plugins/cimd/validate_test.go#L81))
   - [x] `CimdMetadataValidationResult` ([test](../../../plugins/cimd/validate_test.go#L68))
@@ -92,10 +92,11 @@
       - [x] Notify after a new client is stored ([test](../../../plugins/cimd/resolver_test.go#L405))
     - [x] `cimdOptionsType.onClientRefreshed` ([test](../../../plugins/cimd/resolver_test.go#L405))
       - [x] Notify after a stored client is replaced ([test](../../../plugins/cimd/resolver_test.go#L405))
-    - [x] Origin-bound fields ([test](../../../plugins/cimd/validate_test.go#L132))
-      - [x] Bind only post_logout_redirect_uris by default, comparing origins with hosts in ASCII, and leave informative URIs unbound but credential-free HTTP(S) on public hosts ([test](../../../plugins/cimd/validate_test.go#L132))
-  - [ ] Draft-02 validation
+    - [x] Origin-bound fields ([test](../../../plugins/cimd/validate_test.go#L143))
+      - [x] Bind only post_logout_redirect_uris by default, comparing origins with hosts in ASCII, and leave informative URIs unbound but credential-free HTTP(S) on public hosts ([test](../../../plugins/cimd/validate_test.go#L143))
+  - [x] Draft-02 validation ([test](../../../plugins/cimd/validate_test.go#L128))
     - [x] Require client_id to equal the URL exactly, refuse unsafe client ID URLs with warnings for a root path and a query, and leave client_name and redirect_uris optional outside the MCP profile ([test](../../../plugins/cimd/validate_test.go#L68))
+    - [x] Refuse an explicit default port in client_id, a bare-array jwks, keys on unsupported curves and a key whose alg does not match, strip client credentials scopes, and accept a client credentials document without redirect URIs ([test](../../../plugins/cimd/validate_test.go#L128))
   - [ ] Key set origin
     - [x] Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L162))
   - [ ] Persistence and refresh

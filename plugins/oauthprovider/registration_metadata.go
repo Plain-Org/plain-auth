@@ -33,16 +33,11 @@ func readRegistrationFields(body map[string]any, document bool) (RegistrationMet
 		if !ok {
 			continue
 		}
+		// A list of strings refuses any other item here; jwks keeps its raw
+		// JSON for the key set checks below.
 		raw, err := json.Marshal(input)
 		if err != nil || input == nil || json.Unmarshal(raw, value.Field(i).Addr().Interface()) != nil {
 			return m, fieldProblem(name, "invalid value for "+name)
-		}
-		if xs, ok := input.([]any); ok {
-			for _, x := range xs {
-				if _, ok := x.(string); !ok {
-					return m, fieldProblem(name, "expected strings in "+name)
-				}
-			}
 		}
 	}
 	if _, ok := body["skip_consent"]; ok && !document {

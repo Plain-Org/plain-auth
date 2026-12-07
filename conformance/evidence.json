@@ -53723,6 +53723,12 @@
       "label": "Require client_id to equal the URL exactly, refuse unsafe client ID URLs with warnings for a root path and a query, and leave client_name and redirect_uris optional outside the MCP profile",
       "test": "plugins/cimd/validate_test.go",
       "marker": "func TestValidateMetadata("
+    },
+    {
+      "label": "Refuse an explicit default port in client_id, a bare-array jwks, keys on unsupported curves and a key whose alg does not match, strip client credentials scopes, and accept a client credentials document without redirect URIs",
+      "test": "plugins/cimd/validate_test.go",
+      "marker": "a client credentials document was refused or kept its scopes",
+      "complete": true
     }
   ],
   "plugin-symbol/cimd/fetchClientMetadataResource": [
