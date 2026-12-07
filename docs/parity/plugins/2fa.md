@@ -78,7 +78,7 @@
     - [x] Disable a passwordless account's factor under the switch with status true, remove its record and flag, replace the caller's session, and refuse an account with a password that leaves it out or sends a wrong one ([test](../../../adapters/sqlstore/twofactor_options_test.go#L150))
   - [ ] `twoFactor`
     - [x] Gate password sign-in behind a challenge and finish it with an authenticator or backup code across two instances ([test](../../../adapters/sqlstore/twofactor_test.go#L26))
-    - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L494))
+    - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L496))
     - [x] Challenge a phone-number password sign-in for an enrolled account ([test](../../../adapters/sqlstore/phone_accounts_test.go#L300))
     - [x] Limit /two-factor/verify-totp to three requests per ten seconds under the built-in rules ([test](../../../ratelimit_test.go#L127))
   - [ ] `POST /two-factor/send-otp`
@@ -228,7 +228,7 @@
           - [x] Name the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L125))
     - [ ] Sign In with 2FA
       - [x] List totp and otp in twoFactorMethods for an email sign-in once both factors are active ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L149))
-      - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L494))
+      - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L496))
       - [x] Challenge a phone-number password sign-in for an enrolled account ([test](../../../adapters/sqlstore/phone_accounts_test.go#L300))
       - [x] With `auth.api` ([test](../../../adapters/sqlstore/twofactor_test.go#L149))
         - [x] Return a challenge and no token from a Go SignInEmail call for an enrolled account ([test](../../../adapters/sqlstore/twofactor_test.go#L149))

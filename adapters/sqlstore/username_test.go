@@ -2,10 +2,12 @@ package sqlstore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -568,4 +570,163 @@ func TestUsernameRequiresDatabaseUniqueness(t *testing.T) {
 	if err := db.CheckUsernameSchema(ctx, false); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// TestUsernameOptionsAndErrors checks the default and configured username
+// rules over HTTP, every option set at once, the refused configurations,
+// and the status, code and message of each username error.
+func TestUsernameOptionsAndErrors(t *testing.T) {
+	type answer struct {
+		Status        int
+		Code, Message string
+		User          struct{ Username, DisplayUsername string }
+	}
+	serve := func(t *testing.T, o username.Options, opts plainauth.Options) func(path, body, cookie string) (answer, string) {
+		t.Helper()
+		p, err := username.New(o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts.Store, opts.EmailAndPassword, opts.Secret, opts.BaseURL, opts.Plugins = memory.New(), true, strings.Repeat("s", 32), "http://localhost", []plainauth.Plugin{p}
+		opts.RateLimit = new(bool)
+		a, err := plainauth.New(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return func(path, body, cookie string) (answer, string) {
+			r := httptest.NewRequest(http.MethodPost, "http://localhost/api/auth"+path, strings.NewReader(body))
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Origin", "http://localhost")
+			if cookie != "" {
+				r.Header.Set("Cookie", cookie)
+			}
+			w := httptest.NewRecorder()
+			a.ServeHTTP(w, r)
+			var out answer
+			_ = json.Unmarshal(w.Body.Bytes(), &out)
+			out.Status = w.Code
+			var cookies []string
+			for _, c := range w.Result().Cookies() {
+				cookies = append(cookies, c.Name+"="+c.Value)
+			}
+			return out, strings.Join(cookies, "; ")
+		}
+	}
+	n := 0
+	signUp := func(call func(string, string, string) (answer, string), name, display string) (answer, string) {
+		n++
+		body := map[string]string{"name": "User", "email": "user" + strconv.Itoa(n) + "@example.test", "password": "test-password", "username": name}
+		if display != "" {
+			body["displayUsername"] = display
+		}
+		raw, _ := json.Marshal(body)
+		return call("/sign-up/email", string(raw), "")
+	}
+	expect := func(t *testing.T, got answer, status int, code, message string) {
+		t.Helper()
+		if got.Status != status || got.Code != code || got.Message != message {
+			t.Fatalf("answered %d %s %q, want %d %s %q", got.Status, got.Code, got.Message, status, code, message)
+		}
+	}
+	tooShort, tooLong, invalid := "Username is too short", "Username is too long", "Username is invalid"
+
+	t.Run("defaults", func(t *testing.T) {
+		call := serve(t, username.Options{}, plainauth.Options{})
+		for _, name := range []string{"abc", strings.Repeat("a", 30), "Mixed_Case.9"} {
+			if got, _ := signUp(call, name, ""); got.Status != 200 {
+				t.Fatalf("%q was refused: %+v", name, got)
+			}
+		}
+		for _, tc := range []struct{ name, code, message string }{
+			{"ab", "USERNAME_TOO_SHORT", tooShort},
+			{strings.Repeat("a", 31), "USERNAME_TOO_LONG", tooLong},
+			{"bad-name", "INVALID_USERNAME", invalid},
+			{"has space", "INVALID_USERNAME", invalid},
+		} {
+			got, _ := signUp(call, tc.name, "")
+			expect(t, got, 400, tc.code, tc.message)
+			got, _ = call("/sign-in/username", `{"username":"`+tc.name+`","password":"test-password"}`, "")
+			expect(t, got, 422, tc.code, tc.message)
+			got, _ = call("/is-username-available", `{"username":"`+tc.name+`"}`, "")
+			expect(t, got, 422, tc.code, tc.message)
+		}
+		got, _ := call("/is-username-available", `{"username":""}`, "")
+		expect(t, got, 422, "INVALID_USERNAME", invalid)
+		got, _ = signUp(call, "abc", "")
+		expect(t, got, 400, "USERNAME_IS_ALREADY_TAKEN", "Username is already taken. Please try another.")
+		got, _ = call("/sign-in/username", `{"username":"abc","password":"wrong-password"}`, "")
+		expect(t, got, 401, "INVALID_USERNAME_OR_PASSWORD", "Invalid username or password")
+	})
+
+	t.Run("every option", func(t *testing.T) {
+		call := serve(t, username.Options{MinLength: 5, MaxLength: 12,
+			// The custom rule replaces the default one: hyphens pass, the
+			// normalized "admin" does not.
+			Validate:        func(_ context.Context, s string) bool { return s != "admin" },
+			ValidateDisplay: func(_ context.Context, s string) bool { return !strings.Contains(s, "!") && s == strings.TrimSpace(s) },
+			Normalize:       strings.ToLower, NormalizeDisplay: func(s string) string { return strings.Trim(s, " ") },
+			ValidateAfterNormalization: true, ValidateDisplayAfterNormalization: true,
+			Immutable: true, DisableAvailability: true}, plainauth.Options{})
+		got, cookie := signUp(call, "Good-Name", " Nice ")
+		if got.Status != 200 || got.User.Username != "good-name" || got.User.DisplayUsername != "Nice" {
+			t.Fatalf("the configured rules refused or kept the spelling: %+v", got)
+		}
+		got, _ = signUp(call, "Admin", "")
+		expect(t, got, 400, "INVALID_USERNAME", invalid)
+		got, _ = signUp(call, "abcd", "")
+		expect(t, got, 400, "USERNAME_TOO_SHORT", tooShort)
+		got, _ = signUp(call, strings.Repeat("a", 13), "")
+		expect(t, got, 400, "USERNAME_TOO_LONG", tooLong)
+		got, _ = signUp(call, "other-name", "Bad!")
+		expect(t, got, 400, "INVALID_DISPLAY_USERNAME", "Display username is invalid")
+		got, _ = call("/update-user", `{"username":"renamed"}`, cookie)
+		expect(t, got, 400, "USERNAME_IS_IMMUTABLE", "Username cannot be updated")
+		if got, _ := call("/is-username-available", `{"username":"abcde"}`, ""); got.Status != 404 {
+			t.Fatal("the availability route stayed mounted", got)
+		}
+	})
+
+	t.Run("configured lengths", func(t *testing.T) {
+		call := serve(t, username.Options{MinLength: 5}, plainauth.Options{})
+		got, cookie := signUp(call, "abcde", "")
+		if got.Status != 200 {
+			t.Fatal("a five-character name was refused", got)
+		}
+		got, _ = signUp(call, "abcd", "")
+		expect(t, got, 400, "USERNAME_TOO_SHORT", tooShort)
+		got, _ = call("/update-user", `{"username":"abcd"}`, cookie)
+		expect(t, got, 400, "USERNAME_TOO_SHORT", tooShort)
+		got, _ = call("/is-username-available", `{"username":"abcd"}`, "")
+		expect(t, got, 422, "USERNAME_TOO_SHORT", tooShort)
+		if got, _ := call("/update-user", `{"username":"abcdef"}`, cookie); got.Status != 200 {
+			t.Fatal("a six-character rename was refused", got)
+		}
+		long := serve(t, username.Options{MaxLength: 100}, plainauth.Options{})
+		if got, _ := signUp(long, strings.Repeat("a", 100), ""); got.Status != 200 {
+			t.Fatal("a 100-character name was refused", got)
+		}
+		got, _ = signUp(long, strings.Repeat("a", 101), "")
+		expect(t, got, 400, "USERNAME_TOO_LONG", tooLong)
+	})
+
+	t.Run("unverified email", func(t *testing.T) {
+		call := serve(t, username.Options{}, plainauth.Options{RequireEmailVerification: true})
+		if got, _ := signUp(call, "pending", ""); got.Status != 200 {
+			t.Fatal("sign-up was refused", got)
+		}
+		got, _ := call("/sign-in/username", `{"username":"pending","password":"test-password"}`, "")
+		expect(t, got, 403, "EMAIL_NOT_VERIFIED", "Email not verified")
+	})
+
+	t.Run("refused configurations", func(t *testing.T) {
+		for name, o := range map[string]username.Options{
+			"negative minimum":                  {MinLength: -1},
+			"maximum below minimum":             {MinLength: 5, MaxLength: 4},
+			"normalizer with normalization off": {DisableNormalization: true, Normalize: strings.ToLower},
+		} {
+			if _, err := username.New(o); err == nil {
+				t.Errorf("%s was accepted", name)
+			}
+		}
+	})
 }

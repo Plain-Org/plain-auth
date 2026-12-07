@@ -7582,6 +7582,11 @@
       "label": "Refuse an unknown login name with INVALID_USERNAME_OR_PASSWORD",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "Username: \"missing.handle\""
+    },
+    {
+      "label": "Too short, too long and invalid names answer 422 with their username code, a wrong password 401 INVALID_USERNAME_OR_PASSWORD and an unverified email 403 EMAIL_NOT_VERIFIED",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"unverified email\""
     }
   ],
   "plugin/username/POST /is-username-available": [
@@ -7599,6 +7604,11 @@
       "label": "Refuse a two-character name on the availability route with USERNAME_TOO_SHORT through the pinned client",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal((await alternate.isUsernameAvailable({ username: \"ab\" })).error.code, \"USERNAME_TOO_SHORT\");"
+    },
+    {
+      "label": "An empty, too short, too long or invalid name answers 422 with its username code, and the route is not mounted with DisableAvailability",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "func TestUsernameOptionsAndErrors("
     }
   ],
   "plugin-symbol/username/usernameClient": [
@@ -7739,6 +7749,12 @@
       "label": "Refuse a one-character login name at sign-in with USERNAME_TOO_SHORT under the default minimum",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "checkCode(err, \"USERNAME_TOO_SHORT\")"
+    },
+    {
+      "label": "MinLength 5 refuses a four-character name at sign-up and update with 400 and at availability with 422 USERNAME_TOO_SHORT, and accepts five or more; the default minimum is 3",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"configured lengths\"",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/username.mdx#L167": [
@@ -7751,6 +7767,12 @@
       "label": "Refuse a two-character name with USERNAME_TOO_SHORT under the default minimum on either server",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal((await alternate.isUsernameAvailable({ username: \"ab\" })).error.code, \"USERNAME_TOO_SHORT\");"
+    },
+    {
+      "label": "MinLength 5 refuses a four-character name at sign-up, update and availability and accepts five",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"configured lengths\"",
+      "complete": true
     }
   ],
   "plugin-symbol/username/UsernameOptions/maxUsernameLength": [
@@ -7758,6 +7780,17 @@
       "label": "Apply a configured maximum after normalization",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Long Word 99\", \"USERNAME_TOO_LONG\"}"
+    },
+    {
+      "label": "The default maximum accepts 30 characters and refuses 31 with USERNAME_TOO_LONG at sign-up, sign-in and availability; MaxLength 100 accepts 100 and refuses 101",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"configured lengths\"",
+      "complete": true
+    },
+    {
+      "label": "The default maximum accepts 30 characters and refuses 31 at sign-up (400), sign-in and availability (422)",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"defaults\""
     }
   ],
   "docs/content/docs/plugins/username.mdx#L187": [
@@ -7765,6 +7798,12 @@
       "label": "Apply a configured maximum after normalization",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Long Word 99\", \"USERNAME_TOO_LONG\"}"
+    },
+    {
+      "label": "The default maximum is 30 characters, and MaxLength 100 accepts 100 characters and refuses 101",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"configured lengths\"",
+      "complete": true
     }
   ],
   "plugin-symbol/username/UsernameOptions/usernameValidator": [
@@ -7772,6 +7811,17 @@
       "label": "Apply a custom login-name validator",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Reserved\", \"INVALID_USERNAME\"}"
+    },
+    {
+      "label": "By default names with a hyphen or a space are refused with INVALID_USERNAME and letters, digits, underscores and dots pass; a custom validator replaces that rule, accepting a hyphen and refusing admin",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"every option\"",
+      "complete": true
+    },
+    {
+      "label": "With default options, bad-name and has space are refused with INVALID_USERNAME everywhere and Mixed_Case.9 is accepted",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"defaults\""
     }
   ],
   "docs/content/docs/plugins/username.mdx#L207": [
@@ -7779,6 +7829,12 @@
       "label": "Apply a custom login-name validator",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "{\"Reserved\", \"INVALID_USERNAME\"}"
+    },
+    {
+      "label": "The default rule allows letters, digits, underscores and dots; a custom validator that refuses admin replaces it, so a hyphenated name passes",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"every option\"",
+      "complete": true
     }
   ],
   "plugin-symbol/username/UsernameOptions/displayUsernameValidator": [
@@ -7986,6 +8042,12 @@
       "label": "Under Immutable, let one of two racing first assignments set the username and refuse the other, refuse clearing it afterwards, and still allow clearing the display name, on every store",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "immutable, _ := username.New(username.Options{Immutable: true})"
+    },
+    {
+      "label": "Under Immutable, a name set at sign-up cannot be changed: update-user answers 400 USERNAME_IS_IMMUTABLE \"Username cannot be updated\"; a first assignment later is covered by the racing case",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"every option\"",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/username.mdx#L365": [
@@ -8003,6 +8065,12 @@
       "label": "Under Immutable, let one of two racing first assignments set the username and refuse the other, refuse clearing it afterwards, and still allow clearing the display name, on every store",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "immutable, _ := username.New(username.Options{Immutable: true})"
+    },
+    {
+      "label": "With Immutable set, update-user refuses to change a name set at sign-up with USERNAME_IS_IMMUTABLE",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"every option\"",
+      "complete": true
     }
   ],
   "plugin/api-key/POST /api-key/create": [
@@ -37349,6 +37417,12 @@
       "label": "Return EMAIL_NOT_VERIFIED when an unverified account signs in by username",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "check(err, \"EMAIL_NOT_VERIFIED\")"
+    },
+    {
+      "label": "Each username error answers over HTTP with its status, code and message: a taken name 400, too short, too long and invalid names 400 at sign-up and 422 at sign-in and availability, wrong credentials 401, an unverified email 403, an invalid display name and an immutable rename 400; UNEXPECTED_ERROR is declared by another runtime but never returned",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "func TestUsernameOptionsAndErrors(",
+      "complete": true
     }
   ],
   "plugin-symbol/username/username": [
@@ -58594,6 +58668,18 @@
       "test": "plugins/expo/expo_test.go",
       "marker": "func TestSocialSignInRoundTrip(t *testing.T) {",
       "complete": true
+    }
+  ],
+  "plugin-symbol/username/UsernameOptions": [
+    {
+      "label": "Every option set at once takes effect: the length range, both validators and normalizers, validation after normalization, Immutable and DisableAvailability",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"every option\""
+    },
+    {
+      "label": "username.New refuses a negative minimum, a maximum below the minimum and a normalizer with normalization turned off",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"refused configurations\""
     }
   ]
 }
