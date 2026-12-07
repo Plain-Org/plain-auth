@@ -11156,6 +11156,12 @@
       "label": "Refuse a phone number on an email-code sign-up, spending the code and creating no user, while an existing account signs in without one",
       "test": "adapters/sqlstore/phone_email_otp_test.go",
       "marker": "a new account accepted a phone number"
+    },
+    {
+      "label": "Store no phone number from a social profile that carries one marked verified",
+      "test": "adapters/sqlstore/phone_email_otp_test.go",
+      "marker": "a social profile set a phone number",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L248": [

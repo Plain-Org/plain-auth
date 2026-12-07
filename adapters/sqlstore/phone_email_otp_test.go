@@ -7,10 +7,12 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/plugins/emailotp"
 	"github.com/Plain-Org/plain-auth/plugins/phonenumber"
+	"golang.org/x/oauth2"
 )
 
 // With the phone number plugin, a new account from /sign-in/email-otp
@@ -92,6 +94,48 @@ func TestEmailOTPSignUpRefusesPhoneNumber(t *testing.T) {
 			}
 			if status, out := call("/sign-up/email", map[string]any{"name": "Truthy", "email": "truthy@phone-otp.test", "password": "phone-otp-password", "phoneNumber": 5}); status != 400 || out["code"] != "PHONE_NUMBER_CANNOT_BE_SET" {
 				t.Fatal("a numeric phone number was accepted on sign-up", status, out)
+			}
+		})
+	}
+}
+
+// A social profile cannot set a phone number: an ID token sign-up whose
+// mapped fields carry one, marked verified, stores no number.
+func TestSocialProfileSetsNoPhoneNumber(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			store, _ := phoneStores(t, dialect)
+			phone, err := phonenumber.New(phonenumber.Options{SendOTP: func(context.Context, phonenumber.Message) error { return nil }})
+			if err != nil {
+				t.Fatal(err)
+			}
+			profile := auth.OAuthProfile{Subject: "social-1", Email: "social@phone-otp.test", Name: "Social", EmailVerified: true,
+				AdditionalFields: map[string]any{"phoneNumber": "+12025550199", "phoneNumberVerified": true}}
+			provider := auth.OAuthProvider{Config: oauth2.Config{ClientID: "social", Endpoint: oauth2.Endpoint{AuthURL: "https://idp.example.test/authorize", TokenURL: "https://idp.example.test/token"}},
+				Resolve: func(context.Context, *oauth2.Token, string) (auth.OAuthProfile, error) { return profile, nil },
+				VerifyIDToken: func(context.Context, string, string) (auth.OAuthProfile, time.Time, error) {
+					return profile, time.Now().Add(time.Hour), nil
+				}}
+			const origin = "https://phone-social.auth.test"
+			a, err := auth.New(auth.Options{Store: store, BaseURL: origin, Secret: strings.Repeat("p", 32), RateLimit: new(bool), Plugins: []auth.Plugin{phone},
+				SocialProviders: map[string]auth.OAuthProvider{"social": provider}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, _ := json.Marshal(map[string]any{"provider": "social", "idToken": map[string]any{"token": "id-token", "nonce": "n"}})
+			r := httptest.NewRequest("POST", origin+"/api/auth/sign-in/social", strings.NewReader(string(raw)))
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Origin", origin)
+			w := httptest.NewRecorder()
+			a.ServeHTTP(w, r)
+			var out struct {
+				User map[string]any `json:"user"`
+			}
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &out) != nil || out.User == nil {
+				t.Fatal("the social sign-up failed", w.Code, w.Body.String())
+			}
+			if out.User["phoneNumber"] != nil || out.User["phoneNumberVerified"] == true {
+				t.Fatal("a social profile set a phone number", out.User)
 			}
 		})
 	}
