@@ -3,6 +3,7 @@ package sqlstore
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -14,7 +15,8 @@ import (
 
 // With the phone number plugin, a new account from /sign-in/email-otp
 // refuses a phone number in the body: the code is spent and no user is
-// created. An existing account signs in and keeps no number.
+// created. An existing account signs in and keeps no number, and a falsy
+// value counts as no number.
 func TestEmailOTPSignUpRefusesPhoneNumber(t *testing.T) {
 	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
 		t.Run(dialect, func(t *testing.T) {
@@ -78,9 +80,18 @@ func TestEmailOTPSignUpRefusesPhoneNumber(t *testing.T) {
 				t.Fatal("an existing account did not sign in without a number", status, out)
 			}
 
-			const empty = "empty@phone-otp.test"
-			if status, out := call("/sign-in/email-otp", map[string]any{"email": empty, "otp": send(empty), "phoneNumber": ""}); status != 200 {
-				t.Fatal("an empty phone number was refused", status, out)
+			// A falsy number counts as none on both sign-up routes.
+			for i, falsy := range []any{"", false, 0} {
+				email := fmt.Sprintf("falsy%d@phone-otp.test", i)
+				if status, out := call("/sign-in/email-otp", map[string]any{"email": email, "otp": send(email), "phoneNumber": falsy}); status != 200 {
+					t.Fatalf("phone number %#v refused an email-code sign-up: %d %v", falsy, status, out)
+				}
+				if status, out := call("/sign-up/email", map[string]any{"name": "Falsy", "email": "signup-" + email, "password": "phone-otp-password", "phoneNumber": falsy}); status != 200 {
+					t.Fatalf("phone number %#v refused an email sign-up: %d %v", falsy, status, out)
+				}
+			}
+			if status, out := call("/sign-up/email", map[string]any{"name": "Truthy", "email": "truthy@phone-otp.test", "password": "phone-otp-password", "phoneNumber": 5}); status != 400 || out["code"] != "PHONE_NUMBER_CANNOT_BE_SET" {
+				t.Fatal("a numeric phone number was accepted on sign-up", status, out)
 			}
 		})
 	}

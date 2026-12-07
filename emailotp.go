@@ -334,11 +334,9 @@ func (a *Auth) SignInEmailOTP(ctx context.Context, in EmailOTPSignInInput, meta 
 	allowSignUp := !a.emailOTP.DisableSignUp
 	// A new account refuses a phone number after the code is spent, as with
 	// the other runtime. A store that cannot refuse registration data after
-	// spending the code gets the refusal first.
-	refusePhone := allowSignUp && in.phoneNumberSet && a.phoneNumber != nil
-	if _, ok := a.opts.Store.(EmailOTPRegistrationStore); refusePhone && !ok {
-		return AuthResult{}, errPhoneNumberCannotBeSet()
-	}
+	// spending the code ignores the number, which is never stored.
+	_, canRefuse := a.opts.Store.(EmailOTPRegistrationStore)
+	refusePhone := allowSignUp && in.phoneNumberSet && a.phoneNumber != nil && canRefuse
 	session, _ := a.newSession("", meta)
 	request, err := a.emailOTPRequest(in.Email, OTPSignIn)
 	if err != nil {
@@ -515,9 +513,9 @@ func (a *Auth) serveEmailOTP(c EndpointContext, path string) (any, error) {
 		// "otp" as the name of an unrelated profile field.
 		delete(fields, "otp")
 		in := EmailOTPSignInInput{Email: email, OTP: code, AdditionalFields: fields}
-		if value, present := c.Body["phoneNumber"]; present && value != nil && value != "" {
-			in.phoneNumberSet = true
-		}
+		// A falsy number, such as "", false or 0, counts as none, as in the
+		// other runtime.
+		in.phoneNumberSet = !emptyUserInput(c.Body["phoneNumber"])
 		if _, ok := c.Body["name"]; ok {
 			in.Name, err = requiredString(c.Body, "name")
 			if err != nil {

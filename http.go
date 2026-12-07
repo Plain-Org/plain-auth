@@ -382,7 +382,9 @@ func (a *Auth) handleEmail(route string, w http.ResponseWriter, r *http.Request,
 	var result AuthResult
 	var err error
 	if signup {
-		if value, present := body["phoneNumber"]; a.phoneNumber != nil && present && value != nil && value != "" {
+		// A falsy number, such as "", false or 0, counts as none, as in the
+		// other runtime.
+		if a.phoneNumber != nil && !emptyUserInput(body["phoneNumber"]) {
 			return nil, errPhoneNumberCannotBeSet()
 		}
 		in := SignUpInput{AdditionalFields: a.userFieldInput(body), Name: body["name"].(string), Email: email, Password: password, Image: image, refused: a.refusedUserField(body, true)}
