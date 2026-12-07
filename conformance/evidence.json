@@ -54693,9 +54693,9 @@
       "complete": true
     },
     {
-      "label": "With DynamicBaseURL the trusted origins list the fallback's origin and every allowed host on the schemes it serves",
+      "label": "With DynamicBaseURL the trusted origins list every allowed host on the schemes it serves, then the fallback's origin, then the configured origins",
       "test": "conformance/goapi/trusted_origin_helpers_test.go",
-      "marker": "want := []string{\"https://fallback.example\", \"https://app.example\", \"https://localhost:3000\", \"http://localhost:3000\", \"https://static.example\"}"
+      "marker": "want := []string{\"https://app.example\", \"https://localhost:3000\", \"http://localhost:3000\", \"https://fallback.example\", \"https://static.example\"}"
     }
   ],
   "docs/content/docs/concepts/plugins.mdx#L428": [
@@ -54716,7 +54716,7 @@
   ],
   "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L6": [
     {
-      "label": "A callback for a provider that is no longer configured settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again",
+      "label": "A callback for a provider that is no longer configured, by GET or form post, settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again with its original state cookie",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
       "marker": "t.Fatal(\"a callback for a removed provider answered\", done.StatusCode, done.Header.Get(\"Location\"))",
       "complete": true

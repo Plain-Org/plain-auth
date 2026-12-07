@@ -688,7 +688,16 @@ func validSocialProfile(p OAuthProfile) bool {
 // fixed callback origin for a top-level GET, then consume the bound state.
 func (a *Auth) redirectOAuthForm(w http.ResponseWriter, r *http.Request, id string) (any, error) {
 	p, err := a.providerConfig(r.Context(), id)
-	if err != nil {
+	target := p.Config.RedirectURL
+	if _, configured := a.opts.SocialProviders[id]; !configured {
+		// A removed provider's form post still reaches the GET callback on
+		// this route, which settles its flow, as in another runtime.
+		base, err := a.publicURL(r.Context())
+		if err != nil {
+			return nil, err
+		}
+		target = base + "/callback/" + id
+	} else if err != nil {
 		return nil, err
 	}
 	media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -714,7 +723,7 @@ func (a *Auth) redirectOAuthForm(w http.ResponseWriter, r *http.Request, id stri
 		}
 	}
 	// The GET callback answers a missing state with state_not_found.
-	return Redirect(p.Config.RedirectURL + "?" + q.Encode()), nil
+	return Redirect(target + "?" + q.Encode()), nil
 }
 
 func (a *Auth) completeProfile(ctx context.Context, r *http.Request, id, callback string, p OAuthProfile, tokens OAuthTokens, options OAuthLoginOptions) (AuthResult, bool, error) {

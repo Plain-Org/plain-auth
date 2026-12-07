@@ -110,19 +110,19 @@
 ## oauth_provider_not_found
 
 - [ ] oauth_provider_not_found
-  - [x] What is it? ([test](../../conformance/goapi/oauth_state_rotation_test.go#L335))
-    - [x] A callback for a provider that is no longer configured settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again ([test](../../conformance/goapi/oauth_state_rotation_test.go#L335))
-    - [x] A callback for an unconfigured provider without a state goes to the error page with state_not_found ([test](../../conformance/goapi/oauth_state_rotation_test.go#L341))
+  - [x] What is it? ([test](../../conformance/goapi/oauth_state_rotation_test.go#L357))
+    - [x] A callback for a provider that is no longer configured, by GET or form post, settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again with its original state cookie ([test](../../conformance/goapi/oauth_state_rotation_test.go#L357))
+    - [x] A callback for an unconfigured provider without a state goes to the error page with state_not_found ([test](../../conformance/goapi/oauth_state_rotation_test.go#L377))
   - [ ] Common Causes
-    - [x] A callback without a provider segment is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L177))
+    - [x] A callback without a provider segment is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L178))
   - [ ] How to resolve
     - [x] Use the correct callback route shape ([test](../../providers/line_test.go#L252))
       - [x] Each registration's authorization request names its own callback route, {base}/api/auth/callback/{registration}, and the provider's return there completes that registration's sign-in ([test](../../providers/line_test.go#L252))
     - [ ] Configure infrastructure to preserve the path
     - [ ] Avoid manual access to the base callback route
   - [ ] Debug locally
-  - [x] Edge cases to consider ([test](../../conformance/goapi/oauth_state_rotation_test.go#L168))
-    - [x] A provider callback with a trailing slash completes with SkipTrailingSlashes and answers 404 without it ([test](../../conformance/goapi/oauth_state_rotation_test.go#L168))
+  - [x] Edge cases to consider ([test](../../conformance/goapi/oauth_state_rotation_test.go#L169))
+    - [x] A provider callback with a trailing slash completes with SkipTrailingSlashes and answers 404 without it ([test](../../conformance/goapi/oauth_state_rotation_test.go#L169))
 
 ## signup_disabled
 
@@ -136,11 +136,11 @@
 - [ ] state_invalid
   - [x] What is it? ([test](../../conformance/oauth-callback-state.mjs#L74))
     - [x] An altered sealed state cookie lands on the error page with state_invalid and no session on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L74))
-  - [x] Common Causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
-    - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L109))
+    - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L109))
   - [ ] How to resolve
-    - [x] Avoid rotating secrets during active flows ([test](../../conformance/goapi/oauth_state_rotation_test.go#L107))
-      - [x] A key ring that keeps the old secret beside the new one completes an OAuth flow started before the rotation ([test](../../conformance/goapi/oauth_state_rotation_test.go#L107))
+    - [x] Avoid rotating secrets during active flows ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
+      - [x] A key ring that keeps the old secret beside the new one completes an OAuth flow started before the rotation ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
     - [ ] Check proxies and middleware
     - [x] Verify cookie names and values ([test](../../conformance/goapi/oauth_state_test.go#L174))
       - [x] Sign-in start sets the <CookiePrefix>.oauth_state cookie (sealed with the cookie strategy). The callback needs it and clears it once used ([test](../../conformance/goapi/oauth_state_test.go#L174))
@@ -166,7 +166,7 @@
   - [ ] `state_mismatch` - verification not found (database strategy)
     - [x] Database strategy: a state without its stored flow lands on the error page with state_mismatch on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L69))
     - [ ] Common causes
-      - [x] A stored OAuth flow past its ten minutes answers state_mismatch at the callback without a session ([test](../../conformance/goapi/oauth_state_rotation_test.go#L260))
+      - [x] A stored OAuth flow past its ten minutes answers state_mismatch at the callback without a session ([test](../../conformance/goapi/oauth_state_rotation_test.go#L261))
     - [ ] How to fix
   - [ ] `state_mismatch` - auth state cookie not found (cookie strategy)
     - [x] Cookie strategy: a callback without the state cookie, or with another flow's, lands on the error page with state_mismatch on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L73))
@@ -174,23 +174,23 @@
     - [ ] Common causes
     - [ ] How to fix
   - [ ] `state_mismatch` - request expired
-    - [x] An OAuth flow answers state_mismatch once it expires, ten minutes after it starts, as a sealed cookie or a stored flow ([test](../../conformance/goapi/oauth_state_rotation_test.go#L256))
+    - [x] An OAuth flow answers state_mismatch once it expires, ten minutes after it starts, as a sealed cookie or a stored flow ([test](../../conformance/goapi/oauth_state_rotation_test.go#L257))
     - [x] A sealed OAuth state is usable until it expires and answers state_mismatch after ([test](../../oauth_state_expiry_test.go#L30))
     - [ ] Common causes
     - [ ] How to fix
   - [ ] `state_invalid` - failed to decrypt or parse (cookie strategy)
     - [x] Cookie strategy: a state cookie that cannot be opened lands on the error page with state_invalid on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L74))
-    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
-      - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L108))
+    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L109))
+      - [x] A sealed OAuth state from before a secret rotation answers state_invalid once the old secret is dropped ([test](../../conformance/goapi/oauth_state_rotation_test.go#L109))
     - [ ] How to fix
   - [ ] `state_security_mismatch` - state not persisted correctly (database strategy)
     - [ ] Common causes
-      - [x] The OAuth state cookie lives as long as the flow, ten minutes, for both strategies ([test](../../conformance/goapi/oauth_state_rotation_test.go#L100))
+      - [x] The OAuth state cookie lives as long as the flow, ten minutes, for both strategies ([test](../../conformance/goapi/oauth_state_rotation_test.go#L101))
     - [ ] How to fix
   - [ ] `state_generation_error` - unable to create verification
     - [x] A verification create hook that declines a browser OAuth flow fails the sign-in start with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/verification_hooks_test.go#L146))
-    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L271))
-      - [x] An OAuth flow that cannot be stored fails the sign-in start with 500 and sets no state cookie ([test](../../conformance/goapi/oauth_state_rotation_test.go#L271))
+    - [x] Common causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L272))
+      - [x] An OAuth flow that cannot be stored fails the sign-in start with 500 and sets no state cookie ([test](../../conformance/goapi/oauth_state_rotation_test.go#L272))
     - [ ] How to fix
   - [ ] Common causes and fixes
     - [ ] Very high

@@ -94,19 +94,24 @@ func (a *Auth) requestTrustedOrigins(r *http.Request) ([]string, []httporigin.Ru
 	return list, rules, nil
 }
 
-// TrustedOrigins returns the origin patterns trusted on every request: the
-// BaseURL origin, or the DynamicBaseURL fallback's, then the DynamicBaseURL
-// allowed hosts on the schemes they serve, TrustedOrigins and
-// AUTH_TRUSTED_ORIGINS. Endpoint code uses EndpointContext.TrustedOrigins,
-// which adds the origins TrustedOriginsForRequest returned.
+// TrustedOrigins returns the origin patterns trusted on every request, in
+// the order another runtime lists them: the DynamicBaseURL allowed hosts on
+// the schemes they serve, the BaseURL origin or the DynamicBaseURL
+// fallback's, then TrustedOrigins and AUTH_TRUSTED_ORIGINS. Endpoint code
+// uses EndpointContext.TrustedOrigins, which adds the origins
+// TrustedOriginsForRequest returned.
 func (a *Auth) TrustedOrigins() []string {
-	var list []string
+	hosts := 0
+	if a.dynamic != nil {
+		hosts = a.dynamic.hostOrigins
+	}
+	list := slices.Clone(a.opts.TrustedOrigins[:hosts])
 	if base, err := url.Parse(a.opts.BaseURL); err == nil && a.opts.BaseURL != "" {
 		if origin := httporigin.Canonical(base); origin != "" {
 			list = append(list, origin)
 		}
 	}
-	return append(list, a.opts.TrustedOrigins...)
+	return append(list, a.opts.TrustedOrigins[hosts:]...)
 }
 
 // IsTrustedOrigin reports whether raw matches a trusted origin, as browser

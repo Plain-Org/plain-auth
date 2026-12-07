@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -274,8 +275,10 @@ func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
 }
 
 // A callback for a provider that is no longer configured settles the state,
-// then returns to the flow's error callback with oauth_provider_not_found;
-// without a state it goes to the error page with state_not_found.
+// then returns to the flow's error callback with oauth_provider_not_found,
+// whether the provider answers with a GET or a form post; the settled flow
+// cannot be used again, and without a state the callback goes to the error
+// page with state_not_found.
 func TestOAuthCallbackForRemovedProvider(t *testing.T) {
 	provider := singleUseProvider(t)
 	store, err := sqlite.Open(":memory:")
@@ -303,41 +306,74 @@ func TestOAuthCallbackForRemovedProvider(t *testing.T) {
 		},
 	}
 	current.Store(node(map[string]auth.OAuthProvider{"local": local}))
-	jar, _ := cookiejar.New(nil)
-	c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	r, _ := http.NewRequest("POST", app.URL+"/api/auth/sign-in/social", bytes.NewReader([]byte(`{"provider":"local","callbackURL":"/home","errorCallbackURL":"/oops"}`)))
-	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("Origin", app.URL)
-	res, err := c.Do(r)
-	if err != nil {
-		t.Fatal(err)
+	browser := func() *http.Client {
+		jar, _ := cookiejar.New(nil)
+		return &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	}
-	var started struct{ URL string }
-	_ = json.NewDecoder(res.Body).Decode(&started)
-	res.Body.Close()
-	authorized, err := c.Get(started.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authorized.Body.Close()
-	callback := authorized.Header.Get("Location")
-	current.Store(node(map[string]auth.OAuthProvider{"other": local}))
-	get := func(target string) *http.Response {
+	// begin starts a sign-in and returns the provider's answer for the callback.
+	begin := func(c *http.Client) *url.URL {
 		t.Helper()
-		res, err := c.Get(target)
+		r, _ := http.NewRequest("POST", app.URL+"/api/auth/sign-in/social", bytes.NewReader([]byte(`{"provider":"local","callbackURL":"/home","errorCallbackURL":"/oops"}`)))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", app.URL)
+		res, err := c.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var started struct{ URL string }
+		_ = json.NewDecoder(res.Body).Decode(&started)
+		res.Body.Close()
+		authorized, err := c.Get(started.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authorized.Body.Close()
+		callback, err := url.Parse(authorized.Header.Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return callback
+	}
+	send := func(c *http.Client, r *http.Request) *http.Response {
+		t.Helper()
+		res, err := c.Do(r)
 		if err != nil {
 			t.Fatal(err)
 		}
 		res.Body.Close()
 		return res
 	}
-	if done := get(callback); done.StatusCode != 302 || done.Header.Get("Location") != "/oops?error=oauth_provider_not_found" {
+	get := func(c *http.Client, target string) *http.Response {
+		t.Helper()
+		r, _ := http.NewRequest("GET", target, nil)
+		return send(c, r)
+	}
+	first, second := browser(), browser()
+	viaGet, viaForm := begin(first), begin(second)
+	base, _ := url.Parse(app.URL)
+	saved := first.Jar.Cookies(base)
+	current.Store(node(map[string]auth.OAuthProvider{"other": local}))
+	if done := get(first, viaGet.String()); done.StatusCode != 302 || done.Header.Get("Location") != "/oops?error=oauth_provider_not_found" {
 		t.Fatal("a callback for a removed provider answered", done.StatusCode, done.Header.Get("Location"))
 	}
-	if again := get(callback); again.Header.Get("Location") != app.URL+"/api/auth/error?error=state_mismatch" {
+	// The same callback with the original state cookie finds no flow.
+	replay, _ := http.NewRequest("GET", viaGet.String(), nil)
+	for _, c := range saved {
+		replay.AddCookie(c)
+	}
+	if again := send(&http.Client{CheckRedirect: first.CheckRedirect}, replay); again.Header.Get("Location") != app.URL+"/api/auth/error?error=state_mismatch" {
 		t.Fatal("the settled flow was used again:", again.Header.Get("Location"))
 	}
-	if bare := get(app.URL + "/api/auth/callback/local?code=x"); bare.StatusCode != 302 || bare.Header.Get("Location") != app.URL+"/api/auth/error?error=state_not_found" {
+	form, _ := http.NewRequest("POST", app.URL+viaForm.Path, strings.NewReader(viaForm.RawQuery))
+	form.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	posted := send(second, form)
+	if posted.StatusCode != 302 || !strings.HasPrefix(posted.Header.Get("Location"), app.URL+"/api/auth/callback/local?") {
+		t.Fatal("a form post for a removed provider answered", posted.StatusCode, posted.Header.Get("Location"))
+	}
+	if done := get(second, posted.Header.Get("Location")); done.Header.Get("Location") != "/oops?error=oauth_provider_not_found" {
+		t.Fatal("a form-posted callback for a removed provider went to", done.Header.Get("Location"))
+	}
+	if bare := get(first, app.URL+"/api/auth/callback/local?code=x"); bare.StatusCode != 302 || bare.Header.Get("Location") != app.URL+"/api/auth/error?error=state_not_found" {
 		t.Fatal("a callback without a state answered", bare.StatusCode, bare.Header.Get("Location"))
 	}
 }

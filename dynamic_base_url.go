@@ -24,6 +24,9 @@ type dynamicBase struct {
 	https bool
 	// cookieHosts are the hostnames a shared cookie domain must cover.
 	cookieHosts []string
+	// hostOrigins counts the allowed-host origins at the start of
+	// Options.TrustedOrigins.
+	hostOrigins int
 }
 
 // errNoRequestOrigin is returned where a link needs the request's origin but
@@ -78,6 +81,7 @@ func prepareDynamicBaseURL(opts *Options) (*dynamicBase, error) {
 		allLoopback = allLoopback && loopbackHost(host)
 		prepared.cookieHosts = append(prepared.cookieHosts, cookieBaseHost(host))
 	}
+	prepared.hostOrigins = len(expanded)
 	opts.TrustedOrigins = append(expanded, opts.TrustedOrigins...)
 	if opts.BaseURL != "" {
 		fallback, _ := url.Parse(opts.BaseURL)

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
-	"strings"
 	"testing"
 
 	auth "github.com/Plain-Org/plain-auth"
@@ -89,16 +88,16 @@ func TestTrustedOriginHelpers(t *testing.T) {
 	}
 }
 
-// With DynamicBaseURL the fallback's origin comes first, then every allowed
-// host on the schemes it can serve.
+// With DynamicBaseURL every allowed host is listed on the schemes it can
+// serve, then the fallback's origin, then the configured origins.
 func TestTrustedOriginsWithDynamicBaseURL(t *testing.T) {
 	a := newHTTPAuth(t, auth.Options{DynamicBaseURL: &auth.DynamicBaseURLOptions{AllowedHosts: []string{"app.example", "localhost:3000"}, Fallback: "https://fallback.example"},
 		TrustedOrigins: []string{"https://static.example"}})
-	want := []string{"https://fallback.example", "https://app.example", "https://localhost:3000", "http://localhost:3000", "https://static.example"}
+	want := []string{"https://app.example", "https://localhost:3000", "http://localhost:3000", "https://fallback.example", "https://static.example"}
 	if got := a.TrustedOrigins(); !slices.Equal(got, want) {
 		t.Fatal("the trusted origins are", got)
 	}
-	if !a.IsTrustedOrigin("http://localhost:3000/cb", false) || a.IsTrustedOrigin("http://app.example", false) || !strings.HasPrefix(a.TrustedOrigins()[0], "https://fallback") {
+	if !a.IsTrustedOrigin("http://localhost:3000/cb", false) || a.IsTrustedOrigin("http://app.example", false) || !a.IsTrustedOrigin("https://fallback.example/cb", false) {
 		t.Fatal("the allowed hosts are not trusted on their schemes")
 	}
 }
