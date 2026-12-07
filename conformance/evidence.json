@@ -36997,6 +36997,12 @@
       "label": "Withhold the preference when the consent callback refuses while sign-up still succeeds, and set it when consent is present",
       "test": "plugins/lastlogin/lastlogin_test.go",
       "marker": "cookie recorded without consent"
+    },
+    {
+      "label": "Log a panicking consent callback and store no preference while the sign-up still succeeds with its session cookie",
+      "test": "plugins/lastlogin/lastlogin_test.go",
+      "marker": "session cookie %v, preference cookie %v",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/last-login-method.mdx#L315/Example": [
@@ -37105,6 +37111,12 @@
       "label": "Withhold the preference without a consent signal while sign-up still succeeds, and set it when the request carries consent",
       "test": "plugins/lastlogin/lastlogin_test.go",
       "marker": "cookie recorded without consent"
+    },
+    {
+      "label": "Store no preference when the consent callback panics while the sign-up still succeeds",
+      "test": "plugins/lastlogin/lastlogin_test.go",
+      "marker": "the panic was not logged",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/last-login-method.mdx#L454": [

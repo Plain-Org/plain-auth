@@ -1,6 +1,8 @@
 package lastlogin_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -41,6 +43,36 @@ func TestLastLoginCookieAndConsent(t *testing.T) {
 		if i == 1 && (method == nil || method.Value != "email" || method.MaxAge != 7200 || method.HttpOnly || !method.Secure) {
 			t.Fatalf("incorrect method cookie: %v", method)
 		}
+	}
+}
+
+// A panicking Allow stores no preference, is logged, and leaves the
+// sign-in successful with its session cookie.
+func TestLastLoginAllowPanic(t *testing.T) {
+	var logs bytes.Buffer
+	p := lastlogin.New(lastlogin.Options{Allow: func(*http.Request, string) bool { panic("consent service unavailable") }})
+	a, err := auth.New(auth.Options{Store: memory.New(), Secret: strings.Repeat("s", 32), BaseURL: "https://app.example", EmailAndPassword: true, Plugins: []auth.Plugin{p},
+		Logger: slog.New(slog.NewTextHandler(&logs, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/api/auth/sign-up/email", strings.NewReader(`{"email":"ada@example.test","name":"Ada","password":"test-password"}`))
+	r.Header.Set("Content-Type", "application/json")
+	a.ServeHTTP(w, r)
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	var session, method bool
+	for _, c := range w.Result().Cookies() {
+		session = session || strings.HasSuffix(c.Name, "session_token")
+		method = method || strings.HasSuffix(c.Name, "last_used_login_method")
+	}
+	if !session || method {
+		t.Fatalf("session cookie %v, preference cookie %v", session, method)
+	}
+	if !strings.Contains(logs.String(), "Allow panicked") {
+		t.Fatal("the panic was not logged", logs.String())
 	}
 }
 

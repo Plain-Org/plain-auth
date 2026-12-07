@@ -27,7 +27,11 @@ type Options struct {
 	// /callback/:id (also behind the OAuth proxy), google for One Tap,
 	// siwe, passkey, magic-link or email-otp.
 	Resolve func(*http.Request) string
-	Allow   func(*http.Request, string) bool
+	// Allow decides whether the browser preference is stored, for example
+	// after checking consent. A panic in it is logged and stores nothing;
+	// the sign-in still succeeds, as another runtime's throwing
+	// beforeStoreCookie leaves it.
+	Allow func(*http.Request, string) bool
 }
 
 func New(opts Options) auth.Plugin {
@@ -51,7 +55,7 @@ func New(opts Options) auth.Plugin {
 				e.Auth.Logger().ErrorContext(e.Request.Context(), "Could not save last login method")
 			}
 		}
-		if opts.Allow != nil && !opts.Allow(e.Request, method) {
+		if opts.Allow != nil && !allowed(e, opts.Allow, method) {
 			return
 		}
 		// The preference takes the session cookie's attributes, except that
@@ -90,6 +94,17 @@ func New(opts Options) auth.Plugin {
 		}
 	}
 	return p
+}
+
+// allowed asks the host's Allow and treats a panic as a refusal.
+func allowed(e auth.SessionCookieEvent, allow func(*http.Request, string) bool, method string) (ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+			e.Auth.Logger().ErrorContext(e.Request.Context(), "Last login method Allow panicked; the preference was not stored")
+		}
+	}()
+	return allow(e.Request, method)
 }
 
 func methodForRoute(route string) string {
