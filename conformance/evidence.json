@@ -54869,5 +54869,13 @@
       "marker": "got = await scenario(t, harness, {profile:{email:\"j.o@example.org\", verified:true, name:\"Jo\"}, asOwner:true, expect:\"/retry?error=email_does_not_match\"});",
       "complete": true
     }
+  ],
+  "docs/content/docs/reference/errors/account_already_linked_to_different_user.mdx#L18": [
+    {
+      "label": "Linking an identity another user owns answers account_already_linked_to_different_user, and once its owner unlinks it the other user can link it",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"linking the freed identity went to\", to)",
+      "complete": true
+    }
   ]
 }

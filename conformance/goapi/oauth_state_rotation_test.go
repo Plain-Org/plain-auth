@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -447,5 +448,95 @@ func TestOAuthDefaultCallback(t *testing.T) {
 	done.Body.Close()
 	if location := done.Header.Get("Location"); location != app.URL {
 		t.Fatal("a sign-in without callbackURL returned to", location)
+	}
+}
+
+// An identity linked to one user answers
+// account_already_linked_to_different_user when another user links it;
+// once its owner unlinks it, the other user can link it.
+func TestRelinkAfterUnlink(t *testing.T) {
+	provider := singleUseProvider(t)
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	var node *auth.Auth
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { node.ServeHTTP(w, r) }))
+	defer app.Close()
+	node, err = auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: app.URL, RateLimit: new(bool), EmailAndPassword: true, AllowDifferentEmails: true,
+		SocialProviders: map[string]auth.OAuthProvider{"local": {
+			Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: provider.URL + "/authorize", TokenURL: provider.URL + "/token"}},
+			Resolve: func(context.Context, *oauth2.Token, string) (auth.OAuthProfile, error) {
+				return auth.OAuthProfile{Subject: "shared", Email: "shared@example.org", EmailVerified: true, Name: "Shared"}, nil
+			},
+		}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(c *http.Client, path, body string) *http.Response {
+		t.Helper()
+		r, _ := http.NewRequest("POST", app.URL+"/api/auth"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", app.URL)
+		res, err := c.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	user := func(email string) *http.Client {
+		t.Helper()
+		jar, _ := cookiejar.New(nil)
+		c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		if res := post(c, "/sign-up/email", `{"name":"User","email":"`+email+`","password":"local fixture password"}`); res.StatusCode != 200 {
+			t.Fatal("sign-up answered", res.StatusCode)
+		}
+		return c
+	}
+	link := func(c *http.Client) string {
+		t.Helper()
+		res := post(c, "/link-social", `{"provider":"local","callbackURL":"/done","errorCallbackURL":"/oops"}`)
+		var started struct{ URL string }
+		_ = json.NewDecoder(res.Body).Decode(&started)
+		res.Body.Close()
+		authorized, err := c.Get(started.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authorized.Body.Close()
+		done, err := c.Get(authorized.Header.Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		done.Body.Close()
+		return done.Header.Get("Location")
+	}
+	first, second := user("first@example.org"), user("second@example.org")
+	if to := link(first); to != "/done" {
+		t.Fatal("the first link went to", to)
+	}
+	if to := link(second); to != "/oops?error=account_already_linked_to_different_user" {
+		t.Fatal("linking another user's identity went to", to)
+	}
+	listed, err := first.Get(app.URL + "/api/auth/list-accounts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var accounts []struct{ ID, ProviderID string }
+	_ = json.NewDecoder(listed.Body).Decode(&accounts)
+	listed.Body.Close()
+	var linked string
+	for _, a := range accounts {
+		if a.ProviderID == "local" {
+			linked = a.ID
+		}
+	}
+	if res := post(first, "/unlink-account", `{"accountId":"`+linked+`"}`); res.StatusCode != 200 {
+		data, _ := io.ReadAll(res.Body)
+		t.Fatal("unlinking answered", res.StatusCode, string(data))
+	}
+	if to := link(second); to != "/done" {
+		t.Fatal("linking the freed identity went to", to)
 	}
 }
