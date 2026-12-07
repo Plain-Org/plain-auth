@@ -30,7 +30,8 @@
       - `--adapter` — *not applicable: JavaScript only*
       - [ ] `--dialect`
         - [x] generate takes the target database from --dialect: it prints CREATE TABLE DDL for postgres, mysql and sqlite, refuses an unsupported value and fails without --dialect ([test](../../cmd/authctl/main_test.go#L50))
-    - [ ] Generate Without a Database Connection
+    - [x] Generate Without a Database Connection ([test](../../cmd/authctl/cli_options_test.go#L261))
+      - [x] authctl generate never connects to AUTH_DSN: a missing SQLite file or an unreachable server gives the same schema and no file ([test](../../cmd/authctl/cli_options_test.go#L261))
       - `schemaGeneratorOptions.adapter` — *not applicable: JavaScript only*
       - `schemaGeneratorOptions.dialect` — *not applicable: JavaScript only*
   - [ ] Migrate

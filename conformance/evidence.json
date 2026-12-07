@@ -26895,6 +26895,11 @@
       "label": "Provider discovery and signing-key requests do not follow redirects, so a redirected key set fails the sign-in and the redirect target is never contacted",
       "test": "providers/redirects_test.go",
       "marker": "t.Fatal(\"the key request followed a redirect\")"
+    },
+    {
+      "label": "A provider token endpoint's redirect is not followed on the code exchange or a refresh, so credentials never reach its target",
+      "test": "conformance/goapi/provider_redirects_test.go",
+      "marker": "t.Fatalf(\"a redirected refresh answered %d and reached the target %d times\", w.Code, elsewhere.Load())"
     }
   ],
   "docs/content/docs/concepts/users-accounts.mdx#L255": [
@@ -54533,6 +54538,50 @@
       "label": "A user create hook that refuses sign-up stops a social sign-in and stores nothing",
       "test": "conformance/goapi/database_decided_hooks_test.go",
       "marker": "t.Fatal(\"a refused social sign-up stored its user\")"
+    }
+  ],
+  "docs/content/docs/reference/errors/state_mismatch.mdx#L97": [
+    {
+      "label": "An OAuth flow answers state_mismatch once it expires, ten minutes after it starts, as a sealed cookie or a stored flow",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"an expired stored flow went to\", location)",
+      "complete": true
+    },
+    {
+      "label": "A sealed OAuth state is usable until it expires and answers state_mismatch after",
+      "test": "oauth_state_expiry_test.go",
+      "marker": "t.Fatal(\"an expired sealed state answered\", err)"
+    }
+  ],
+  "docs/content/docs/reference/errors/state_mismatch.mdx#L35": [
+    {
+      "label": "A stored OAuth flow past its ten minutes answers state_mismatch at the callback without a session",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"an expired stored flow started a session\")"
+    }
+  ],
+  "docs/content/docs/reference/errors/state_mismatch.mdx#L174": [
+    {
+      "label": "An OAuth flow that cannot be stored fails the sign-in start with 500 and sets no state cookie",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"a flow that could not be stored set a state cookie\")",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/expo.mdx#L226": [
+    {
+      "label": "A native app's request without Origin, Referer or fetch metadata and without cookies signs up, signs in and reads its session",
+      "test": "conformance/goapi/provider_redirects_test.go",
+      "marker": "t.Fatalf(\"%s: the session cookie did not read the user\", path)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/concepts/cli.mdx#L26": [
+    {
+      "label": "authctl generate never connects to AUTH_DSN: a missing SQLite file or an unreachable server gives the same schema and no file",
+      "test": "cmd/authctl/cli_options_test.go",
+      "marker": "t.Fatal(\"generate created the AUTH_DSN database file\")",
+      "complete": true
     }
   ]
 }

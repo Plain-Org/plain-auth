@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
@@ -174,6 +176,99 @@ func TestOAuthCallbackRoutes(t *testing.T) {
 			if res.StatusCode != 404 || res.Header.Get("Location") != "" {
 				t.Errorf("%s answered %d %q", path, res.StatusCode, res.Header.Get("Location"))
 			}
+		}
+	}
+}
+
+// laterFlows reads stored OAuth flows as if the callback came after the
+// flow expired.
+type laterFlows struct{ *sqlite.Store }
+
+func (s laterFlows) FindOAuthFlow(ctx context.Context, state, binding string, now time.Time) (auth.OAuthFlow, error) {
+	return s.Store.FindOAuthFlow(ctx, state, binding, now.Add(10*time.Minute+time.Second))
+}
+
+func (s laterFlows) ConsumeOAuthFlow(ctx context.Context, state, binding string, now time.Time) (auth.OAuthFlow, error) {
+	return s.Store.ConsumeOAuthFlow(ctx, state, binding, now.Add(10*time.Minute+time.Second))
+}
+
+// failingFlows cannot store a flow.
+type failingFlows struct{ *sqlite.Store }
+
+func (failingFlows) SaveOAuthFlow(context.Context, auth.OAuthFlow, time.Time) error {
+	return errors.New("verification table unavailable")
+}
+
+// A stored flow past its ten minutes answers state_mismatch at the callback,
+// and a flow that cannot be stored fails the sign-in start without a state
+// cookie.
+func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
+	provider := singleUseProvider(t)
+	inner, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inner.Close()
+	var node *auth.Auth
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { node.ServeHTTP(w, r) }))
+	defer app.Close()
+	build := func(store auth.Store) {
+		t.Helper()
+		node, err = auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: app.URL, RateLimit: new(bool),
+			SocialProviders: map[string]auth.OAuthProvider{"local": {
+				Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: provider.URL + "/authorize", TokenURL: provider.URL + "/token"}},
+				Resolve: func(context.Context, *oauth2.Token, string) (auth.OAuthProfile, error) {
+					return auth.OAuthProfile{Subject: "subject", Email: "social@example.org", EmailVerified: true, Name: "Social"}, nil
+				},
+			}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	startReq := func() *http.Response {
+		r, _ := http.NewRequest("POST", app.URL+"/api/auth/sign-in/social", bytes.NewReader([]byte(`{"provider":"local","callbackURL":"/home"}`)))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", app.URL)
+		res, err := c.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	build(laterFlows{inner})
+	res := startReq()
+	var started struct{ URL string }
+	_ = json.NewDecoder(res.Body).Decode(&started)
+	res.Body.Close()
+	authorized, err := c.Get(started.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authorized.Body.Close()
+	done, err := c.Get(authorized.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	done.Body.Close()
+	if location := done.Header.Get("Location"); location != app.URL+"/api/auth/error?error=state_mismatch" {
+		t.Fatal("an expired stored flow went to", location)
+	}
+	for _, cookie := range done.Cookies() {
+		if strings.HasSuffix(cookie.Name, "session_token") && cookie.MaxAge >= 0 && cookie.Value != "" {
+			t.Fatal("an expired stored flow started a session")
+		}
+	}
+	build(failingFlows{inner})
+	res = startReq()
+	res.Body.Close()
+	if res.StatusCode != 500 {
+		t.Fatal("a flow that could not be stored answered", res.StatusCode)
+	}
+	for _, cookie := range res.Cookies() {
+		if strings.HasSuffix(cookie.Name, "oauth_state") && cookie.MaxAge >= 0 && cookie.Value != "" {
+			t.Fatal("a flow that could not be stored set a state cookie")
 		}
 	}
 }

@@ -136,6 +136,7 @@
   - Configure Metro Bundler — *not applicable: JavaScript only*
   - [ ] Usage
     - [ ] Authenticating Users
+      - [x] A native app's request without Origin, Referer or fetch metadata and without cookies signs up, signs in and reads its session ([test](../../conformance/goapi/provider_redirects_test.go#L143))
       - [ ] Social Sign-In
       - [ ] IdToken Sign-In
         - [x] With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise ([test](../../conformance/apple-native.mjs#L37))

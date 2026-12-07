@@ -228,3 +228,36 @@ func TestInfoCopy(t *testing.T) {
 		}
 	}
 }
+
+// generate never connects to AUTH_DSN: with a missing SQLite file or an
+// unreachable PostgreSQL server it prints the same schema, and creates no
+// database file.
+func TestGenerateWithoutDatabase(t *testing.T) {
+	dir := t.TempDir()
+	fields := filepath.Join(dir, "fields.json")
+	if err := os.WriteFile(fields, []byte(`{"plan":{"type":"string","required":false}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	userFields, err := schema.ReadUserFields(strings.NewReader(`{"plan":{"type":"string","required":false}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "absent.db")
+	for dialect, dsn := range map[string]string{"sqlite": missing, "postgres": "postgres://nobody:none@127.0.0.1:1/absent?connect_timeout=1"} {
+		t.Setenv("AUTH_DSN", dsn)
+		var out, stderr bytes.Buffer
+		if err := run(t.Context(), []string{"generate", "--dialect", dialect, "--plugins", "admin", "--user-fields", fields}, &out, &stderr); err != nil {
+			t.Fatalf("%s generate needed a database: %v %s", dialect, err, stderr.String())
+		}
+		want, err := schema.GenerateWithAdditionalFields(dialect, []string{"admin"}, schema.AdditionalFields{User: userFields})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != want {
+			t.Fatalf("%s generate printed another schema", dialect)
+		}
+	}
+	if _, err := os.Stat(missing); !os.IsNotExist(err) {
+		t.Fatal("generate created the AUTH_DSN database file")
+	}
+}
