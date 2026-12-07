@@ -18988,6 +18988,12 @@
       "label": "Recheck current credentials, session and resource state and surface key-store failures on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_signed_introspection_test.go",
       "marker": "func TestSignedAccessIntrospection("
+    },
+    {
+      "label": "Add contributed claims to an opaque access token's introspection below resource and issuer claims, and none to a refresh token's",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "a refresh token's introspection carried contributed claims",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L400/`introspect`": [
@@ -52170,6 +52176,12 @@
       "label": "Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL; opaque introspection does not add them yet",
       "test": "adapters/sqlstore/oauth_machine_resources_test.go",
       "marker": "t.Fatal(\"the contributed access token claims were not layered\", claims)"
+    },
+    {
+      "label": "Run the host's access-token claims at opaque-token introspection with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "introspection did not carry the contributed claims under the resource's and issuer's",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthClaimExtensionInput": [
@@ -58179,6 +58191,11 @@
       "label": "Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges",
       "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
       "marker": "%s claims for %s got scopes %v and metadata %v"
+    },
+    {
+      "label": "Give CustomAccessTokenClaims the consent tenant at opaque introspection",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "introspection gave the callback %+v"
     }
   ],
   "plugin-symbol/organization/OrganizationOptions/ac": [
@@ -58243,6 +58260,35 @@
       "test": "plugins/oauthprovider/request_state_test.go",
       "marker": "func TestRequestStateFrom(",
       "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/reference.mdx#L487": [
+    {
+      "label": "Recompute extension and host access-token claims when an opaque access token is introspected, without a grant type or session",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "introspection gave the callback %+v",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/resource-server.mdx#L152/Claims": [
+    {
+      "label": "Recompute contributed claims at opaque introspection",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "func TestOpaqueIntrospectionClaims("
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/tokens.mdx#L226": [
+    {
+      "label": "Run CustomAccessTokenClaims at opaque introspection with the consent tenant and the user",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "the host's callback ran %d times at introspection"
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/tokens.mdx#L241": [
+    {
+      "label": "Run extension AccessTokenClaims at opaque introspection with the client's metadata",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "func TestOpaqueIntrospectionClaims("
     }
   ]
 }

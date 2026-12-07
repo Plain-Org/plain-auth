@@ -25,12 +25,14 @@ type OpaqueAccessIntrospectionStore interface {
 type OpaqueAccessTokenRecord struct {
 	MachineTokenRecord
 	ClientID, UserID, SessionID string
-	SessionExpiresAt            time.Time
-	SubjectType                 string
-	RedirectURIs, Resources     []string
-	Confirmation                map[string]any
-	ResourceClaims              map[string]json.RawMessage
-	RequestedUserInfoClaims     []string
+	// ReferenceID is the tenant the grant's consent was given for.
+	ReferenceID             string
+	SessionExpiresAt        time.Time
+	SubjectType             string
+	RedirectURIs, Resources []string
+	Confirmation            map[string]any
+	ResourceClaims          map[string]json.RawMessage
+	RequestedUserInfoClaims []string
 }
 
 func opaqueAccessClaims(token *OpaqueAccessTokenRecord, digest, issuer, userInfoURL string) map[string]any {

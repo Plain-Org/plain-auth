@@ -1,0 +1,122 @@
+package sqlstore
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	auth "github.com/Plain-Org/plain-auth"
+	op "github.com/Plain-Org/plain-auth/plugins/oauthprovider"
+	"github.com/Plain-Org/plain-auth/schema"
+)
+
+// Introspecting an opaque access token re-derives the extensions' and the
+// host's access-token claims from the stored grant, without a grant type
+// or session, below the resource's and the issuer's claims; a refresh
+// token's introspection carries none.
+func TestOpaqueIntrospectionClaims(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			write := func(q string, args ...any) {
+				t.Helper()
+				_, err := s.db.ExecContext(ctx, s.bind(q), args...)
+				must(err)
+			}
+			now := time.Now().UTC().Truncate(time.Second)
+			write(`INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt") VALUES ('owner','Owner','owner@example.test',?,?,?)`, true, s.date(now), s.date(now))
+			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','browser',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
+			const secret = "introspection-claims-secret"
+			digest := sha256.Sum256([]byte(secret))
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata") VALUES ('app','app',?,'client_secret_post','[]',?,?,?)`,
+				base64.RawURLEncoding.EncodeToString(digest[:]), `["reports","offline_access"]`, `["authorization_code","refresh_token"]`, `{"tier":"gold"}`)
+			write(`INSERT INTO "oauthResource" ("id","identifier","name","customClaims") VALUES ('urn:reports','urn:reports','Reports',?)`, `{"plan":"resource"}`)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:reports','app')`)
+
+			var mu sync.Mutex
+			var inputs []op.TokenClaimsInput
+			p, err := op.New(op.Options{Scopes: []string{"reports", "offline_access"},
+				Tokens: op.TokenOptions{CustomAccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
+					mu.Lock()
+					defer mu.Unlock()
+					inputs = append(inputs, in)
+					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test"}, nil
+				}},
+				Extensions: []op.Extension{{AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}, nil
+				}}}})
+			must(err)
+			const origin = "https://introspection-claims.example.test"
+			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("i", 40), Store: s, Plugins: []auth.Plugin{p}, RateLimit: new(bool)})
+			must(err)
+			verifier := strings.Repeat("v", 64)
+			sum := sha256.Sum256([]byte(verifier))
+			raw := rand.Text()
+			codeDigest := sha256.Sum256([]byte(raw))
+			value, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": "owner", "sessionId": "sid", "referenceId": "tenant-a", "authTime": now.UnixMilli(), "resource": []string{"urn:reports"},
+				"query": map[string]any{"client_id": "app", "scope": "reports offline_access", "code_challenge_method": "S256", "code_challenge": base64.RawURLEncoding.EncodeToString(sum[:])}})
+			must(err)
+			write(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`,
+				rand.Text(), base64.RawURLEncoding.EncodeToString(codeDigest[:]), string(value), s.date(now), s.date(now), s.date(now.Add(time.Minute)))
+			post := func(path string, form url.Values) map[string]any {
+				t.Helper()
+				form.Set("client_id", "app")
+				form.Set("client_secret", secret)
+				req := httptest.NewRequest("POST", origin+"/api/auth"+path, strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var body map[string]any
+				must(json.Unmarshal(out.Body.Bytes(), &body))
+				if out.Code != 200 {
+					t.Fatal(path, out.Code, body)
+				}
+				return body
+			}
+			tokens := post("/oauth2/token", url.Values{"grant_type": {"authorization_code"}, "code": {raw}, "code_verifier": {verifier}, "resource": {"urn:reports"}})
+			if strings.Count(tokens["access_token"].(string), ".") == 2 {
+				t.Fatal("the access token is not opaque")
+			}
+			mu.Lock()
+			issued := len(inputs)
+			mu.Unlock()
+			claims := post("/oauth2/introspect", url.Values{"token": {tokens["access_token"].(string)}})
+			if claims["active"] != true || claims["tier"] != `"gold"` || claims["user_email"] != "owner@example.test" || claims["plan"] != "resource" ||
+				claims["iss"] != origin+"/api/auth" || claims["client_id"] != "app" {
+				t.Fatal("introspection did not carry the contributed claims under the resource's and issuer's", claims)
+			}
+			mu.Lock()
+			if len(inputs) != issued+1 {
+				t.Fatalf("the host's callback ran %d times at introspection", len(inputs)-issued)
+			}
+			in := inputs[len(inputs)-1]
+			mu.Unlock()
+			if in.GrantType != "" || in.SessionID != "" || in.ReferenceID != "tenant-a" || in.ClientID != "app" || in.User == nil || in.User.ID != "owner" ||
+				!slices.Equal(in.Resources, []string{"urn:reports"}) || !slices.Contains(in.Scopes, "reports") {
+				t.Fatalf("introspection gave the callback %+v", in)
+			}
+			refresh := post("/oauth2/introspect", url.Values{"token": {tokens["refresh_token"].(string)}, "token_type_hint": {"refresh_token"}})
+			if refresh["active"] != true || refresh["tier"] != nil || refresh["user_email"] != nil {
+				t.Fatal("a refresh token's introspection carried contributed claims", refresh)
+			}
+		})
+	}
+}
