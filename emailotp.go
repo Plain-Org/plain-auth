@@ -318,6 +318,9 @@ type EmailOTPSignInInput struct {
 	OTP              string         `json:"otp"`
 	Name             string         `json:"name,omitempty"`
 	Image            *string        `json:"image,omitempty"`
+	// phoneNumberSet records a phone number in the request body, which a new
+	// account refuses while the phone number plugin is enabled.
+	phoneNumberSet bool
 }
 
 // SignInEmailOTP consumes a sign-in code and creates a session.
@@ -328,6 +331,14 @@ func (a *Auth) SignInEmailOTP(ctx context.Context, in EmailOTPSignInInput, meta 
 	if len([]rune(in.Name)) > 255 {
 		return AuthResult{}, validationError("Invalid name")
 	}
+	allowSignUp := !a.emailOTP.DisableSignUp
+	// A new account refuses a phone number after the code is spent, as with
+	// the other runtime. A store that cannot refuse registration data after
+	// spending the code gets the refusal first.
+	refusePhone := allowSignUp && in.phoneNumberSet && a.phoneNumber != nil
+	if _, ok := a.opts.Store.(EmailOTPRegistrationStore); refusePhone && !ok {
+		return AuthResult{}, errPhoneNumberCannotBeSet()
+	}
 	session, _ := a.newSession("", meta)
 	request, err := a.emailOTPRequest(in.Email, OTPSignIn)
 	if err != nil {
@@ -337,10 +348,13 @@ func (a *Auth) SignInEmailOTP(ctx context.Context, in EmailOTPSignInInput, meta 
 	if err != nil {
 		return AuthResult{}, err
 	}
-	act := EmailOTPAction{AllowSignUp: !a.emailOTP.DisableSignUp, Session: session, NewUser: User{ID: randomID(), Name: in.Name, Image: in.Image}}
+	act := EmailOTPAction{AllowSignUp: allowSignUp, Session: session, NewUser: User{ID: randomID(), Name: in.Name, Image: in.Image}}
 	var registration EmailOTPRegistrationFields
-	if act.AllowSignUp && len(a.opts.UserAdditionalFields) > 0 {
+	if act.AllowSignUp && (len(a.opts.UserAdditionalFields) > 0 || refusePhone) {
 		registration = func() (UserFieldValues, error) {
+			if refusePhone {
+				return UserFieldValues{}, errPhoneNumberCannotBeSet()
+			}
 			if _, collision := in.AdditionalFields["otp"]; collision {
 				return UserFieldValues{}, validationError("Additional user field otp conflicts with the verification code")
 			}
@@ -501,6 +515,9 @@ func (a *Auth) serveEmailOTP(c EndpointContext, path string) (any, error) {
 		// "otp" as the name of an unrelated profile field.
 		delete(fields, "otp")
 		in := EmailOTPSignInInput{Email: email, OTP: code, AdditionalFields: fields}
+		if value, present := c.Body["phoneNumber"]; present && value != nil && value != "" {
+			in.phoneNumberSet = true
+		}
 		if _, ok := c.Body["name"]; ok {
 			in.Name, err = requiredString(c.Body, "name")
 			if err != nil {

@@ -131,6 +131,7 @@
       - [x] Refuse a profile update that sets a non-null phone number ([test](../../../adapters/sqlstore/phone_accounts_test.go#L122))
       - [x] Refuse an email sign-up that carries a phone number ([test](../../../adapters/sqlstore/phone_accounts_test.go#L159))
       - [x] Let another account verify and claim a number its previous owner released, on both servers ([test](../../../conformance/phone-contract.mjs#L67))
+      - [x] Refuse a phone number on an email-code sign-up, spending the code and creating no user, while an existing account signs in without one ([test](../../../adapters/sqlstore/phone_email_otp_test.go#L62))
     - [x] Disable Session Creation ([test](../../../adapters/sqlstore/phone_accounts_test.go#L91))
       - [x] Verify without granting a session ([test](../../../adapters/sqlstore/phone_accounts_test.go#L82))
       - [x] Issue a session when a phone code is verified without disableSession ([test](../../../adapters/sqlstore/phone_accounts_test.go#L91))

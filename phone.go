@@ -248,3 +248,9 @@ func (a *Auth) ConsumePhoneNumberOTP(ctx context.Context, number, code string) e
 	}
 	return err
 }
+
+// errPhoneNumberCannotBeSet refuses a phone number sent with a new account:
+// only the phone number plugin's verified path sets one.
+func errPhoneNumberCannotBeSet() error {
+	return &APIError{400, "PHONE_NUMBER_CANNOT_BE_SET", "Phone number can only be set by verifying it"}
+}

@@ -383,7 +383,7 @@ func (a *Auth) handleEmail(route string, w http.ResponseWriter, r *http.Request,
 	var err error
 	if signup {
 		if value, present := body["phoneNumber"]; a.phoneNumber != nil && present && value != nil && value != "" {
-			return nil, &APIError{400, "PHONE_NUMBER_CANNOT_BE_SET", "Phone number can only be set by verifying it"}
+			return nil, errPhoneNumberCannotBeSet()
 		}
 		in := SignUpInput{AdditionalFields: a.userFieldInput(body), Name: body["name"].(string), Email: email, Password: password, Image: image, refused: a.refusedUserField(body, true)}
 		if a.username != nil {

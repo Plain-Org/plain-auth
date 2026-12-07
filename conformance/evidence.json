@@ -11086,6 +11086,11 @@
       "label": "Let another account verify and claim a number its previous owner released, on both servers",
       "test": "conformance/phone-contract.mjs",
       "marker": "assert.equal(linked.data.user.phoneNumberVerified,true);"
+    },
+    {
+      "label": "Refuse a phone number on an email-code sign-up, spending the code and creating no user, while an existing account signs in without one",
+      "test": "adapters/sqlstore/phone_email_otp_test.go",
+      "marker": "a new account accepted a phone number"
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L248": [
