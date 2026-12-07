@@ -309,6 +309,30 @@ func TestResolverOptions(t *testing.T) {
 	if _, err := bound.resolve(t.Context(), nil); err == nil || !strings.Contains(err.Error(), "client_uri value") {
 		t.Fatal("the origin-bound fields did not reach the fetch", err)
 	}
+	// By default only the logout redirects are bound to the client's
+	// origin, a reverse-domain scheme counting as the client's own; an
+	// empty list binds nothing.
+	for _, tc := range []struct {
+		opts    Options
+		members string
+		refused bool
+	}{
+		{Options{}, `"post_logout_redirect_uris":["https://other.example.test/bye"]`, true},
+		{Options{}, `"post_logout_redirect_uris":["myapp://other.example/logout"]`, true},
+		{Options{}, `"post_logout_redirect_uris":["com.example.app:/logout"]`, false},
+		{Options{}, `"client_uri":"https://www.example.test/","logo_uri":"https://cdn.example.test/logo.png","tos_uri":"https://legal.example.test/tos","policy_uri":"https://legal.example.test/policy"`, false},
+		{Options{OriginBoundFields: []string{}}, `"post_logout_redirect_uris":["https://other.example.test/bye"]`, false},
+	} {
+		h := newHarness(t, tc.opts)
+		members := tc.members
+		h.respond = func(*http.Request) (*http.Response, error) {
+			return answer(200, "application/json", `{"client_id":"`+id+`",`+members+`}`), nil
+		}
+		_, err := h.resolve(t.Context(), nil)
+		if tc.refused != (err != nil) || tc.refused && !strings.Contains(err.Error(), "must have the same origin as client_id") {
+			t.Errorf("origin binding of %s with %v: %v", members, tc.opts.OriginBoundFields, err)
+		}
+	}
 }
 
 // A fresh entry the stored client matches returns the stored client without

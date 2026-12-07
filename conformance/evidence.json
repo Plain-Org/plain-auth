@@ -58164,5 +58164,21 @@
       "marker": "each remote verification did not make exactly one introspection call",
       "complete": true
     }
+  ],
+  "plugin-symbol/cimd/CimdOptions/originBoundFields": [
+    {
+      "label": "Through the discovery, bind only logout redirects by default, exempt the client's reverse-domain scheme, accept cross-origin client, logo, terms and policy URIs, and bind nothing with an empty list",
+      "test": "plugins/cimd/resolver_test.go",
+      "marker": "origin binding of %s with %v: %v",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/cimd.mdx#L153/`cimdOptionsType.originBoundFields`": [
+    {
+      "label": "Through the discovery, bind only logout redirects by default, exempt the client's reverse-domain scheme, accept cross-origin client, logo, terms and policy URIs, and bind nothing with an empty list",
+      "test": "plugins/cimd/resolver_test.go",
+      "marker": "origin binding of %s with %v: %v",
+      "complete": true
+    }
   ]
 }
