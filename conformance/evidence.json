@@ -5240,6 +5240,12 @@
       "label": "Mail a new code on resend when reuse is configured with hashed storage, and refuse the earlier code",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "hashed resend failed to rotate"
+    },
+    {
+      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/EmailOTPOptions/changeEmail": [
@@ -39324,6 +39330,12 @@
       "label": "With verification hooks, a reuse resend stores the code again under a new ID with its attempts, running the create hooks",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "// A reuse resend stores the code again under a new ID, keeping its attempts."
+    },
+    {
+      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/RequiredEmailOTPOptions/changeEmail": [
@@ -40253,6 +40265,12 @@
       "label": "Resend the same encrypted code with its attempt count kept when reuse is configured",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "delivery.OTP != firstCode || strings.Contains(state, firstCode)"
+    },
+    {
+      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L423/`\"reuse\"`": [
@@ -40265,6 +40283,12 @@
       "label": "Send a new code on resend when codes are hashed, even with reuse configured",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "if prior == delivery.OTP {"
+    },
+    {
+      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L441/`storeOTP`": [

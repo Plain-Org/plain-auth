@@ -235,3 +235,74 @@ func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {
 		})
 	}
 }
+
+// A reuse resend mails the same code and extends its expiry; once the code's
+// wrong guesses are spent, or it has expired, a resend mails a fresh code
+// that works while the old one is refused. Plain and encrypted storage.
+func TestEmailOTPReuseResends(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		for _, storage := range []string{"plain", "encrypted"} {
+			t.Run(dialect+"/"+storage, func(t *testing.T) {
+				var mu sync.Mutex
+				n := 0
+				h := newEmailOTPHarness(t, dialect, emailotp.Options{ResendStrategy: "reuse", StoreOTP: storage, GenerateOTP: func(context.Context, string, auth.EmailOTPPurpose) (string, error) {
+					mu.Lock()
+					defer mu.Unlock()
+					n++
+					return strings.Repeat(string(rune('0'+n)), 6), nil
+				}})
+				signIn := func(email, otp string) emailOTPAnswer {
+					return h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": otp}, "")
+				}
+				// The same code comes back, valid again for the full lifetime.
+				const email = "reuse@example.test"
+				first := h.send(email, "sign-in")
+				if h.store != nil {
+					s := h.store
+					if _, err := s.db.ExecContext(t.Context(), s.bind(`UPDATE "verification" SET "expiresAt"=? WHERE "identifier"=?`), s.date(time.Now().Add(time.Minute)), "sign-in-otp-"+email); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if again := h.send(email, "sign-in"); again != first {
+					t.Fatalf("a reuse resend mailed %q, want %q", again, first)
+				}
+				if h.store != nil {
+					var expires time.Time
+					s := h.store
+					if err := s.db.QueryRowContext(t.Context(), s.bind(`SELECT "expiresAt" FROM "verification" WHERE "identifier"=?`), "sign-in-otp-"+email).Scan(&expires); err != nil {
+						t.Fatal(err)
+					}
+					if time.Until(expires) < 4*time.Minute {
+						t.Fatal("a reuse resend did not extend the code's expiry:", time.Until(expires))
+					}
+				}
+				// Spent wrong guesses: a fresh code.
+				for range 3 {
+					expectOTPAnswer(t, "a wrong guess", signIn(email, "000000"), 400, "INVALID_OTP", "Invalid OTP")
+				}
+				fresh := h.send(email, "sign-in")
+				if fresh == first {
+					t.Fatal("a resend after the guesses were spent reused the code")
+				}
+				expectOTPAnswer(t, "the exhausted code", signIn(email, first), 400, "INVALID_OTP", "Invalid OTP")
+				if got := signIn(email, fresh); got.Status != 200 {
+					t.Fatal("the fresh code did not sign in", got)
+				}
+				// Expired: a fresh code.
+				if h.store != nil {
+					const later = "expired-reuse@example.test"
+					old := h.send(later, "sign-in")
+					h.expire("sign-in", later)
+					renewed := h.send(later, "sign-in")
+					if renewed == old {
+						t.Fatal("a resend after expiry reused the code")
+					}
+					expectOTPAnswer(t, "the expired code", signIn(later, old), 400, "INVALID_OTP", "Invalid OTP")
+					if got := signIn(later, renewed); got.Status != 200 {
+						t.Fatal("the code mailed after expiry did not sign in", got)
+					}
+				}
+			})
+		}
+	}
+}
