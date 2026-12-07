@@ -29590,6 +29590,12 @@
       "label": "Paybin authorizes and exchanges at a custom HTTPS issuer and refuses an http, query or fragment issuer",
       "test": "providers/issuer_test.go",
       "marker": "t.Fatal(\"Paybin did not use the custom issuer:\", target)"
+    },
+    {
+      "label": "A Paybin provider at a custom issuer discovers its signing keys, exchanges at its token endpoint and signs in with the ID token it issued, while a token from the public issuer is refused",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Fatalf(\"a token from %s went to %q, want %q\", tc.tokenIssuer, got, tc.want)",
+      "complete": true
     }
   ],
   "provider-option/paypal/clientId": [

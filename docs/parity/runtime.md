@@ -494,9 +494,10 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [ ] `paybin`
     - [x] `clientId` ([test](../../providers/issuer_test.go#L62))
       - [x] Send the configured client ID and secret in the browser code exchange for Paybin, Twitch and Cognito ([test](../../providers/issuer_test.go#L62))
-    - [ ] `issuer`
+    - [x] `issuer` ([test](../../providers/issuer_test.go#L340))
       - [x] Use https://idp.paybin.io for authorization, the code exchange and signing-key discovery when no Paybin issuer is given ([test](../../providers/issuer_test.go#L27))
       - [x] Paybin authorizes and exchanges at a custom HTTPS issuer and refuses an http, query or fragment issuer ([test](../../providers/issuer_test.go#L263))
+      - [x] A Paybin provider at a custom issuer discovers its signing keys, exchanges at its token endpoint and signs in with the ID token it issued, while a token from the public issuer is refused ([test](../../providers/issuer_test.go#L340))
   - [ ] `paypal`
     - [x] `clientId` ([test](../../providers/catalog_test.go#L79))
       - [x] Authenticate each catalog provider's browser code exchange with the configured client ID and secret ([test](../../providers/catalog_test.go#L79))

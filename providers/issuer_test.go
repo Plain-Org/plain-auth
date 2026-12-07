@@ -302,3 +302,42 @@ func TestCognitoAdditionalClientIDs(t *testing.T) {
 		}
 	}
 }
+
+// A Paybin provider at a custom issuer discovers that issuer's signing keys,
+// exchanges the code at its token endpoint and verifies the ID token it
+// issued; a token from the public issuer is refused.
+func TestPaybinCustomIssuerSignIn(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const issuer = "https://idp.example.org"
+	for _, tc := range []struct{ tokenIssuer, want string }{{issuer, "/done"}, {"https://idp.paybin.io", "/oops?error=unable_to_get_user_info"}} {
+		p, err := Paybin("client", "secret", issuer+"/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var nonce string
+		p.CustomizeAuthorization = func(u *url.URL) { nonce = u.Query().Get("nonce") }
+		p.HTTPClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			var body any
+			switch r.URL.String() {
+			case issuer + "/.well-known/openid-configuration":
+				body = map[string]any{"issuer": issuer, "authorization_endpoint": issuer + "/oauth2/authorize", "token_endpoint": issuer + "/oauth2/token", "jwks_uri": issuer + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}}
+			case issuer + "/keys":
+				body = map[string]any{"keys": []any{map[string]string{"kty": "RSA", "alg": "RS256", "use": "sig", "n": base64.RawURLEncoding.EncodeToString(key.N.Bytes()), "e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes())}}}
+			case issuer + "/oauth2/token":
+				raw := signedClaims(t, key, tc.tokenIssuer, "pay-1", nonce, map[string]any{"email": "payer@example.org", "email_verified": true, "name": "Payer"})
+				body = map[string]any{"access_token": "access", "token_type": "bearer", "expires_in": 3600, "id_token": raw}
+			default:
+				t.Fatalf("unexpected Paybin request %s", r.URL)
+			}
+			data, _ := json.Marshal(body)
+			return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(bytes.NewReader(data))}, nil
+		})}
+		f := runBrowserFlow(t, "paybin", p)
+		if got := f.callback.Header().Get("Location"); got != tc.want {
+			t.Fatalf("a token from %s went to %q, want %q", tc.tokenIssuer, got, tc.want)
+		}
+	}
+}
