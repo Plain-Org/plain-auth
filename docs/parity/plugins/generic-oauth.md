@@ -667,8 +667,9 @@
     - [x] Map User Info Fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
-    - [ ] Accessing Raw Token Data
+    - [x] Accessing Raw Token Data ([test](../../../conformance/goapi/oauth_raw_token_test.go#L92))
       - [x] Read the openid field from WeChat's token response and send it with the profile request ([test](../../../providers/catalog_test.go#L100))
+      - [x] Read raw fields of the standard code exchange's token response in Resolve through the token's Extra, and sign in with the provider user ID found there ([test](../../../conformance/goapi/oauth_raw_token_test.go#L92))
     - [x] IDP-Initiated Flows ([test](../../../conformance/goapi/oauth_idp_initiated_test.go#L39))
       - [x] AllowIdPInitiated restarts a callback with a code and no state as a fresh authorization with new state, nonce and PKCE, without exchanging the code, and the restarted sign-in completes toward BaseURL; an empty, unknown or missing state still fails, a form POST without state goes through the GET callback, and a provider without the setting answers state_not_found ([test](../../../conformance/goapi/oauth_idp_initiated_test.go#L39))
     - [x] Error Handling ([test](../../../conformance/goapi/oauth_callback_errors_test.go#L114))

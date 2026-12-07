@@ -35920,6 +35920,12 @@
       "label": "Read the openid field from WeChat's token response and send it with the profile request",
       "test": "providers/catalog_test.go",
       "marker": "t.Fatal(\"WeChat profile requirements\")"
+    },
+    {
+      "label": "Read raw fields of the standard code exchange's token response in Resolve through the token's Extra, and sign in with the provider user ID found there",
+      "test": "conformance/goapi/oauth_raw_token_test.go",
+      "marker": "no account with the provider user ID from the token response: %+v",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L563": [
