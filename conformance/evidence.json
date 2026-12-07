@@ -54782,5 +54782,13 @@
       "marker": "t.Errorf(\"a Cognito ID token for audience %q answered %d %s\", aud, res.Code, res.Body)",
       "complete": true
     }
+  ],
+  "docs/content/docs/reference/errors/no_callback_url.mdx#L6": [
+    {
+      "label": "A sign-in without callbackURL returns to the base URL, so every stored or sealed flow carries a callback URL and a callback never lacks one",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"a sign-in without callbackURL returned to\", location)",
+      "complete": true
+    }
   ]
 }

@@ -377,3 +377,53 @@ func TestOAuthCallbackForRemovedProvider(t *testing.T) {
 		t.Fatal("a callback without a state answered", bare.StatusCode, bare.Header.Get("Location"))
 	}
 }
+
+// A sign-in without callbackURL returns to the base URL, as in another
+// runtime, so every flow carries a callback URL and no_callback_url cannot
+// occur.
+func TestOAuthDefaultCallback(t *testing.T) {
+	provider := singleUseProvider(t)
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	var node *auth.Auth
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { node.ServeHTTP(w, r) }))
+	defer app.Close()
+	node, err = auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: app.URL, RateLimit: new(bool),
+		SocialProviders: map[string]auth.OAuthProvider{"local": {
+			Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: provider.URL + "/authorize", TokenURL: provider.URL + "/token"}},
+			Resolve: func(context.Context, *oauth2.Token, string) (auth.OAuthProfile, error) {
+				return auth.OAuthProfile{Subject: "subject", Email: "social@example.org", EmailVerified: true, Name: "Social"}, nil
+			},
+		}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	r, _ := http.NewRequest("POST", app.URL+"/api/auth/sign-in/social", bytes.NewReader([]byte(`{"provider":"local"}`)))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Origin", app.URL)
+	res, err := c.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var started struct{ URL string }
+	_ = json.NewDecoder(res.Body).Decode(&started)
+	res.Body.Close()
+	authorized, err := c.Get(started.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authorized.Body.Close()
+	done, err := c.Get(authorized.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	done.Body.Close()
+	if location := done.Header.Get("Location"); location != app.URL {
+		t.Fatal("a sign-in without callbackURL returned to", location)
+	}
+}

@@ -87,7 +87,8 @@
 ## no_callback_url
 
 - [ ] no_callback_url
-  - [ ] What is it?
+  - [x] What is it? ([test](../../conformance/goapi/oauth_state_rotation_test.go#L427))
+    - [x] A sign-in without callbackURL returns to the base URL, so every stored or sealed flow carries a callback URL and a callback never lacks one ([test](../../conformance/goapi/oauth_state_rotation_test.go#L427))
   - [ ] Common Causes
   - [ ] How to resolve
     - [ ] Start the flow through authentication
