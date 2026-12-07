@@ -191,7 +191,7 @@
     - [ ] How to fix
   - [ ] `state_security_mismatch` - state not persisted correctly (database strategy)
     - [ ] Common causes
-      - [x] The OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow ([test](../../conformance/goapi/oauth_state_rotation_test.go#L102))
+      - [x] Outside the OAuth proxy, the OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow; a proxied preview keeps ten ([test](../../conformance/goapi/oauth_state_rotation_test.go#L102))
       - [x] A callback whose browser sends no state cookie, as when cookies are blocked or the domain differs, answers state_mismatch ([test](../../conformance/goapi/oauth_state_test.go#L179))
       - [x] A callback carrying another tab's state cookie answers state_mismatch ([test](../../conformance/goapi/oauth_state_test.go#L200))
     - [ ] How to fix

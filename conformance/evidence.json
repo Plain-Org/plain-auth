@@ -54705,7 +54705,7 @@
   ],
   "docs/content/docs/reference/errors/state_mismatch.mdx#L138": [
     {
-      "label": "The OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow",
+      "label": "Outside the OAuth proxy, the OAuth state cookie lives five minutes beside a stored flow, shorter than the ten-minute flow, and ten minutes when it holds the flow; a proxied preview keeps ten",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
       "marker": "t.Errorf(\"the %s state cookie lives %d seconds, want %d\", strategy, maxAge, want)"
     },
