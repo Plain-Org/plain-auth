@@ -54901,5 +54901,21 @@
       "marker": "t.Fatal(\"linking the freed identity went to\", to)",
       "complete": true
     }
+  ],
+  "docs/content/docs/authentication/paypal.mdx#L69/`requestShippingAddress`": [
+    {
+      "label": "An address PayPal returns stays in the account's raw profile and account-info data, so the option another runtime declares but never reads needs no counterpart",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"the PayPal address is not in the profile: %+v\", info.Data)",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/authentication/paypal.mdx#L108/`requestShippingAddress`": [
+    {
+      "label": "An address PayPal returns stays in the account's raw profile and account-info data, so the option another runtime declares but never reads needs no counterpart",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"the PayPal address is not in the profile: %+v\", info.Data)",
+      "complete": true
+    }
   ]
 }

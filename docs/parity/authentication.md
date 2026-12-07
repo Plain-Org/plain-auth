@@ -786,7 +786,8 @@
     - [ ] Options
       - [x] `environment` ([test](../../providers/catalog_options_test.go#L43))
         - [x] The sandbox endpoints by default and the live ones with Live ([test](../../providers/catalog_options_test.go#L43))
-      - [ ] `requestShippingAddress`
+      - [x] `requestShippingAddress` ([test](../../providers/preset_cases_test.go#L404))
+        - [x] An address PayPal returns stays in the account's raw profile and account-info data, so the option another runtime declares but never reads needs no counterpart ([test](../../providers/preset_cases_test.go#L404))
   - [x] Sign In with PayPal ([test](../../providers/catalog_test.go#L21))
     - [x] PayPal sign-in/social, callback code exchange and get-session complete against local fixtures with the expected user and account data ([test](../../providers/catalog_test.go#L21))
     - [x] `provider` ([test](../../providers/catalog_test.go#L163))
@@ -794,7 +795,8 @@
   - [ ] Additional Options:
     - [x] `environment` ([test](../../providers/catalog_options_test.go#L43))
       - [x] The sandbox is the default environment and Live selects the live endpoints ([test](../../providers/catalog_options_test.go#L43))
-    - [ ] `requestShippingAddress`
+    - [x] `requestShippingAddress` ([test](../../providers/preset_cases_test.go#L404))
+      - [x] An address PayPal returns stays in the account's raw profile and account-info data, so the option another runtime declares but never reads needs no counterpart ([test](../../providers/preset_cases_test.go#L404))
     - [x] `scope` ([test](../../providers/catalog_options_test.go#L201))
       - [x] Each catalog preset's authorization URL asks for exactly its own scope list. PayPal's list is empty, so no scope is requested by default ([test](../../providers/catalog_test.go#L163))
       - [x] On both runtimes, scopes passed at sign-in are added to the provider's configured scopes ([test](../../conformance/social-signup.mjs#L54))

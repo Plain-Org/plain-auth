@@ -383,3 +383,24 @@ func TestPayPalPresetData(t *testing.T) {
 		t.Fatal("PayPal with a verifier answered", res.Code, res.Body)
 	}
 }
+
+// An address PayPal returns, when the app is allowed to read it, stays in
+// the account's raw profile, so the reference's unused
+// requestShippingAddress needs no Go option.
+func TestPayPalAddressInProfile(t *testing.T) {
+	const token, profile = "https://api-m.sandbox.paypal.com/v1/oauth2/token", "https://api-m.sandbox.paypal.com/v1/identity/oauth2/userinfo?schema=paypalv1.1"
+	f := runBrowserFlow(t, "paypal", preset(t, "paypal", "secret", newFake(t, map[string]func(*http.Request) (int, string){
+		token:   fixed(200, `{"access_token":"a","token_type":"bearer","expires_in":3600}`),
+		profile: fixed(200, `{"user_id":"pp-1","email":"p@example.org","email_verified":true,"name":"P","address":{"street_address":"1 Main St","locality":"Town","country":"US"}}`),
+	})))
+	signedInUser(t, f)
+	var accounts []struct{ ID string }
+	f.call(t, "GET", "/list-accounts", "", &accounts)
+	var info struct{ Data map[string]any }
+	if len(accounts) != 1 || f.call(t, "GET", "/account-info?accountId="+accounts[0].ID, "", &info) != 200 {
+		t.Fatal("account-info failed")
+	}
+	if address, _ := info.Data["address"].(map[string]any); address["locality"] != "Town" {
+		t.Fatalf("the PayPal address is not in the profile: %+v", info.Data)
+	}
+}
