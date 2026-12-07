@@ -80,9 +80,9 @@
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L272))
   - [ ] `toExpJWT`
     - [x] Set the expiry from the configured relative lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L135))
-  - [x] `verifyJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L852))
+  - [x] `verifyJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L855))
     - [x] Return the verified claims of a token signed with a published key ([test](../../../adapters/sqlstore/jwt_test.go#L283))
-    - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L852))
+    - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L855))
 
 ## JWT
 

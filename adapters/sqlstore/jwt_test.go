@@ -834,8 +834,11 @@ func TestJWTSubjectAndLegacyKeys(t *testing.T) {
 					t.Fatal("the token pinned to the legacy key did not verify", err)
 				}
 			}
-			if _, err := plain.SignJWT(ctx, "pinned-subject", auth.JWTSignOptions{KeyID: "legacy-key", Algorithm: "ES256"}); err == nil {
-				t.Fatal("the legacy key signed as another algorithm")
+			// With ES256 enabled too, the legacy key still signs only as the
+			// configured algorithm.
+			multi := build(jwtplugin.Options{DisablePrivateKeyEncryption: true, AdditionalAlgorithms: []string{"ES256"}})
+			if _, err := multi.SignJWT(ctx, "pinned-subject", auth.JWTSignOptions{KeyID: "legacy-key", Algorithm: "ES256"}); err == nil || err.Error() != "jwt: requested key is ineligible for signing" {
+				t.Fatal("the legacy key signed as another algorithm", err)
 			}
 			legacy.Header["kid"] = "unknown-key"
 			if raw, err = legacy.SignedString(private); err != nil {

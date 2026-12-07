@@ -318,14 +318,14 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		// with the tracer's own values from before the handler, so work
 		// they start nests under the endpoint span, not the ended one.
 		parent := c.Request.Context()
-		var spanned context.Context
+		var handler *handlerContext
 		_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
-			spanned = ctx
-			c.Request = c.Request.WithContext(ctx)
+			handler = &handlerContext{Context: ctx, before: parent}
+			c.Request = c.Request.WithContext(handler)
 			c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
 			return c.Err
 		})
-		c.Request = c.Request.WithContext(unspanned{c.Request.Context(), spanned, parent})
+		handler.ended.Store(true)
 	}
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err

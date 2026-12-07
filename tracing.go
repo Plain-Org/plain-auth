@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"reflect"
+	"sync/atomic"
 )
 
 // Tracer starts spans for an auth instance, such as an OpenTelemetry tracer
@@ -91,29 +91,20 @@ func (a *Auth) traced(ctx context.Context, name string, attrs []slog.Attr, fn fu
 	return err
 }
 
-// unspanned is the context after a handler span: values come from the
-// handler's final context, except entries the tracer itself added when it
-// started the span, which come from before it. A value the handler or its
-// hooks set over such an entry is kept.
-type unspanned struct {
+// handlerContext is the context a handler span runs in: the tracer's
+// context, and once the handler returns, the context from before the span.
+// Values the handler or its hooks add on top of it stay visible, while
+// lookups that reach this layer, the tracer's own entries among them,
+// answer as before the span. Nothing is compared, so any value type works.
+type handlerContext struct {
 	context.Context
-	span, parent context.Context
+	before context.Context
+	ended  atomic.Bool
 }
 
-func (u unspanned) Value(key any) any {
-	v := u.Context.Value(key)
-	if !sameValue(v, u.span.Value(key)) {
-		return v
+func (h *handlerContext) Value(key any) any {
+	if h.ended.Load() {
+		return h.before.Value(key)
 	}
-	return u.parent.Value(key)
-}
-
-// sameValue reports whether a and b are equal, treating values that cannot
-// be compared as different.
-func sameValue(a, b any) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
-	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
-	return va.Type() == vb.Type() && va.Comparable() && vb.Comparable() && va.Equal(vb)
+	return h.Context.Value(key)
 }
