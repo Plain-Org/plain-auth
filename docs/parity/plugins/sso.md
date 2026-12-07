@@ -794,8 +794,9 @@
 ## SSO users and organizations
 
 - [ ] SSO users and organizations
-  - [ ] How SSO users are matched
+  - [x] How SSO users are matched ([test](../../../adapters/sqlstore/sso_domain_test.go#L344))
     - [x] Link a new enterprise identity to a verified local user only under a proved domain or subdomain with implicit linking on, and redirect with account_not_linked otherwise ([test](../../../adapters/sqlstore/sso_domain_test.go#L334))
+    - [x] Refuse to link an unverified local account or an email outside the proved domain, with local email verification always required as a documented deviation ([test](../../../adapters/sqlstore/sso_domain_test.go#L344))
     - [x] Block new users ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L470))
       - [x] Refuse a new OIDC user when implicit sign-up is off and create the user when requestSignUp is true ([test](../../../adapters/sqlstore/sso_browser_test.go#L378))
       - [x] Refuse a SAML sign-up under DisableImplicitSignUp even with requestSignUp, with signup_disabled ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L465))

@@ -321,7 +321,9 @@ func (s *Store) completeOAuth(ctx context.Context, provider, subject string, tok
 		}
 	}
 	// A trusted provider stands in for the provider's verified email. The
-	// local email must still be verified.
+	// local email must still be verified, for SSO too, where another runtime
+	// can turn that off with requireLocalEmailVerified: an unverified
+	// address may belong to someone other than the directory's user.
 	if emailLink && (options.DisableImplicitLinking || strings.ToLower(u.Email) != candidate.Email || !u.EmailVerified ||
 		(!options.TrustedProvider && !(options.AllowVerifiedEmailLink && candidate.EmailVerified) && !(hooks != nil && hooks.trustEmailDomain))) {
 		return u, false, authn.ErrOAuthLinkRequired

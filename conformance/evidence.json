@@ -46717,6 +46717,12 @@
       "label": "Link a new enterprise identity to a verified local user only under a proved domain or subdomain with implicit linking on, and redirect with account_not_linked otherwise",
       "test": "adapters/sqlstore/sso_domain_test.go",
       "marker": "t.Fatal(\"proved subdomain failed to link verified existing identity\""
+    },
+    {
+      "label": "Refuse to link an unverified local account or an email outside the proved domain, with local email verification always required as a documented deviation",
+      "test": "adapters/sqlstore/sso_domain_test.go",
+      "marker": "t.Fatal(\"email outside trust scope linked\"",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/provisioning.mdx#L34": [
