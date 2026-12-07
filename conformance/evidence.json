@@ -54705,7 +54705,7 @@
   ],
   "docs/content/docs/reference/errors/state_mismatch.mdx#L97": [
     {
-      "label": "An OAuth flow answers state_mismatch once it expires, ten minutes after it starts, as a sealed cookie or a stored flow",
+      "label": "A stored OAuth flow answers state_mismatch a second after its ten minutes",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
       "marker": "t.Fatal(\"an expired stored flow went to\", location)"
     },
@@ -54713,6 +54713,12 @@
       "label": "A sealed OAuth state is usable until it expires and answers state_mismatch after",
       "test": "oauth_state_expiry_test.go",
       "marker": "t.Fatal(\"an expired sealed state answered\", err)"
+    },
+    {
+      "label": "A stored OAuth flow still signs in a second before its ten minutes; with the sealed state's boundary below, both strategies expire the flow ten minutes after it starts",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"a stored flow a second before expiry went to\", location)",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/errors/state_mismatch.mdx#L35": [

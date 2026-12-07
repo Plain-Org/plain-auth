@@ -193,6 +193,18 @@ func (s laterFlows) ConsumeOAuthFlow(ctx context.Context, state, binding string,
 	return s.Store.ConsumeOAuthFlow(ctx, state, binding, now.Add(10*time.Minute+time.Second))
 }
 
+// soonFlows reads stored OAuth flows as if the callback came a second
+// before the flow expired.
+type soonFlows struct{ *sqlite.Store }
+
+func (s soonFlows) FindOAuthFlow(ctx context.Context, state, binding string, now time.Time) (auth.OAuthFlow, error) {
+	return s.Store.FindOAuthFlow(ctx, state, binding, now.Add(10*time.Minute-time.Second))
+}
+
+func (s soonFlows) ConsumeOAuthFlow(ctx context.Context, state, binding string, now time.Time) (auth.OAuthFlow, error) {
+	return s.Store.ConsumeOAuthFlow(ctx, state, binding, now.Add(10*time.Minute-time.Second))
+}
+
 // failingFlows cannot store a flow.
 type failingFlows struct{ *sqlite.Store }
 
@@ -200,9 +212,9 @@ func (failingFlows) SaveOAuthFlow(context.Context, auth.OAuthFlow, time.Time) er
 	return errors.New("verification table unavailable")
 }
 
-// A stored flow past its ten minutes answers state_mismatch at the callback,
-// and a flow that cannot be stored fails the sign-in start without a state
-// cookie.
+// A stored flow a second before its ten minutes signs in, one past them
+// answers state_mismatch at the callback, and a flow that cannot be stored
+// fails the sign-in start without a state cookie.
 func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
 	provider := singleUseProvider(t)
 	inner, err := sqlite.Open(":memory:")
@@ -238,21 +250,31 @@ func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
 		}
 		return res
 	}
+	// finish runs a sign-in through the provider and returns the callback's answer.
+	finish := func() *http.Response {
+		t.Helper()
+		res := startReq()
+		var started struct{ URL string }
+		_ = json.NewDecoder(res.Body).Decode(&started)
+		res.Body.Close()
+		authorized, err := c.Get(started.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authorized.Body.Close()
+		done, err := c.Get(authorized.Header.Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		done.Body.Close()
+		return done
+	}
+	build(soonFlows{inner})
+	if location := finish().Header.Get("Location"); location != "/home" {
+		t.Fatal("a stored flow a second before expiry went to", location)
+	}
 	build(laterFlows{inner})
-	res := startReq()
-	var started struct{ URL string }
-	_ = json.NewDecoder(res.Body).Decode(&started)
-	res.Body.Close()
-	authorized, err := c.Get(started.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authorized.Body.Close()
-	done, err := c.Get(authorized.Header.Get("Location"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	done.Body.Close()
+	done := finish()
 	if location := done.Header.Get("Location"); location != app.URL+"/api/auth/error?error=state_mismatch" {
 		t.Fatal("an expired stored flow went to", location)
 	}
@@ -262,7 +284,7 @@ func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
 		}
 	}
 	build(failingFlows{inner})
-	res = startReq()
+	res := startReq()
 	res.Body.Close()
 	if res.StatusCode != 500 {
 		t.Fatal("a flow that could not be stored answered", res.StatusCode)
