@@ -32,9 +32,10 @@
   - [ ] `oauthDeviceAuthorization`
   - [ ] `extendOAuthProvider`
     - [x] Install extensions through Options.Extensions, since a Go plugin cannot change another's options from its init, as a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
-  - [ ] `authServerMetadata`
+  - [x] `authServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L518))
     - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
     - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
+    - [x] Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L518))
   - [x] `metadataResponse` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
     - [x] Serialize the value once, preserve independent multi-value headers, honor custom cache rules and serve JSON ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
   - [ ] `oauthAuthorizationServerMetadata`

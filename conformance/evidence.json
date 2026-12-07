@@ -19635,6 +19635,12 @@
       "label": "Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer",
       "test": "conformance/oauth-issuer-metadata.mjs",
       "marker": "assert.deepEqual(common, expected);"
+    },
+    {
+      "label": "Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set",
+      "test": "plugins/oauthprovider/issuer_metadata_test.go",
+      "marker": "func TestBrowserIssuerMetadata(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/oauthAuthorizationServerMetadata": [

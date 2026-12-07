@@ -509,3 +509,64 @@ func TestTrailingSlashBaseURL(t *testing.T) {
 		}
 	}
 }
+
+// A browser issuer with the jwt plugin publishes its authorization endpoint,
+// code-flow features, client authentication methods with their algorithms,
+// the back-channel logout flags and its key set; without the jwt plugin the
+// flags are false and there is no key set; a remote key set is published as
+// configured.
+func TestBrowserIssuerMetadata(t *testing.T) {
+	s, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"oauth-provider", "jwt"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	const base = "https://issuer.example.test"
+	build := func(signing *auth.JWTOptions) op.AuthorizationServerMetadata {
+		t.Helper()
+		p, err := op.New(op.Options{GrantTypes: []string{"authorization_code", "refresh_token", "client_credentials"}, Scopes: []string{"read"},
+			Registration: op.RegistrationOptions{Enabled: true, AllowUnauthenticated: true}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		plugins := []auth.Plugin{p}
+		if signing != nil {
+			jwtPlugin, err := auth.NewJWT(*signing)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plugins = append(plugins, jwtPlugin)
+		}
+		a, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("a", 48), Store: s, Plugins: plugins})
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := op.GetAuthorizationServerConfig(a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return doc
+	}
+	doc := build(&auth.JWTOptions{})
+	algs := doc.TokenEndpointAuthSigningAlgorithms
+	if doc.AuthorizationEndpoint != base+"/api/auth/oauth2/authorize" || !slices.Equal(doc.ResponseTypesSupported, []string{"code"}) ||
+		!slices.Equal(doc.ResponseModesSupported, []string{"query"}) || !slices.Equal(doc.CodeChallengeMethodsSupported, []string{"S256"}) || !doc.AuthorizationResponseIssuerSupported {
+		t.Fatal("the code flow was not published", doc)
+	}
+	if !slices.Equal(doc.TokenEndpointAuthMethods, []string{"none", "client_secret_basic", "client_secret_post", "private_key_jwt"}) ||
+		slices.Contains(doc.IntrospectionEndpointAuthMethods, "none") || slices.Contains(doc.RevocationEndpointAuthMethods, "none") || len(doc.IntrospectionEndpointAuthMethods) == 0 {
+		t.Fatal("the client authentication methods were wrong", doc.TokenEndpointAuthMethods, doc.IntrospectionEndpointAuthMethods, doc.RevocationEndpointAuthMethods)
+	}
+	if len(algs) == 0 || !slices.Equal(doc.IntrospectionEndpointAuthSigningAlgorithms, algs) || !slices.Equal(doc.RevocationEndpointAuthSigningAlgorithms, algs) {
+		t.Fatal("the assertion algorithms differ", algs, doc.IntrospectionEndpointAuthSigningAlgorithms, doc.RevocationEndpointAuthSigningAlgorithms)
+	}
+	if !doc.BackchannelLogoutSupported || !doc.BackchannelLogoutSessionSupported || doc.JWKSURI != base+"/api/auth/jwks" {
+		t.Fatal("the jwt plugin's logout flags or key set were not published", doc)
+	}
+	if plain := build(nil); plain.BackchannelLogoutSupported || plain.BackchannelLogoutSessionSupported || plain.JWKSURI != "" {
+		t.Fatal("an issuer without the jwt plugin published logout or keys", plain)
+	}
+	if remote := build(&auth.JWTOptions{Algorithm: "ES256", RemoteJWKSURL: "https://keys.example.test/jwks.json"}); remote.JWKSURI != "https://keys.example.test/jwks.json" {
+		t.Fatal("the remote key set was not published", remote.JWKSURI)
+	}
+}
