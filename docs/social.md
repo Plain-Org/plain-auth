@@ -111,7 +111,7 @@ The catalog covers default provider flows. Some presets also have a constructor 
 
 `GitLab` and `Salesforce` return an error for a URL they cannot use. A call's `additionalParams` override the parameters these options send. Other provider-specific parameters, custom claims mappings and scope overrides may require configuring `auth.OAuthProvider` directly. [Preset option tests](../providers/catalog_options_test.go)
 
-Cognito requires a region, user pool ID and hosted sign-in domain. A public client can use an empty client secret; set `RequireClientSecret` to refuse an app client configured without one. The optional `IdentityProvider` sets the hosted-UI identity provider, and a call's `additionalParams` can override it. Extra scopes such as `phone` or `aws.cognito.signin.user.admin` can be added to `Config.Scopes`. [Cognito tests](../providers/provider_flows_test.go)
+Cognito requires a region, user pool ID and hosted sign-in domain. A public client can use an empty client secret; set `RequireClientSecret` to refuse an app client configured without one. `AdditionalClientIDs` lists the pool's other app client IDs, such as a mobile app's: a directly submitted ID token may name any of them as its audience, while the code exchange uses the client ID. The optional `IdentityProvider` sets the hosted-UI identity provider, and a call's `additionalParams` can override it. Extra scopes such as `phone` or `aws.cognito.signin.user.admin` can be added to `Config.Scopes`. [Cognito tests](../providers/provider_flows_test.go)
 
 ```go
 cognito, err := providers.Cognito(os.Getenv("COGNITO_CLIENT_ID"), os.Getenv("COGNITO_CLIENT_SECRET"),

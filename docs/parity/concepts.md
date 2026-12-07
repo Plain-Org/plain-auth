@@ -714,7 +714,12 @@
       - [x] Facebook ([test](../../providers/catalog_test.go#L214))
         - [x] A browser sign-in through the Facebook preset stores the Facebook email unverified, as the other runtime's provider does ([test](../../providers/catalog_test.go#L214))
   - [ ] Provider Options
-    - [ ] clientId
+    - [x] clientId ([test](../../providers/issuer_test.go#L301))
+      - [x] Google AdditionalClientIDs: a directly submitted ID token may name any listed client as its audience while the code exchange uses the client ID ([test](../../providers/google_test.go#L86))
+      - [x] Microsoft AdditionalClientIDs accept a directly submitted ID token for another listed client ([test](../../providers/microsoft_test.go#L40))
+      - [x] Apple native audiences accept an app's bundle ID or listed audiences while the browser exchange keeps the Services ID ([test](../../providers/apple_audiences_test.go#L20))
+      - [x] Facebook Audiences accept tokens issued to a listed app ([test](../../providers/facebook_test.go#L113))
+      - [x] Cognito AdditionalClientIDs accept a directly submitted ID token for any listed app client, refuse another client, and keep the client ID for the code exchange, so all five providers accept several client IDs ([test](../../providers/issuer_test.go#L301))
     - [x] scope ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] A provider's Config.Scopes is the scope of the sign-in authorization request ([test](../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Each catalog preset requests its configured scopes in the authorization URL ([test](../../providers/catalog_test.go#L163))

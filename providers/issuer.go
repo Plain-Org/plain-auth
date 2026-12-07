@@ -24,6 +24,10 @@ type CognitoOptions struct {
 	// RequireClientSecret refuses a confidential app client configured
 	// without its secret.
 	RequireClientSecret bool
+	// AdditionalClientIDs lists the pool's other app client IDs, such as a
+	// mobile app's: a directly submitted ID token may name any of them as
+	// its audience, while the code exchange uses the client ID.
+	AdditionalClientIDs []string
 }
 
 var awsRegion = regexp.MustCompile(`^[a-z]{2}(-[a-z0-9]+)+-[0-9]+$`)
@@ -32,6 +36,12 @@ var poolSuffix = regexp.MustCompile(`^[a-zA-Z0-9]+$`)
 // Cognito configures a hosted Cognito login and verifies signed user-pool ID
 // tokens. An access-token-only response uses the hosted userinfo endpoint.
 func Cognito(id, secret string, options CognitoOptions) (auth.OAuthProvider, error) {
+	return cognito(id, secret, options, nil)
+}
+
+// cognito is Cognito with the pool's signing keys; nil fetches them from
+// the pool.
+func cognito(id, secret string, options CognitoOptions, keys oidc.KeySet) (auth.OAuthProvider, error) {
 	domain := strings.TrimPrefix(options.Domain, "https://")
 	host, err := url.Parse("https://" + domain)
 	suffix, ok := strings.CutPrefix(options.UserPoolID, options.Region+"_")
@@ -42,7 +52,21 @@ func Cognito(id, secret string, options CognitoOptions) (auth.OAuthProvider, err
 		return auth.OAuthProvider{}, errors.New("cognito: client secret required")
 	}
 	issuer := "https://cognito-idp." + options.Region + ".amazonaws.com/" + options.UserPoolID
-	return issuerBrowser("cognito", id, secret, issuer, host.String(), issuer+"/.well-known/jwks.json", options.IdentityProvider, nil), nil
+	jwks := issuer + "/.well-known/jwks.json"
+	if keys == nil {
+		keys = &issuerKeys{issuer: issuer, uri: jwks}
+	}
+	p := issuerBrowser("cognito", id, secret, issuer, host.String(), jwks, options.IdentityProvider, keys)
+	if ids := clientIDs(id, options.AdditionalClientIDs); len(ids) > 1 {
+		// A directly submitted token may be issued to any of the app's
+		// client IDs; the code exchange still checks the client ID only.
+		direct := oidc.NewVerifier(issuer, keys, &oidc.Config{SkipClientIDCheck: true, SupportedSigningAlgs: []string{"RS256"}})
+		rules := idTokenRules{profile: issuerProfile("cognito")}
+		p.VerifyIDToken = func(ctx context.Context, raw, nonce string) (auth.OAuthProfile, time.Time, error) {
+			return resolveSignedToken(ctx, direct, rules, ids, raw, nonce, "", true)
+		}
+	}
+	return p, nil
 }
 
 // Paybin configures a Paybin issuer. An empty issuer selects the public
@@ -77,13 +101,7 @@ func issuerBrowser(name, id, secret, issuer, base, jwks, identityProvider string
 		prefix = ""
 	}
 	endpoint := oauth2.Endpoint{AuthURL: base + prefix + "/authorize", TokenURL: base + prefix + "/token", AuthStyle: oauth2.AuthStyleInParams}
-	p := signedProvider(id, secret, endpoint, verifier, client, idTokenRules{profile: func(token *oidc.IDToken) (auth.OAuthProfile, error) {
-		var fields profileData
-		if err := token.Claims(&fields); err != nil {
-			return auth.OAuthProfile{}, err
-		}
-		return mapProfile(name, fields)
-	}})
+	p := signedProvider(id, secret, endpoint, verifier, client, idTokenRules{profile: issuerProfile(name)})
 	p.AllowVerifiedEmailLink = true
 	if name != "cognito" {
 		p.VerifyIDToken = nil
@@ -110,6 +128,18 @@ func issuerBrowser(name, id, secret, issuer, base, jwks, identityProvider string
 		}
 	}
 	return p
+}
+
+// issuerProfile maps a verified ID token's claims to the named provider's
+// profile.
+func issuerProfile(name string) func(*oidc.IDToken) (auth.OAuthProfile, error) {
+	return func(token *oidc.IDToken) (auth.OAuthProfile, error) {
+		var fields profileData
+		if err := token.Claims(&fields); err != nil {
+			return auth.OAuthProfile{}, err
+		}
+		return mapProfile(name, fields)
+	}
 }
 
 // Paybin installations publish their JWKS URI through issuer discovery.

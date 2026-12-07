@@ -3,6 +3,7 @@ package providers
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -19,6 +20,7 @@ import (
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
+	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 )
 
@@ -273,5 +275,30 @@ func TestIssuerPresetOptions(t *testing.T) {
 	twitch.AuthorizationParams.Set("claims", claims)
 	if q := startAuthorization(t, "twitch", twitch, nil).Query(); q.Get("claims") != claims {
 		t.Fatal("Twitch did not send the configured claims:", q.Get("claims"))
+	}
+}
+
+// With AdditionalClientIDs a directly submitted Cognito ID token may name
+// any of the pool's app clients as its audience, while the code exchange
+// keeps the client ID; a token for another client is refused.
+func TestCognitoAdditionalClientIDs(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const issuer = "https://cognito-idp.us-east-2.amazonaws.com/us-east-2_abcdef"
+	p, err := cognito("web-client", "secret", CognitoOptions{Domain: "auth.fixture.example.org", Region: "us-east-2", UserPoolID: "us-east-2_abcdef", AdditionalClientIDs: []string{"ios-client", ""}}, &oidc.StaticKeySet{PublicKeys: []crypto.PublicKey{&key.PublicKey}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Config.ClientID != "web-client" {
+		t.Fatal("the code exchange uses", p.Config.ClientID)
+	}
+	host := newGenericHost(t, "cognito", p)
+	for aud, want := range map[string]int{"web-client": 200, "ios-client": 200, "other-client": 401, "": 401} {
+		token := signedClaims(t, key, issuer, "sub-"+aud, "n", map[string]any{"aud": aud, "email": "user-" + aud + "@example.org", "email_verified": "true"})
+		if res := host.post("/sign-in/social", `{"provider":"cognito","idToken":{"token":"`+token+`","nonce":"n"}}`, nil); res.Code != want {
+			t.Errorf("a Cognito ID token for audience %q answered %d %s", aud, res.Code, res.Body)
+		}
 	}
 }

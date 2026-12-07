@@ -54748,5 +54748,33 @@
       "test": "conformance/goapi/oauth_state_rotation_test.go",
       "marker": "t.Fatal(\"a callback without a state answered\", bare.StatusCode, bare.Header.Get(\"Location\"))"
     }
+  ],
+  "docs/content/docs/concepts/oauth.mdx#L477": [
+    {
+      "label": "Google AdditionalClientIDs: a directly submitted ID token may name any listed client as its audience while the code exchange uses the client ID",
+      "test": "providers/google_test.go",
+      "marker": "func TestGoogleAdditionalClientIDs("
+    },
+    {
+      "label": "Microsoft AdditionalClientIDs accept a directly submitted ID token for another listed client",
+      "test": "providers/microsoft_test.go",
+      "marker": "func TestMicrosoftBrowserSignIn("
+    },
+    {
+      "label": "Apple native audiences accept an app's bundle ID or listed audiences while the browser exchange keeps the Services ID",
+      "test": "providers/apple_audiences_test.go",
+      "marker": "func TestAppleNativeAudiences("
+    },
+    {
+      "label": "Facebook Audiences accept tokens issued to a listed app",
+      "test": "providers/facebook_test.go",
+      "marker": "func TestFacebookAccessTokenSignIn("
+    },
+    {
+      "label": "Cognito AdditionalClientIDs accept a directly submitted ID token for any listed app client, refuse another client, and keep the client ID for the code exchange, so all five providers accept several client IDs",
+      "test": "providers/issuer_test.go",
+      "marker": "t.Errorf(\"a Cognito ID token for audience %q answered %d %s\", aud, res.Code, res.Body)",
+      "complete": true
+    }
   ]
 }
