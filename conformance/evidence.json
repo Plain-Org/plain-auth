@@ -47581,6 +47581,12 @@
       "label": "Advertise the SLO route in generated SP metadata when single logout is on",
       "test": "adapters/sqlstore/sso_saml_test.go",
       "marker": "t.Fatal(\"wrong SP logout service\", endpoints)"
+    },
+    {
+      "label": "Answer a logout for an IdP without a single logout service with IDP_SLO_NOT_SUPPORTED, and keep the binding until the session expires as a documented deviation",
+      "test": "adapters/sqlstore/sso_saml_logout_test.go",
+      "marker": "a logout for an IdP without single logout did not answer IDP_SLO_NOT_SUPPORTED",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/saml.mdx#L238/`saml.logoutRequestTTL`": [

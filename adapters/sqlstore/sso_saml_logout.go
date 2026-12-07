@@ -35,6 +35,10 @@ func (s *Store) putSAMLRecord(ctx context.Context, tx *sql.Tx, id, kind string, 
 	return err
 }
 
+// recordSAMLSession stores the logout binding of a SAML sign-in until the
+// session expires. An ordinary sign-out leaves it to expire, where another
+// runtime deletes it: its verification hooks run only when a logout removes
+// it, and a binding whose session is gone signs nobody out.
 func (s *Store) recordSAMLSession(ctx context.Context, tx *sql.Tx, provider, reference, userID, subject string, identity sso.SAMLLogoutIdentity, session auth.StoredSession) error {
 	if session.ID == "" || session.Token == "" || userID == "" || reference == "" || !identity.Valid(subject) {
 		return sso.ErrInvalidSAML

@@ -125,6 +125,12 @@ func testSAMLLogout(t *testing.T, first, second *Store, idp *saml.IdentityProvid
 	if _, e := sdk(h).StartSAMLLogout(ctx, "absent", "/signed-out"); !errors.As(e, &notFound) || notFound.Status != 404 || notFound.Code != "SAML_PROVIDER_NOT_FOUND" || notFound.Message != "SAML provider not found" {
 		t.Fatal("a logout for an unknown provider did not answer SAML_PROVIDER_NOT_FOUND", e)
 	}
+	// A directory whose IdP offers no single logout service answers with
+	// another runtime's code.
+	var unsupported *auth.APIError
+	if _, e := sdk(h).StartSAMLLogout(ctx, "xml-ambiguous", "/signed-out"); !errors.As(e, &unsupported) || unsupported.Status != 400 || unsupported.Code != "IDP_SLO_NOT_SUPPORTED" || unsupported.Message != "IdP does not support Single Logout Service" {
+		t.Fatal("a logout for an IdP without single logout did not answer IDP_SLO_NOT_SUPPORTED", e)
+	}
 	// The SLO route answers an IdP request for an unknown provider with the
 	// same code. A response without this browser's logout cookie is invalid
 	// before any provider lookup.
