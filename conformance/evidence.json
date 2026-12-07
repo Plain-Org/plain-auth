@@ -54929,5 +54929,18 @@
       "marker": "t.Fatalf(\"the PayPal address is not in the profile: %+v\", info.Data)",
       "complete": true
     }
+  ],
+  "published/core/./utils/fetch-metadata": [
+    {
+      "label": "A request with Sec-Fetch-Mode: cors is a fetch, whatever it accepts: the registered redirect answers it with JSON, end-session never treats it as a navigation, and a continued authorization answers it with JSON, while a navigation or an HTML Accept gets the page or the 302",
+      "test": "plugins/oauthprovider/browser_navigation_test.go",
+      "marker": "t.Errorf(\"mode %q accept %q is a navigation: %v, want %v\", tc.mode, tc.accept, got, tc.want)",
+      "complete": true
+    },
+    {
+      "label": "EndpointContext.RegisteredOAuthRedirect answers a cors fetch or a JSON Accept with the URL as JSON, without caching or a referrer, and a navigation with a 302",
+      "test": "plugin_redirect_test.go",
+      "marker": "t.Errorf(\"mode %q accept %q answered %#v\", tc.mode, tc.accept, out)"
+    }
   ]
 }

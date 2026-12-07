@@ -214,7 +214,9 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Shared utilities for email (`./utils/email`)
     - [x] Give Reddit, Roblox, TikTok and WeChat profiles without an address the same stable <id>@<provider>.placeholder.invalid email that another runtime produces from the same fixture ([test](../../providers/catalog_test.go#L214))
   - Shared utilities for error codes (`./utils/error-codes`) — *not applicable: JavaScript only*
-  - [ ] Shared utilities for fetch metadata (`./utils/fetch-metadata`)
+  - [x] Shared utilities for fetch metadata (`./utils/fetch-metadata`) ([test](../../plugins/oauthprovider/browser_navigation_test.go#L37))
+    - [x] A request with Sec-Fetch-Mode: cors is a fetch, whatever it accepts: the registered redirect answers it with JSON, end-session never treats it as a navigation, and a continued authorization answers it with JSON, while a navigation or an HTML Accept gets the page or the 302 ([test](../../plugins/oauthprovider/browser_navigation_test.go#L37))
+    - [x] EndpointContext.RegisteredOAuthRedirect answers a cors fetch or a JSON Accept with the URL as JSON, without caching or a referrer, and a navigation with a 302 ([test](../../plugin_redirect_test.go#L33))
   - [ ] Shared utilities for host (`./utils/host`)
     - [x] Treat only public names and addresses as public hosts, refusing loopback names and addresses, cloud metadata and internal names, and private, link-local or documentation addresses ([test](../../internal/publicnet/host_test.go#L15))
   - [ ] Shared utilities for id (`./utils/id`)
