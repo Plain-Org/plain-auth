@@ -21,6 +21,7 @@ const lineAPI = "https://api.line.me/oauth2/v2.1"
 // A key also accepts that channel's ID tokens for direct sign-in.
 func LINE(channelID, secret string) auth.OAuthProvider {
 	return auth.OAuthProvider{
+		AuthorizationParams: url.Values{},
 		Config: oauth2.Config{
 			ClientID: channelID, ClientSecret: secret, Scopes: []string{"openid", "profile", "email"},
 			Endpoint: oauth2.Endpoint{AuthURL: lineIssuer + "/oauth2/v2.1/authorize", TokenURL: lineAPI + "/token", AuthStyle: oauth2.AuthStyleInParams},

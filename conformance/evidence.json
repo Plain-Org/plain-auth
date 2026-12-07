@@ -28414,12 +28414,18 @@
     {
       "label": "A native Apple ID token resolves to its sub claim as the account subject",
       "test": "providers/apple_microsoft_test.go",
-      "marker": "if err != nil || profile.Subject != \"apple-subject\" {"
+      "marker": "if err != nil || profile.Subject != \"apple-subject\" || !profile.EmailVerified {"
     },
     {
       "label": "A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field",
       "test": "providers/apple_microsoft_test.go",
       "marker": "func TestAppleFormPostAndNativeToken(t *testing.T) {"
+    },
+    {
+      "label": "Apple's string email_verified verifies the email, a private relay address included, and \"false\" leaves it unverified",
+      "test": "providers/apple_microsoft_test.go",
+      "marker": "t.Fatalf(\"Apple string claims %v gave verified=%v, %v\", tc.claims, profile.EmailVerified, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L420/Discord": [
@@ -28522,6 +28528,12 @@
       "label": "A browser Apple sign-in requests only the token endpoint (no user-info request), takes the email from the ID token and the name from Apple's first-consent user field",
       "test": "providers/apple_microsoft_test.go",
       "marker": "func TestAppleFormPostAndNativeToken(t *testing.T) {"
+    },
+    {
+      "label": "An Apple browser sign-in whose ID token carries email_verified as a string signs in a verified user",
+      "test": "providers/apple_microsoft_test.go",
+      "marker": "t.Fatalf(\"a string email_verified did not verify the user, or the exchange sent redirect_uri %q\", exchangeRedirect)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L469/GitHub": [
@@ -29766,6 +29778,12 @@
       "label": "For a hand-built provider, the redirect_uri sent at sign-in points at /api/auth/callback/local, and the provider double accepts the code exchange only with that same redirect_uri",
       "test": "conformance/goapi/oauth_test.go",
       "marker": "if !strings.HasPrefix(callback, base+\"/api/auth/callback/local?\") {"
+    },
+    {
+      "label": "Apple sends the application's callback route as its Return URL on authorization and exchange",
+      "test": "providers/apple_microsoft_test.go",
+      "marker": "t.Fatal(\"the Apple Return URL is\", q.Get(\"redirect_uri\"))",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/apple.mdx#L47/Create a Client Secret Key:": [
@@ -31087,6 +31105,12 @@
       "label": "The Microsoft provider's ID-token check refuses consumer-tenant tokens in organizations mode and organization-tenant tokens in consumers mode, refuses a token whose issuer names a different tenant than its tid, and accepts matching tokens in organizations, consumers, common and tenant-GUID modes",
       "test": "providers/apple_microsoft_test.go",
       "marker": "t.Fatalf(\"accepted %s token for %s\", tc.tid, tc.mode)"
+    },
+    {
+      "label": "The common tenant authorizes at Microsoft's common endpoint with the client ID and a configured prompt",
+      "test": "providers/microsoft_test.go",
+      "marker": "t.Fatal(\"the common-tenant authorization is\", target)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/microsoft.mdx#L88": [
@@ -31099,6 +31123,12 @@
       "label": "A single-tenant Entra provider uses the oid claim as the subject for both the code-flow and the native ID token",
       "test": "providers/entra_test.go",
       "marker": "if err != nil || got.Subject != \"object-id\""
+    },
+    {
+      "label": "A Microsoft browser sign-in keys the account by the stable object ID, not the pairwise subject",
+      "test": "providers/microsoft_test.go",
+      "marker": "t.Fatalf(\"the Microsoft account is %+v, %v\", accounts, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/microsoft.mdx#L139": [
@@ -31106,6 +31136,12 @@
       "label": "On both runtimes, additionalParams on sign-in/social and link-social reach the authorization URL (prompt consent, ui_locales fr)",
       "test": "conformance/social-signup.mjs",
       "marker": "assert.equal(q.get(\"ui_locales\"),\"fr\");"
+    },
+    {
+      "label": "A Microsoft sign-in call's domain_hint reaches the authorization request",
+      "test": "providers/microsoft_test.go",
+      "marker": "t.Fatal(\"the common-tenant authorization is\", target)",
+      "complete": true
     }
   ],
   "docs/content/docs/authentication/naver.mdx#L9": [
@@ -54315,6 +54351,14 @@
       "label": "With an Apple ID token and nonce, the released client's signIn.social signs in on both runtimes when the token's audience is the app bundle ID or an explicitly listed audience, and answers 401 with no session otherwise",
       "test": "conformance/apple-native.mjs",
       "marker": "const result = await client.signIn.social({provider:\"apple\", idToken:{token,nonce}});"
+    }
+  ],
+  "docs/content/docs/concepts/oauth.mdx#L428": [
+    {
+      "label": "A wrapped profile map gives an email-less Discord account an unverified placeholder email, and without it the sign-in answers email_not_found",
+      "test": "providers/preset_cases_test.go",
+      "marker": "t.Fatalf(\"a fallback email did not sign in: %+v\", user)",
+      "complete": true
     }
   ]
 }

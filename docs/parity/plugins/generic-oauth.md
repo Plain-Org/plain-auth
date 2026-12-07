@@ -223,8 +223,8 @@
       - [x] Reject an Entra ID token issued for an audience other than the configured client ID ([test](../../../providers/entra_test.go#L93))
     - [x] `clientSecret` ([test](../../../providers/entra_test.go#L111))
       - [x] Send the configured client secret to the tenant's token endpoint in the code exchange ([test](../../../providers/entra_test.go#L111))
-    - [x] `tokenEndpointAuth` ([test](../../../providers/microsoft_test.go#L243))
-      - [x] The Microsoft preset's code exchange and refresh authenticate with a private_key_jwt assertion through TokenEndpointAuth instead of a secret ([test](../../../providers/microsoft_test.go#L243))
+    - [x] `tokenEndpointAuth` ([test](../../../providers/microsoft_test.go#L247))
+      - [x] The Microsoft preset's code exchange and refresh authenticate with a private_key_jwt assertion through TokenEndpointAuth instead of a secret ([test](../../../providers/microsoft_test.go#L247))
     - [x] `scopes` ([test](../../../providers/entra_test.go#L61))
       - [x] Default the Entra scopes to openid, profile and email ([test](../../../providers/entra_test.go#L61))
       - [x] Replace a preset's default scopes with the configured list in sign-in and link authorization requests ([test](../../../conformance/goapi/provider_contract_test.go#L68))
@@ -423,7 +423,7 @@
       - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
     - [ ] `responseType`
-      - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L102))
+      - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
     - [ ] `responseMode`
       - [x] Send response_mode=form_post for the Apple preset and complete sign-in from the provider's cross-site form POST callback ([test](../../../providers/apple_microsoft_test.go#L40))
     - [ ] `prompt`
@@ -444,7 +444,7 @@
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
     - [ ] `authorizationUrlParams`
       - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
-      - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L102))
+      - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L116))
     - [x] `tokenUrlParams` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
     - [x] `refreshTokenParams` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
@@ -557,7 +557,7 @@
         - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
         - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
       - [ ] responseType
-        - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L102))
+        - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
       - [ ] responseMode
         - [x] Send response_mode=form_post for the Apple preset and complete sign-in from the provider's cross-site form POST callback ([test](../../../providers/apple_microsoft_test.go#L40))
       - [ ] prompt
@@ -579,7 +579,7 @@
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
       - [ ] authorizationUrlParams
         - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
-        - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L102))
+        - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L116))
       - [x] tokenUrlParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
         - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] refreshTokenParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))

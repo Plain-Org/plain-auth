@@ -12,9 +12,10 @@
     - [x] Identifier: Set a unique identifier for the service. Use a reverse domain format, distinct from your App ID (e.g., `com.yourcompany.yourapp.si`, where `.si` indicates service identifier - this is for your organization and not required). This Service ID will be your `clientId`. ([test](../../providers/apple_audiences_test.go#L47))
       - [x] AppleWithOptions keeps the Services ID as the browser client ID when a bundle ID is also configured ([test](../../providers/apple_audiences_test.go#L47))
       - [x] The browser code exchange rejects an ID token issued for the bundle ID and accepts one issued for the Services ID ([test](../../providers/apple_audiences_test.go#L54))
-    - [ ] Configure the Service ID:
-      - [x] Apple's cross-site form POST to /api/auth/callback/apple is redirected to the same route as a GET, which completes sign-in for the bound browser ([test](../../providers/apple_microsoft_test.go#L116))
+    - [x] Configure the Service ID: ([test](../../providers/apple_microsoft_test.go#L120))
+      - [x] Apple's cross-site form POST to /api/auth/callback/apple is redirected to the same route as a GET, which completes sign-in for the bound browser ([test](../../providers/apple_microsoft_test.go#L133))
       - [x] For a hand-built provider, the redirect_uri sent at sign-in points at /api/auth/callback/local, and the provider double accepts the code exchange only with that same redirect_uri ([test](../../conformance/goapi/oauth_test.go#L141))
+      - [x] Apple sends the application's callback route as its Return URL on authorization and exchange ([test](../../providers/apple_microsoft_test.go#L120))
     - [x] Create a Client Secret Key: ([test](../../providers/apple_secret_test.go#L41))
       - [x] GenerateAppleClientSecret signs ES256 with the PKCS#8 .p8 key, puts the Key ID in the kid header and the Team ID in iss ([test](../../providers/apple_secret_test.go#L41))
       - [x] GenerateAppleClientSecret refuses, and issues no secret for, a key that is not a single PKCS#8 P-256 PEM block: a P-384 key, a doubled PEM or malformed text, whose text does not appear in the error ([test](../../providers/apple_secret_test.go#L81))
@@ -26,10 +27,10 @@
     - [x] NativeAudiences replaces the bundle ID with an explicit audience list, and a multi-audience token needs an azp naming a listed audience ([test](../../providers/apple_audiences_test.go#L82))
     - [ ] Localhost and Non-TLS Restrictions
   - [ ] Usage
-    - [x] Sign In with Apple ([test](../../providers/apple_microsoft_test.go#L102))
-      - [x] POST /api/auth/sign-in/social with provider apple answers with appleid.apple.com's authorization URL asking for scope email name, response_type code id_token, form_post and a PKCE challenge, and the callback then issues a session ([test](../../providers/apple_microsoft_test.go#L102))
-      - [x] `provider` ([test](../../providers/apple_microsoft_test.go#L91))
-        - [x] A sign-in/social body with provider "apple" returns status 200 with the Apple authorization URL in Location ([test](../../providers/apple_microsoft_test.go#L91))
+    - [x] Sign In with Apple ([test](../../providers/apple_microsoft_test.go#L116))
+      - [x] POST /api/auth/sign-in/social with provider apple answers with appleid.apple.com's authorization URL asking for scope email name, response_type code id_token, form_post and a PKCE challenge, and the callback then issues a session ([test](../../providers/apple_microsoft_test.go#L116))
+      - [x] `provider` ([test](../../providers/apple_microsoft_test.go#L105))
+        - [x] A sign-in/social body with provider "apple" returns status 200 with the Apple authorization URL in Location ([test](../../providers/apple_microsoft_test.go#L105))
     - [ ] Sign In with Apple With ID Token
       - [x] POST /api/auth/sign-in/social with provider apple and idToken {token, nonce} for the bundle ID answers 200 with a session token, the token's email and session cookies ([test](../../providers/apple_audiences_test.go#L80))
       - [x] With the released client against both runtimes, signIn.social with an Apple idToken signs in accepted audiences and answers 401 for others ([test](../../conformance/apple-native.mjs#L37))
@@ -586,26 +587,29 @@
 ## Microsoft
 
 - [ ] Microsoft
-  - [x] Get your Microsoft credentials ([test](../../providers/microsoft_test.go#L243))
+  - [x] Get your Microsoft credentials ([test](../../providers/microsoft_test.go#L247))
     - [x] A registered Microsoft app signs in through the browser with its client ID and secret ([test](../../providers/microsoft_test.go#L40))
-    - [x] A Microsoft app with a client assertion credential instead of a secret signs in through the registered callback URL, sent on the authorization and the code exchange, with an assertion naming its certificate ([test](../../providers/microsoft_test.go#L243))
-  - [ ] Configure the provider
-    - [x] The Microsoft provider's ID-token check refuses consumer-tenant tokens in organizations mode and organization-tenant tokens in consumers mode, refuses a token whose issuer names a different tenant than its tid, and accepts matching tokens in organizations, consumers, common and tenant-GUID modes ([test](../../providers/apple_microsoft_test.go#L166))
+    - [x] A Microsoft app with a client assertion credential instead of a secret signs in through the registered callback URL, sent on the authorization and the code exchange, with an assertion naming its certificate ([test](../../providers/microsoft_test.go#L247))
+  - [x] Configure the provider ([test](../../providers/microsoft_test.go#L330))
+    - [x] The Microsoft provider's ID-token check refuses consumer-tenant tokens in organizations mode and organization-tenant tokens in consumers mode, refuses a token whose issuer names a different tenant than its tid, and accepts matching tokens in organizations, consumers, common and tenant-GUID modes ([test](../../providers/apple_microsoft_test.go#L186))
+    - [x] The common tenant authorizes at Microsoft's common endpoint with the client ID and a configured prompt ([test](../../providers/microsoft_test.go#L330))
     - [x] Authority URL ([test](../../providers/microsoft_test.go#L40))
       - [x] An External ID authority with a tenant GUID completes a browser sign-in against that authority's endpoints and keys ([test](../../providers/microsoft_test.go#L40))
-    - [x] Client assertions ([test](../../providers/microsoft_test.go#L243))
-      - [x] A client assertion authenticates Microsoft's code exchange and refresh instead of a client secret; PrivateKeyJWT with the certificate signs one with the token endpoint as audience and the x5t#S256 thumbprint ([test](../../providers/microsoft_test.go#L243))
-  - [ ] Account identifiers
-    - [x] A verified Microsoft ID token maps to the oid claim as the account subject, not the pairwise sub ([test](../../providers/apple_microsoft_test.go#L170))
+    - [x] Client assertions ([test](../../providers/microsoft_test.go#L247))
+      - [x] A client assertion authenticates Microsoft's code exchange and refresh instead of a client secret; PrivateKeyJWT with the certificate signs one with the token endpoint as audience and the x5t#S256 thumbprint ([test](../../providers/microsoft_test.go#L247))
+  - [x] Account identifiers ([test](../../providers/microsoft_test.go#L121))
+    - [x] A verified Microsoft ID token maps to the oid claim as the account subject, not the pairwise sub ([test](../../providers/apple_microsoft_test.go#L190))
     - [x] A single-tenant Entra provider uses the oid claim as the subject for both the code-flow and the native ID token ([test](../../providers/entra_test.go#L84))
-  - [x] Large Profile Images ⚠️ ([test](../../providers/microsoft_test.go#L161))
-    - [x] The Graph photo is stored as a data URI only up to 1 MiB, and DisableProfilePhoto skips it ([test](../../providers/microsoft_test.go#L161))
-  - [ ] Sign In with Microsoft
+    - [x] A Microsoft browser sign-in keys the account by the stable object ID, not the pairwise subject ([test](../../providers/microsoft_test.go#L121))
+  - [x] Large Profile Images ⚠️ ([test](../../providers/microsoft_test.go#L165))
+    - [x] The Graph photo is stored as a data URI only up to 1 MiB, and DisableProfilePhoto skips it ([test](../../providers/microsoft_test.go#L165))
+  - [x] Sign In with Microsoft ([test](../../providers/microsoft_test.go#L40))
     - [x] A browser sign-in through providers.Microsoft completes the callback against the v2.0 authorize and token endpoints with PKCE and the client secret ([test](../../providers/microsoft_test.go#L40))
     - [x] `provider` ([test](../../providers/microsoft_test.go#L40))
       - [x] Posting provider microsoft to /sign-in/social starts the Microsoft authorization with its scopes, client ID, PKCE and nonce ([test](../../providers/microsoft_test.go#L40))
-    - [ ] Preselecting an organizational domain
+    - [x] Preselecting an organizational domain ([test](../../providers/microsoft_test.go#L330))
       - [x] On both runtimes, additionalParams on sign-in/social and link-social reach the authorization URL (prompt consent, ui_locales fr) ([test](../../conformance/social-signup.mjs#L57))
+      - [x] A Microsoft sign-in call's domain_hint reaches the authorization request ([test](../../providers/microsoft_test.go#L330))
 
 ## Naver
 
@@ -689,7 +693,7 @@
         - [x] The other runtime's yandex helper has the same endpoints and default scopes, and maps the same sample profile to the same fields and subject ([test](../../conformance/profile-presets.test.mjs#L6))
       - [x] Microsoft Entra ID ([test](../../providers/entra_test.go#L52))
         - [x] providers.MicrosoftEntraID refuses an empty, common, consumers, organizations or malformed tenant, and accepts a tenant GUID in upper case ([test](../../providers/entra_test.go#L52))
-        - [x] The Microsoft provider in organizations, consumers or single-tenant mode accepts only ID tokens whose tenant and issuer fit that authority ([test](../../providers/apple_microsoft_test.go#L157))
+        - [x] The Microsoft provider in organizations, consumers or single-tenant mode accepts only ID tokens whose tenant and issuer fit that authority ([test](../../providers/apple_microsoft_test.go#L177))
         - [x] The other runtime's microsoftEntraId helper also throws for the common tenant ([test](../../conformance/entra-profiles.test.mjs#L6))
       - [x] `clientId` ([test](../../providers/profile_presets_test.go#L77))
         - [x] Each profile preset (gumroad, hubspot, patreon, slack, yandex, LINE) sends the configured client ID and secret as form fields in its code exchange, together with the redirect URI and PKCE verifier ([test](../../providers/profile_presets_test.go#L77))

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -25,7 +26,7 @@ func GitHub(clientID, clientSecret string) authn.OAuthProvider {
 	endpoint.AuthStyle = oauth2.AuthStyleInParams
 	return authn.OAuthProvider{
 		Config:                 oauth2.Config{ClientID: clientID, ClientSecret: clientSecret, Endpoint: endpoint, Scopes: []string{"read:user", "user:email"}},
-		AllowVerifiedEmailLink: true, Resolve: githubProfile, OmitNonce: true,
+		AllowVerifiedEmailLink: true, Resolve: githubProfile, OmitNonce: true, AuthorizationParams: url.Values{},
 	}
 }
 

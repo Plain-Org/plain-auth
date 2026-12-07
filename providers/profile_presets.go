@@ -48,7 +48,7 @@ func (p profilePreset) provider(name, clientID, secret string) auth.OAuthProvide
 			ClientID: clientID, ClientSecret: secret, Scopes: slices.Clone(p.scopes),
 			Endpoint: oauth2.Endpoint{AuthURL: p.authorize, TokenURL: p.token, AuthStyle: oauth2.AuthStyleInParams},
 		},
-		OmitNonce: name != "slack-oidc",
+		OmitNonce: name != "slack-oidc", AuthorizationParams: url.Values{},
 		Resolve: func(ctx context.Context, token *oauth2.Token, _ string) (auth.OAuthProfile, error) {
 			if token == nil || token.AccessToken == "" {
 				return auth.OAuthProfile{}, errors.New("profile requires an access token")

@@ -182,8 +182,9 @@ func resolveSignedToken(ctx context.Context, verifier *oidc.IDTokenVerifier, rul
 func signedProvider(id, secret string, endpoint oauth2.Endpoint, verifier *oidc.IDTokenVerifier, client *http.Client, rules idTokenRules) authn.OAuthProvider {
 	audiences := []string{id}
 	return authn.OAuthProvider{
-		Config:     oauth2.Config{ClientID: id, ClientSecret: secret, Endpoint: endpoint, Scopes: []string{"openid", "profile", "email"}},
-		HTTPClient: client,
+		Config:              oauth2.Config{ClientID: id, ClientSecret: secret, Endpoint: endpoint, Scopes: []string{"openid", "profile", "email"}},
+		HTTPClient:          client,
+		AuthorizationParams: url.Values{},
 		Resolve: func(ctx context.Context, t *oauth2.Token, nonce string) (authn.OAuthProfile, error) {
 			raw, _ := t.Extra("id_token").(string)
 			profile, _, err := resolveSignedToken(ctx, verifier, rules, audiences, raw, nonce, t.AccessToken, !rules.optionalCodeNonce)

@@ -50,7 +50,7 @@ func TestAppleFormPostAndNativeToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var nonce, challenge string
+	var nonce, challenge, exchangeRedirect string
 	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 		if r.URL.String() != "https://appleid.apple.com/auth/token" || r.Method != "POST" {
 			t.Fatalf("unexpected Apple token request: %s %s", r.Method, r.URL)
@@ -67,6 +67,7 @@ func TestAppleFormPostAndNativeToken(t *testing.T) {
 		if r.Form.Get("code") != "apple-code" || oauth2.S256ChallengeFromVerifier(r.Form.Get("code_verifier")) != challenge {
 			t.Fatal("incorrect authorization code exchange")
 		}
+		exchangeRedirect = r.Form.Get("redirect_uri")
 		raw := signedClaims(t, key, "https://appleid.apple.com", "apple-subject", nonce, map[string]any{"email": "person@example.org", "email_verified": "true"})
 		data, _ := json.Marshal(map[string]any{"access_token": "access", "token_type": "bearer", "id_token": raw})
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
@@ -75,8 +76,21 @@ func TestAppleFormPostAndNativeToken(t *testing.T) {
 	hash := sha256.Sum256([]byte("native-nonce"))
 	raw := signedClaims(t, key, "https://appleid.apple.com", "apple-subject", hex.EncodeToString(hash[:]), map[string]any{"email": "person@example.org", "email_verified": true})
 	profile, _, err := p.VerifyIDToken(context.Background(), raw, "native-nonce")
-	if err != nil || profile.Subject != "apple-subject" {
+	if err != nil || profile.Subject != "apple-subject" || !profile.EmailVerified {
 		t.Fatalf("Apple native profile %#v, %v", profile, err)
+	}
+	// Apple may send email_verified and is_private_email as strings.
+	for _, tc := range []struct {
+		claims   map[string]any
+		verified bool
+	}{
+		{map[string]any{"email": "relay@privaterelay.appleid.com", "email_verified": "true", "is_private_email": "true"}, true},
+		{map[string]any{"email": "person@example.org", "email_verified": "false"}, false},
+	} {
+		profile, _, err := p.VerifyIDToken(context.Background(), signedClaims(t, key, "https://appleid.apple.com", "apple-subject", hex.EncodeToString(hash[:]), tc.claims), "native-nonce")
+		if err != nil || profile.EmailVerified != tc.verified {
+			t.Fatalf("Apple string claims %v gave verified=%v, %v", tc.claims, profile.EmailVerified, err)
+		}
 	}
 	store, err := sqlite.Open(":memory:")
 	if err != nil {
@@ -101,6 +115,9 @@ func TestAppleFormPostAndNativeToken(t *testing.T) {
 	nonce, challenge = q.Get("nonce"), q.Get("code_challenge")
 	if u.Host != "appleid.apple.com" || q.Get("scope") != "email name" || q.Get("response_type") != "code id_token" || q.Get("response_mode") != "form_post" || challenge == "" {
 		t.Fatalf("authorize URL %s", u)
+	}
+	if q.Get("redirect_uri") != base+"/api/auth/callback/apple" {
+		t.Fatal("the Apple Return URL is", q.Get("redirect_uri"))
 	}
 	var binding *http.Cookie
 	for _, c := range res.Result().Cookies() {
@@ -140,6 +157,9 @@ func TestAppleFormPostAndNativeToken(t *testing.T) {
 	var session auth.SessionResult
 	if err := json.Unmarshal(res.Body.Bytes(), &session); err != nil || session.User.Name != "A Person" || session.User.Email != "person@example.org" {
 		t.Fatalf("session %#v %v", session, err)
+	}
+	if !session.User.EmailVerified || exchangeRedirect != base+"/api/auth/callback/apple" {
+		t.Fatalf("a string email_verified did not verify the user, or the exchange sent redirect_uri %q", exchangeRedirect)
 	}
 }
 

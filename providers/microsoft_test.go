@@ -116,6 +116,10 @@ func TestMicrosoftBrowserSignIn(t *testing.T) {
 	if err := json.Unmarshal(res.Body.Bytes(), &session); err != nil || !session.User.EmailVerified || session.User.Image == nil || *session.User.Image != "data:image/jpeg;base64, "+base64.StdEncoding.EncodeToString([]byte("photo")) || photoCalls != 1 {
 		t.Fatalf("session %s %v (photo calls %d)", res.Body, err, photoCalls)
 	}
+	// The account is keyed by the stable object ID, not the pairwise subject.
+	if accounts, err := store.ListUserAccounts(context.Background(), session.User.ID); err != nil || len(accounts) != 1 || accounts[0].AccountID != "object-id" {
+		t.Fatalf("the Microsoft account is %+v, %v", accounts, err)
+	}
 
 	ctx := context.Background()
 	direct := func(issuer, aud, tenant string) error {
@@ -308,5 +312,21 @@ func TestMicrosoftClientAssertion(t *testing.T) {
 	}
 	if _, err := Microsoft("client", "secret", MicrosoftOptions{ClientAssertion: assertion}); err == nil {
 		t.Fatal("Microsoft accepted a client assertion with a secret")
+	}
+}
+
+// The default common tenant authorizes at Microsoft's common endpoint, and
+// a configured prompt or a call's domain_hint reaches it.
+func TestMicrosoftCommonTenantParams(t *testing.T) {
+	p, err := Microsoft("client", "secret", MicrosoftOptions{TenantID: "common"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.AuthorizationParams.Set("prompt", "select_account")
+	target := startAuthorization(t, "microsoft", p, map[string]any{"additionalParams": map[string]any{"domain_hint": "contoso.com"}})
+	q := target.Query()
+	if target.Scheme+"://"+target.Host+target.Path != "https://login.microsoftonline.com/common/oauth2/v2.0/authorize" || q.Get("client_id") != "client" ||
+		q.Get("prompt") != "select_account" || q.Get("domain_hint") != "contoso.com" {
+		t.Fatal("the common-tenant authorization is", target)
 	}
 }
