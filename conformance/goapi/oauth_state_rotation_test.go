@@ -272,3 +272,72 @@ func TestStoredOAuthFlowExpiryAndFailure(t *testing.T) {
 		}
 	}
 }
+
+// A callback for a provider that is no longer configured settles the state,
+// then returns to the flow's error callback with oauth_provider_not_found;
+// without a state it goes to the error page with state_not_found.
+func TestOAuthCallbackForRemovedProvider(t *testing.T) {
+	provider := singleUseProvider(t)
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	var current atomic.Value
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		current.Load().(http.Handler).ServeHTTP(w, r)
+	}))
+	defer app.Close()
+	node := func(providers map[string]auth.OAuthProvider) http.Handler {
+		t.Helper()
+		a, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: app.URL, RateLimit: new(bool), SocialProviders: providers})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	local := auth.OAuthProvider{
+		Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: provider.URL + "/authorize", TokenURL: provider.URL + "/token"}},
+		Resolve: func(context.Context, *oauth2.Token, string) (auth.OAuthProfile, error) {
+			return auth.OAuthProfile{Subject: "subject", Email: "social@example.org", EmailVerified: true, Name: "Social"}, nil
+		},
+	}
+	current.Store(node(map[string]auth.OAuthProvider{"local": local}))
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	r, _ := http.NewRequest("POST", app.URL+"/api/auth/sign-in/social", bytes.NewReader([]byte(`{"provider":"local","callbackURL":"/home","errorCallbackURL":"/oops"}`)))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Origin", app.URL)
+	res, err := c.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var started struct{ URL string }
+	_ = json.NewDecoder(res.Body).Decode(&started)
+	res.Body.Close()
+	authorized, err := c.Get(started.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authorized.Body.Close()
+	callback := authorized.Header.Get("Location")
+	current.Store(node(map[string]auth.OAuthProvider{"other": local}))
+	get := func(target string) *http.Response {
+		t.Helper()
+		res, err := c.Get(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res
+	}
+	if done := get(callback); done.StatusCode != 302 || done.Header.Get("Location") != "/oops?error=oauth_provider_not_found" {
+		t.Fatal("a callback for a removed provider answered", done.StatusCode, done.Header.Get("Location"))
+	}
+	if again := get(callback); again.Header.Get("Location") != app.URL+"/api/auth/error?error=state_mismatch" {
+		t.Fatal("the settled flow was used again:", again.Header.Get("Location"))
+	}
+	if bare := get(app.URL + "/api/auth/callback/local?code=x"); bare.StatusCode != 302 || bare.Header.Get("Location") != app.URL+"/api/auth/error?error=state_not_found" {
+		t.Fatal("a callback without a state answered", bare.StatusCode, bare.Header.Get("Location"))
+	}
+}

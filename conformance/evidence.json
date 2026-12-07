@@ -54663,5 +54663,18 @@
       "marker": "t.Fatal(\"a signed-out caller got\", refused)",
       "complete": true
     }
+  ],
+  "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L6": [
+    {
+      "label": "A callback for a provider that is no longer configured settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"a callback for a removed provider answered\", done.StatusCode, done.Header.Get(\"Location\"))",
+      "complete": true
+    },
+    {
+      "label": "A callback for an unconfigured provider without a state goes to the error page with state_not_found",
+      "test": "conformance/goapi/oauth_state_rotation_test.go",
+      "marker": "t.Fatal(\"a callback without a state answered\", bare.StatusCode, bare.Header.Get(\"Location\"))"
+    }
   ]
 }

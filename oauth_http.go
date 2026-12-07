@@ -256,10 +256,16 @@ func (a *Auth) beginBrowserOAuth(h http.Header, r *http.Request, p OAuthProvider
 
 func (a *Auth) finishOAuth(w http.ResponseWriter, r *http.Request, id string) (any, error) {
 	p, err := a.providerConfig(r.Context(), id)
-	if err != nil {
+	_, configured := a.opts.SocialProviders[id]
+	proxied := a.oauthProxy != nil && strings.HasPrefix(r.URL.Query().Get("state"), recordPrefix)
+	// A callback for a provider that is not configured, such as one removed
+	// while its flow was open, still settles the state and then returns to
+	// the flow's error callback with oauth_provider_not_found, as in another
+	// runtime.
+	if err != nil && (configured || proxied) {
 		return nil, err
 	}
-	if a.oauthProxy != nil && strings.HasPrefix(r.URL.Query().Get("state"), recordPrefix) {
+	if proxied {
 		return a.exchangeProxyCallback(w, r, id, p)
 	}
 	// The configured origin is the only destination sent in the code
@@ -350,7 +356,8 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 	}
 	r = a.withOAuthAdditionalData(r, flow.AdditionalData)
 	r = a.withOAuthState(r, flow)
-	if flow.RedirectURI != "" && flow.RedirectURI != p.Config.RedirectURL {
+	_, configured := a.opts.SocialProviders[id]
+	if configured && flow.RedirectURI != "" && flow.RedirectURI != p.Config.RedirectURL {
 		return nil, &APIError{400, "INVALID_CALLBACK_URL", "Invalid OAuth callback"}
 	}
 	failWithDescription := func(code, description string) (any, error) {
@@ -390,6 +397,10 @@ func (a *Auth) finishBrowserOAuth(w http.ResponseWriter, r *http.Request, id str
 		if q.Get("code") == "" {
 			return fail("no_code")
 		}
+	}
+	if !configured {
+		a.Logger().WarnContext(r.Context(), "OAuth provider not found", "provider", id)
+		return fail("oauth_provider_not_found")
 	}
 	var resume OAuthLoginContinuation
 	if flow.IssuerLoginQuery != "" {

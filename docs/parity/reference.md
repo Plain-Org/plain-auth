@@ -110,7 +110,9 @@
 ## oauth_provider_not_found
 
 - [ ] oauth_provider_not_found
-  - [ ] What is it?
+  - [x] What is it? ([test](../../conformance/goapi/oauth_state_rotation_test.go#L335))
+    - [x] A callback for a provider that is no longer configured settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again ([test](../../conformance/goapi/oauth_state_rotation_test.go#L335))
+    - [x] A callback for an unconfigured provider without a state goes to the error page with state_not_found ([test](../../conformance/goapi/oauth_state_rotation_test.go#L341))
   - [ ] Common Causes
     - [x] A callback without a provider segment is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L177))
   - [ ] How to resolve
