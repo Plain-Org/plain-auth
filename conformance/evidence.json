@@ -54766,6 +54766,17 @@
       "label": "A stored OAuth flow past its ten minutes answers state_mismatch at the callback without a session",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
       "marker": "t.Fatal(\"an expired stored flow started a session\")"
+    },
+    {
+      "label": "A replay of a consumed flow with its original state cookie answers state_mismatch",
+      "test": "conformance/goapi/oauth_state_test.go",
+      "marker": "refused(withState(captured.Value), callback, \"a replay of a consumed flow\")"
+    },
+    {
+      "label": "A state the provider altered, which matches no stored flow, answers state_mismatch on both runtimes; with expiry and replay above this covers the causes that arise here, as flows never live in secondary storage",
+      "test": "conformance/oauth-callback-state.mjs",
+      "marker": "[\"database\", \"unknown-state\", \"state_mismatch\"],",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/errors/state_mismatch.mdx#L174": [

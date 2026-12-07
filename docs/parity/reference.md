@@ -168,8 +168,10 @@
       - [x] A verification create hook that declines an enterprise sign-in's state fails /sign-in/sso with 500 STATE_GENERATION_ERROR and sets no state cookie ([test](../../adapters/sqlstore/sso_hooks_test.go#L241))
   - [ ] `state_mismatch` - verification not found (database strategy)
     - [x] Database strategy: a state without its stored flow lands on the error page with state_mismatch on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L69))
-    - [ ] Common causes
+    - [x] Common causes ([test](../../conformance/oauth-callback-state.mjs#L69))
       - [x] A stored OAuth flow past its ten minutes answers state_mismatch at the callback without a session ([test](../../conformance/goapi/oauth_state_rotation_test.go#L284))
+      - [x] A replay of a consumed flow with its original state cookie answers state_mismatch ([test](../../conformance/goapi/oauth_state_test.go#L213))
+      - [x] A state the provider altered, which matches no stored flow, answers state_mismatch on both runtimes; with expiry and replay above this covers the causes that arise here, as flows never live in secondary storage ([test](../../conformance/oauth-callback-state.mjs#L69))
     - [ ] How to fix
   - [ ] `state_mismatch` - auth state cookie not found (cookie strategy)
     - [x] Cookie strategy: a callback without the state cookie, or with another flow's, lands on the error page with state_mismatch on both runtimes ([test](../../conformance/oauth-callback-state.mjs#L73))
