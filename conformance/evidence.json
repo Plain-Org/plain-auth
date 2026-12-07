@@ -27995,6 +27995,12 @@
       "label": "unlink-account given the credential account's local id from list-accounts recognizes it and refuses it as the last account before any account hook runs",
       "test": "conformance/goapi/delete_user_test.go",
       "marker": "id := accountsOf(t, hooked.sessionClient, cookie)[\"credential\"]"
+    },
+    {
+      "label": "Two providers with the same subject make two account rows with distinct local IDs, a repeat sign-in finds the same row and user, and account-info and unlink-account take the local ID, never the provider subject, on three engines",
+      "test": "adapters/sqlstore/account_identity_test.go",
+      "marker": "t.Fatal(\"unlink-account took the provider subject:\", w.Code, w.Body)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/database.mdx#L441/`accountTableFields.id`": [
