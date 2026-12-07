@@ -126,6 +126,31 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 			if challenges() != before {
 				t.Fatal("a refused resolver stored a challenge")
 			}
+			// A malformed body is refused before its challenge is spent, as
+			// another runtime's body schema does, and the challenge still works.
+			attestation := attest(c, newSoftwareKey(t), named("typed"))
+			held := challenges()
+			for field, want := range map[string]string{
+				"name":          "[body.name] Invalid input: expected string, received number",
+				"createSession": "[body.createSession] Invalid input: expected boolean, received string",
+			} {
+				body := map[string]any{"response": attestation, field: map[string]any{"name": 5, "createSession": "yes"}[field]}
+				passkeyError(t, c.Do(ctx, "POST", "/passkey/verify-registration", body, nil), 400, "VALIDATION_ERROR", want)
+			}
+			if challenges() != held {
+				t.Fatal("a malformed registration spent its challenge")
+			}
+			if _, err := c.FinishPasskeyRegistration(ctx, attestation, "", false); err != nil {
+				t.Fatal("the challenge a malformed registration left failed:", err)
+			}
+			_, err = c.BeginPasskeyLogin(ctx)
+			must(err)
+			held = challenges()
+			passkeyError(t, c.Do(ctx, "POST", "/passkey/verify-authentication", map[string]any{}, nil), 400, "VALIDATION_ERROR", "[body.response] Invalid input: expected record, received undefined")
+			passkeyError(t, c.Do(ctx, "POST", "/passkey/verify-authentication", map[string]any{"response": "x"}, nil), 400, "VALIDATION_ERROR", "[body.response] Invalid input: expected record, received string")
+			if challenges() != held {
+				t.Fatal("a malformed authentication spent its challenge")
+			}
 			for _, session := range []bool{true, false} {
 				_, err = c.FinishPasskeyRegistration(ctx, attest(c, newSoftwareKey(t), named("ghost")), "", session)
 				passkeyError(t, err, 500, "USER_NOT_FOUND", "User not found")

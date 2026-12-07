@@ -42,6 +42,7 @@
     - [x] Refuse to finish a registration under a different account's session than the one that began it ([test](../../../adapters/sqlstore/passkey_test.go#L188))
     - [x] Refuse to register a credential the account has already enrolled ([test](../../../adapters/sqlstore/passkey_test.go#L192))
     - [x] Accept a registration without client extension outputs, as the browser client sends it, even when the options require large blob support ([test](../../../adapters/sqlstore/passkey_options_test.go#L246))
+    - [x] A non-string name or non-boolean createSession answers 400 VALIDATION_ERROR before the registration challenge is spent, and the challenge then still registers the passkey ([test](../../../adapters/sqlstore/passkey_errors_test.go#L141))
   - [ ] `POST /passkey/verify-authentication`
     - [x] Verify a signed assertion and atomically persist its counter and session ([test](../../../adapters/sqlstore/passkey_test.go#L252))
     - [x] Authenticate a real assertion after the trusted callback chooses a different final account ID ([test](../../../adapters/sqlstore/passkey_first_test.go#L115))
@@ -49,21 +50,22 @@
     - [x] Refuse an assertion whose signature counter did not advance ([test](../../../adapters/sqlstore/passkey_test.go#L260))
     - [x] Refuse an assertion whose challenge has expired ([test](../../../adapters/sqlstore/passkey_test.go#L268))
     - [x] Refuse a verified sign-in that the application callback refuses, keeping the counter and issuing no session ([test](../../../adapters/sqlstore/passkey_options_test.go#L300))
-    - [x] Answer 401 for an assertion whose signature does not verify and 400 for another refused assertion, and 500 UNABLE_TO_CREATE_SESSION when a session hook skips the session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L189))
-    - [x] Refuse a malformed signature or a stored key that does not parse with 400 AUTHENTICATION_FAILED, keeping 401 for a well-formed signature that does not verify ([test](../../../adapters/sqlstore/passkey_errors_test.go#L198))
+    - [x] Answer 401 for an assertion whose signature does not verify and 400 for another refused assertion, and 500 UNABLE_TO_CREATE_SESSION when a session hook skips the session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L214))
+    - [x] Refuse a malformed signature or a stored key that does not parse with 400 AUTHENTICATION_FAILED, keeping 401 for a well-formed signature that does not verify ([test](../../../adapters/sqlstore/passkey_errors_test.go#L223))
+    - [x] A missing or non-object response answers 400 VALIDATION_ERROR before the authentication challenge is spent ([test](../../../adapters/sqlstore/passkey_errors_test.go#L152))
   - [ ] `GET /passkey/list-user-passkeys`
     - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L282))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L96))
-    - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L213))
+    - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L238))
   - [ ] `POST /passkey/delete-passkey`
     - [x] Remove an owned key and reject subsequent assertions ([test](../../../adapters/sqlstore/passkey_test.go#L296))
     - [x] Refuse to delete another account's passkey ([test](../../../adapters/sqlstore/passkey_test.go#L275))
   - [ ] `POST /passkey/update-passkey`
     - [x] Rename an owned credential and refuse changes from another account ([test](../../../adapters/sqlstore/passkey_test.go#L274))
     - [x] Return the renamed passkey under passkey in the update response ([test](../../../adapters/sqlstore/passkey_test.go#L278))
-    - [x] Answer 404 PASSKEY_NOT_FOUND alike for an unknown ID and another account's, and 401 UNAUTHORIZED without a session ([test](../../../adapters/sqlstore/passkey_errors_test.go#L230))
-    - [x] Answer VALIDATION_ERROR to an update or delete whose id is missing or not a string, and 404 PASSKEY_NOT_FOUND to an empty one ([test](../../../adapters/sqlstore/passkey_errors_test.go#L227))
+    - [x] Answer 404 PASSKEY_NOT_FOUND alike for an unknown ID and another account's, and 401 UNAUTHORIZED without a session ([test](../../../adapters/sqlstore/passkey_errors_test.go#L255))
+    - [x] Answer VALIDATION_ERROR to an update or delete whose id is missing or not a string, and 404 PASSKEY_NOT_FOUND to an empty one ([test](../../../adapters/sqlstore/passkey_errors_test.go#L252))
   - [ ] `Passkey`
     - [x] Return a registered passkey with its own record ID, the base64url credential ID and the owner's user ID ([test](../../../adapters/sqlstore/passkey_test.go#L203))
   - [ ] `PasskeyOptions`
@@ -153,7 +155,7 @@
       - [ ] `GET /passkey/list-user-passkeys`
         - [x] List no passkeys through the published client for a newly signed-up account on both servers ([test](../../../conformance/core.test.mjs#L423))
         - [x] Keep another account's passkeys out of the signed-in caller's list ([test](../../../adapters/sqlstore/passkey_test.go#L271))
-        - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L213))
+        - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L238))
     - [x] Naming passkeys by authenticator ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
       - [x] Store each authenticator's AAGUID at registration, pass it to the registration callback and return it from the passkey list, set a default label from it in the callback while a client-supplied name wins, and resolve a label when reading, on three SQL engines ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
     - [ ] Deleting passkeys
@@ -168,7 +170,7 @@
       - [x] Refuse another account's rename, and rename the owner's passkey, returning the new name ([test](../../../adapters/sqlstore/passkey_test.go#L274))
       - [ ] `POST /passkey/update-passkey`
         - [x] Return the renamed passkey to its signed-in owner ([test](../../../adapters/sqlstore/passkey_test.go#L276))
-        - [x] Answer 401 UNAUTHORIZED to a rename or delete without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L211))
+        - [x] Answer 401 UNAUTHORIZED to a rename or delete without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L236))
         - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L273))
           - [x] Rename and delete a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L273))
         - [ ] Parameter `name`

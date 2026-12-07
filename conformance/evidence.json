@@ -3085,6 +3085,11 @@
       "label": "Accept a registration without client extension outputs, as the browser client sends it, even when the options require large blob support",
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "row := register(key, map[string]any{})"
+    },
+    {
+      "label": "A non-string name or non-boolean createSession answers 400 VALIDATION_ERROR before the registration challenge is spent, and the challenge then still registers the passkey",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "t.Fatal(\"a malformed registration spent its challenge\")"
     }
   ],
   "plugin/passkey/POST /passkey/verify-authentication": [
@@ -3127,6 +3132,11 @@
       "label": "Refuse a malformed signature or a stored key that does not parse with 400 AUTHENTICATION_FAILED, keeping 401 for a well-formed signature that does not verify",
       "test": "adapters/sqlstore/passkey_errors_test.go",
       "marker": "// A signature that is not a well-formed signature is refused like any other assertion."
+    },
+    {
+      "label": "A missing or non-object response answers 400 VALIDATION_ERROR before the authentication challenge is spent",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "t.Fatal(\"a malformed authentication spent its challenge\")"
     }
   ],
   "plugin/passkey/GET /passkey/list-user-passkeys": [
