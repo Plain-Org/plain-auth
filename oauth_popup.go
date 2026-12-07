@@ -152,9 +152,10 @@ func (a *Auth) callbackPopup(h http.Header, r *http.Request, state string) *popu
 	return &opener
 }
 
-// warnPopupWithoutBearer logs once per instance, as another runtime does,
-// that a popup hands its session token to an opener that cannot use it in
-// a cross-site frame without the bearer plugin.
+// warnPopupWithoutBearer logs that a popup hands its session token to an
+// opener that cannot use it in a cross-site frame without the bearer
+// plugin. It logs once per instance, where another runtime logs once per
+// process, so one instance's warning never hides another's.
 func (a *Auth) warnPopupWithoutBearer(ctx context.Context) {
 	if a.HasPlugin("bearer") {
 		return

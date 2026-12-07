@@ -138,8 +138,10 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 	// issue phase instead of stored, for the grant's user and live session.
 	var signing *delegatedSigning
 	var signingUser, signingSID string
-	// reference is the tenant the family's consent was given for.
+	// reference is the tenant the family's consent was given for, and
+	// resources the exchange's resources.
 	var reference string
+	var resources []string
 	// replayRequest is the exchange's request as a reuse retry compares it.
 	var replayRequest refreshReplayRequest
 	openidStore, supportsOpenID := store.(OpenIDGrantStore)
@@ -153,6 +155,7 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 			return DelegatedAccessRecord{}, err
 		}
 		effective, kept, err := grant.refreshResources(in.resources)
+		resources = effective
 		if err != nil {
 			return DelegatedAccessRecord{}, err
 		}
@@ -274,7 +277,7 @@ func (opts Options) exchangeRefreshGrant(c auth.EndpointContext, in tokenRequest
 				}
 				keys, err := issueKeys(grant.SessionID, grant.Refresh, grant.IDToken.ClaimsInput)
 				if err == nil && grant.IDToken.Subject != "" {
-					result.IDToken, err = opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("refresh_token", reference, grant.SessionID))
+					result.IDToken, err = opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("refresh_token", reference, signingSID, resources))
 				}
 				// With a reuse interval, the whole response is sealed for the
 				// rotated parent, with the request a retry must repeat.

@@ -257,7 +257,9 @@ func (a *Auth) tracedHandler(req *http.Request, path string, body wireBody, endp
 	var out any
 	var err error
 	_ = a.traced(req.Context(), "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
-		out, err = endpoint(req.WithContext(ctx), body)
+		handler := &handlerContext{Context: ctx, before: req.Context()}
+		defer handler.ended.Store(true)
+		out, err = endpoint(req.WithContext(handler), body)
 		return err
 	})
 	return out, err
@@ -318,14 +320,14 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		// with the tracer's own values from before the handler, so work
 		// they start nests under the endpoint span, not the ended one.
 		parent := c.Request.Context()
-		var handler *handlerContext
 		_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
-			handler = &handlerContext{Context: ctx, before: parent}
+			handler := &handlerContext{Context: ctx, before: parent}
+			// The span ends, or the handler panics, only after this.
+			defer handler.ended.Store(true)
 			c.Request = c.Request.WithContext(handler)
 			c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
 			return c.Err
 		})
-		handler.ended.Store(true)
 	}
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err

@@ -147,7 +147,7 @@ func (p *ProviderAPI) issueUserTokens(params TokenIssueParams) (TokenResponse, e
 			}
 		}
 		if grant.IDToken.Subject != "" {
-			contributors := opts.idTokenContributors(p.grant, params.ReferenceID, grant.SessionID)
+			contributors := opts.idTokenContributors(p.grant, params.ReferenceID, grant.SessionID, resources)
 			contributors.claims = params.IDTokenClaims
 			if idToken, err = opts.Tokens.signIDToken(c, params.ClientID, access, grant.IDToken, now, idSecret, contributors); err != nil {
 				return "", err

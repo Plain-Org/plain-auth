@@ -96,6 +96,9 @@ func (a *Auth) traced(ctx context.Context, name string, attrs []slog.Attr, fn fu
 // Values the handler or its hooks add on top of it stay visible, while
 // lookups that reach this layer, the tracer's own entries among them,
 // answer as before the span. Nothing is compared, so any value type works.
+// Work the handler leaves running therefore nests a span it begins later
+// under the endpoint span, where another runtime keeps it under the
+// handler's: one context serves that work and the after hooks.
 type handlerContext struct {
 	context.Context
 	before context.Context

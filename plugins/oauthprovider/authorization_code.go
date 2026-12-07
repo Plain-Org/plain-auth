@@ -249,8 +249,10 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 	// the issue phase instead of stored.
 	var signing *delegatedSigning
 	var signingUser, signedAccess string
-	// reference is the tenant the code's consent was given for.
+	// reference is the tenant the code's consent was given for, and
+	// resources the grant's resources.
 	var reference string
+	var resources []string
 	now := time.Now().UTC().Truncate(time.Second)
 	openidStore, supportsOpenID := store.(OpenIDGrantStore)
 	var codeValue json.RawMessage
@@ -288,6 +290,7 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 		if err != nil {
 			return DelegatedAccessRecord{}, err
 		}
+		resources = effective
 		refreshLifetime := opts.Tokens.RefreshLifetime
 		if len(effective) > 0 {
 			// The UserInfo URL is an implicit audience, not a registered resource.
@@ -394,7 +397,7 @@ func (opts Options) redeemAuthorizationCode(c auth.EndpointContext, in tokenRequ
 			signedAccess, access = token, token
 		}
 		if grant.IDToken.Subject != "" {
-			token, err := opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("authorization_code", reference, grant.SessionID))
+			token, err := opts.Tokens.signIDToken(c, in.id, access, grant.IDToken, now, opts.idTokenSecret(in), opts.idTokenContributors("authorization_code", reference, grant.SessionID, resources))
 			if err != nil {
 				return "", err
 			}

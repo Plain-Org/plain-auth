@@ -20,9 +20,10 @@ import (
 )
 
 // Access and ID token claim contributors see the client, scopes, grant
-// type, resources, the tenant the consent was given for and the session the
-// tokens are issued for. A refresh keeps the family's tenant. Client tokens
-// have neither a tenant nor a session.
+// type, resources, the tenant the consent was given for and the live
+// session the tokens are issued for. A refresh keeps the family's tenant,
+// and names no session once it expired. Client tokens have neither a
+// tenant nor a session.
 func TestTokenClaimInputs(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
 		t.Run(dialect, func(t *testing.T) {
@@ -95,8 +96,11 @@ func TestTokenClaimInputs(t *testing.T) {
 				return body
 			}
 			first := exchange(url.Values{"grant_type": {"authorization_code"}, "code": {raw}, "code_verifier": {verifier}, "resource": {"urn:reports"}})
-			exchange(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}})
+			second := exchange(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}})
 			exchange(url.Values{"grant_type": {"client_credentials"}, "scope": {"reports"}, "resource": {"urn:reports"}})
+			// After the session expires, an offline refresh names no session.
+			write(`UPDATE "session" SET "expiresAt"=? WHERE "id"='sid'`, s.date(now.Add(-time.Minute)))
+			exchange(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {second["refresh_token"].(string)}})
 
 			check := func(kind string, i int, grant, reference, session string, user bool) {
 				t.Helper()
@@ -107,7 +111,7 @@ func TestTokenClaimInputs(t *testing.T) {
 				if in.ClientID != "app" || in.GrantType != grant || in.ReferenceID != reference || in.SessionID != session || (in.User != nil) != user {
 					t.Fatalf("%s claims for %s got client %q grant %q reference %q session %q user %v", kind, grant, in.ClientID, in.GrantType, in.ReferenceID, in.SessionID, in.User != nil)
 				}
-				if kind != "id" && !slices.Equal(in.Resources, []string{"urn:reports"}) {
+				if !slices.Equal(in.Resources, []string{"urn:reports"}) {
 					t.Fatalf("%s claims for %s got resources %v", kind, grant, in.Resources)
 				}
 				if !slices.Contains(in.Scopes, "reports") || string(in.Metadata["tier"]) != `"gold"` {
@@ -118,9 +122,11 @@ func TestTokenClaimInputs(t *testing.T) {
 				check(kind, 0, "authorization_code", "tenant-a", "sid", true)
 				check(kind, 1, "refresh_token", "tenant-a", "sid", true)
 				check(kind, 2, "client_credentials", "", "", false)
+				check(kind, 3, "refresh_token", "tenant-a", "", true)
 			}
 			check("id", 0, "authorization_code", "tenant-a", "sid", true)
 			check("id", 1, "refresh_token", "tenant-a", "sid", true)
+			check("id", 2, "refresh_token", "tenant-a", "", true)
 		})
 	}
 }

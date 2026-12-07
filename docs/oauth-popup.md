@@ -4,7 +4,7 @@ A popup lets someone complete social sign-in while the application stays on its 
 
 ## Configure the server
 
-Register the popup plugin alongside your OAuth provider. For embedded apps, install the bearer plugin with signature verification. Without it, the first popup sign-in that hands a session token to its opener logs a warning, once per auth instance. [Warning test](../plugins/oauthpopup/oauthpopup_test.go) The opener’s origin must match the auth server’s own origin or one of its trusted origins.
+Register the popup plugin alongside your OAuth provider. For embedded apps, install the bearer plugin with signature verification. Without it, the first popup sign-in that hands a session token to its opener logs a warning, once per auth instance, where another runtime warns once per process. [Warning test](../plugins/oauthpopup/oauthpopup_test.go) The opener’s origin must match the auth server’s own origin or one of its trusted origins.
 
 ```go
 import (

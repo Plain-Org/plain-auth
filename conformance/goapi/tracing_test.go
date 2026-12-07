@@ -430,3 +430,40 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 		t.Fatalf("without a Tracer the after hook answered %d and read %q", code, afterUser)
 	}
 }
+
+// Work a handler leaves running that begins a span after the handler
+// returns nests under the endpoint span, with or without hooks, while work
+// it begins during the handler nests under the handler span.
+func TestLateHandlerWorkSpans(t *testing.T) {
+	for _, hooked := range []bool{false, true} {
+		tracer := &recordingTracer{}
+		var kept context.Context
+		plugin := auth.Plugin{ID: "probe", Endpoints: []auth.Endpoint{{Method: "GET", Path: "/probe/late", Handler: func(c auth.EndpointContext) (any, error) {
+			kept = c.Request.Context()
+			_, s := tracer.Start(kept, "early work")
+			s.End(nil)
+			return map[string]bool{"ok": true}, nil
+		}}}}
+		if hooked {
+			plugin.Hooks = auth.EndpointHooks{After: []auth.EndpointHook{{Run: func(*auth.HookContext) error { return nil }}}}
+		}
+		a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, httptest.NewRequest("GET", "https://auth.example/api/auth/probe/late", nil))
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		_, s := tracer.Start(kept, "late work")
+		s.End(nil)
+		endpoint, handler := tracer.named("GET /probe/late"), tracer.named("handler /probe/late")
+		if early := tracer.named("early work"); early == nil || early.parent != handler {
+			t.Fatalf("hooked %v: work during the handler nests under %+v", hooked, early)
+		}
+		if late := tracer.named("late work"); late == nil || late.parent != endpoint {
+			t.Fatalf("hooked %v: work after the handler nests under %+v", hooked, late.parent)
+		}
+	}
+}
