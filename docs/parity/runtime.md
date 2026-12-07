@@ -340,7 +340,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Map browser grants on first links and verified email linking, keep identity bindings and reject invalid updates atomically ([test](../../conformance/account-fields.mjs#L25))
     - [x] Keep provider credentials separate from native input, transform fields once and expose only owned public account fields on three SQL engines ([test](../../adapters/sqlstore/account_fields_test.go#L17))
     - [x] Use creation defaults while completing the separately verified One Tap challenge ([test](../../conformance/core.test.mjs#L1851))
-    - [x] Complete proxy sign-in across two deployments without invoking provider account mapping on either host ([test](../../adapters/sqlstore/oauth_proxy_test.go#L77))
+    - [x] Complete proxy sign-in across two deployments without invoking provider account mapping on either host ([test](../../adapters/sqlstore/oauth_proxy_test.go#L90))
   - [x] `disableImplicitSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L118))
     - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L118))
     - [x] With requestSignUp sent, the new account is created, and the browser lands on the new-user callback ([test](../../conformance/goapi/oauth_signup_test.go#L125))
@@ -359,7 +359,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `requireEmailVerification` ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Withhold sessions for unverified social accounts, honor mail delivery settings and accept confirmation by either server ([test](../../conformance/social-user-fields.mjs#L200))
     - [x] Check the exact local mailbox before issuing a session on direct ID-token and One Tap sign-in across all SQL engines ([test](../../adapters/sqlstore/oauth_verified_email_test.go#L18))
-    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L346))
+    - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../adapters/sqlstore/oauth_proxy_test.go#L383))
 - [ ] Provider-specific settings and overrides
   - [ ] `apple`
     - [x] `clientId` ([test](../../providers/preset_more_test.go#L417))
@@ -443,10 +443,10 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
       - [x] GoogleOptions.Display is sent as display on the authorization URL ([test](../../providers/google_test.go#L60))
     - [x] `hd` ([test](../../providers/google_flow_test.go#L313))
       - [x] Reject One Tap Google ID tokens whose hd claim names another Workspace or is missing, and accept any Workspace with *, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/onetap_test.go#L28))
-      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L328))
+      - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L345))
       - [x] HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain ([test](../../providers/google_flow_test.go#L198))
       - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L313))
-      - [x] Through the OAuth proxy, production refuses an account without a hosted domain with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L337))
+      - [x] Through the OAuth proxy, production refuses an account without a hosted domain with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L354))
     - [x] `includeGrantedScopes` ([test](../../providers/google_test.go#L60))
       - [x] include_granted_scopes=true is sent by default, DisableIncludeGrantedScopes leaves it out, and a call's additionalParams override it ([test](../../providers/google_test.go#L60))
   - [ ] `huggingface`

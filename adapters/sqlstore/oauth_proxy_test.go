@@ -54,6 +54,19 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 			issuer := newProfileIssuer(t)
 			issuer.set("member", map[string]any{"locale": "fr"})
 			// The flow state each deployment's callback hooks read.
+			// The preview's ValidateUserInfo records what it saw and refuses
+			// the gated subject.
+			var gateMu sync.Mutex
+			var gated []auth.UserInfoValidation
+			gate := func(_ context.Context, v auth.UserInfoValidation) error {
+				gateMu.Lock()
+				defer gateMu.Unlock()
+				gated = append(gated, v)
+				if v.User.Email == "gated@social.test" {
+					return &auth.APIError{Code: "app_refused", Message: "Not allowed"}
+				}
+				return nil
+			}
 			var statesMu sync.Mutex
 			states := map[string]auth.OAuthState{}
 			flowState := func(origin string) (auth.OAuthState, bool) {
@@ -133,7 +146,11 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 					}}},
 				}
 				logs[origin] = &bytes.Buffer{}
-				host, err := auth.New(auth.Options{Store: db, BaseURL: origin, BasePath: mount, Logger: slog.New(slog.NewTextHandler(logs[origin], nil)), Secret: "a separate environment credential " + origin, TrustedOrigins: []string{preview}, Plugins: []auth.Plugin{plugin}, RateLimit: &off, EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"google": provider}, UserAdditionalFields: fields, Hooks: hooks})
+				var validate func(context.Context, auth.UserInfoValidation) error
+				if origin == preview {
+					validate = gate
+				}
+				host, err := auth.New(auth.Options{Store: db, BaseURL: origin, BasePath: mount, Logger: slog.New(slog.NewTextHandler(logs[origin], nil)), ValidateUserInfo: validate, Secret: "a separate environment credential " + origin, TrustedOrigins: []string{preview}, Plugins: []auth.Plugin{plugin}, RateLimit: &off, EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"google": provider}, UserAdditionalFields: fields, Hooks: hooks})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -338,6 +355,26 @@ func TestOAuthProxyAcrossDeployments(t *testing.T) {
 			}
 			if !strings.Contains(logs[production].String(), "hosted domain does not satisfy GoogleHostedDomain") {
 				t.Fatal("production did not log the refused hosted domain:", logs[production].String())
+			}
+			// The preview's ValidateUserInfo sees production's raw profile,
+			// and its refusal returns to the error callback with the app's
+			// code and message and no session.
+			issuer.set("gated", map[string]any{"locale": "en"})
+			callback, browser = begin("/sign-in/social", nil)
+			w = proxyRequest(t, origin, "GET", relay(callback).String(), nil, browser, 302)
+			if w.Header().Get("Location") != "/error?error=app_refused&error_description=Not+allowed" {
+				t.Fatal("a refused proxied sign-in went to", w.Header().Get("Location"))
+			}
+			for _, c := range w.Result().Cookies() {
+				if strings.HasSuffix(c.Name, "session_token") && c.MaxAge >= 0 && c.Value != "" {
+					t.Fatal("a refused proxied sign-in issued a session")
+				}
+			}
+			gateMu.Lock()
+			last := gated[len(gated)-1]
+			gateMu.Unlock()
+			if last.Action != auth.UserInfoCreateUser || last.Provider != "google" || last.Profile["hd"] != "social.test" {
+				t.Fatalf("the preview's gate saw %+v", last)
 			}
 			issuer.set("unverified", map[string]any{"locale": "en"})
 			callback, browser = begin("/sign-in/social", nil)

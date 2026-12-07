@@ -59,7 +59,7 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 		t.Run(dialect, func(t *testing.T) {
 			dsn := organizationTestDSN(t, dialect)
 			ctx := t.Context()
-			build := func(pluginDisabled, providerDisabled bool, hd string) (*authn.Auth, *Store) {
+			build := func(pluginDisabled, providerDisabled bool, hd string, edit ...func(*authn.Options)) (*authn.Auth, *Store) {
 				t.Helper()
 				s, err := Open(ctx, dialect, dsn)
 				if err != nil {
@@ -76,7 +76,11 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 					return verify(ctx, raw, nonce)
 				}
 				off := false
-				a, err := authn.New(authn.Options{Store: s, EmailAndPassword: true, BaseURL: origin, Secret: strings.Repeat("x", 32), TrustedOrigins: []string{"https://dashboard.example"}, RateLimit: &off, Plugins: []authn.Plugin{onetap.New(onetap.Options{DisableSignUp: pluginDisabled})}, SocialProviders: map[string]authn.OAuthProvider{"google": google}})
+				opts := authn.Options{Store: s, EmailAndPassword: true, BaseURL: origin, Secret: strings.Repeat("x", 32), TrustedOrigins: []string{"https://dashboard.example"}, RateLimit: &off, Plugins: []authn.Plugin{onetap.New(onetap.Options{DisableSignUp: pluginDisabled})}, SocialProviders: map[string]authn.OAuthProvider{"google": google}}
+				for _, e := range edit {
+					e(&opts)
+				}
+				a, err := authn.New(opts)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -200,6 +204,38 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 			}
 			n, c = begin(first)
 			insist(submit(first, sign(n, "new-sub", "pending@example.org", nil), c), 401)
+
+			// ValidateUserInfo checks a new One Tap user with the raw ID-token
+			// claims, refuses with the app's code and stores nothing, and
+			// checks a returning user again.
+			var seen []authn.UserInfoValidation
+			gated, gatedStore := build(false, false, workspace, func(o *authn.Options) {
+				o.ValidateUserInfo = func(_ context.Context, v authn.UserInfoValidation) error {
+					seen = append(seen, v)
+					if v.User.Email == "refused@example.org" {
+						return &authn.APIError{Code: "app_refused", Message: "Not allowed"}
+					}
+					return nil
+				}
+			})
+			n, c = begin(gated)
+			refused := submit(gated, sign(n, "refused-sub", "refused@example.org", nil), c)
+			if refused.code != 403 || refused.data["code"] != "app_refused" {
+				t.Fatal("a refused One Tap user answered", refused.code, refused.data)
+			}
+			if _, err := gatedStore.FindAccountUser(ctx, "refused@example.org"); err == nil {
+				t.Fatal("a refused One Tap user was stored")
+			}
+			if v := seen[len(seen)-1]; v.Action != authn.UserInfoCreateUser || v.Provider != "google" || v.Profile["sub"] != "refused-sub" {
+				t.Fatalf("the gate saw %+v", v)
+			}
+			for _, want := range []authn.UserInfoAction{authn.UserInfoCreateUser, authn.UserInfoSignIn} {
+				n, c = begin(gated)
+				insist(submit(gated, sign(n, "kept-sub", "kept@example.org", nil), c), 200)
+				if v := seen[len(seen)-1]; v.Action != want || v.Profile["sub"] != "kept-sub" {
+					t.Fatalf("a One Tap sign-in was checked as %+v, want %s", v, want)
+				}
+			}
 		})
 	}
 }

@@ -25982,6 +25982,17 @@
       "label": "ValidateUserInfo runs on the social callback under both the database and the cookie state strategy",
       "test": "conformance/goapi/oauth_additional_data_test.go",
       "marker": "func TestOAuthAdditionalData(t *testing.T) {"
+    },
+    {
+      "label": "One Tap checks a new user with the provider ID and raw ID-token claims, refuses with 403 and the app's code without storing the user, and checks a returning user again as a sign-in",
+      "test": "adapters/sqlstore/onetap_test.go",
+      "marker": "t.Fatal(\"a refused One Tap user answered\", refused.code, refused.data)"
+    },
+    {
+      "label": "Behind the OAuth proxy the preview's ValidateUserInfo sees production's raw profile, and a refusal returns to the error callback with error and error_description and no session; with the browser, ID-token, link and state strategy cases this covers every social path",
+      "test": "adapters/sqlstore/oauth_proxy_test.go",
+      "marker": "t.Fatalf(\"the preview's gate saw %+v\", last)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/rate-limit.mdx#L44/`/sign-in/email`": [

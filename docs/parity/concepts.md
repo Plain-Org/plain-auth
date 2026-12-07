@@ -609,10 +609,12 @@
     - [ ] Link account
       - [x] The Go client's LinkSocial starts a link for the signed-in browser, and the callback adds the provider account without issuing a new session ([test](../../adapters/sqlstore/oauth_link_session_test.go#L151))
       - [x] /link-social needs a session and a known provider, and answers the authorization URL, redirecting unless disableRedirect is set ([test](../../conformance/goapi/provider_contract_test.go#L176))
-    - [ ] Validate OAuth User Info
+    - [x] Validate OAuth User Info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L377))
       - [x] A browser social sign-up, a returning sign-in and an email link are checked with the provider ID and raw profile, and a refusal returns to the error callback with error and error_description ([test](../../conformance/goapi/user_validation_test.go#L267))
       - [x] ID-token sign-ups and links are checked with the provider ID and raw claims, and a refusal answers 403 with the app's code ([test](../../conformance/goapi/user_validation_test.go#L338))
       - [x] ValidateUserInfo runs on the social callback under both the database and the cookie state strategy ([test](../../conformance/goapi/oauth_additional_data_test.go#L27))
+      - [x] One Tap checks a new user with the provider ID and raw ID-token claims, refuses with 403 and the app's code without storing the user, and checks a returning user again as a sign-in ([test](../../adapters/sqlstore/onetap_test.go#L224))
+      - [x] Behind the OAuth proxy the preview's ValidateUserInfo sees production's raw profile, and a refusal returns to the error callback with error and error_description and no session; with the browser, ID-token, link and state strategy cases this covers every social path ([test](../../adapters/sqlstore/oauth_proxy_test.go#L377))
     - [x] Get Access Token ([test](../../conformance/goapi/provider_contract_test.go#L142))
       - [x] get-access-token with useAccountCookie returns the signed-in account's token, and refuses two selectors, another user's or an altered cookie, and no session ([test](../../conformance/goapi/account_cookie_test.go#L195))
       - [x] get-access-token by account record ID returns the stored token and answers 401 without a session, the same on both runtimes ([test](../../conformance/provider-credentials.mjs#L8))
@@ -669,7 +671,7 @@
       - [x] Passing Server-Trusted Data ([test](../../conformance/goapi/oauth_flow_state_test.go#L104))
         - [x] Keep the signed issuer request in server-owned provider state and ignore client-supplied issuer context ([test](../../conformance/oauth-social-authorization.mjs#L32))
         - [x] A before hook on /sign-in/social, /link-social or /oauth-popup/start keeps server-derived values with HookContext.AddOAuthServerContext, and the start's after hooks and the callback read them in OAuthState.ServerContext under both strategies; a serverContext in the body or in additionalData is ignored; /oauth-popup/start keeps them too because it shares the redirect start, where the other runtime's popup start drops them ([test](../../conformance/goapi/oauth_flow_state_test.go#L104))
-        - [x] Behind the OAuth proxy the preview keeps the server context and link owner with its own flow on SQLite, PostgreSQL and MySQL and reads them on /callback/:id/oauth-proxy; production's hooks and provider callbacks see no flow state ([test](../../adapters/sqlstore/oauth_proxy_test.go#L121))
+        - [x] Behind the OAuth proxy the preview keeps the server context and link owner with its own flow on SQLite, PostgreSQL and MySQL and reads them on /callback/:id/oauth-proxy; production's hooks and provider callbacks see no flow state ([test](../../adapters/sqlstore/oauth_proxy_test.go#L134))
   - [ ] Handling Providers Without Email
     - [x] A provider profile without an email redirects to the error callback with error=email_not_found and issues no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L108))
     - [x] Apple ([test](../../providers/apple_microsoft_test.go#L92))
@@ -744,7 +746,7 @@
       - [x] Each catalog provider takes the account subject from its documented profile field, separately from the user ID ([test](../../providers/catalog_test.go#L253))
       - [x] Server-Owned Fields and Authorization Claims ([test](../../conformance/social-user-fields.mjs#L128))
         - [x] Provider mappings of the input:false accountClass and internalRisk fields are ignored: accountClass keeps its default and is returned, and internalRisk stays 9 and is not returned, on both runtimes ([test](../../conformance/social-user-fields.mjs#L128))
-        - [x] With HostedDomain set, One Tap refuses a Google ID token from another Workspace domain or with no hd claim ([test](../../adapters/sqlstore/onetap_test.go#L155))
+        - [x] With HostedDomain set, One Tap refuses a Google ID token from another Workspace domain or with no hd claim ([test](../../adapters/sqlstore/onetap_test.go#L159))
         - [x] A provider resolver that refuses the profile answers error=unable_to_get_user_info without a session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
     - [x] getAccountFields ([test](../../conformance/apple-native.mjs#L87))
       - [x] Map signed provider account fields across both servers, preserve credentials and explicitly reauthorize an existing link ([test](../../conformance/apple-native.mjs#L87))
