@@ -59,6 +59,16 @@ type HookContext struct {
 	requestPath        string
 	responded          bool
 	oauthServerContext map[string]any
+	// carried lists the context values the endpoint hands its after hooks.
+	carried []carriedValue
+}
+
+type carriedValue struct{ key, value any }
+
+// carry adds a context value to the request the after hooks get.
+func (c *HookContext) carry(key, value any) {
+	c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), key, value))
+	c.carried = append(c.carried, carriedValue{key, value})
 }
 
 // AddOAuthServerContext keeps values with the browser OAuth flow this request
@@ -247,16 +257,15 @@ func (a *Auth) callEndpoint(w http.ResponseWriter, r *http.Request, path, actual
 }
 
 // tracedHandler calls endpoint in a "handler {route}" span on a copy of req
-// that carries the span, and returns that copy as the handler left it.
-func (a *Auth) tracedHandler(req *http.Request, path string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (*http.Request, any, error) {
+// that carries the span, for a call without hooks.
+func (a *Auth) tracedHandler(req *http.Request, path string, body wireBody, endpoint func(*http.Request, wireBody) (any, error)) (any, error) {
 	var out any
 	var err error
 	_ = a.traced(req.Context(), "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
-		req = req.WithContext(ctx)
-		out, err = endpoint(req, body)
+		out, err = endpoint(req.WithContext(ctx), body)
 		return err
 	})
-	return req, out, err
+	return out, err
 }
 
 // dispatchEndpoint is callEndpoint without its spans. rejected, when not
@@ -275,8 +284,7 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 		if a.opts.Tracer == nil {
 			return endpoint(r, body)
 		}
-		_, out, err := a.tracedHandler(r, path, body, endpoint)
-		return out, err
+		return a.tracedHandler(r, path, body, endpoint)
 	}
 	c := &HookContext{
 		EndpointContext: EndpointContext{Auth: a, Body: body, ResponseHeader: w.Header()},
@@ -309,15 +317,21 @@ func (a *Auth) dispatchEndpoint(w http.ResponseWriter, r *http.Request, path, ac
 	if a.opts.Tracer == nil {
 		c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
 	} else {
-		before := c.Request
-		var seen *http.Request
-		seen, c.Result, c.Err = a.tracedHandler(before, path, wireBody(c.Body), endpoint)
-		// A handler that passes values to after hooks replaces c.Request
-		// itself, from the context without its span; otherwise after hooks
-		// get the request as the handler left it, without the span.
-		if c.Request == before {
-			c.Request = seen.WithContext(before.Context())
+		// The handler and the database hooks it causes share one request
+		// carrying the handler span. Afterwards the after hooks get that
+		// request with the endpoint's context and the values the endpoint
+		// carried to them, without the ended span.
+		parent := c.Request.Context()
+		c.carried = nil
+		_ = a.traced(parent, "handler "+path, []slog.Attr{slog.String(attrRoute, path)}, func(ctx context.Context) error {
+			c.Request = c.Request.WithContext(ctx)
+			c.Result, c.Err = endpoint(c.Request, wireBody(c.Body))
+			return c.Err
+		})
+		for _, v := range c.carried {
+			parent = context.WithValue(parent, v.key, v.value)
 		}
+		c.Request = c.Request.WithContext(parent)
 	}
 	if c.Err != nil && !publicError(c.Err) {
 		return nil, c.Err

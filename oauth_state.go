@@ -62,7 +62,7 @@ func (a *Auth) withOAuthState(r *http.Request, flow OAuthFlow) *http.Request {
 		LinkUserID: flow.LinkUserID, RequestSignUp: flow.RequestSignUp, ExpiresAt: flow.ExpiresAt,
 		AdditionalData: flow.AdditionalData, ServerContext: flow.ServerContext}
 	if c := a.hookContext(r.Context()); c != nil {
-		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), oauthStateKey{}, state))
+		c.carry(oauthStateKey{}, state)
 	}
 	return r.WithContext(context.WithValue(r.Context(), oauthStateKey{}, state))
 }
@@ -129,7 +129,7 @@ func (a *Auth) withOAuthAdditionalData(r *http.Request, data map[string]any) *ht
 		return r
 	}
 	if c := a.hookContext(r.Context()); c != nil {
-		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), oauthDataKey{}, data))
+		c.carry(oauthDataKey{}, data)
 	}
 	return r.WithContext(context.WithValue(r.Context(), oauthDataKey{}, data))
 }

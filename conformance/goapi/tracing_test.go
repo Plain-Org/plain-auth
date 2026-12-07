@@ -326,7 +326,7 @@ type probeKey struct{}
 // its own, and after hooks see the request the handler changed.
 func TestSpanErrorsAndRequestSharing(t *testing.T) {
 	tracer := &recordingTracer{}
-	var afterForm, handlerValue string
+	var afterForm, handlerValue, hookForm string
 	plugin := auth.Plugin{ID: "probe",
 		Endpoints: []auth.Endpoint{
 			{Method: "GET", Path: "/probe/joined", Handler: func(auth.EndpointContext) (any, error) {
@@ -337,6 +337,11 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 			}},
 			{Method: "GET", Path: "/probe/statusless", Handler: func(auth.EndpointContext) (any, error) {
 				return nil, &auth.APIError{Code: "HIDDEN", Message: "secret detail"}
+			}},
+			{Method: "GET", Path: "/probe/signup", Handler: func(c auth.EndpointContext) (any, error) {
+				_ = c.Request.ParseForm()
+				_, err := c.Auth.SignUpEmail(c.Request.Context(), auth.SignUpInput{Name: "Form", Email: "form@example.test", Password: "local fixture password"}, auth.RequestMeta{})
+				return map[string]bool{"ok": err == nil}, err
 			}},
 			{Method: "GET", Path: "/probe/form", Handler: func(c auth.EndpointContext) (any, error) {
 				handlerValue, _ = c.Request.Context().Value(probeKey{}).(string)
@@ -355,7 +360,14 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 			}}},
 		},
 	}
-	a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin}})
+	a, err := auth.New(auth.Options{Store: memory.New(), BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), RateLimit: new(bool), Tracer: tracer, Plugins: []auth.Plugin{plugin},
+		EmailAndPassword: true,
+		DatabaseHooks: auth.DatabaseHooks{User: auth.ModelHooks[auth.UserRecord]{Create: auth.OperationHooks[auth.UserRecord]{Before: func(_ context.Context, _ *auth.UserRecord, hc *auth.HookContext) error {
+			if hc != nil {
+				hookForm = hc.Request.Form.Get("q")
+			}
+			return nil
+		}}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,5 +393,12 @@ func TestSpanErrorsAndRequestSharing(t *testing.T) {
 	}
 	if handlerValue != "from hook" || afterForm != "1" {
 		t.Fatalf("the handler saw %q and the after hook the form value %q", handlerValue, afterForm)
+	}
+	// A database hook during the handler shares its request and span.
+	if code := get("/probe/signup?q=2"); code != 200 || hookForm != "2" {
+		t.Fatalf("a database hook during the handler answered %d and saw the form value %q", code, hookForm)
+	}
+	if s := tracer.named("db create.before user"); s == nil || s.parent != tracer.named("handler /probe/signup") {
+		t.Fatalf("the database hook span is %+v", s)
 	}
 }

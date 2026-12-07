@@ -294,7 +294,7 @@
     - [ ] Endpoint Spans
       - [x] `{METHOD} {route}` ([test](../../conformance/goapi/tracing_test.go#L125))
         - [x] Each endpoint call reports a {METHOD} {route} span under the request's span; it fails on a before hook's refusal or an internal error, not on a refusal the endpoint answers ([test](../../conformance/goapi/tracing_test.go#L125))
-        - [x] A span reports only what the client is shown: a refusal joined with a store error carries the refusal alone, an HTML page its status, and an error the client gets as a 500 fails the endpoint span as an internal error; a hook's context value reaches the handler without moving its span ([test](../../conformance/goapi/tracing_test.go#L369))
+        - [x] A span reports only what the client is shown: a refusal joined with a store error carries the refusal alone, an HTML page its status, and an error the client gets as a 500 fails the endpoint span as an internal error; a hook's context value reaches the handler without moving its span ([test](../../conformance/goapi/tracing_test.go#L381))
       - [x] `handler {route}` ([test](../../conformance/goapi/tracing_test.go#L136))
         - [x] The endpoint runs in a handler {route} span under the endpoint span, which a refusal fails and under which the endpoint's own work nests ([test](../../conformance/goapi/tracing_test.go#L136))
       - [ ] Attributes:
