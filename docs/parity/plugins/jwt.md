@@ -28,8 +28,9 @@
     - [x] Verify service tokens against their issuer’s published keys and reject a different issuer’s keys ([test](../../../conformance/core.test.mjs#L438))
     - [x] Put the signed-in user's profile in the default token, with the user as subject and the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L135))
     - [x] Refuse an anonymous caller, return {token} to a signed-in session, signed with the current key and carrying the user's email, the user as subject and the configured issuer, audience and lifetime, and refuse the session once revoked, on three SQL engines ([test](../../../adapters/sqlstore/jwt_test.go#L78))
-  - [ ] `jwt`
+  - [x] `jwt` ([test](../../../plugins/jwt/jwt_test.go#L30))
     - [x] Install the plugin with issuer, audience, lifetime, rotation and key-path settings, and serve its key and token routes ([test](../../../adapters/sqlstore/jwt_test.go#L28))
+    - [x] Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second ([test](../../../plugins/jwt/jwt_test.go#L30))
   - [ ] `resolveSigningKey`
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L303))
   - [ ] `signJWT`
@@ -46,6 +47,7 @@
     - [ ] `jwks`
       - [x] Generate ES256 keys and validate their signatures with a separate verifier ([test](../../../adapters/sqlstore/jwt_test.go#L201))
       - [x] Mint a new key after the current one expires, and keep the previous public key published during the default grace period ([test](../../../adapters/sqlstore/jwt_test.go#L161))
+      - [x] Refuse an invalid key path and a negative grace period ([test](../../../plugins/jwt/jwt_test.go#L40))
     - [ ] `jwt`
       - [x] Use custom application claims while binding the token subject to the authenticated user ([test](../../../adapters/sqlstore/jwt_test.go#L218))
       - [x] Sign with the configured issuer, audience and lifetime, and fail independent verification against another issuer or audience ([test](../../../adapters/sqlstore/jwt_test.go#L138))
@@ -67,7 +69,7 @@
     - [x] `modulusLength` ([test](../../../adapters/sqlstore/jwt_test.go#L391))
       - [x] Generate RS256 and PS256 keys with a configured 3072-bit modulus, publish that size and verify their tokens, on three SQL engines ([test](../../../adapters/sqlstore/jwt_test.go#L391))
       - [x] Generate 2048-bit RSA keys when no length is set ([test](../../../adapters/sqlstore/jwt_test.go#L277))
-      - [x] Refuse modulus lengths below 2048 bits or odd, and accept even lengths such as 2050, 3072 and 4096 ([test](../../../plugins/jwt/jwt_test.go#L16))
+      - [x] Refuse modulus lengths below 2048 bits or odd, and accept even lengths such as 2050, 3072 and 4096 ([test](../../../plugins/jwt/jwt_test.go#L17))
   - [x] `JWSAlgorithms` ([test](../../../adapters/sqlstore/jwt_test.go#L272))
     - [x] Issue and independently verify each of the five supported JWS algorithms ([test](../../../adapters/sqlstore/jwt_test.go#L272))
   - [ ] `Jwk`
@@ -111,7 +113,7 @@
       - [x] Report a JWT signed with a published key that carries an authorized party and an accepted audience as active at introspection on both servers ([test](../../../conformance/oauth-signed-introspection.mjs#L71))
     - [x] Remote JWKS Url ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L64))
       - [x] Stop serving the local key route, advertise the remote key-set address in authorization-server and OpenID discovery, and keep issuing tokens that verify with the exported keys ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L64))
-      - [x] Require an explicit signing algorithm and an absolute HTTPS address, or HTTP on loopback, for a remote key set ([test](../../../plugins/jwt/jwt_test.go#L43))
+      - [x] Require an explicit signing algorithm and an absolute HTTPS address, or HTTP on loopback, for a remote key set ([test](../../../plugins/jwt/jwt_test.go#L71))
     - [x] Custom JWKS Path ([test](../../../client/jwt_test.go#L92))
       - [x] Serve the key set at a configured path to anonymous callers ([test](../../../adapters/sqlstore/jwt_test.go#L93))
       - [x] Serve the key set at the default /jwks path to the Go client ([test](../../../client/jwt_test.go#L46))
@@ -123,7 +125,7 @@
         - [x] The Go client reads the key set at the server's custom path and gets 404 at the default path ([test](../../../client/jwt_test.go#L99))
     - [x] Custom Signing ([test](../../../conformance/goapi/jwt_signer_test.go#L189))
       - [x] Hand the finished claims and the requested type, content type, algorithm and key ID to a host signer, and reject results that are not compact JWS tokens, drop the requested header values or change the claims ([test](../../../conformance/goapi/jwt_signer_test.go#L189))
-      - [x] Refuse a custom signer without a remote key-set address ([test](../../../plugins/jwt/jwt_test.go#L62))
+      - [x] Refuse a custom signer without a remote key-set address ([test](../../../plugins/jwt/jwt_test.go#L90))
       - [x] Refuse a signer result with another algorithm than the primary one, another key than the pinned one, no requested content type, or claims the signer edited in the request ([test](../../../conformance/goapi/jwt_signer_test.go#L205))
       - [x] Localized Signing ([test](../../../conformance/goapi/jwt_signer_test.go#L171))
         - [x] Sign session and service tokens with a host-held Ed25519 key and key ID, merge the requested at+jwt type and content type into the header, and verify the results independently and through the host's public keys ([test](../../../conformance/goapi/jwt_signer_test.go#L171))
@@ -173,8 +175,8 @@
         - [x] Optional Property ([test](../../../adapters/sqlstore/jwt_test.go#L391))
           - [x] Generate a PS256 key with a configured 3072-bit modulus and verify its tokens independently ([test](../../../adapters/sqlstore/jwt_test.go#L391))
           - [x] Use a 2048-bit modulus for PS256 keys by default ([test](../../../adapters/sqlstore/jwt_test.go#L277))
-      - [x] ECDH-ES ([test](../../../plugins/jwt/jwt_test.go#L31))
-        - [x] Refuse ECDH-ES and its key-wrapping variants as the signing algorithm or an additional one, since key agreement cannot sign a token ([test](../../../plugins/jwt/jwt_test.go#L31))
+      - [x] ECDH-ES ([test](../../../plugins/jwt/jwt_test.go#L59))
+        - [x] Refuse ECDH-ES and its key-wrapping variants as the signing algorithm or an additional one, since key agreement cannot sign a token ([test](../../../plugins/jwt/jwt_test.go#L59))
         - Optional Property — *not applicable: ECDH-ES keys cannot sign, so there is no curve to choose*
       - [x] ES512 ([test](../../../adapters/sqlstore/jwt_test.go#L272))
         - [x] Issue ES512 tokens and verify them independently against the published key ([test](../../../adapters/sqlstore/jwt_test.go#L272))

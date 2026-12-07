@@ -3741,6 +3741,11 @@
       "label": "Mint a new key after the current one expires, and keep the previous public key published during the default grace period",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "public rotation grace: %v"
+    },
+    {
+      "label": "Refuse an invalid key path and a negative grace period",
+      "test": "plugins/jwt/jwt_test.go",
+      "marker": "New accepted %+v"
     }
   ],
   "plugin-symbol/jwt/JwtOptions/disableSettingJwtHeader": [
@@ -42126,6 +42131,12 @@
       "label": "Install the plugin with issuer, audience, lifetime, rotation and key-path settings, and serve its key and token routes",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "func TestJWTIssuanceAndKeyRotation("
+    },
+    {
+      "label": "Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second",
+      "test": "plugins/jwt/jwt_test.go",
+      "marker": "func TestNewChecksKeyPath(",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/resolveSigningKey": [

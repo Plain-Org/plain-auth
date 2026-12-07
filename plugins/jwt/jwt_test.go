@@ -3,6 +3,7 @@ package jwt_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	plainauth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/plugins/jwt"
@@ -19,6 +20,33 @@ func TestNewChecksRSAModulusLength(t *testing.T) {
 	for _, bits := range []int{2050, 3072, 4096} {
 		if _, err := jwt.New(jwt.Options{Algorithm: "PS256", RSAModulusBits: bits}); err != nil {
 			t.Fatalf("refused a %d-bit RSA modulus: %v", bits, err)
+		}
+	}
+}
+
+// New refuses a key path without a leading slash or with "..", as another
+// runtime does, and a negative rotation interval or grace period or a
+// lifetime under a second.
+func TestNewChecksKeyPath(t *testing.T) {
+	negative, zero := -time.Hour, time.Duration(0)
+	for _, bad := range []jwt.Options{
+		{JWKSPath: "jwks"},
+		{JWKSPath: "/keys/../jwks"},
+		{RotationInterval: -time.Minute},
+		{GracePeriod: &negative},
+		{Expiration: 500 * time.Millisecond},
+	} {
+		if _, err := jwt.New(bad); err == nil {
+			t.Fatalf("New accepted %+v", bad)
+		}
+	}
+	for _, good := range []jwt.Options{
+		{JWKSPath: "/.well-known/jwks.json"},
+		{GracePeriod: &zero},
+		{Expiration: time.Second, RotationInterval: time.Hour},
+	} {
+		if _, err := jwt.New(good); err != nil {
+			t.Fatalf("New refused %+v: %v", good, err)
 		}
 	}
 }
