@@ -304,6 +304,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../conformance/goapi/oauth_redirect_uri_test.go#L22))
   - [ ] `authorizationEndpoint`
     - [x] A provider whose Config.Endpoint.AuthURL points at a local server sends the browser to that endpoint, and the code flow completes with PKCE and nonce ([test](../../conformance/goapi/oauth_test.go#L21))
+    - [x] A preset's authorization endpoint can point elsewhere while its scopes, parameters and token endpoint stay ([test](../../providers/preset_more_test.go#L108))
   - [x] `clientKey` ([test](../../providers/catalog_test.go#L175))
     - [x] For TikTok, the configured key is sent as client_key, not client_id, in both the authorization URL and the token form ([test](../../providers/catalog_test.go#L175))
   - [x] `disableIdTokenSignIn` ([test](../../conformance/apple-native.mjs#L51))
@@ -352,6 +353,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [ ] `clientId`
       - [x] The Services ID given as ClientID stays the browser client ID when a native bundle ID is configured ([test](../../providers/apple_audiences_test.go#L47))
       - [x] The browser code exchange sends the client ID with a client-secret JWT whose subject is that ID ([test](../../providers/apple_microsoft_test.go#L63))
+      - [x] AppleWithOptions needs a client ID and secret, and a native ID token for the Services ID signs in while another audience answers 401 ([test](../../providers/preset_more_test.go#L145))
     - [x] `appBundleIdentifier` ([test](../../providers/apple_audiences_test.go#L80))
       - [x] With AppBundleIdentifier set, a native ID token for the bundle ID signs in through /sign-in/social and gets a session ([test](../../providers/apple_audiences_test.go#L80))
       - [x] The native verifier refuses a token for the web Services ID, and the browser exchange refuses one for the bundle ID ([test](../../providers/apple_audiences_test.go#L50))

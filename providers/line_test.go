@@ -249,7 +249,7 @@ func TestLINEChannelsUnderSeparateKeys(t *testing.T) {
 	for key, channel := range map[string]string{"line-jp": "jp", "line-th": "th"} {
 		authorize, cookies := start(key)
 		q := authorize.Query()
-		if q.Get("client_id") != channel+"-channel" || q.Get("redirect_uri") != "https://app.example.org/api/auth/callback/"+key {
+		if q.Get("client_id") != channel+"-channel" || q.Get("redirect_uri") != "https://app.example.org/api/auth/callback/"+key || q.Get("scope") != "openid profile email" {
 			t.Fatal(key, "authorized with", q)
 		}
 		done := serve(h, "GET", "/callback/"+key+"?"+url.Values{"code": {"U1:" + channel + "@example.org"}, "state": {q.Get("state")}}.Encode(), "", cookies)
