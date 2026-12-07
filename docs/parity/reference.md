@@ -130,7 +130,7 @@
 ## signup_disabled
 
 - [ ] signup_disabled
-  - [x] With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401) ([test](../../conformance/goapi/oauth_signup_test.go#L131))
+  - [x] With DisableSignUp set on the provider, a browser sign-in for a new identity, even one asking to sign up, returns to the error callback with error=signup_disabled (the ID-token sign-in is refused with 401) ([test](../../conformance/goapi/oauth_signup_test.go#L154))
   - [ ] How to fix
     - [x] A user create hook that refuses sign-up stops a social sign-in and stores nothing ([test](../../conformance/goapi/database_decided_hooks_test.go#L418))
 
@@ -472,10 +472,10 @@
     - [x] `getAccountFields` ([test](../../conformance/apple-native.mjs#L87))
       - [x] Map signed provider account fields across both servers, preserve credentials and explicitly reauthorize an existing link ([test](../../conformance/apple-native.mjs#L87))
       - [x] Map browser grants on first links and verified email linking, keep identity bindings and reject invalid updates atomically ([test](../../conformance/account-fields.mjs#L25))
-    - [x] `disableSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L132))
-      - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L132))
-    - [x] `disableImplicitSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L118))
-      - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is ([test](../../conformance/goapi/oauth_signup_test.go#L118))
+    - [x] `disableSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L155))
+      - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L155))
+    - [x] `disableImplicitSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L121))
+      - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is ([test](../../conformance/goapi/oauth_signup_test.go#L121))
     - [x] `overrideUserInfoOnSignIn` ([test](../../conformance/social-user-fields.mjs#L145))
       - [x] Refresh a returning profile with either server, preserve protected fields and use the new mailbox verification status ([test](../../conformance/social-user-fields.mjs#L145))
     - [x] `requireEmailVerification` ([test](../../conformance/social-user-fields.mjs#L200))
@@ -567,13 +567,13 @@
       - [x] On both runtimes the default, explicit-only and disabled linking policies decide whether a same-email trusted provider sign-in links to the owner, needs the signed-in owner to link it, or is refused without a session, while an identity registered with linking closed keeps signing in ([test](../../conformance/social-link-policy.mjs#L7))
       - [x] `enabled` ([test](../../conformance/social-link-policy.mjs#L50))
         - [x] Close new links across browser and direct grants while permitting new registration and subsequent sign-in with the same stable subject ([test](../../conformance/social-link-policy.mjs#L50))
-        - [x] Refresh an existing mobile identity only under its live owner session and reject attachment of new and foreign identities ([test](../../conformance/goapi/oauth_signup_test.go#L228))
+        - [x] Refresh an existing mobile identity only under its live owner session and reject attachment of new and foreign identities ([test](../../conformance/goapi/oauth_signup_test.go#L251))
         - [x] Commit owned credential refresh without issuing another session across all three SQL engines ([test](../../adapters/sqlstore/social_test.go#L132))
       - [x] `disableImplicitLinking` ([test](../../conformance/social-link-policy.mjs#L5))
         - [x] Require an authenticated owner to link a trusted provider, preserve the stable owner, and accept subsequent logins ([test](../../conformance/social-link-policy.mjs#L5))
         - [x] Deny an automatic link even when a registered enterprise IdP has a verified matching domain ([test](../../adapters/sqlstore/sso_domain_test.go#L329))
         - [x] Keep new social registration available and leave no partial session on a same-email collision on all SQL engines ([test](../../adapters/sqlstore/social_test.go#L107))
-        - [x] Use a mobile ID token to sign in only after the authenticated account owner explicitly links the provider ([test](../../conformance/goapi/oauth_signup_test.go#L145))
+        - [x] Use a mobile ID token to sign in only after the authenticated account owner explicitly links the provider ([test](../../conformance/goapi/oauth_signup_test.go#L168))
       - [x] `trustedProviders` ([test](../../conformance/social-link-options.mjs#L75))
         - [x] On both runtimes a trusted provider links an unverified provider email to a verified owner on sign-in and through linkSocial, but never to an unverified owner; an untrusted one gets account_not_linked or unable_to_link_account ([test](../../conformance/social-link-options.mjs#L75))
         - [x] TrustedProvidersForRequest chooses the list per request from a body-free copy, and its error fails the sign-in ([test](../../conformance/goapi/oauth_link_options_test.go#L38))

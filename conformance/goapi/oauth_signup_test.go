@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -55,7 +56,9 @@ func TestOAuthExplicitRegistration(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			app.Config.Handler = api
+			var serving atomic.Pointer[auth.Auth]
+			serving.Store(api)
+			app.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { serving.Load().ServeHTTP(w, r) })
 			app.Start()
 			defer app.Close()
 			signin := func(provider, token string, optIn bool) string {
@@ -127,6 +130,26 @@ func TestOAuthExplicitRegistration(t *testing.T) {
 			if got := signin("invite", "third", false); got != "signed-in" {
 				t.Fatal("existing identity", got)
 			}
+			// An instance on the same store that disables sign-up for the same
+			// provider still signs the existing identity in and refuses a new
+			// one, even when it asks to sign up.
+			disabled := p
+			disabled.DisableSignUp = true
+			second, err := auth.New(auth.Options{Store: store, BaseURL: base, BasePath: "/identity", Secret: strings.Repeat("s", 32), SocialProviders: map[string]auth.OAuthProvider{"invite": disabled}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			serving.Store(second)
+			if got := signin("invite", "sixth", false); got != "signed-in" {
+				t.Fatal("an existing identity was refused with sign-up disabled", got)
+			}
+			kept := profile
+			profile.Subject, profile.Email = "newcomer", "newcomer@example.org"
+			if got := signin("invite", "seventh", true); got != "declined" {
+				t.Fatal("a new identity signed up with sign-up disabled", got)
+			}
+			profile = kept
+			serving.Store(api)
 			profile.Subject, profile.Email = "other", "other@example.org"
 			if got := signin("closed", "fourth", true); got != "declined" {
 				t.Fatal("disabled registration", got)

@@ -35491,6 +35491,12 @@
       "label": "Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in",
       "test": "conformance/goapi/oauth_signup_test.go",
       "marker": "if got := signin(\"closed\", \"fourth\", true); got != \"declined\" {"
+    },
+    {
+      "label": "With sign-up disabled for a provider, sign in an identity that already has its account and refuse a new one, even when it asks to sign up, through the browser and with an ID token",
+      "test": "conformance/goapi/oauth_signup_test.go",
+      "marker": "a new identity signed up with sign-up disabled",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/GenericOAuthConfig/authentication": [
