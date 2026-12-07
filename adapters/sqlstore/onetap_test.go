@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -66,6 +67,14 @@ func TestOneTapGoogleSignIn(t *testing.T) {
 				}
 				t.Cleanup(func() { s.Close() })
 				google := providers.GoogleWithOptions(providers.GoogleOptions{ClientID: audience, HostedDomain: hd, DisableSignUp: providerDisabled, HTTPClient: hc})
+				// The verifier sees the browser's request, without its body.
+				verify := google.VerifyIDToken
+				google.VerifyIDToken = func(ctx context.Context, raw, nonce string) (authn.OAuthProfile, time.Time, error) {
+					if r, ok := authn.IDTokenRequestFrom(ctx); !ok || r.Header.Get("Origin") == "" || r.Body != http.NoBody {
+						t.Error("the One Tap verifier did not get the request")
+					}
+					return verify(ctx, raw, nonce)
+				}
 				off := false
 				a, err := authn.New(authn.Options{Store: s, EmailAndPassword: true, BaseURL: origin, Secret: strings.Repeat("x", 32), TrustedOrigins: []string{"https://dashboard.example"}, RateLimit: &off, Plugins: []authn.Plugin{onetap.New(onetap.Options{DisableSignUp: pluginDisabled})}, SocialProviders: map[string]authn.OAuthProvider{"google": google}})
 				if err != nil {

@@ -25,6 +25,8 @@
     - [x] A client secret from GenerateAppleClientSecret reaches Apple's token endpoint as client_secret, where its ES256 signature, kid, issuer, audience and subject verify during the code exchange ([test](../../providers/apple_microsoft_test.go#L64))
     - [x] With AppBundleIdentifier set, an ID token issued for the bundle ID signs in through POST /api/auth/sign-in/social ([test](../../providers/apple_audiences_test.go#L39))
     - [x] NativeAudiences replaces the bundle ID with an explicit audience list, and a multi-audience token needs an azp naming a listed audience ([test](../../providers/apple_audiences_test.go#L82))
+    - [x] With the Services ID, the generated client secret, the native audiences and Apple's form post in place, an Apple verifier can also choose the bundle ID or the Services ID as audience from the request's x-platform header through IDTokenRequestFrom ([test](../../conformance/goapi/provider_contract_test.go#L306))
+    - [x] Apple's form post from https://appleid.apple.com completes the sign-in without listing Apple in TrustedOrigins ([test](../../providers/apple_microsoft_test.go#L134))
     - [ ] Localhost and Non-TLS Restrictions
   - [ ] Usage
     - [x] Sign In with Apple ([test](../../providers/apple_microsoft_test.go#L116))
@@ -433,8 +435,8 @@
     - [x] Cross-Platform Sign In (Web, iOS, Android) ([test](../../providers/google_test.go#L86))
       - [x] Web, iOS and Android client IDs are accepted for directly submitted ID tokens, including an Android token whose audience is the web ID and whose authorized party is the Android ID ([test](../../providers/google_test.go#L86))
     - [x] Restrict Sign-In to Google Workspace ([test](../../providers/google_flow_test.go#L313))
-      - [x] With GoogleOptions.HostedDomain example.org, One Tap refuses ID tokens whose hd claim is elsewhere.org or missing (among other bad claims) ([test](../../adapters/sqlstore/onetap_test.go#L151))
-      - [x] With HostedDomain *, One Tap accepts another Workspace domain and refuses a token without an hd claim ([test](../../adapters/sqlstore/onetap_test.go#L186))
+      - [x] With GoogleOptions.HostedDomain example.org, One Tap refuses ID tokens whose hd claim is elsewhere.org or missing (among other bad claims) ([test](../../adapters/sqlstore/onetap_test.go#L160))
+      - [x] With HostedDomain *, One Tap accepts another Workspace domain and refuses a token without an hd claim ([test](../../adapters/sqlstore/onetap_test.go#L195))
       - [x] On an OAuth proxy preview with GoogleHostedDomain social.test, a google profile whose hd is elsewhere.test is sent to the error destination with unable_to_get_user_info ([test](../../adapters/sqlstore/oauth_proxy_test.go#L328))
       - [x] HostedDomain sends hd and admits only ID tokens whose hd claim matches, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L198))
       - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L313))

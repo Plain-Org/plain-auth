@@ -440,7 +440,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] `display` ([test](../../providers/google_test.go#L60))
       - [x] GoogleOptions.Display is sent as display on the authorization URL ([test](../../providers/google_test.go#L60))
     - [x] `hd` ([test](../../providers/google_flow_test.go#L313))
-      - [x] Reject One Tap Google ID tokens whose hd claim names another Workspace or is missing, and accept any Workspace with *, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/onetap_test.go#L27))
+      - [x] Reject One Tap Google ID tokens whose hd claim names another Workspace or is missing, and accept any Workspace with *, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/onetap_test.go#L28))
       - [x] Refuse a proxied preview sign-in whose Google profile names a different hosted domain ([test](../../adapters/sqlstore/oauth_proxy_test.go#L328))
       - [x] HostedDomain sends hd and refuses a browser sign-in or ID token from another or no Workspace domain ([test](../../providers/google_flow_test.go#L198))
       - [x] Under any provider key, HostedDomain sends hd and admits only its Workspace domain, and * admits any Workspace domain but no consumer account, in the browser flow and on a submitted ID token ([test](../../providers/google_flow_test.go#L313))

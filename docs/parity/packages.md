@@ -150,7 +150,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Plugin interface for one time token (`./plugins/one-time-token`)
     - [x] Generate and redeem single-use session transfer tokens with the released client's guards, deadlines and cookies on both runtimes ([test](../../conformance/core.test.mjs#L1728))
   - [ ] Plugin interface for one tap (`./plugins/one-tap`)
-    - [x] Verify a Google ID token bound to a host-issued nonce and browser cookie, issue the owner's session once, keep the owner by subject, and refuse invalid claims, hosted-domain mismatches, personal accounts and disabled sign-ups on three SQL engines ([test](../../adapters/sqlstore/onetap_test.go#L27))
+    - [x] Verify a Google ID token bound to a host-issued nonce and browser cookie, issue the owner's session once, keep the owner by subject, and refuse invalid claims, hosted-domain mismatches, personal accounts and disabled sign-ups on three SQL engines ([test](../../adapters/sqlstore/onetap_test.go#L28))
   - [ ] Plugin interface for open api (`./plugins/open-api`)
     - [x] Generate the mounted schema with enabled core, plugin and custom routes, credential alternatives, required fields, error responses and public models, leaving out disabled routes and private fields ([test](../../plugins/openapi/openapi_test.go#L76))
   - [ ] Plugin interface for phone number (`./plugins/phone-number`)

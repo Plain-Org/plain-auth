@@ -936,7 +936,7 @@ func (a *Auth) directOAuth(w http.ResponseWriter, r *http.Request, id string, p 
 		// credential and the single-use record name the token that was
 		// checked.
 		if access == raw {
-			profile, err = p.VerifyAccessToken(ctx, raw)
+			profile, err = p.VerifyAccessToken(withIDTokenRequest(ctx, r), raw)
 		}
 		if access != raw || err != nil {
 			return nil, &APIError{401, "FAILED_TO_GET_USER_INFO", "Failed to get user info"}
@@ -945,7 +945,7 @@ func (a *Auth) directOAuth(w http.ResponseWriter, r *http.Request, id string, p 
 		expires = a.now().Add(time.Hour)
 		tokens.AccessToken = raw
 	} else {
-		profile, expires, err = p.VerifyIDToken(ctx, raw, nonce)
+		profile, expires, err = p.VerifyIDToken(withIDTokenRequest(ctx, r), raw, nonce)
 		if err != nil || !expires.After(a.now()) {
 			return nil, &APIError{401, "INVALID_TOKEN", "Invalid token"}
 		}

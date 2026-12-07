@@ -244,3 +244,64 @@ func TestLinkSocialContract(t *testing.T) {
 		t.Fatal("a refused link left accounts", accounts)
 	}
 }
+
+// A custom verifier reads the submitting request through
+// IDTokenRequestFrom, without its body, so it can choose the audience from
+// a header such as x-platform, for a direct sign-in and a link; outside a
+// verification there is no request.
+func TestIDTokenVerifierSeesRequest(t *testing.T) {
+	if _, ok := authn.IDTokenRequestFrom(context.Background()); ok {
+		t.Fatal("a request was found outside a verification")
+	}
+	apple := providers.Apple("services-id", "secret")
+	apple.VerifyIDToken = func(ctx context.Context, raw, _ string) (authn.OAuthProfile, time.Time, error) {
+		r, ok := authn.IDTokenRequestFrom(ctx)
+		if !ok || r.Body != http.NoBody || r.ContentLength != 0 {
+			return authn.OAuthProfile{}, time.Time{}, errors.New("no request")
+		}
+		audience := "services-id"
+		if r.Header.Get("X-Platform") == "ios" {
+			audience = "bundle-id"
+		}
+		subject, aud, _ := strings.Cut(raw, "@")
+		if aud != audience {
+			return authn.OAuthProfile{}, time.Time{}, errors.New("wrong audience")
+		}
+		return authn.OAuthProfile{Subject: subject, Email: subject + "@example.test", EmailVerified: true, Name: "Person"}, time.Now().Add(time.Hour), nil
+	}
+	store, err := sqlite.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	off := false
+	auth, err := authn.New(authn.Options{BaseURL: "https://auth.example", Store: store, Secret: strings.Repeat("s", 32), RateLimit: &off, EmailAndPassword: true,
+		SocialProviders: map[string]authn.OAuthProvider{"apple": apple}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	submit := func(path, token, platform, cookie string, status int) *http.Response {
+		t.Helper()
+		h := http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}
+		if platform != "" {
+			h.Set("X-Platform", platform)
+		}
+		if cookie != "" {
+			h.Set("Cookie", cookie)
+		}
+		return serve(t, auth, "POST", "/api/auth"+path, `{"provider":"apple","idToken":{"token":"`+token+`","nonce":"n"}}`, h, status)
+	}
+	submit("/sign-in/social", "ios-user@bundle-id", "ios", "", 200)
+	submit("/sign-in/social", "web-user@services-id", "", "", 200)
+	submit("/sign-in/social", "ios-user@bundle-id", "", "", 401)
+	submit("/sign-in/social", "web-user@services-id", "ios", "", 401)
+	signedUp := serve(t, auth, "POST", "/api/auth/sign-up/email", `{"name":"Sam","email":"linker@example.test","password":"local fixture password"}`, http.Header{"Origin": {"https://auth.example"}, "Content-Type": {"application/json"}}, 200)
+	var cookie string
+	for _, c := range signedUp.Cookies() {
+		if strings.HasSuffix(c.Name, "session_token") {
+			cookie = c.Name + "=" + c.Value
+		}
+	}
+	submit("/link-social", "linker@services-id", "ios", cookie, 401)
+	submit("/link-social", "linker@bundle-id", "ios", cookie, 200)
+}

@@ -149,7 +149,7 @@ func NewOneTap(o OneTapOptions, fallback OAuthProvider) Plugin {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			profile, exp, err := p.VerifyIDToken(ctx, raw, challenge.Nonce)
+			profile, exp, err := p.VerifyIDToken(withIDTokenRequest(ctx, c.Request), raw, challenge.Nonce)
 			if err != nil || !validSocialProfile(profile) || !exp.After(c.Auth.now()) {
 				return nil, invalid()
 			}

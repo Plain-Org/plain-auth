@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,306 of 6,343 inventory entries are fully verified (52.1%).**
+**3,307 of 6,343 inventory entries are fully verified (52.1%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,306 |
-| Partially verified | 1,603 |
+| Fully verified | 3,307 |
+| Partially verified | 1,602 |
 | No linked test evidence | 1,434 |
 | Not applicable to a Go server | 682 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,591 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,594 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -79,8 +79,8 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Native Go client, routers and databases](go.md) | 54 | 1 | 0 |
 | [Core API, sign-in providers and CLI](runtime.md) | 609 | 91 | 32 |
 | [Database adapters](adapters.md) | 85 | 48 | 163 |
-| [Authentication](authentication.md) | 929 | 112 | 4 |
-| [Core concepts](concepts.md) | 930 | 162 | 58 |
+| [Authentication](authentication.md) | 931 | 112 | 4 |
+| [Core concepts](concepts.md) | 932 | 161 | 58 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
 | [Framework integrations](integrations.md) | 12 | 21 | 202 |
 | [Reference and configuration](reference.md) | 550 | 196 | 10 |

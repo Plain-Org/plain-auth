@@ -28702,6 +28702,12 @@
       "label": "A refusal from the replaced verifier answers INVALID_TOKEN without a session",
       "test": "conformance/goapi/provider_contract_test.go",
       "marker": "for token, code := range map[string]string{\"refused\": \"INVALID_TOKEN\", \"no-email\": \"USER_EMAIL_NOT_FOUND\"} {"
+    },
+    {
+      "label": "A replaced VerifyIDToken reads the submitting request through IDTokenRequestFrom, without its body, and chooses the audience from x-platform for a direct sign-in and a link",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "submit(\"/sign-in/social\", \"ios-user@bundle-id\", \"\", \"\", 401)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/oauth.mdx#L628": [
@@ -29935,6 +29941,17 @@
       "label": "NativeAudiences replaces the bundle ID with an explicit audience list, and a multi-audience token needs an azp naming a listed audience",
       "test": "providers/apple_audiences_test.go",
       "marker": "opts.NativeAudiences = []string{web, watch}"
+    },
+    {
+      "label": "With the Services ID, the generated client secret, the native audiences and Apple's form post in place, an Apple verifier can also choose the bundle ID or the Services ID as audience from the request's x-platform header through IDTokenRequestFrom",
+      "test": "conformance/goapi/provider_contract_test.go",
+      "marker": "submit(\"/link-social\", \"linker@bundle-id\", \"ios\", cookie, 200)",
+      "complete": true
+    },
+    {
+      "label": "Apple's form post from https://appleid.apple.com completes the sign-in without listing Apple in TrustedOrigins",
+      "test": "providers/apple_microsoft_test.go",
+      "marker": "req.Header.Set(\"Origin\", \"https://appleid.apple.com\")"
     }
   ],
   "docs/content/docs/authentication/apple.mdx#L147": [
