@@ -36,12 +36,13 @@
       - [x] Advertise the provider's scopes in the resource metadata without the authorization server's own ([test](../../../plugins/mcp/plugin_test.go#L24))
     - [x] `requireOpenId` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward requireOpenId to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `validateRedirectUri`
+    - [x] `validateRedirectUri` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward validateRedirectUri to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `allowInsecureRedirectUri`
+    - [x] `allowInsecureRedirectUri` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward allowInsecureRedirectUri to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `resources`
       - [x] Declare the MCP resource on the provider after the host's resources unless it is declared already, without changing the caller's options ([test](../../../plugins/mcp/plugin_test.go#L24))
+      - [x] Pass the host's resources to the provider with the MCP resource appended once after them, keep a host declaration of it with its policy, and give each plugin built from one options value its own appended slot ([test](../../../plugins/mcp/forward_test.go#L176))
     - [x] `resourceSeedMode` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward resourceSeedMode to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `resourceSeedScope` ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -51,13 +52,16 @@
       - [x] Forward enforcePerClientResources to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `clientRegistrationDefaultResources`
       - [x] Append the MCP resource to the default registration resources once, keeping the host's, so a client registered without resources is linked to it ([test](../../../plugins/mcp/plugin_test.go#L118))
-    - [ ] `clientRegistrationAllowedResources`
+      - [x] Link a client registered without a resources field to the host's default resources followed by the MCP resource ([test](../../../plugins/mcp/plugin_test.go#L148))
+    - [x] `clientRegistrationAllowedResources` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward clientRegistrationAllowedResources to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `identifierValidator`
     - [ ] `resourcePrivileges`
       - [x] Forward resourcePrivileges to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
+      - [x] Answer every resource registry action with 401 before looking up the resource or client when no session is given or the host's privilege callback denies it, with a denied or sessionless read refused on both runtimes; Go takes the callback as ResourceManagerOptions.Privileges beside the provider ([test](../../../conformance/resource-registry.mjs#L102))
     - [ ] `cachedTrustedClients`
       - [x] Forward the operator-managed client list, ImmutableClientIDs, to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
+      - [x] Refuse deletion, secret rotation and a client credentials scope change of an operator-managed client with 400 invalid_client and leave its row unchanged, on SQLite, PostgreSQL and MySQL; no in-memory client cache is kept, a documented deviation ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L67))
     - [ ] `accessTokenExpiresIn`
       - [x] Forward accessTokenExpiresIn to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `m2mAccessTokenExpiresIn` ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -86,7 +90,7 @@
       - [x] Forward allowDynamicClientRegistration to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `validateInitialAccessToken` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward validateInitialAccessToken to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `extensions`
+    - [x] `extensions` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward extensions to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `clientRegistrationDefaultScopes` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward clientRegistrationDefaultScopes to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -103,6 +107,7 @@
       - [x] Forward clientReference to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `clientPrivileges`
       - [x] Forward clientPrivileges to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
+      - [x] Pass every client management action and its client ID to the privilege callback, answer a denied create, read, rotate or delete with 401, keep an approved non-owner from reading or deleting a client, and hide an ownerless client from owners, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L84))
     - [x] `grantTypes` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward grantTypes to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `loginPage` ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -117,7 +122,7 @@
       - [x] Forward postLogin to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `formatRefreshToken` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward formatRefreshToken to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `storeClientSecret`
+    - [x] `storeClientSecret` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward storeClientSecret to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `storeTokens` ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
       - [x] Store each token kind through its own configured hash function ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
@@ -147,16 +152,17 @@
     - [x] `generateRefreshToken` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Generate a default refresh token of 32 letters and use a configured generator instead ([test](../../../plugins/oauthprovider/machine_token_test.go#L159))
       - [x] Forward generateRefreshToken to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `disableJwtPlugin`
+    - [x] `disableJwtPlugin` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward disableJwtPlugin to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `rateLimit` ([test](../../../plugins/oauthprovider/machine_token_test.go#L208))
       - [x] Give token 20, authorize 30, introspect 100, revoke 30, register 5, key rotation 5 and userinfo 60 requests a minute by default, replace a default with a configured rule and leave the host's global limit for an empty rule on every route ([test](../../../plugins/oauthprovider/machine_token_test.go#L208))
-    - [ ] `pairwiseSecret`
+    - [x] `pairwiseSecret` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward pairwiseSecret to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `requestUriResolver` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward requestUriResolver to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `dpop`
       - [x] Bind an MCP code-flow token to the client's DPoP key and require the DPoP scheme and a proof spent once across the database at the guard, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L207))
+      - [x] Forward dpop to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
   - [ ] `mcp`
     - [x] Issue resource-bound tokens through the MCP plugin's code flow, step-up and refresh, and accept them with RequireAuth, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L193))
   - [ ] `RequireMcpAuthOptions`
@@ -207,13 +213,16 @@
       - [x] Protect an MCP route in the same process with the instance's own tokens ([test](../../../plugins/mcp/require_auth_test.go#L71))
       - [x] Accept DPoP-bound tokens with a proof, refuse opaque tokens and name missing scopes in the challenge ([test](../../../plugins/mcp/require_auth_test.go#L159))
   - [ ] Configuration
-    - [ ] `mcpPluginOptionsType.loginPage`
-    - [ ] `mcpPluginOptionsType.consentPage`
+    - [x] `mcpPluginOptionsType.loginPage` ([test](../../../conformance/oauth-browser-login.mjs#L85))
+      - [x] Open the configured host login page for signed-out and forced login and return an error for silent requests, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L85))
+    - [x] `mcpPluginOptionsType.consentPage` ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
+      - [x] Redirect a signed-in user to the configured consent page with a signed query for a missing approval or an explicit consent prompt, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
     - [x] `mcpPluginOptionsType.resource` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L31))
       - [x] Seed and publish the configured resource and bind code-flow access tokens to it as their audience, which the guard for that resource accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L31))
     - [ ] `mcpOauthOptionsType.scopes`
       - [x] Advertise the four default scopes when none are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [ ] `mcpOauthOptionsType.resources`
+      - [x] Pass the host's resources to the provider with the MCP resource appended once after them, keeping a host declaration of it with its policy ([test](../../../plugins/mcp/forward_test.go#L176))
     - [ ] `mcpOauthOptionsType.accessTokenExpiresIn`
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
       - [x] Give a code exchange the configured access token lifetime, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))
@@ -224,9 +233,11 @@
       - [x] Give an offline code exchange a thirty-day refresh token by default, on both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L109))
       - [x] Apply a configured refresh token lifetime to an offline grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_offline_code_test.go#L148))
       - [x] Apply a configured refresh token lifetime to each rotated refresh token, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L189))
+      - [x] Default offline refresh tokens to a thirty-day lifetime in both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L109))
     - [x] `mcpOauthOptionsType.refreshTokenReuseInterval` ([test](../../../plugins/mcp/forward_test.go#L194))
       - [x] Default the MCP refresh reuse window to 30 seconds ([test](../../../plugins/mcp/forward_test.go#L194))
     - [ ] `mcpOauthOptionsType.codeExpiresIn`
       - [x] Default the authorization code lifetime to ten minutes ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
+      - [x] Default authorization codes to a ten-minute lifetime in both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L130))
   - [x] Remote MCP Server ([test](../../../conformance/mcp.mjs#L38))
     - [x] Protect a remote MCP server with the issuer's keys and answer as the other runtime's handler does ([test](../../../conformance/mcp.mjs#L38))

@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Email otp endpoints, types and options
+  - [x] Send, check and redeem sign-in, password-reset and two-way address-change codes with the released client against Go and another runtime sharing one SQLite database, refusing replayed sign-in and reset codes ([test](../../../conformance/core.test.mjs#L519))
   - [ ] `emailOTPClient`
     - [x] Use the pinned browser client with hashed proofs in either runtime, including two-address confirmation ([test](../../../conformance/core.test.mjs#L519))
   - [ ] `EMAIL_OTP_ERROR_CODES`
@@ -12,7 +13,7 @@
   - [ ] `emailOTP`
     - [x] Run the typed Go SDK through sign-in, verification, recovery, address changes and cookie-jar authentication ([test](../../../client/emailotp_test.go#L16))
     - [x] Build the plugin with hashed, encrypted and plain storage, a custom generator, reuse resends, closed registration, sign-up delivery, the verification override, code length and rate limits, and use its routes ([test](../../../adapters/sqlstore/emailotp_test.go#L24))
-  - [ ] `createVerificationOTP (server API only)`
+  - [x] `createVerificationOTP (server API only)` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L91))
     - [x] Generate a fresh proof directly from Go without invoking the mail sender ([test](../../../adapters/sqlstore/emailotp_management_test.go#L91))
     - [x] Create a six-digit code from Go when the custom generator returns no code ([test](../../../adapters/sqlstore/emailotp_management_test.go#L83))
   - [x] `getVerificationOTP (server API only)` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L245))
@@ -21,9 +22,10 @@
   - [ ] `POST /email-otp/send-verification-otp`
     - [x] Deliver a purpose-bound sign-in code privately to the normalized mailbox ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
     - [x] Answer success without mailing when an unknown address asks for an email-verification code ([test](../../../adapters/sqlstore/emailotp_test.go#L101))
-  - [ ] `POST /email-otp/check-verification-otp`
+  - [x] `POST /email-otp/check-verification-otp` ([test](../../../adapters/sqlstore/emailotp_test.go#L278))
     - [x] Preserve a successful proof for the final action and count failed comparisons across instances ([test](../../../adapters/sqlstore/emailotp_test.go#L244))
     - [x] Refuse a valid code for an address without an account with USER_NOT_FOUND and keep the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L318))
+    - [x] Check codes over HTTP and from Go without spending a correct one, counting wrong guesses across instances, and refusing another purpose's code, an address without an account, an expired code and a spent budget ([test](../../../adapters/sqlstore/emailotp_test.go#L278))
   - [ ] `POST /email-otp/verify-email`
     - [x] Verify an address while preserving its registered password ([test](../../../adapters/sqlstore/emailotp_test.go#L339))
     - [x] Issue a session atomically when auto-sign-in is enabled ([test](../../../adapters/sqlstore/emailotp_management_test.go#L207))
@@ -36,7 +38,8 @@
     - [x] Roll back a new profile when required session storage fails, then redeem the original proof once after correcting the configuration ([test](../../../adapters/sqlstore/emailotp_user_fields_test.go#L191))
     - [x] ValidateUserInfo refuses a new email-code user with a 403 and stores nothing ([test](../../../conformance/goapi/user_validation_test.go#L267))
     - [x] Sign in an unverified password account with a mailed code, mark it verified and remove its password ([test](../../../adapters/sqlstore/emailotp_test.go#L316))
-  - [ ] `POST /email-otp/request-password-reset`
+    - [x] Register a new mailbox with its name and image, sign in existing and previously unverified owners while removing unproven credentials and sessions, refuse unknown mailboxes when registration is closed, and set the session cookie over HTTP ([test](../../../adapters/sqlstore/emailotp_test.go#L267))
+  - [x] `POST /email-otp/request-password-reset` ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
     - [x] Deliver recovery mail to an existing owner and accept the stored proof in a second runtime ([test](../../../conformance/core.test.mjs#L539))
     - [x] Mail a forget-password code to a registered address from the request route ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
     - [x] Answer success without mailing when an unknown address requests recovery ([test](../../../adapters/sqlstore/emailotp_test.go#L101))
@@ -94,6 +97,7 @@
     - [ ] `overrideDefaultEmailVerification`
       - [x] Route default email verification to the configured code sender ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
       - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
+      - [x] Send an email code in place of the verification link at sign-up and verify the address with that code, send nothing when no option asks, and refuse a core sign-up setting that disagrees ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
     - [x] `rateLimit` ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
       - [x] Apply the default and host-specified peer request budgets ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
   - [ ] `RequiredEmailOTPOptions`
@@ -134,6 +138,7 @@
     - [ ] `overrideDefaultEmailVerification`
       - [x] Mail an eight-digit code to a new account's address at sign-up when verification is required and the override is on ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
       - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
+      - [x] Send an email code in place of the verification link at sign-up and verify the address with that code, send nothing when no option asks, and refuse a core sign-up setting that disagrees ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
     - [ ] `rateLimit`
       - [x] Answer the fourth recovery request in a minute with 429 under the default budget ([test](../../../adapters/sqlstore/emailotp_test.go#L366))
       - [x] Answer the second send request with 429 when the budget is set to one ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
@@ -143,6 +148,7 @@
 - [ ] Email OTP
   - [x] Sign in, verify an address and reset a password with codes mailed to the address ([test](../../../adapters/sqlstore/emailotp_test.go#L24))
   - [ ] Usage
+    - [x] Send, check and use codes over HTTP through the Go SDK to sign in, verify an address, reset a password while refusing a replayed reset code, and change an address confirmed at both mailboxes, on memory and SQLite stores ([test](../../../client/emailotp_test.go#L16))
     - [x] Send an OTP ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
       - [x] Mail a sign-in code to the lowercased address from the send route without returning the code in the response ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
       - [x] `POST /email-otp/send-verification-otp` ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
@@ -255,7 +261,9 @@
     - [ ] Override Default Email Verification
       - [x] Route /send-verification-email through the email code sender when the default verification is overridden ([test](../../../conformance/goapi/background_tasks_test.go#L527))
       - [x] Mail an email code to a new account on sign-up in place of the verification link when the default is overridden ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
+      - [x] Mail an email code in place of the verification link at sign-up and verify the address with that code ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
   - [ ] Options
+    - [x] Configure code length, lifetime, sign-up delivery, closed registration, a custom generator, reuse resend with its hashed-storage fallback, and hashed or encrypted storage, and observe each setting along with the default three-attempt budget ([test](../../../adapters/sqlstore/emailotp_test.go#L24))
     - [x] `sendVerificationOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L111))
       - [x] Call the sender once per send request with the mailbox, code and sign-in type, without returning the code in the response ([test](../../../adapters/sqlstore/emailotp_test.go#L111))
     - [x] `email` ([test](../../../adapters/sqlstore/emailotp_test.go#L328))

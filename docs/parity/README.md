@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,358 of 6,334 inventory entries are fully verified (53.0%).**
+**3,587 of 6,308 inventory entries are fully verified (56.9%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,358 |
-| Partially verified | 1,587 |
-| No linked test evidence | 1,389 |
-| Not applicable to a Go server | 691 |
+| Fully verified | 3,587 |
+| Partially verified | 1,410 |
+| No linked test evidence | 1,311 |
+| Not applicable to a Go server | 717 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 8,654 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,099 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -75,7 +75,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 
 | Checklist | Checked | Open | Not applicable |
 | --- | ---: | ---: | ---: |
-| [Published package interfaces](packages.md) | 193 | 96 | 57 |
+| [Published package interfaces](packages.md) | 194 | 96 | 57 |
 | [Native Go client, routers and databases](go.md) | 56 | 0 | 0 |
 | [Core API, sign-in providers and CLI](runtime.md) | 619 | 86 | 32 |
 | [Database adapters](adapters.md) | 85 | 48 | 163 |
@@ -89,43 +89,43 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 
 | Checklist | Checked | Open | Not applicable |
 | --- | ---: | ---: | ---: |
-| [Two-factor authentication](plugins/2fa.md) | 308 | 68 | 6 |
-| [Access](plugins/access.md) | 25 | 1 | 4 |
+| [Two-factor authentication](plugins/2fa.md) | 337 | 65 | 6 |
+| [Access](plugins/access.md) | 26 | 1 | 4 |
 | [Additional fields](plugins/additional-fields.md) | 0 | 0 | 2 |
-| [Admin](plugins/admin.md) | 315 | 56 | 6 |
-| [Anonymous](plugins/anonymous.md) | 87 | 7 | 0 |
-| [API keys](plugins/api-key.md) | 513 | 99 | 1 |
+| [Admin](plugins/admin.md) | 349 | 46 | 6 |
+| [Anonymous](plugins/anonymous.md) | 89 | 7 | 0 |
+| [API keys](plugins/api-key.md) | 568 | 81 | 1 |
 | [Bearer](plugins/bearer.md) | 30 | 0 | 0 |
-| [Captcha](plugins/captcha.md) | 153 | 26 | 0 |
-| [Client ID metadata documents](plugins/cimd.md) | 74 | 19 | 0 |
-| [Custom session](plugins/custom-session.md) | 21 | 3 | 0 |
-| [Device authorization](plugins/device-authorization.md) | 176 | 41 | 3 |
+| [Captcha](plugins/captcha.md) | 154 | 26 | 0 |
+| [Client ID metadata documents](plugins/cimd.md) | 83 | 16 | 0 |
+| [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
+| [Device authorization](plugins/device-authorization.md) | 187 | 34 | 3 |
 | [Electron](plugins/electron.md) | 0 | 12 | 40 |
-| [Email otp](plugins/email-otp.md) | 245 | 48 | 0 |
+| [Email otp](plugins/email-otp.md) | 256 | 45 | 0 |
 | [Expo](plugins/expo.md) | 0 | 5 | 14 |
-| [Generic OAuth](plugins/generic-oauth.md) | 454 | 150 | 0 |
+| [Generic OAuth](plugins/generic-oauth.md) | 571 | 92 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
-| [Internationalization](plugins/i18n.md) | 184 | 6 | 0 |
-| [JSON Web Tokens](plugins/jwt.md) | 132 | 42 | 2 |
+| [Internationalization](plugins/i18n.md) | 186 | 6 | 0 |
+| [JSON Web Tokens](plugins/jwt.md) | 143 | 37 | 2 |
 | [Last login method](plugins/last-login-method.md) | 100 | 18 | 2 |
-| [Magic link](plugins/magic-link.md) | 108 | 5 | 0 |
-| [Model Context Protocol](plugins/mcp.md) | 183 | 40 | 0 |
+| [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
+| [Model Context Protocol](plugins/mcp.md) | 203 | 31 | 0 |
 | [Multi session](plugins/multi-session.md) | 64 | 2 | 0 |
-| [OAuth popup](plugins/oauth-popup.md) | 56 | 5 | 0 |
-| [OAuth provider](plugins/oauth-provider.md) | 1034 | 233 | 0 |
-| [OAuth proxy](plugins/oauth-proxy.md) | 28 | 5 | 1 |
-| [One tap](plugins/one-tap.md) | 78 | 9 | 0 |
+| [OAuth popup](plugins/oauth-popup.md) | 57 | 5 | 0 |
+| [OAuth provider](plugins/oauth-provider.md) | 1178 | 171 | 20 |
+| [OAuth proxy](plugins/oauth-proxy.md) | 29 | 5 | 1 |
+| [One tap](plugins/one-tap.md) | 82 | 9 | 0 |
 | [One time token](plugins/one-time-token.md) | 76 | 0 | 0 |
-| [OpenAPI](plugins/open-api.md) | 55 | 5 | 5 |
-| [Organization](plugins/organization.md) | 1044 | 73 | 41 |
-| [Passkey](plugins/passkey.md) | 169 | 45 | 10 |
-| [Phone number](plugins/phone-number.md) | 148 | 30 | 0 |
-| [SCIM provisioning](plugins/scim.md) | 701 | 43 | 6 |
-| [Sign in with Ethereum](plugins/siwe.md) | 122 | 7 | 0 |
-| [Single sign-on](plugins/sso.md) | 990 | 75 | 10 |
-| [Stripe](plugins/stripe.md) | 481 | 119 | 0 |
-| [Test utils](plugins/test-utils.md) | 86 | 10 | 1 |
-| [Username](plugins/username.md) | 126 | 23 | 2 |
+| [OpenAPI](plugins/open-api.md) | 62 | 3 | 5 |
+| [Organization](plugins/organization.md) | 1079 | 64 | 42 |
+| [Passkey](plugins/passkey.md) | 180 | 41 | 10 |
+| [Phone number](plugins/phone-number.md) | 159 | 26 | 0 |
+| [SCIM provisioning](plugins/scim.md) | 728 | 36 | 6 |
+| [Sign in with Ethereum](plugins/siwe.md) | 126 | 7 | 0 |
+| [Single sign-on](plugins/sso.md) | 1015 | 72 | 10 |
+| [Stripe](plugins/stripe.md) | 555 | 78 | 4 |
+| [Test utils](plugins/test-utils.md) | 98 | 6 | 1 |
+| [Username](plugins/username.md) | 132 | 23 | 2 |
 
 ## Third-party integrations
 
@@ -141,4 +141,4 @@ These integrations have independent release cycles.
 | [Creem](plugins/creem.md) | Backlog | 0 | 74 | 0 |
 | [Dodopayments](plugins/dodopayments.md) | Backlog | 0 | 20 | 0 |
 | [Dub](plugins/dub.md) | Backlog | 0 | 15 | 0 |
-| [Polar](plugins/polar.md) | Planned | 128 | 15 | 0 |
+| [Polar](plugins/polar.md) | Planned | 132 | 12 | 1 |

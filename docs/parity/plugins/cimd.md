@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Client ID metadata documents endpoints, types and options
+  - [x] Resolve a client from its metadata document through the OAuth provider, require consent, then exchange a PKCE code, read UserInfo, refresh, refetch the document while keeping server-owned fields, authenticate with same-origin keys, skip fetching a local https client and advertise metadata documents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
   - [x] `createCimdClientDiscovery` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
     - [x] Discover clients from metadata documents through the OAuth provider's endpoints: authorize, consent, PKCE code exchange, UserInfo, refresh, same-origin keys and refetched fields, never a local client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
   - [ ] `cimd`
@@ -16,11 +17,13 @@
     - [x] Report a replaced client with the previous one, its document and request headers ([test](../../../plugins/cimd/resolver_test.go#L405))
   - [x] `CimdMetadataFetchPolicy` ([test](../../../plugins/cimd/governor_test.go#L79))
     - [x] Pace a client after a failed fetch and bound fetches in flight and per minute, globally and per origin, with their defaults, refusing at once with 429 temporarily_unavailable ([test](../../../plugins/cimd/governor_test.go#L79))
-  - [ ] `CimdMetadataProfile`
+  - [x] `CimdMetadataProfile` ([test](../../../plugins/cimd/validate_test.go#L81))
+    - [x] Under the mcp-2026-07-28 profile, refuse a document missing client_name, with a blank client_name or missing redirect_uris and accept a complete one; without the profile, require neither ([test](../../../plugins/cimd/validate_test.go#L81))
   - [ ] `CimdOptions`
     - [x] `fetchClientMetadataResource` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
       - [x] Fetch documents and the resources their clients publish through the configured transport, the pinned one by default ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-    - [ ] `metadataProfile`
+    - [x] `metadataProfile` ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
+      - [x] With the MCP 2026-07-28 profile, refuse documents without client_name or redirect_uris at authorization and accept a complete one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
     - [x] `metadataRevalidationInterval` ([test](../../../plugins/cimd/cache_test.go#L11))
       - [x] Cap a document's freshness at the revalidation interval, sixty minutes by default, and revalidate on every resolution when negative ([test](../../../plugins/cimd/cache_test.go#L11))
       - [x] Default the revalidation interval to sixty minutes ([test](../../../plugins/cimd/resolver_test.go#L289))
@@ -61,13 +64,16 @@
 
 - [ ] Client ID Metadata Document (CIMD)
   - [x] Identify OAuth clients by metadata documents through the provider's endpoints, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
+  - [x] Accept a client whose metadata document's client_id is the exact HTTPS URL it was fetched from, store it as a discovery-owned provider client, and refuse a document naming another URL, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L186))
   - [x] MCP configuration ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L26))
     - [x] Compose metadata document clients under the MCP profile with the MCP provider: advertise documents without a registration endpoint, refuse documents without client_name or redirect_uris, and issue tokens for the MCP resource the guard accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L26))
   - [ ] Configuration
     - [x] Apply the default revalidation interval and cache size, and pass the configured cross-origin hook and origin-bound fields ([test](../../../plugins/cimd/resolver_test.go#L289))
     - [ ] `cimdOptionsType.fetchClientMetadataResource`
       - [x] Fetch documents through the configured transport, the pinned one by default ([test](../../../plugins/cimd/fetch_test.go#L42))
-    - [ ] `cimdOptionsType.metadataProfile`
+      - [x] Fetch metadata documents and a discovered client's jwks_uri through the configured transport, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L176))
+    - [x] `cimdOptionsType.metadataProfile` ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
+      - [x] With the MCP 2026-07-28 profile, refuse documents without client_name or redirect_uris at authorization and accept a complete one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
     - [x] `cimdOptionsType.metadataRevalidationInterval` ([test](../../../plugins/cimd/cache_test.go#L11))
       - [x] Cap a document's freshness at the revalidation interval, which stands in for a missing lifetime ([test](../../../plugins/cimd/cache_test.go#L11))
       - [x] Revalidate an expired document only on the next resolution, never in the background ([test](../../../plugins/cimd/resolver_test.go#L317))

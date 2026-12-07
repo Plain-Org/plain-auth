@@ -25,8 +25,8 @@
     - [x] Introspect access tokens with the API's credentials, refusing inactive, audience-less, foreign, expired and wrongly issued answers, accepting a missing aud only when allowed, skipping the local check with Force, and failing closed as a server error ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
     - [x] Introspect with the same form and headers, and answer each response alike, on both runtimes ([test](../../../conformance/resource-verifier.mjs#L181))
     - [x] Introspect an opaque resource token through the issuer's endpoint as a linked client and see it inactive once revoked, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resource_verifier_test.go#L84))
-  - [ ] `oauthProviderClient`
-  - [ ] `oauthDeviceAuthorizationClient`
+  - `oauthProviderClient` — *not applicable: JavaScript only*
+  - `oauthDeviceAuthorizationClient` — *not applicable: JavaScript only*
   - [ ] `DEVICE_CODE_GRANT_TYPE`
   - [ ] `OAuthDeviceAuthorizationOptions`
   - [ ] `oauthDeviceAuthorization`
@@ -52,12 +52,12 @@
   - [x] `publicSessionMiddleware` ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L171))
     - [x] Serve a client's public fields without a session for a signed query naming it, verify a present query first, refuse without the option, without a query or for another client, hide a disabled client and never cache or set a cookie, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L171))
     - [x] Read the client's public fields from the login page's signed query and refuse another client, an altered query and a missing one, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L52))
-  - [ ] `OAuthEndpointErrorResult`
-  - [ ] `OAuthEndpointRedirectContext`
-  - [ ] `OAuthErrorCode`
-  - [ ] `OAuthFieldErrorCode`
-  - [ ] `OAuthFieldErrorCodeMap`
-  - [ ] `OAuthRedirectOnError`
+  - `OAuthEndpointErrorResult` — *not applicable: TypeScript type only*
+  - `OAuthEndpointRedirectContext` — *not applicable: TypeScript type only*
+  - `OAuthErrorCode` — *not applicable: TypeScript type only*
+  - `OAuthFieldErrorCode` — *not applicable: TypeScript type only*
+  - `OAuthFieldErrorCodeMap` — *not applicable: TypeScript type only*
+  - `OAuthRedirectOnError` — *not applicable: TypeScript type only*
   - [ ] `GET / POST /oauth2/authorize`
     - [x] Complete separate provider and client PKCE exchanges and bind the issued token to the social login session ([test](../../../conformance/oauth-social-authorization.mjs#L162))
     - [x] Sign in and register a public client, then obtain a code by GET or form POST and redeem it at either issuer with S256 PKCE ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
@@ -72,14 +72,16 @@
     - [x] Run the code's verification create hooks after the client, session and consent checks; a declined code redirects with a code that redeems nothing ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L318))
     - [x] A visit that opens the consent page runs no code hooks ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L259))
     - [x] Accept resource indicators checked against the registry and a dpop_jkt at authorize, carried into the code, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
-  - [ ] `GET /.well-known/oauth-authorization-server` (server API only)
+  - [x] `GET /.well-known/oauth-authorization-server` (server API only) ([test](../../../conformance/oauth-id-tokens.mjs#L45))
     - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
     - [x] Mount both issuer discovery paths through ServeMux, chi, Gorilla Mux, Gin, Echo and Fiber and read them with GET and HEAD ([test](../../../integrations/routers/routers_test.go#L169))
+    - [x] Serve the OpenID document at both authorization-server discovery paths when openid is configured, on both runtimes ([test](../../../conformance/oauth-id-tokens.mjs#L45))
   - [ ] `GET /.well-known/openid-configuration` (server API only)
     - [x] Start from a custom issuer URL, discover the endpoints, complete PKCE sign-in and verify the ID token, access-token hash and UserInfo subject using an independent Go client ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L23))
     - [x] Serve the public provider document through ServeMux, chi, Gorilla Mux, Gin, Echo and Fiber and honor HEAD ([test](../../../integrations/routers/routers_test.go#L172))
     - [x] Publish end_session_endpoint and the back-channel logout flags, the fields the OpenID document lacked, and leave the endpoint out for a store that cannot read the hinted session (a documented deviation), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L173))
-  - [ ] `POST /oauth2/consent`
+    - [x] Publish the OpenID document's signing, subject, response, grant, scope and claims fields on both runtimes, answer HEAD with an empty body and refuse POST with 405 and Allow GET, HEAD ([test](../../../conformance/oauth-id-tokens.mjs#L53))
+  - [x] `POST /oauth2/consent` ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L174))
     - [x] Visit a host consent page, verify the signed query independently, deny a first request or exchange a code approved for fewer scopes ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
     - [x] Consume a decision once across two servers, isolate sessions and tenants, and roll back consent when code storage fails ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L25))
     - [x] Consume a denial even when the callback has been removed and the operator later restores it ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L250))
@@ -88,13 +90,15 @@
     - [x] Approve a subset of individually requested UserInfo claims and require consent before adding more ([test](../../../conformance/oauth-id-tokens.mjs#L124))
     - [x] An accepted consent runs the code's verification create hooks; a declined code still records the consent and spends the prompt ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L290))
     - [x] Verify a present signed query, then the decision's body types with every mismatch listed, then the browser session, leaving the prompt usable, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L76))
-  - [ ] `POST /oauth2/continue`
+    - [x] Refuse a scope outside the original request before any write, then complete the same prompt, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L174))
+  - [x] `POST /oauth2/continue` ([test](../../../adapters/sqlstore/oauth_browser_login_test.go#L163))
     - [x] Use the signed signup page query and the new browser session to complete the account-creation step ([test](../../../conformance/oauth-browser-login.mjs#L114))
     - [x] Resume the signed chooser with the selected browser account and preserve forced consent without repeating selection ([test](../../../conformance/oauth-account-selection.mjs#L44))
     - [x] Re-evaluate the account on a signed created continuation and exchange its code only after the host records completion ([test](../../../conformance/oauth-signup-policy.mjs#L79))
     - [x] Resume after the user activates a membership and distinguish an explicit continuation from a cookie reissued by an organization switch ([test](../../../conformance/oauth-post-login.mjs#L99))
     - [x] Refuse a continuation without a true step flag with Missing parameters, with or without a signed query, and a flagged one without a query with missing oauth query, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L110))
     - [x] Pick selected before created and created before postLogin, accept only a query signed for that step's page, and resume a created step from the login page without prompt=create, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_login_test.go#L157))
+    - [x] Treat a continuation flagged both created and postLogin as the created step, resume it to a code and continue it through the Go client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_login_test.go#L163))
   - [ ] `POST /oauth2/token`
     - [x] Issue opaque bearer tokens with Basic or form authentication and verify their scope, expiry, introspection and revocation at an independent server ([test](../../../conformance/oauth-machine-tokens.mjs#L64))
     - [x] Recheck credential rotation, registered scopes, sender constraints and client deletion during issuance on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_token_test.go#L154))
@@ -114,7 +118,7 @@
     - [x] Retry after callback failure and recheck the profile and metadata on three databases, including hidden fields and active-plugin isolation ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L182))
     - [x] An authorization code exchange its checks refuse runs no verification hooks ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L354))
     - [x] A failed verification delete after hook removes the tokens the exchange stored ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L437))
-  - [ ] `POST /oauth2/introspect`
+  - [x] `POST /oauth2/introspect` ([test](../../../conformance/oauth-introspection.mjs#L64))
     - [x] Inspect a machine token issued independently, verify its exact claims, and report it inactive after revocation ([test](../../../conformance/oauth-introspection.mjs#L32))
     - [x] Read credentials, ownership and token state consistently across rotation, disablement, deletion and revocation on three SQL engines ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L97))
     - [x] Authenticate issuance, introspection and revocation with independently signed assertions and reject replay across issuers ([test](../../../conformance/oauth-client-assertions.mjs#L5))
@@ -127,12 +131,14 @@
     - [x] Introspect a resource-bound JWT minted by an independent issuer and preserve the claims originally signed for the grant ([test](../../../conformance/oauth-signed-introspection.mjs#L49))
     - [x] Distinguish an expired or malformed signed JWT from an unrecognized token that still matches an independently stored refresh grant ([test](../../../conformance/oauth-signed-introspection.mjs#L84))
     - [x] Recheck current credentials, session and resource state and surface key-store failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_signed_introspection_test.go#L41))
+    - [x] Refuse a missing token, missing or wrong client credentials, a malformed Basic header and repeated parameters, and introspect a token sent with a Bearer or DPoP scheme or an unknown hint, on both runtimes ([test](../../../conformance/oauth-introspection.mjs#L64))
   - [ ] `POST /oauth2/revoke`
     - [x] Revoke an independently issued opaque token and confirm that the issuing server reports it inactive ([test](../../../conformance/oauth-revocation.mjs#L50))
     - [x] Revoke refresh tokens transactionally and isolate a replayed family by client and user during simultaneous requests on three SQL engines ([test](../../../adapters/sqlstore/oauth_revocation_test.go#L153))
     - [x] Recognize independently signed live access tokens and check every resource audience before reporting unsupported token type ([test](../../../conformance/oauth-revocation.mjs#L94))
     - [x] Authenticate issuance, introspection and revocation with independently signed assertions and reject replay across issuers ([test](../../../conformance/oauth-client-assertions.mjs#L5))
     - [x] Limit revocation to 30 requests a minute by default and take a configured rule ([test](../../../plugins/oauthprovider/machine_token_test.go#L192))
+    - [x] Refuse a missing token and a wrong secret, refuse missing credentials and a malformed Basic header with a Basic challenge, revoke a token sent with a Bearer scheme, and revoke a refresh token's family, on both runtimes ([test](../../../conformance/oauth-revocation.mjs#L45))
   - [x] `GET / POST /oauth2/userinfo` ([test](../../../conformance/oauth-userinfo.mjs#L40))
     - [x] Read scoped profile claims over GET and form POST and match the subject of an independently issued ID token for signed and opaque grants ([test](../../../conformance/oauth-userinfo.mjs#L40))
     - [x] Apply standard, extension and operator claim precedence, preserve the pairwise subject and propagate hook failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))
@@ -145,11 +151,14 @@
   - [ ] `POST /oauth2/register`
     - [x] Register public and confidential clients and exchange both a shared secret and an ES256 assertion at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L442))
     - [x] Commit the client and its resource links atomically across concurrent registrations on three SQL engines ([test](../../../adapters/sqlstore/oauth_registration_test.go#L23))
+    - [x] Compare closed, protected, open and resource-scoped registration on both runtimes: initial access token errors, session owners and initial-token references, privilege denial, defaults, dropped caller fields, public, machine and key-based clients, resource links and metadata refusals ([test](../../../conformance/oauth-registration.mjs#L66))
   - [x] `DEFAULT_OAUTH_SCOPES` ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [x] Advertise openid, profile, email and offline_access when no scopes are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
   - [ ] `getOAuthProviderState`
   - [ ] `oauthProvider`
+    - [x] Advertise the four default scopes without options, and refuse at construction registration scopes outside the scopes, refresh_token without a delegated grant and a short pairwise secret ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L241))
   - [ ] `POST /admin/oauth2/create-client` (server API only)
+    - [x] Create a client through ClientManager.CreateClient, the Go form of this server-only route: refuse a caller without a session or the machine-scope privilege, store trimmed machine scopes and metadata without reserved names, and return them, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L80))
   - [ ] `POST /oauth2/create-client`
     - [x] Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
   - [x] `GET /oauth2/get-client` ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L233))
@@ -187,6 +196,7 @@
     - [x] Refuse to delete a client without an owner with 401 and keep it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_deletion_test.go#L102))
   - [ ] `adminCreateOAuthClient`
     - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
+    - [x] Store consent skipping, end session and an explicit PKCE choice for a browser client created from server code and link its default resource, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L119))
   - [ ] `createOAuthClient`
     - [x] Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
   - [x] `getOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L233))
@@ -279,16 +289,19 @@
   - [ ] `getOAuthProviderApi`
     - [x] Bind the provider API to an extension grant's request and grant type; it is not offered outside a grant, as a documented deviation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L135))
   - [ ] `StoreTokenType`
-  - [ ] `Scope`
+  - `Scope` — *not applicable: TypeScript type only*
   - [x] `OAuthClientRegistrationResponse` ([test](../../../conformance/oauth-registration.mjs#L211))
     - [x] Name no resources in a registration response for a client without linked resources, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L211))
   - [ ] `OAuthClientAdministrativeResponse`
     - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
-  - [ ] `Prompt`
+  - [x] `Prompt` ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L73))
+    - [x] Accept each supported prompt value with the query response mode, refuse unknown, none-combined and malformed prompts, and drop repeats from a prompt list ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L73))
   - [ ] `AuthorizePrompt`
+    - [x] Open the chooser for prompt select_account consent and, after selection, the consent page with prompt consent, on both runtimes ([test](../../../conformance/oauth-account-selection.mjs#L41))
   - [x] `ClientMetadataResourceFetch` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L280))
     - [x] Fetch a discovered client's remote keys through its discovery's transport, cached apart from managed clients' at the same URL, and refuse without a transport ([test](../../../plugins/oauthprovider/client_assertion_test.go#L280))
   - [ ] `ClientDiscovery`
+    - [x] Resolve unknown client IDs through the matching discoveries in order at authorize, the directory, prelogin, the provider API and the client manager, send a stored client only to its own discovery and a local client to none, and fail closed when its discovery resolves nothing, is removed or no longer matches, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
   - [x] `OAuthAuthenticatedClient` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L138))
     - [x] Return the authenticated client's ID, registration, method and strategy confirmation from AuthenticateClient, refusing missing, wrong or unauthorized credentials, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L138))
   - [x] `OAuthClientAuthenticationRequest` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L167))
@@ -301,11 +314,12 @@
     - [x] Write the standard token response members, keeping them over added fields and leaving out an empty refresh or ID token ([test](../../../plugins/oauthprovider/extension_auth_test.go#L81))
   - [x] `ActiveAccessTokenPayload` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L805))
     - [x] Return an active token's introspection payload from RequireActiveAccessToken and refuse an inactive or unknown one with 401 invalid_token and a Bearer challenge, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L805))
-  - [ ] `OAuthProviderApi`
+  - [x] `OAuthProviderApi` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L201))
     - [x] Authenticate clients, look clients up and hash tokens through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L142))
     - [x] Issue an extension grant's client token through the provider with the client credentials lifetime, introspecting like one, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L47))
     - [x] Issue a user's tokens through the provider inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L557))
     - [x] Validate access tokens as the issuer or an introspecting client, and require active ones, through the provider API inside an extension grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L665))
+    - [x] Mint client tokens through IssueTokens: opaque without resources, bound by a confirmation or a DPoP proof, signed for a resource under its policy, and refused for a client disabled after authentication, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L201))
   - [x] `OAuthExtensionGrantHandlerInput` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L53))
     - [x] Give an extension grant handler the endpoint, the parsed form, its grant type and the provider API bound to it, on SQLite, PostgreSQL and MySQL; the handler closes over its options as a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L53))
   - [x] `OAuthExtensionGrantHandler` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L33))
@@ -313,7 +327,8 @@
     - [x] Refuse a relative, built-in, handlerless or repeated extension grant type ([test](../../../plugins/oauthprovider/extension_auth_test.go#L55))
     - [x] Dispatch an extension grant that authenticates its client and issues a client token, refusing a wrong secret or a client without the grant, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L70))
   - [ ] `OAuthClientAuthenticationInput`
-  - [ ] `OAuthClientAuthenticationResult`
+  - [x] `OAuthClientAuthenticationResult` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L174))
+    - [x] Authenticate the client a strategy proves and carry the strategy's confirmation to the grant handler, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L174))
   - [x] `OAuthClientAuthenticationStrategy` ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
     - [x] Authenticate clients registered for an extension method with its strategy at the token, introspection and revocation endpoints, with each endpoint as the audience, before any store call, on SQLite, PostgreSQL and MySQL; requiring a matching form client_id is a documented deviation ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
     - [x] Refuse reserved, empty or repeated extension methods, a missing Authenticate, and relative, jwt-bearer, empty or repeated assertion types ([test](../../../plugins/oauthprovider/extension_auth_test.go#L15))
@@ -341,11 +356,12 @@
     - [ ] `allowInsecureRedirectUri`
       - [x] Apply the HTTP redirect exception while enforcing native loopback address restrictions ([test](../../../plugins/oauthprovider/registration_test.go#L16))
       - [x] Authorize an HTTP web callback on an approved host on its exact registered port, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_redirect_transport_test.go#L105))
-    - [ ] `resources`
+    - [x] `resources` ([test](../../../conformance/resource-seeds.mjs#L50))
       - [x] Load string and object declarations and retry unfinished rows after a migration ([test](../../../adapters/sqlstore/oauth_resource_seed_test.go#L209))
       - [x] Keep a snapshot of configured scope lists, settings and JSON objects ([test](../../../plugins/oauthprovider/resource_seed_test.go#L36))
       - [x] Seed the declared resources on the first request, keep serving when that seed fails, and retry it before a registration that links one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_provider_seed_test.go#L76))
       - [x] Seed the declared resources through the first request and link, refuse or disable them at registration, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L132))
+      - [x] Seed identifier strings as resources named after themselves with default policy, and objects with their full per-resource policy, skipping invalid identifiers and unsupported algorithms, on both runtimes ([test](../../../conformance/resource-seeds.mjs#L50))
     - [x] `resourceSeedMode` ([test](../../../conformance/resource-seeds.mjs#L35))
       - [x] Compare insert-only, merge and overwrite for existing rows, administrative edits and new audiences ([test](../../../conformance/resource-seeds.mjs#L35))
       - [x] Keep both configured policies after two database connections observe a missing audience ([test](../../../adapters/sqlstore/oauth_resource_seed_test.go#L156))
@@ -367,9 +383,10 @@
     - [x] `identifierValidator` ([test](../../../adapters/sqlstore/oauth_resource_seed_test.go#L169))
       - [x] Replace URI validation for resource creation with the application’s validator ([test](../../../adapters/sqlstore/oauth_resources_test.go#L206))
       - [x] Run the configured identifier validator for startup declarations as well as administrative creates ([test](../../../adapters/sqlstore/oauth_resource_seed_test.go#L169))
-    - [ ] `resourcePrivileges`
+    - [x] `resourcePrivileges` ([test](../../../adapters/sqlstore/oauth_resources_test.go#L195))
       - [x] Authorize every registry action before looking up resources or grants ([test](../../../conformance/resource-registry.mjs#L102))
       - [x] Provide the session, caller, action, headers and target to the Go privilege callback ([test](../../../adapters/sqlstore/oauth_resources_test.go#L195))
+      - [x] Pass the session, user, headers, action and identifier to the privilege callback for create, list, read, update, delete, link and unlink, refuse each with 401 when it denies or no session is present, and allow any session without a callback, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resources_test.go#L195))
     - [ ] `cachedTrustedClients`
       - [x] Keep an operator-managed credential immutable from the owner endpoint ([test](../../../conformance/oauth-registration.mjs#L465))
     - [ ] `accessTokenExpiresIn`
@@ -416,6 +433,7 @@
       - [x] Check initial bearer tokens, preserve session precedence and return challenges or callback failures ([test](../../../conformance/oauth-registration.mjs#L162))
     - [ ] `extensions`
       - [x] Refuse empty or repeated client discovery IDs across extensions and discoveries without Matches or Resolve, and a store that cannot hold discovered clients ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L449))
+      - [x] Register an extension's metadata contributor and grant through the provider's extensions option, adding discovery fields without replacing the provider's own, dispatching the grant at the token endpoint and listing it in discovery, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L96))
     - [x] `clientRegistrationDefaultScopes` ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L70))
       - [x] Apply the host registration ceiling even when a client requests a narrower subset ([test](../../../conformance/oauth-registration.mjs#L216))
       - [x] Give a registration without scope options the issuer's scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L70))
@@ -437,6 +455,7 @@
       - [x] Check the host create privilege for a signed-in registration ([test](../../../conformance/oauth-registration.mjs#L245))
       - [x] Apply the host privilege hook to authenticated create, read and list actions before checking ownership ([test](../../../conformance/oauth-client-directory.mjs#L98))
       - [x] Enforce the rotate privilege on the authenticated session before replacing a tenant credential ([test](../../../conformance/oauth-registration.mjs#L462))
+      - [x] Pass create, read, list, rotate, update, delete and configure-client-credentials-scopes to the privilege callback, with the client ID for actions on an existing client, refuse a denied create, read, rotate or delete with 401 and keep ownership checks after an approval, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L84))
     - [x] `grantTypes` ([test](../../../adapters/sqlstore/oauth_grant_refusal_test.go#L84))
       - [x] Register only the mutually supported requested grant types ([test](../../../conformance/oauth-registration.mjs#L212))
       - [x] Refuse refresh_token without authorization_code when the plugin is built ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L245))
@@ -508,6 +527,7 @@
       - [x] Issue signed or opaque machine tokens for several registered APIs and verify them with an independent issuer ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L28))
       - [x] Sign code and refresh ID tokens with HS256 keyed by the client secret, advertise HS256 without a key set at the public issuer, give a public client no ID token, store secrets encrypted and refuse the jwt plugin alongside, on SQLite, PostgreSQL and MySQL; the prefixed key and the jwt refusal are documented deviations ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L27))
       - [x] Default to encrypted secret storage and refuse hashed storage, or encrypted storage without the option ([test](../../../plugins/oauthprovider/registration_test.go#L97))
+      - [x] Sign code and refresh ID tokens with HS256 keyed by the client secret, advertise HS256 without a key set, store secrets encrypted by default, give a public client no ID token, refuse back-channel logout registration, verify an end-session hint with the client secret and refuse the jwt plugin alongside, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L134))
     - [x] `rateLimit` ([test](../../../plugins/oauthprovider/machine_token_test.go#L208))
       - [x] Give token 20, authorize 30, introspect 100, revoke 30, register 5, key rotation 5 and userinfo 60 requests a minute by default, replace a default with a configured rule and leave the host's global limit for an empty rule on every route ([test](../../../plugins/oauthprovider/machine_token_test.go#L208))
     - [ ] `pairwiseSecret`
@@ -523,48 +543,57 @@
       - [x] Bound the accepted DPoP proof age with ProofMaxAge, refusing a proof 61 seconds old under a one-minute limit and accepting one 59 seconds old ([test](../../../plugins/oauthprovider/dpop_test.go#L145))
   - [ ] `OAuthAuthorizationQuery`
     - [x] Accept resource indicators, up to 64 and without repeats, and a dpop_jkt in thumbprint form, refusing malformed ones with invalid_request ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L54))
+    - [x] Refuse a request object, an unsupported request_uri, a non-code response type, unknown scopes and prompts, prompt=none with others, a negative max_age, plain PKCE, a claims request without openid, a resource with a fragment and a malformed dpop_jkt, and keep resource indicators, prompt lists and a thumbprint dpop_jkt ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L51))
   - [x] `OAuthResource` ([test](../../../conformance/resource-registry.mjs#L72))
     - [x] Round-trip the full persisted resource, including IDs, timestamps and nullable policy fields ([test](../../../conformance/resource-registry.mjs#L72))
   - [x] `OAuthResourceInput` ([test](../../../conformance/resource-seeds.mjs#L37))
     - [x] Supply every per-resource policy on creation and preserve missing and cleared values on patch ([test](../../../plugins/oauthprovider/resource_test.go#L24))
     - [x] Create and load all administrative input fields in both runtimes ([test](../../../conformance/resource-registry.mjs#L49))
     - [x] Accept identifier strings and full policy objects, including signing, lifetimes, scopes, claims, metadata and flags ([test](../../../conformance/resource-seeds.mjs#L37))
-  - [ ] `OAuthClientResource`
+  - [x] `OAuthClientResource` ([test](../../../conformance/schema.test.mjs#L375))
+    - [x] Generate the client-resource link table with the other runtime's columns, types, indexes and references on SQLite and PostgreSQL, and on MySQL apart from binary-collated 255-character clientId and resourceId columns ([test](../../../conformance/schema.test.mjs#L375))
   - [x] `StoredAuthorizationQuery` ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
     - [x] Redeem a stored code that carries a dpop_jkt or resources, requiring a proof by that key, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
   - [x] `VerificationValue` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L322))
     - [x] Write a code's resources in its top-level resource list and read them back at redemption, falling back to a legacy query.resource, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L322))
     - [x] Carry the resources through the signed consent page into the code value ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
-  - [ ] `SchemaClient`
+  - [x] `SchemaClient` ([test](../../../conformance/schema.test.mjs#L375))
+    - [x] Generate the OAuth client table with the other runtime's columns, types, indexes and references on SQLite and PostgreSQL, and on MySQL apart from a binary-collated clientId ([test](../../../conformance/schema.test.mjs#L375))
   - [x] `OAuthOpaqueAccessToken` ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L184))
     - [x] Store a delegated opaque token's resources and DPoP confirmation, which introspection names as aud and cnf, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L184))
-  - [ ] `OAuthRefreshToken`
+  - [x] `OAuthRefreshToken` ([test](../../../conformance/schema.test.mjs#L375))
     - [x] Replay a refresh token's sealed rotation response to an identical retry before its replay expiry, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_replay_test.go#L115))
+    - [x] Generate the refresh token table with the other runtime's columns, types, indexes and references on SQLite and PostgreSQL, and on MySQL apart from a binary-collated token and a binary-collated 255-character clientId ([test](../../../conformance/schema.test.mjs#L375))
   - [x] `OAuthConsent` ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L174))
     - [x] Record the approved resources on a consent, keep them when an approval names none, and require them to cover every requested resource, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L174))
   - [ ] `OAuthClient`
     - [x] Represent owner metadata, display data, extension values and optional fields in the Go SDK ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L111))
+    - [x] Return a client's registered metadata, owner and host extension values on read, without the shared secret or reserved server-held fields, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L117))
   - [x] `ResourceServerMetadata` ([test](../../../conformance/resource-discovery.mjs#L28))
     - [x] Compare every resource metadata field, including identity, algorithms, scopes, localized names and boolean overrides ([test](../../../conformance/resource-discovery.mjs#L28))
-  - [ ] `AuthMethod`
+  - `AuthMethod` — *not applicable: JavaScript only*
   - [ ] `AuthServerMetadata`
     - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
-  - [ ] `BearerMethodsSupported`
+  - `BearerMethodsSupported` — *not applicable: TypeScript type only*
   - [ ] `Confirmation`
-  - [ ] `GrantType`
+    - [x] Report a jkt or x5t#S256 confirmation stored on a refresh token as its cnf in introspection, locally and at an independent issuer, on both runtimes ([test](../../../conformance/oauth-refresh-introspection.mjs#L35))
+  - `GrantType` — *not applicable: TypeScript type only*
   - [ ] `OIDCMetadata`
     - [x] Read identical OpenID and OAuth aliases, discover signing keys and validate claims and subjects for each supported signing algorithm ([test](../../../conformance/oauth-id-tokens.mjs#L33))
     - [x] Publish end_session_endpoint and the back-channel logout flags, the fields the OpenID document lacked, and leave the endpoint out for a store that cannot read the hinted session (a documented deviation), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L173))
-  - [ ] `TokenEndpointAuthMethod`
+  - `TokenEndpointAuthMethod` — *not applicable: TypeScript type only*
   - [ ] `TokenType`
+    - [x] Report token_type DPoP for a jkt-bound refresh token and Bearer for an x5t#S256-bound or unbound one in introspection ([test](../../../conformance/oauth-refresh-introspection.mjs#L35))
   - [x] `OAuthClientMetadata` ([test](../../../plugins/oauthprovider/client_metadata_document_test.go#L15))
     - [x] Type a client metadata document's registration metadata, client ID, secret and timestamps, and keep every other member raw, writing it back without replacing a typed member ([test](../../../plugins/oauthprovider/client_metadata_document_test.go#L15))
   - [x] `oauthClientMetadataSchema` ([test](../../../plugins/oauthprovider/client_metadata_document_test.go#L46))
     - [x] Parse a client metadata document with the registration rules, keeping skip_consent and unknown members as extensions, requiring a nonempty client_id, a string secret and non-negative integer timestamps, and refusing anything but an object ([test](../../../plugins/oauthprovider/client_metadata_document_test.go#L46))
   - [ ] `ResourceUriSchema`
     - [x] Validate absolute URI and URN audience identifiers and reject fragments, unsafe schemes and malformed escapes ([test](../../../plugins/oauthprovider/resource_test.go#L11))
+    - [x] Accept absolute resource identifiers of any scheme, URNs included, and refuse empty, relative and host-less values, fragments, malformed percent escapes and javascript:, data: and vbscript: schemes ([test](../../../plugins/oauthprovider/resource_test.go#L19))
   - [ ] `ClientRegistrationRequest`
     - [x] Apply application metadata while keeping ownership, credentials and privilege fields under server control ([test](../../../conformance/oauth-registration.mjs#L207))
+    - [x] Apply the supplied client name, URIs, contacts, software identifiers and statement, scope, grant types, subject type and DPoP setting at registration, and ignore the owner, credential, status and privilege fields a caller sends, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L207))
   - [x] `consumeClientAssertion` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L702))
     - [x] Check a verified assertion payload's audience, exp, iat, nbf and jti with the provider's lifetime and clock tolerance, spend the jti once per namespace with private_key_jwt's digest, and refuse without a replay store ([test](../../../plugins/oauthprovider/client_assertion_test.go#L702))
     - [x] Spend a strategy's assertion jti once across token requests and store pools on one database, per client namespace, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
@@ -572,48 +601,66 @@
     - [x] Verify browser form signatures, repeated fields, UTF-16 ordering, signature alphabets, rotation and the expiration boundary ([test](../../../oauth_signed_query_test.go#L11))
     - [x] Validate the form in an independently implemented OAuth provider before presenting the user’s choice ([test](../../../conformance/oauth-browser-authorization.mjs#L61))
   - [ ] `getLocalJwksSource`
+    - [x] Report in-process keys only for a jwt plugin without a remote key set, verify a token with them without any request, and fetch a remote key set from its URL ([test](../../../conformance/goapi/resource_verifier_test.go#L70))
   - [x] `parseBearerToken` ([test](../../../conformance/oauth-registration.mjs#L156))
     - [x] Refuse a Bearer header with extra parts with invalid_request, read a lowercase scheme, and treat another scheme as no initial access token, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L156))
-  - [ ] `getOAuthProviderPlugin`
-  - [ ] `getJwtPlugin`
+  - `getOAuthProviderPlugin` — *not applicable: JavaScript only*
+  - `getJwtPlugin` — *not applicable: JavaScript only*
   - [ ] `getJwksSource`
-  - [ ] `isInvalidJwtError`
-  - [ ] `normalizeTimestampValue`
-  - [ ] `resolveSessionAuthTime`
+  - `isInvalidJwtError` — *not applicable: JavaScript only*
+  - `normalizeTimestampValue` — *not applicable: JavaScript only*
+  - [x] `resolveSessionAuthTime` ([test](../../../adapters/sqlstore/oauth_offline_code_test.go#L161))
+    - [x] Take a code's authentication time from its session's creation when the code carries none, and keep the code's own when present, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_offline_code_test.go#L161))
   - [ ] `findActiveSessionId`
-  - [ ] `isSessionBoundRefreshToken`
-  - [ ] `resolveRefreshTokenSession`
-  - [ ] `toResourceList`
-  - [ ] `toAudienceClaim`
+    - [x] Leave sid out of an offline refresh token's introspection once its session has expired or been deleted, and report a session-bound refresh token and an opaque access token from that session as inactive, on both runtimes ([test](../../../conformance/oauth-refresh-introspection.mjs#L45))
+  - [x] `isSessionBoundRefreshToken` ([test](../../../adapters/sqlstore/oauth_refresh_introspection_test.go#L156))
+    - [x] Report a code-issued refresh token inactive once its session is deleted unless it holds offline_access, and a row with neither session nor code active, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_introspection_test.go#L156))
+  - [x] `resolveRefreshTokenSession` ([test](../../../conformance/oauth-refresh-grant.mjs#L58))
+    - [x] Refuse a refresh token without offline_access once its session has expired, and let an offline_access token continue without sid, for codes an independent issuer granted, on both runtimes ([test](../../../conformance/oauth-refresh-grant.mjs#L58))
+  - [x] `toResourceList` ([test](../../../plugins/oauthprovider/authorization_code_test.go#L79))
+    - [x] Read a code's authorized resources from its list or from a legacy query.resource given as one string or an array, and treat an empty list as none ([test](../../../plugins/oauthprovider/authorization_code_test.go#L79))
+  - [x] `toAudienceClaim` ([test](../../../conformance/oauth-opaque-introspection.mjs#L24))
+    - [x] Introspect an access token with no aud without resources, a string aud for one resource and an array for several, on both runtimes ([test](../../../conformance/oauth-opaque-introspection.mjs#L24))
   - [ ] `assertNotTrustedClient`
     - [x] Refuse deletion, secret rotation and a scope update of an operator-managed client with 400 invalid_client and keep it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L50))
-  - [ ] `getClient`
+    - [x] Refuse an owner's update of an operator-managed client with 400 and the description that trusted clients must be updated manually, while other clients update, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L85))
+  - [x] `getClient` ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
     - [x] Resolve a client through the provider: a local row as is, a discovered one through its own discovery and hidden when that is gone, at the token, introspection, revocation, authorize, directory, prelogin, management and end-session endpoints and behind tokens and consents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
+    - [x] Resolve a local client from its row and a discovered one through its own discovery, hiding it when that discovery is removed, no longer matches or resolves nothing, and trying each discovery in order for an unknown ID, at authorize, the client directory, the token, revocation, introspection, UserInfo, consent and end-session endpoints and the client manager, on SQLite, PostgreSQL and MySQL; no trusted-client cache precedes the read, a documented deviation (docs/oauth-client-directory.md, Trusted clients) ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
   - [x] `mergeDiscoveryMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
     - [x] Merge client discoveries' discovery fields in order under the provider's, a later discovery winning, keeping every field the provider declares except the metadata document flag, which an extension cannot replace ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
   - [ ] `decryptStoredClientSecret`
+    - [x] Read an encrypted client secret back with the auth secret, or with the host's decrypt function, and authenticate it exactly, on SQLite, PostgreSQL and MySQL; the envelope format is this library's own, as documented ([test](../../../adapters/sqlstore/oauth_secret_storage_test.go#L77))
   - [ ] `storeClientSecret`
     - [x] Seal client secrets for their client in encrypted mode, authenticate them exactly, refuse a value copied to another client, reseal on rotation and use a host encrypt and decrypt pair, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_storage_test.go#L21))
     - [x] Refuse an unknown storage mode and mismatched custom storage functions ([test](../../../plugins/oauthprovider/registration_test.go#L97))
+    - [x] Store a registered client's secret as the base64url SHA-256 digest of its unprefixed value by default, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L239))
   - [x] `storeToken` ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
     - [x] Store access tokens, refresh tokens and codes as their SHA-256 base64url digest by default, and through each kind's own hash function only ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
   - [x] `getStoredToken` ([test](../../../plugins/oauthprovider/machine_token_test.go#L144))
     - [x] Derive the same digest for lookup as for storage, by default and through each kind's hash function ([test](../../../plugins/oauthprovider/machine_token_test.go#L144))
-  - [ ] `ClientAuthenticationField`
+  - `ClientAuthenticationField` — *not applicable: JavaScript only*
   - [x] `normalizeClientAuthenticationParameters` ([test](../../../conformance/oauth-machine-tokens.mjs#L104))
     - [x] Refuse a secret with an assertion, in the body or with a Basic header, as two client authentication methods, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L104))
   - [ ] `challengeHeaders`
-  - [ ] `clientAllowsGrant`
+    - [x] Expose WWW-Authenticate to cross-origin callers on every token-endpoint client authentication challenge, for Basic and other schemes, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L31))
+  - [x] `clientAllowsGrant` ([test](../../../plugins/oauthprovider/provider_api_test.go#L44))
+    - [x] Read an empty grant list as authorization_code, let authorization_code allow refresh_token, and otherwise require the registered grant ([test](../../../plugins/oauthprovider/provider_api_test.go#L44))
   - [ ] `validateClientScopes`
+    - [x] Refuse a requested scope outside the client's registered scopes with invalid_scope naming that scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L160))
   - [ ] `validateClientCredentials`
+    - [x] Refuse an unknown client, a wrong or unprefixed secret and a client registered for another method with invalid_client, answering 401 with a Basic challenge only for Basic authentication, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L92))
   - [ ] `parseClientMetadata`
-  - [ ] `ExtractedCredentials`
-  - [ ] `destructureCredentials`
+    - [x] Read a client's stored metadata JSON and return its application keys to the owner, never on the public view, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
+  - `ExtractedCredentials` — *not applicable: JavaScript only*
+  - `destructureCredentials` — *not applicable: JavaScript only*
   - [ ] `extractClientCredentials`
     - [x] Route a client assertion of an extension type to its strategy and keep the pairing, repetition and one-method rules, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
+    - [x] Read Basic credentials with any scheme case and extra spaces and body credentials, require both assertion fields, refuse repeated or combined authentication parameters with invalid_request, and answer a malformed Basic header or another scheme with 401 invalid_client and that scheme's challenge, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L98))
   - [x] `parsePrompt` ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L80))
     - [x] Accept each supported prompt and drop repeats and extra spaces from a prompt list ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L80))
   - [ ] `resolveSubjectIdentifier`
+    - [x] Give a public-subject client's ID token and UserInfo the account ID as sub and a pairwise-subject client another, matching subject, on both runtimes; a pairwise client without a configured secret fails instead of falling back to the account ID, a documented deviation (docs/machine-tokens.md) ([test](../../../conformance/oauth-id-tokens.mjs#L93))
   - [x] `getConsentReferenceId` ([test](../../../adapters/sqlstore/oauth_post_login_test.go#L209))
     - [x] Resolve the approval reference for the requested or accepted scopes and support personal approval when the host returns an empty reference ([test](../../../adapters/sqlstore/oauth_post_login_test.go#L209))
   - [x] `findConsent` ([test](../../../adapters/sqlstore/oauth_post_login_test.go#L227))
@@ -632,10 +679,14 @@
   - [x] `isInsecureRedirectUriAllowed` ([test](../../../plugins/oauthprovider/registration_test.go#L76))
     - [x] Refuse an HTTP callback with credentials even on an approved host, and accept an approved HTTP web callback ([test](../../../plugins/oauthprovider/registration_test.go#L76))
   - [ ] `getAuthEndpointUrl`
-  - [ ] `isLocalCapacityRefusal`
-  - [ ] `isTransientAbort`
-  - [ ] `isTransientHttpStatus`
-  - [ ] `isTransientNetworkError`
+  - [x] `isLocalCapacityRefusal` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
+    - [x] Treat a transport refusal wrapping ErrFetchCapacity as saying nothing about the host: cached keys keep answering it within five minutes of a transient failure and are never discarded ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
+  - [x] `isTransientAbort` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L615))
+    - [x] Count a key fetch the deadline ended as transient however the transport wraps it, and a host lookup the transport reports aborted as a failure that retrieved nothing; the transport marks the lookup rather than the sent request, a documented deviation (docs/oauth-client-assertions.md) ([test](../../../plugins/oauthprovider/client_assertion_test.go#L615))
+  - [x] `isTransientHttpStatus` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L384))
+    - [x] Keep cached keys through a 500, 502, 503 or 504 answer and stop answering from them after a 404 or 501 ([test](../../../plugins/oauthprovider/client_assertion_test.go#L384))
+  - [x] `isTransientNetworkError` ([test](../../../internal/publicnet/transient_test.go#L36))
+    - [x] Count connection resets, refusals, timeouts, unreachable hosts and networks, broken pipes, closed connections and temporary DNS answers as transient, and a name that does not resolve or a TLS failure as not ([test](../../../internal/publicnet/transient_test.go#L36))
 
 ## Clients and registration
 
@@ -645,19 +696,21 @@
       - [x] Register a public client without a secret and confidential clients that use a shared secret or a signed assertion ([test](../../../conformance/oauth-registration.mjs#L254))
     - [ ] `application_type`
       - [x] Keep an omitted application type empty for a metadata document and accept any web or native redirect URI form, refusing a loopback URI when it states web ([test](../../../plugins/oauthprovider/client_discovery_test.go#L102))
+      - [x] Infer web from an HTTPS callback and native from custom-scheme and loopback callbacks under the infer default, and refuse a custom-scheme callback for a stated web client, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L253))
   - [ ] Manage clients
     - [ ] `POST /oauth2/create-client`
       - [x] Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
       - [ ] Parameter `redirect_uris` (optional)
         - [x] Create a client through /oauth2/create-client with this field, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
-      - [ ] Parameter `client_name` (optional)
+      - [x] Parameter `client_name` (optional) ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L88))
         - [x] Create a named client through /oauth2/create-client and get the name back, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L88))
       - [ ] Parameter `token_endpoint_auth_method` (optional)
         - [x] Create a public client with method none through /oauth2/create-client and get no secret, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L88))
-      - [ ] Parameter `application_type` (optional)
+      - [x] Parameter `application_type` (optional) ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L92))
         - [x] Create a native client with a loopback callback, and see that callback refused for a web client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L92))
       - [ ] Parameter `scope` (optional)
         - [x] Create a client through /oauth2/create-client with this field, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
+        - [x] Create a client with its requested scopes, refuse a scope outside the issuer's, and store no scope list and return no scope when scope is omitted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L102))
     - [x] `getOAuthClient` ([test](../../../conformance/oauth-client-directory.mjs#L146))
       - [x] Read locally registered owner metadata and omit internal fields and the shared secret ([test](../../../conformance/oauth-client-directory.mjs#L117))
       - [x] Read a personally or tenant-owned registration and refuse a missing session, another owner or a denied read ([test](../../../conformance/oauth-client-directory.mjs#L146))
@@ -673,6 +726,7 @@
       - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
     - [ ] `adminUpdateOAuthClient`
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
+      - [x] Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L166))
     - [x] `rotateClientSecret` ([test](../../../conformance/oauth-registration.mjs#L486))
       - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
     - [x] `deleteOAuthClient` ([test](../../../conformance/oauth-client-directory.mjs#L188))
@@ -687,9 +741,11 @@
       - [ ] `client_credentials_scopes`
         - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
-      - [ ] `resources`
+        - [x] Assign machine scopes at server-side creation only with the configure privilege, issue a token for them, and refuse them for a public client, a client without the grant or an identity scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L108))
+      - [x] `resources` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L136))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
-      - [ ] `disabled`
+        - [x] Link requested resources at server-side creation only through the resource manager with the link privilege, beside the default resources, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L136))
+      - [x] `disabled` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
       - [ ] `metadata`
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
@@ -755,7 +811,9 @@
   - [ ] Client CRUD privileges
     - [x] Check read and list privileges on the owner endpoints while keeping public display accessible to signed-in users ([test](../../../conformance/oauth-client-directory.mjs#L130))
     - [x] Pass every client management action and its client ID to the privilege callback, refuse a denied action with 401 and never let an approval stand in for ownership, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L84))
+    - [x] Refuse a machine-scope change without a privilege callback while letting an owner clear the scopes, and let a scopes-only admin update change another owner's client only when update and configure-client-credentials-scopes are both approved, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L131))
   - [ ] Organizations
+    - [x] Make a client registered with a session owned by the owner reference clientReference returns, so every user mapped to it can read, list and delete it and others cannot, and make the user the owner when it returns nothing, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L121))
     - [ ] An organization uses the client
     - [ ] An organization owns the client
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
@@ -763,30 +821,39 @@
 ## OAuth 2.1 Provider
 
 - [ ] OAuth 2.1 Provider
+  - [x] Let an independent OpenID relying party discover the issuer, register a public client, send a user through consent with S256 PKCE, and verify the ID token, access token hash, pairwise subject and UserInfo ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L133))
   - [ ] What the provider supports
     - [ ] Grants
       - [x] Accept extension grants at the token endpoint, in registration and in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L180))
       - [x] Advertise and dispatch an extension grant on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L96))
-    - [ ] Authorization requests
+    - [x] Authorization requests ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L42))
       - [x] Accept the none, login, consent, select_account and create prompts with the query response mode ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L76))
+      - [x] Refuse the token response type, the form_post response mode, request objects and request_uri, and accept the none, login, consent, select_account and create prompts in the query response mode ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L42))
     - [ ] PKCE
       - [x] Exchange a browser-issued S256 code, verify the delegated access token with an independent issuer and isolate replay cleanup to that code ([test](../../../conformance/oauth-authorization-code.mjs#L5))
       - [x] Resolve public and confidential client PKCE requirements, including offline scopes, OIDC nonces and explicit registration policy ([test](../../../plugins/oauthprovider/authorization_code_test.go#L15))
       - [x] Sign in and register a public client, then obtain a code by GET or form POST and redeem it at either issuer with S256 PKCE ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
-    - [ ] Redirect URIs
+      - [x] Refuse the plain code challenge method at authorize, accepting only S256 ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L45))
+    - [x] Redirect URIs ([test](../../../adapters/sqlstore/oauth_redirect_transport_test.go#L105))
+      - [x] Match a web client's callback exactly, port included, and let a native loopback callback change only its port on the same host name, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_redirect_transport_test.go#L105))
     - [ ] Client authentication
       - [x] Authenticate clients with an extension assertion method at the token, introspection and revocation endpoints, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L30))
+      - [x] Authenticate clients with client_secret_basic and client_secret_post at the token endpoint and refuse wrong, mixed or repeated credentials, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L83))
     - [ ] Client registration
+      - [x] Register public and confidential clients dynamically with a session, an initial access token or open registration, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L66))
     - [x] Resource indicators ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
       - [x] Accept resource indicators at authorize, the code exchange, refresh and client credentials, for linked resources only by default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
     - [x] Access tokens ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L256))
       - [x] Sign an at+jwt access token for a resource-targeted code or refresh exchange with the jwt plugin, keep it opaque with OpaqueResourceTokens, and issue opaque tokens otherwise, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L256))
     - [ ] Sender-constrained tokens
       - [x] Bind code and refresh tokens to a DPoP key, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
+      - [x] Bind a client credentials token to a DPoP key, with its thumbprint reported at introspection by an independent issuer, and refuse a missing proof when the client requires one or a replayed proof, on both runtimes ([test](../../../conformance/dpop-machine-tokens.mjs#L43))
     - [x] Introspection and revocation ([test](../../../conformance/oauth-client-assertions.mjs#L48))
       - [x] Introspect an active token, revoke it and then report it inactive at the issuer's own endpoints ([test](../../../conformance/oauth-client-assertions.mjs#L48))
     - [ ] Discovery
+      - [x] Publish RFC 8414 and OpenID discovery documents with the same content, let an independent relying party follow the OpenID one, and return iss with the authorization code ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L116))
     - [ ] Consent
+      - [x] List, read, update and delete a user's stored consents with their client and reference, while other users' and unassigned consents stay out of reach, on both runtimes ([test](../../../conformance/oauth-consent.mjs#L56))
     - [x] OpenID Connect ([test](../../../conformance/oauth-id-tokens.mjs#L93))
       - [x] Issue verified ID tokens, answer UserInfo, apply the claims parameter and derive pairwise subjects ([test](../../../conformance/oauth-id-tokens.mjs#L93))
     - [x] Logout ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
@@ -796,28 +863,34 @@
     - [x] Send a browser without a session or prompt to the login page with a verified signed query, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L38))
   - [ ] Run your first flow
     - [ ] Register the API and a client
-    - [ ] Send the user to the authorize endpoint
+    - [x] Send the user to the authorize endpoint ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
       - [x] Accept a resource at authorize and redeem the code into a token for it, with the resource's scopes and lifetimes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
+      - [x] Send a signed-in user to the authorize endpoint by GET or form POST with an S256 challenge and redeem the code with its verifier, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
     - [x] Sign in and consent ([test](../../../conformance/oauth-browser-login.mjs#L78))
       - [x] Sign in on the login page, approve on the consent page and return the code with state and issuer to the callback ([test](../../../conformance/oauth-browser-login.mjs#L78))
-    - [ ] Exchange the code for tokens
+    - [x] Exchange the code for tokens ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L121))
       - [x] Exchange a code for an at+jwt for its resource, with an ID token whose at_hash covers it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L280))
+      - [x] Exchange a code and its PKCE verifier for a resource-bound access token, an ID token and a refresh token, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L121))
     - [x] Check the token ([test](../../../conformance/oauth-userinfo.mjs#L71))
       - [x] Call UserInfo with a bearer access token from a code flow and receive the user's subject and name ([test](../../../conformance/oauth-userinfo.mjs#L71))
 
 ## OpenID Connect and logout
 
 - [ ] OpenID Connect and logout
+  - [x] Return invalid_scope with state and issuer to the client when requireOpenId is set and scope omits openid, and continue to the login page when it names openid, on both runtimes ([test](../../../conformance/oauth-require-openid.mjs#L41))
   - [ ] Discovery metadata
     - [x] Read identical OpenID and OAuth aliases, discover signing keys and validate claims and subjects for each supported signing algorithm ([test](../../../conformance/oauth-id-tokens.mjs#L33))
     - [x] Advertise exactly the configured supported claims ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L237))
+    - [x] Advertise the configured scopes and token endpoint authentication methods exactly, in order, in both discovery documents, and the configured claims in the OpenID configuration ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L282))
   - [ ] ID token claims
     - [x] Issue protocol claims with authentication context 0 and place individually consented email and profile fields at UserInfo ([test](../../../conformance/oauth-id-tokens.mjs#L78))
     - [x] Verify host-provided profile and application claims while protecting all sixteen issuer-owned names on code and refresh exchanges ([test](../../../conformance/oauth-id-tokens.mjs#L89))
     - [x] Retry after callback failure and recheck the profile and metadata on three databases, including hidden fields and active-plugin isolation ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L182))
+    - [x] With DisableJWTPlugin, sign ID tokens with HS256 keyed by the client secret on code and refresh exchanges, advertise HS256 without a key set, issue no ID token to a public client, and keep protocol and profile claims out of custom claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L174))
   - [ ] UserInfo
     - [x] Read scoped profile claims over GET and form POST and match the subject of an independently issued ID token for signed and opaque grants ([test](../../../conformance/oauth-userinfo.mjs#L40))
     - [x] Apply standard, extension and operator claim precedence, preserve the pairwise subject and propagate hook failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))
+    - [x] Return scope and requested claims, custom claims that cannot replace sub, and an empty name as is; refuse a token without openid with 400 invalid_scope; and answer a missing, revoked or expired token or a disabled client with 401, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L141))
     - [x] No access token ([test](../../../conformance/oauth-userinfo.mjs#L81))
       - [x] Offer both Bearer and DPoP without an error parameter when credentials are absent ([test](../../../conformance/oauth-userinfo.mjs#L81))
     - [x] A token sent with the `Bearer` scheme or in the form body, when the token is not DPoP-bound ([test](../../../conformance/oauth-userinfo.mjs#L78))
@@ -855,13 +928,15 @@
     - [ ] Storage and generation
     - [ ] Other
   - [ ] Endpoints
-    - [ ] `GET /.well-known/oauth-authorization-server` (server API only)
+    - [x] `GET /.well-known/oauth-authorization-server` (server API only) ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L114))
       - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
       - [x] Retrieve the native issuer document, preserve escaped issuer paths and omit disabled endpoints and unavailable store capabilities ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L67))
       - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
-    - [ ] `GET /.well-known/openid-configuration` (server API only)
+      - [x] Publish the authorization server document at the RFC 8414 paths derived from each issuer form and through GetAuthorizationServerConfig ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L114))
+    - [x] `GET /.well-known/openid-configuration` (server API only) ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L72))
       - [x] Start from a custom issuer URL, discover the endpoints, complete PKCE sign-in and verify the ID token, access-token hash and UserInfo subject using an independent Go client ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L23))
       - [x] Publish end_session_endpoint and the back-channel logout flags, the fields the OpenID document lacked, and leave the endpoint out for a store that cannot read the hinted session (a documented deviation), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L173))
+      - [x] Serve the OpenID configuration at the issuer's well-known path with the same document as the authorization server aliases, read by an independent relying party ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L72))
     - [ ] `GET / POST /oauth2/authorize`
       - [x] Sign in and register a public client, then obtain a code by GET or form POST and redeem it at either issuer with S256 PKCE ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
       - [x] Recheck the registered callback, owner session and scoped consent in the issuing transaction on all three databases ([test](../../../adapters/sqlstore/oauth_browser_authorization_test.go#L20))
@@ -871,6 +946,7 @@
       - [x] Return an interaction error for silent onboarding and wait for the host’s stored update before exposing consent ([test](../../../conformance/oauth-signup-policy.mjs#L45))
       - [x] Return a silent interaction error, ignore a supplied clearance on a new request and sign only a completed session’s consent page ([test](../../../conformance/oauth-post-login.mjs#L87))
       - [x] Accept resource indicators checked against the registry and a dpop_jkt at authorize, carried into the code, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
+      - [x] Send a signed-out browser from the authorize endpoint to the login page with a signed query, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L39))
     - [x] `POST /oauth2/consent` ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L174))
       - [x] Visit a host consent page, verify the signed query independently, deny a first request or exchange a code approved for fewer scopes ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
       - [x] Consume a decision once across two servers, isolate sessions and tenants, and roll back consent when code storage fails ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L25))
@@ -891,6 +967,7 @@
       - [x] Issue an offline token pair, rotate the refresh token at an independent issuer after session expiry and remove the rotated tokens on code replay ([test](../../../conformance/oauth-authorization-code.mjs#L67))
       - [x] Rotate an independently issued refresh token, narrow its scopes, renew offline access after session expiry and invalidate reused grants ([test](../../../conformance/oauth-refresh-grant.mjs#L5))
       - [x] Exchange codes and refresh tokens with DPoP binding and a refresh reuse interval, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_replay_test.go#L26))
+      - [x] Require client authentication at the token endpoint, refusing a wrong secret with 401 invalid_client and a Basic challenge, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L88))
     - [ ] `POST /oauth2/introspect`
       - [x] Inspect a machine token issued independently, verify its exact claims, and report it inactive after revocation ([test](../../../conformance/oauth-introspection.mjs#L32))
       - [x] Inspect a refresh token issued by an independent authorization-code exchange and compare expiry, issuer, binding, subject and session across runtimes ([test](../../../conformance/oauth-refresh-introspection.mjs#L6))
@@ -899,6 +976,7 @@
       - [x] Introspect a resource-bound JWT minted by an independent issuer and preserve the claims originally signed for the grant ([test](../../../conformance/oauth-signed-introspection.mjs#L49))
       - [x] Distinguish an expired or malformed signed JWT from an unrecognized token that still matches an independently stored refresh grant ([test](../../../conformance/oauth-signed-introspection.mjs#L84))
       - [x] Recheck current credentials, session and resource state and surface key-store failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_signed_introspection_test.go#L41))
+      - [x] Require client authentication at introspection, refusing a session cookie, a client without its secret or a malformed Basic header with 401 and a Basic challenge, on both runtimes ([test](../../../conformance/oauth-introspection.mjs#L63))
     - [x] `POST /oauth2/revoke` ([test](../../../conformance/oauth-revocation.mjs#L5))
       - [x] Accept registered shared-secret and public clients while preserving token ownership ([test](../../../conformance/oauth-revocation.mjs#L42))
       - [x] Revoke owned opaque and refresh tokens, refuse signed access tokens and reject missing tokens and failed client authentication ([test](../../../conformance/oauth-revocation.mjs#L5))
@@ -909,16 +987,20 @@
       - [x] Compare discovery, JSON refusals, the confirmation page and cookie, confirmation and a hinted redirect with another runtime ([test](../../../conformance/oauth-end-session.mjs#L70))
     - [x] `POST /oauth2/end-session/confirm` ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L358))
       - [x] Confirm a browser logout only with its signed, unexpired, session-bound cookie from the same origin, rechecking the redirect, then clear both cookies, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L358))
-    - [ ] `POST /oauth2/register`
+    - [x] `POST /oauth2/register` ([test](../../../conformance/oauth-registration.mjs#L171))
       - [x] Register public and confidential clients and exchange both a shared secret and an ES256 assertion at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L442))
+      - [x] Accept registrations with a session, an initial access token or, under open registration, no credentials, and refuse an unauthenticated request with a Bearer challenge, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L171))
     - [ ] `POST /admin/oauth2/create-client` (server API only)
+      - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, refuse a caller without a session, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
     - [ ] `PATCH /admin/oauth2/update-client` (server API only)
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
       - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
-    - [ ] `POST /oauth2/create-client`
+      - [x] Keep the administrative client update off the HTTP router and, for a scopes-only change, require a session and the update and machine-scope privileges, reach another owner's client, and refuse trusted, unknown, public and grantless clients and impersonation sessions, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L166))
+    - [x] `POST /oauth2/create-client` ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
       - [x] Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
     - [ ] `GET /oauth2/get-client`
       - [x] Read locally registered owner metadata and omit internal fields and the shared secret ([test](../../../conformance/oauth-client-directory.mjs#L117))
+      - [x] Read an owned client's registration, including an organization's client by its member, with its host metadata and without the secret or internal fields, refuse other owners, ownerless clients and application credentials, and answer 404 once it is deleted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_directory_test.go#L99))
     - [x] `GET /oauth2/public-client` ([test](../../../conformance/oauth-client-directory.mjs#L130))
       - [x] Expose only display metadata for an enabled local registration to a signed-in user ([test](../../../conformance/oauth-client-directory.mjs#L131))
       - [x] Show only display metadata to any signed-in user and hide disabled, unknown or unresolved registrations ([test](../../../conformance/oauth-client-directory.mjs#L130))
@@ -927,7 +1009,7 @@
       - [x] Read the client's public fields from the login page's signed query and refuse another client, an altered query and a missing one, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L52))
     - [x] `GET /oauth2/get-clients` ([test](../../../conformance/oauth-client-directory.mjs#L129))
       - [x] List personally or tenant-owned registrations with filtered metadata and return an empty list for a new owner ([test](../../../conformance/oauth-client-directory.mjs#L129))
-    - [ ] `POST /oauth2/update-client`
+    - [x] `POST /oauth2/update-client` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
       - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
     - [x] `POST /oauth2/client/rotate-secret` ([test](../../../conformance/oauth-registration.mjs#L447))
       - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
@@ -962,20 +1044,23 @@
     - [x] `DELETE /admin/oauth2/resources/:identifier/clients/:client_id` (server API only) ([test](../../../conformance/resource-registry.mjs#L89))
       - [x] Remove an existing client grant and permit a subsequent fresh link ([test](../../../conformance/resource-registry.mjs#L89))
   - [ ] Token errors
-    - [ ] `invalid_request`
+    - [x] `invalid_request` ([test](../../../conformance/oauth-machine-tokens.mjs#L89))
+      - [x] Answer 400 invalid_request without a challenge for a missing grant_type or client_id, a repeated credential field or two client authentication methods, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L89))
     - [ ] `invalid_client`
+      - [x] Answer 400 invalid_client for an unknown client, a wrong body secret or an assertion from a secret client, and 401 with a browser-readable Basic challenge, or one naming the presented scheme, when header authentication fails or the client registered another method, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L92))
     - [x] `invalid_grant` ([test](../../../conformance/oauth-authorization-code.mjs#L45))
       - [x] Refuse a code redeemed with another client's credentials and a refresh token that belongs to another client or has expired with invalid_grant, on both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L45))
       - [x] Refuse an expired authorization code with invalid_grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L143))
       - [x] Refuse an unknown refresh token with invalid_grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L135))
     - [x] `invalid_user` ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L141))
       - [x] Refuse a code whose approving user no longer exists with invalid_user ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L141))
-    - [ ] `unauthorized_client`
+    - [x] `unauthorized_client` ([test](../../../adapters/sqlstore/oauth_grant_refusal_test.go#L76))
       - [x] Refuse client credentials to a client without that grant, a public client and a client without client-credentials scopes with unauthorized_client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_grant_refusal_test.go#L76))
       - [x] Refuse a refresh exchange for a client without that grant with unauthorized_client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L146))
     - [x] `unsupported_grant_type` ([test](../../../adapters/sqlstore/oauth_grant_refusal_test.go#L84))
       - [x] Refuse a grant the issuer does not offer with unsupported_grant_type, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_grant_refusal_test.go#L84))
-    - [ ] `invalid_scope`
+    - [x] `invalid_scope` ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L70))
+      - [x] Answer 400 invalid_scope for a scope the client may not request and for a resource whose allowed scopes leave none of the requested ones, on both runtimes ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L70))
     - [x] `invalid_target` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
       - [x] Answer 400 invalid_target for an unknown, disabled or unlinked resource, and for one the code or refresh family did not authorize, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
     - [x] `invalid_dpop_proof` ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
@@ -998,9 +1083,13 @@
       - [x] Share the default 60-request limit, explicit limits and the host global limit on the UserInfo route ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L146))
   - [ ] Provider extensions
     - [x] Resolve discovered clients by their stored discovery ID, failing closed when it is removed or no longer matches, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L456))
-    - [ ] `authorization`
+    - [x] Dispatch an extension grant whose handler authenticates the client, looks up clients and hashes tokens through the provider API, receive an assertion strategy's confirmation, and list the grant in discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L180))
+    - [x] `authorization` ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
+      - [x] Refuse a binding check without an access token or with a scheme other than Bearer or DPoP, require the DPoP scheme and a proof for a key-bound token, and accept a proof bound to the presented token once ([test](../../../plugins/oauthprovider/dpop_test.go#L182))
     - [ ] `url`
+      - [x] Build a request's DPoP target from the API's public origin and the request path, not from the request's own host ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L333))
     - [ ] `replayStore`
+      - [x] Spend a DPoP proof once across two verifiers that share the SQL store as their replay store, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resource_verifier_test.go#L75))
     - [x] Client authentication obligations ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
       - [x] A strategy proves the client, the provider loads and authorizes its registration, and ConsumeClientAssertion binds the audience, bounds the lifetime and refuses a replayed jti, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
     - [ ] Claim precedence
@@ -1008,6 +1097,7 @@
         - [x] Order access token claims from the extensions, a grant's per-issuance claims, the host and the resource, with the issuer's client_id and cnf kept, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L363))
       - [ ] ID token
         - [x] Add an extension grant's per-issuance ID token claims above the extensions' where the token has none, never setting nonce or email, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L562))
+        - [x] Let the host's ID token claims add custom claims and an email claim outside the granted scopes while the issuer keeps sub, sid and at_hash and drops a host amr, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L216))
       - [x] UserInfo ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))
         - [x] Apply standard, extension and operator claim precedence, preserve the pairwise subject and propagate hook failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L21))
   - [x] Schema ([test](../../../conformance/schema.test.mjs#L417))
@@ -1047,6 +1137,7 @@
     - [x] Spend a DPoP proof once across two verifiers sharing the SQL store, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resource_verifier_test.go#L26))
   - [ ] JWT or opaque tokens
     - [x] Introspect a resource-bound JWT minted by an independent issuer and preserve the claims originally signed for the grant ([test](../../../conformance/oauth-signed-introspection.mjs#L49))
+    - [x] Introspect every token after the local check with the API's form credentials, refuse inactive, audience-less, foreign, expired or wrongly issued answers, accept only a missing aud with AllowMissingAudience, skip the local check and its typ with Force, and treat a failed call as a server error ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L463))
     - [x] How the API verifies it ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
       - [x] Verify a signed token locally with the issuer keys and then by introspection, and an opaque token by introspection alone ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
     - [ ] Cost per request
@@ -1078,11 +1169,13 @@
     - [x] Return an interaction error for silent onboarding and wait for the host’s stored update before exposing consent ([test](../../../conformance/oauth-signup-policy.mjs#L45))
     - [x] Return a silent interaction error, ignore a supplied clearance on a new request and sign only a completed session’s consent page ([test](../../../conformance/oauth-post-login.mjs#L87))
     - [x] Check resource indicators at authorize before any page, send refusals to the callback with state and iss, and carry the resources through the signed consent page to the code, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
+    - [x] Answer silent requests with login_required or consent_required at the callback with state and iss, send a request needing consent to the consent page with a query another runtime verifies, refuse an altered query with invalid_signature and require login again for max_age=0, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L114))
   - [ ] Login page
     - [x] Continue from the external provider by browser redirect or JSON and enforce consent for the original request ([test](../../../conformance/oauth-social-authorization.mjs#L122))
     - [x] Take a signed-out user through local login, consent and PKCE redemption and require fresh credentials when requested ([test](../../../conformance/oauth-browser-login.mjs#L41))
     - [x] Wait for the second factor before resuming, replace the prior browser account and enforce host authorization rules ([test](../../../adapters/sqlstore/oauth_browser_login_test.go#L22))
     - [x] Resume the original client authorization with the enterprise employee’s new session and redeem the code after consent ([test](../../../conformance/oauth-enterprise-authorization.mjs#L43))
+    - [x] Send a signed-out browser to the login page with a signed query, refuse a sign-up carrying an altered query with invalid_signature, and continue a sign-up or email sign-in carrying the signed query into consent or a code, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L39))
   - [ ] Consent page
     - [x] Visit a host consent page, verify the signed query independently, deny a first request or exchange a code approved for fewer scopes ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
     - [ ] `POST /oauth2/consent`
@@ -1091,6 +1184,7 @@
       - [x] Preserve narrowed approval when onboarding becomes required during consent and defer code issuance ([test](../../../conformance/oauth-signup-policy.mjs#L68))
       - [x] Require a consent form to record an approval and send an earlier selector form back through the remaining steps ([test](../../../conformance/oauth-post-login.mjs#L133))
       - [x] Verify a present signed query, then the decision's body types with every mismatch listed, then the browser session, leaving the prompt usable, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L76))
+      - [x] Decide a signed consent prompt once across two servers, send a denial to the error page once its callback is removed, refuse a scope outside the request, roll back on a failed code write and keep tenant approvals apart, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_consent_test.go#L246))
       - [x] Parameter `accept` ([test](../../../conformance/oauth-browser-authorization.mjs#L118))
         - [x] Grant access on approval and preserve the prior grant when the user denies a later request ([test](../../../conformance/oauth-browser-authorization.mjs#L118))
       - [x] Parameter `scope` (optional) ([test](../../../conformance/oauth-browser-authorization.mjs#L115))
@@ -1159,6 +1253,7 @@
     - [x] Roll back failed token inserts and serialize simultaneous redemptions across independent SQL connections on all three databases ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L22))
     - [x] Issue an offline token pair, rotate the refresh token at an independent issuer after session expiry and remove the rotated tokens on code replay ([test](../../../conformance/oauth-authorization-code.mjs#L67))
     - [x] Rotate an independently issued refresh token, narrow its scopes, renew offline access after session expiry and invalidate reused grants ([test](../../../conformance/oauth-refresh-grant.mjs#L5))
+    - [x] Sign an unstored at+jwt for the code's resource and, with openid, UserInfo, take the code's or the refresh family's resources when the request names none, and keep the signed token active after a refresh, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L305))
     - [x] `client_secret_basic` ([test](../../../conformance/oauth-machine-tokens.mjs#L85))
       - [x] Default a confidential registration without a method to client_secret_basic and authenticate it with a Basic header, refusing a wrong secret with a Basic challenge, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L85))
     - [x] `client_secret_post` ([test](../../../conformance/oauth-machine-tokens.mjs#L93))
@@ -1168,9 +1263,11 @@
       - [x] Verify signatures with all ten asymmetric signing algorithms and enforce registered key restrictions ([test](../../../plugins/oauthprovider/client_assertion_test.go#L85))
       - [x] Refresh a registered remote key set after rotation and enforce trust, media type, size and stale-key limits ([test](../../../plugins/oauthprovider/client_assertion_test.go#L167))
       - [x] Allow one concurrent use across independent SQL connections and recheck the registered key before issuing a token ([test](../../../adapters/sqlstore/oauth_client_assertion_test.go#L30))
-    - [ ] `none`
+    - [x] `none` ([test](../../../conformance/oauth-browser-authorization.mjs#L51))
+      - [x] Register a public client, refuse its authorization request without a PKCE challenge, and redeem its code with only the client ID and an S256 verifier, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L51))
   - [ ] Scopes
     - [x] Reject client scopes withdrawn during token generation and leave the existing grant available for retry ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L154))
+    - [x] Advertise openid, profile, email and offline_access when no scopes are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [x] `openid` ([test](../../../conformance/oauth-userinfo.mjs#L87))
       - [x] Return signed ID tokens with a client-specific subject for OpenID scopes on untargeted grants and omit them when the scope is dropped ([test](../../../conformance/oauth-id-tokens.mjs#L155))
       - [x] Return only the subject at UserInfo for an openid-only token ([test](../../../conformance/oauth-userinfo.mjs#L87))
@@ -1184,6 +1281,7 @@
   - [ ] Resources
     - [x] Issue delegated tokens for registered resources, which introspection names as aud, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
     - [x] Sign delegated access tokens for registered resources with the resources as aud, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L256))
+    - [x] Refuse an unlinked resource with invalid_target, conflicting signing pins with invalid_request and a resource allowing none of the requested scopes with invalid_scope, narrow a multi-resource grant to the shared allowed scopes, stop issuing for a disabled resource while its tokens still verify, and report a deleted resource's tokens inactive, on both runtimes ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L67))
     - [x] `name` ([test](../../../conformance/resource-seeds.mjs#L53))
       - [x] Persist and return the configured display name across restarts ([test](../../../conformance/resource-seeds.mjs#L53))
     - [x] `allowedScopes` ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L88))
@@ -1193,6 +1291,7 @@
     - [ ] `accessTokenTtl`
       - [x] Persist and reset the accessTokenTtl policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L54))
       - [x] Apply the shortest lifetime from the original machine scopes and every requested API, including scopes dropped at issuance ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L89))
+      - [x] Cap delegated access tokens at the targeted resource's lifetime at the code exchange and on refresh, and give a resource without one the provider's default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L189))
     - [x] `refreshTokenTtl` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L177))
       - [x] Persist and reset the refreshTokenTtl policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L55))
       - [x] Cap the refresh token at the shortest resource refresh lifetime at the code exchange and from each rotation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L177))
@@ -1205,9 +1304,11 @@
     - [ ] `customClaims`
       - [x] Persist and reset the customClaims policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L59))
       - [x] Verify ordered resource claims on signed and opaque machine tokens and keep reserved protocol claims authoritative ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L132))
+      - [x] Add the targeted resources' custom claims to signed and opaque machine tokens in another runtime's order, show edited claims only for opaque tokens, and keep reserved protocol claims the issuer's, on both runtimes ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L131))
     - [ ] `dpopBoundAccessTokensRequired`
       - [x] Persist and reset the dpopBoundAccessTokensRequired policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L60))
       - [x] Require a fresh sender proof when any targeted machine resource requires one and verify the published confirmation key ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L97))
+      - [x] Require a DPoP proof and issue a DPoP access token when a code targets a DPoP-required resource, and require a proof at refresh once a resource starts requiring DPoP, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L208))
     - [x] `disabled` ([test](../../../conformance/oauth-opaque-introspection.mjs#L26))
       - [x] Persist and reset the disabled policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L61))
       - [x] Reject disabled resources at issuance while preserving outstanding machine grants until a resource is deleted ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L136))
@@ -1282,7 +1383,8 @@
       - [x] Delete a revoked opaque access token and keep the refresh token of its grant ([test](../../../adapters/sqlstore/oauth_revocation_test.go#L130))
     - [ ] Refresh token
       - [x] Revoke a refresh token and leave the signed access tokens it issued active, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L311))
-    - [ ] JWT access token
+    - [x] JWT access token ([test](../../../conformance/oauth-revocation.mjs#L93))
+      - [x] Refuse to revoke a signed access token that still verifies with 400 unsupported_token_type, even when it names a disabled but registered resource, and accept an expired one or one naming an unregistered resource as unknown with 200, in both runtimes ([test](../../../conformance/oauth-revocation.mjs#L93))
   - [ ] Without the JWT plugin
     - [x] Sign ID tokens with the client secret, give a public client no ID token and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L27))
   - [ ] Storage

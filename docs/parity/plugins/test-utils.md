@@ -5,8 +5,10 @@
 ## Interfaces
 
 - [ ] Test utils endpoints, types and options
+  - [x] Save a fixture user without credentials or sessions, sign it in through the login, header and cookie helpers that another instance accepts, and delete it so every fixture session stops working, on memory, SQLite, PostgreSQL and MySQL ([test](../../../authtest/server_test.go#L23))
   - [ ] `testUtils`
     - [x] authtest.New and NewWithOrganizations serve exactly the routes of the same options built with plainauth.New ([test](../../../authtest/server_test.go#L175))
+    - [x] authtest.New builds a fixture server from the application's own options, so its sessions carry the configured cookie prefix, secure cookie domain and session lifetime and another instance with the same options accepts them, on memory, SQLite, PostgreSQL and MySQL ([test](../../../authtest/server_test.go#L47))
   - [x] `LoginResult` ([test](../../../authtest/server_test.go#L88))
     - [x] Return the authenticated user, session, signed cookie, request headers and token ([test](../../../authtest/server_test.go#L88))
     - [x] Read the authenticated user and configured session values from the published runtime ([test](../../../conformance/auth-test-helpers.test.mjs#L101))
@@ -25,25 +27,30 @@
     - [x] Preserve the original deadline, browser flags, host scope and session-only expiry omission ([test](../../../authtest/browser_cookie_test.go#L68))
   - [ ] `TestHelpers`
     - [x] On a server from authtest.New, SaveOrganization, AddMember and DeleteOrganization return ErrOrganizationSetup (deviation: the helpers always exist and refuse instead) ([test](../../../authtest/server_test.go#L234))
-  - [ ] `TestUtilsOptions`
+    - [x] On one NewWithOrganizations server, the factories, SaveUser, SaveOrganization, AddMember, the login, header and cookie helpers with extra session fields, DeleteUser and DeleteOrganization all succeed, another instance reads each session's selected organization and team, and a selection the user cannot make leaves no session, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/organization_fixtures_test.go#L295))
+  - [x] `TestUtilsOptions` ([test](../../../authtest/fixtures_test.go#L50))
+    - [x] OTP capture, the only option, works as a recorder wrapped around the email and SMS senders: it keeps each issued code before delivery, each sender still runs once, the codes verify the address and number, a second recorder stays empty and Clear drops the codes ([test](../../../authtest/fixtures_test.go#L50))
     - [x] `captureOTP` ([test](../../../authtest/fixtures_test.go#L42))
       - [x] Capture each issued email and SMS code in an OTPRecorder that wraps the sender, while the sender still runs once per message ([test](../../../authtest/fixtures_test.go#L42))
 
 ## Test Utils
 
 - [ ] Test Utils
+  - [x] Run the documented fixture lifecycle: save a user, log in, use its headers and cookies on another instance, then delete the user and see every session rejected ([test](../../../authtest/server_test.go#L134))
   - [x] Can I include this in production? ([test](../../../authtest/server_test.go#L187))
     - [x] A fixture server serves exactly the routes of the application's own options, so the helpers add no public route ([test](../../../authtest/server_test.go#L187))
     - TypeScript caveat — *not applicable: TypeScript type inference*
   - [ ] Usage
-    - [ ] Factories
+    - [x] Factories ([test](../../../authtest/fixtures_test.go#L23))
+      - [x] NewUser and NewOrganization return independent in-memory values with unique IDs, a generated address or slug, default names and creation times, and the caller can change their fields ([test](../../../authtest/fixtures_test.go#L23))
       - [x] createUser ([test](../../../authtest/fixtures_test.go#L26))
         - [x] Construct a unique unsaved user with editable fields and creation time ([test](../../../authtest/fixtures_test.go#L26))
         - [x] Check factory defaults and that neither factory writes a database record ([test](../../../conformance/auth-test-helpers.test.mjs#L35))
       - [x] createOrganization ([test](../../../authtest/fixtures_test.go#L35))
         - [x] Construct a unique unsaved organization with editable fields and creation time ([test](../../../authtest/fixtures_test.go#L35))
         - [x] Check factory defaults and that neither factory writes a database record ([test](../../../conformance/auth-test-helpers.test.mjs#L35))
-    - [ ] Database Helpers
+    - [x] Database Helpers ([test](../../../adapters/sqlstore/organization_fixtures_test.go#L19))
+      - [x] SaveUser, SaveOrganization, AddMember, DeleteUser and DeleteOrganization write and remove fixtures on SQLite, PostgreSQL and MySQL while other users and tenants stay in place ([test](../../../adapters/sqlstore/organization_fixtures_test.go#L19))
       - [x] saveUser ([test](../../../authtest/server_test.go#L74))
         - [x] Save a user fixture with no linked account or issued login on the four supported stores ([test](../../../authtest/server_test.go#L74))
       - [x] deleteUser ([test](../../../authtest/server_test.go#L136))
@@ -92,7 +99,8 @@
       - [x] getOTP ([test](../../../authtest/fixtures_test.go#L42))
         - [x] Capture email and SMS codes in the test process while forwarding the message to its sender ([test](../../../authtest/fixtures_test.go#L42))
         - [x] Isolate concurrent recorder access, return the latest code and preserve delivery errors ([test](../../../authtest/fixtures_test.go#L121))
-  - [ ] Options
+  - [x] Options ([test](../../../authtest/fixtures_test.go#L42))
+    - [x] Wrapping the email and SMS senders in an OTPRecorder captures each issued code, the codes verify the address and number, and the senders still run once ([test](../../../authtest/fixtures_test.go#L42))
     - [x] `captureOTP` ([test](../../../authtest/fixtures_test.go#L50))
       - [x] Codes captured by the recorder wrapping the email and SMS senders verify the email address and phone number, and a separate unwired recorder has no code for the mailbox ([test](../../../authtest/fixtures_test.go#L50))
   - [ ] Examples

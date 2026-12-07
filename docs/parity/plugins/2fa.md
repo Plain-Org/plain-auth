@@ -5,8 +5,10 @@
 ## Interfaces
 
 - [ ] Two-factor authentication endpoints, types and options
+  - [x] Enroll, reread the provisioning URI, verify, finish challenges with authenticator and backup codes, regenerate codes, lock the account and disable two-factor across two instances, leaving no pre-enrollment session ([test](../../../adapters/sqlstore/twofactor_test.go#L267))
   - [ ] `viewBackupCodes (server API only)`
     - [x] Read remaining codes through a trusted Go call across separate connections ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L205))
+    - [x] Read a user's backup codes through the trusted ViewBackupCodes call, on another instance for plain storage and with an application cipher, while /two-factor/view-backup-codes answers 404 ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L305))
   - [ ] `POST /two-factor/verify-backup-code`
     - [x] Allow one claim per backup code and challenge under concurrent use ([test](../../../adapters/sqlstore/twofactor_test.go#L205))
     - [x] Validate the proof with session issuance disabled ([test](../../../adapters/sqlstore/twofactor_test.go#L223))
@@ -14,15 +16,18 @@
     - [x] Remember a browser, rotate its account-bound grant once and invalidate it during password recovery ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L211))
     - [x] Answer a proof from the run that commits it alone, when a login plan's dry run accepted a code another sign-in spent before the approved run ([test](../../../adapters/sqlstore/twofactor_records_test.go#L158))
     - [x] Spend the challenge with its verification delete after hooks when a backup code completes the sign-in, including with disableSession, which asks about no remembered browser ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L437))
+    - [x] Let one of two concurrent proofs of a backup code finish the sign-in, refuse the spent code on a new challenge and a code from a replaced set, accept a code under disableSession without issuing a session or token and end that challenge, and refuse a challenge that predates a password reset, across two instances ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
   - [ ] `POST /two-factor/generate-backup-codes`
     - [x] Replace the complete backup-code set and invalidate the previous set ([test](../../../adapters/sqlstore/twofactor_test.go#L216))
   - [ ] `encodeBackupCodes`
     - [x] Store enrollment backup codes encrypted by default, so the stored column does not contain the first code ([test](../../../adapters/sqlstore/twofactor_test.go#L137))
     - [x] Encode stored backup codes with the application's cipher and decode them back ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L280))
+    - [x] Store plain backup codes as the JSON list of the issued codes, and store the application cipher's output for that JSON list when a cipher is set ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L285))
   - [ ] `generateBackupCodes`
     - [x] Return ten backup codes at enrollment under the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L122))
     - [x] Generate the configured four codes, the first holding twelve characters split by a hyphen after the fifth ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L196))
     - [x] Use the application's generator for enrollment codes ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L276))
+    - [x] Generate the configured four codes of twelve characters split by a hyphen after the fifth, and use the application's generator in place of the built-in one ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L200))
   - [x] `verifyBackupCode` ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
     - [x] Refuse a backup code already spent on an earlier sign-in ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
     - [x] Refuse a backup code that is not in the stored set ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L227))
@@ -40,7 +45,7 @@
     - [x] `length` ([test](../../../adapters/sqlstore/twofactor_options_test.go#L293))
       - [x] Generate twelve random characters per code and format the recovery codes ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L196))
       - [x] Generate codes of five random characters, a hyphen and five more when no length is set, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/twofactor_options_test.go#L293))
-    - [ ] `customBackupCodesGenerate`
+    - [x] `customBackupCodesGenerate` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L276))
       - [x] Use the supplied recovery-code generator for enrollment ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L276))
     - [ ] `storeBackupCodes`
       - [x] Read application-coded recovery material and round-trip a custom backup cipher ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L280))
@@ -55,6 +60,7 @@
     - [x] Answer a wrong backup code with 401 INVALID_BACKUP_CODE ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L176))
     - [x] Answer ViewBackupCodes for unreadable codes with 400 INVALID_BACKUP_CODE ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L215))
     - [x] Answer ViewBackupCodes without a record with BACKUP_CODES_NOT_ENABLED ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L113))
+    - [x] Read enrolled backup codes back through ViewBackupCodes, spend each code once at sign-in and replace the set through /two-factor/generate-backup-codes across two instances ([test](../../../adapters/sqlstore/twofactor_test.go#L142))
   - [ ] `twoFactorClient`
     - [x] Complete delivered second-factor enrollment, code verification and remembered sign-in through the pinned browser client ([test](../../../conformance/core.test.mjs#L725))
     - [x] Enroll an authenticator, verify it, sign in and spend backup codes through the pinned browser client on both servers ([test](../../../conformance/core.test.mjs#L292))
@@ -66,8 +72,10 @@
   - [ ] `POST /two-factor/enable`
     - [x] Require a password and issue a provisioning URI and ten backup codes ([test](../../../adapters/sqlstore/twofactor_test.go#L122))
     - [x] Enroll the authenticated password holder for delivered codes and preserve that method during authenticator setup ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L149))
+    - [x] Answer authenticator enrollment with exactly method totp, a provisioning URI and ten backup codes, leave the factor off until a code is verified, then challenge the next sign-in with totp, on three SQL engines ([test](../../../adapters/sqlstore/twofactor_options_test.go#L179))
   - [ ] `POST /two-factor/disable`
     - [x] Require the password and restore regular credential sign-in after disabling the factor ([test](../../../adapters/sqlstore/twofactor_test.go#L264))
+    - [x] Disable a passwordless account's factor under the switch with status true, remove its record and flag, replace the caller's session, and refuse an account with a password that leaves it out or sends a wrong one ([test](../../../adapters/sqlstore/twofactor_options_test.go#L150))
   - [ ] `twoFactor`
     - [x] Gate password sign-in behind a challenge and finish it with an authenticator or backup code across two instances ([test](../../../adapters/sqlstore/twofactor_test.go#L26))
     - [x] Challenge a username password sign-in for an enrolled account ([test](../../../adapters/sqlstore/username_test.go#L405))
@@ -78,11 +86,14 @@
     - [x] Run the delivered code's verification create hooks before it is sent; a declined code is neither stored nor sent ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L462))
     - [x] Answer a failed send with status true ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L436))
     - [x] Refuse a code an earlier release left pending without counting the guess, and replace it with a new send, on three SQL engines ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L499))
+    - [x] Generate an eight-digit code for the challenge, store its digest with a zero attempt count and the configured two-minute expiry, and give the code only to the sender for the challenged account ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L79))
   - [ ] `POST /two-factor/verify-otp`
     - [x] Bind codes to the requesting login or session and issue one session for competing proofs ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L126))
     - [x] Honor the pending challenge and reject a signed-in proof after its session is revoked ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L390))
     - [x] Run the delivered code's and then the challenge's verification delete before hooks before the code is compared, and refuse uncounted a code sent again while they run ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L492))
+    - [x] Refuse a delivered code on another challenge, wrong codes with 401, the right code past the attempt limit with TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE and an expired code with OTP_HAS_EXPIRED, issue one session and remembered browser for two concurrent proofs, and refuse a code after a password reset ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L95))
   - [ ] `OTPOptions`
+    - [x] Configure a two-minute, eight-digit, hashed delivered code with two attempts and a capturing sender, and observe each in the stored code, the delivered message, the expiry and the attempt limit ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L26))
     - [x] `period` ([test](../../../twofactor_settings_test.go#L47))
       - [x] Persist the configured two-minute lifetime and reject an expired delivered proof ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L79))
       - [x] Return a delivered code that is active at once and expires three minutes after it is sent when no period is configured ([test](../../../twofactor_settings_test.go#L47))
@@ -91,6 +102,7 @@
       - [x] Deliver a six-digit decimal code that completes the sign-in when no digit count is set, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/twofactor_options_test.go#L313))
     - [ ] `sendOTP`
       - [x] Call the sender outside the database lock once the code is stored, and keep the code valid when the sender fails ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L347))
+      - [x] Pass the challenged account and its code to the sender, answer status true and log a failure without the code while the code stays valid, and with BackgroundTasks store the code before the response and send it from the queued task ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L465))
     - [x] `allowedAttempts` ([test](../../../twofactor_settings_test.go#L98))
       - [x] Reject an exhausted code and accept a replacement on the same pending login ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L88))
       - [x] Run the verification update after hooks for each counted wrong delivered code, and remove a code that ran out with its delete hooks ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L471))
@@ -102,6 +114,7 @@
   - [ ] `otp2fa`
     - [x] Answer a failed send as sent, log the failure without the code and keep the code valid; with BackgroundTasks store the code before the response and send it from the queued task, on three SQL engines ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L397))
     - [x] Store a code before its sender runs, so it verifies while the sender runs, and keep a newer code when an older send fails late ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L363))
+    - [x] Send and verify delivered codes across two instances with the configured length, lifetime, storage and attempt limit, issuing one session for competing proofs ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L24))
   - [x] `generateTOTP (server API only)` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L296))
     - [x] Generate the configured eight-digit authenticator code in Go and verify it with the provisioned account ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L218))
     - [x] Refuse trusted code generation on a host that disabled authenticator support ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L296))
@@ -111,6 +124,7 @@
   - [ ] `POST /two-factor/verify-totp`
     - [x] Confirm enrollment from another instance and issue a session after TOTP verification ([test](../../../adapters/sqlstore/twofactor_test.go#L139))
     - [x] Run the challenge's verification delete before hooks before a code is compared, refuse a declined proof uncounted, and count a wrong code with the update after hooks ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L384))
+    - [x] Confirm enrollment and finish a sign-in challenge with current authenticator codes across two instances, refuse the accepted code on the spent challenge and on a new one, and answer 429 once failed proofs lock the account ([test](../../../adapters/sqlstore/twofactor_test.go#L208))
   - [ ] `TOTPOptions`
     - [x] Configure eight digits and a 45-second period, see both in the provisioning URI and get an eight-digit code from GenerateTOTP ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L165))
     - [ ] `issuer`
@@ -135,6 +149,7 @@
     - [x] Answer verify-totp without an authenticator with TOTP_NOT_ENABLED ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L109))
     - [x] Answer a sign-in code for an authenticator awaiting confirmation with TOTP_NOT_ENABLED ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L151))
     - [x] Accept a sign-in code from the configured 45-second period before the current one ([test](../../../adapters/sqlstore/twofactor_options_test.go#L553))
+    - [x] Generate an eight-digit code in Go that verifies a sign-in, keep code generation off HTTP, refuse code generation with authenticators disabled, and refuse a URI read without a password once they are disabled and the passwordless switch is off ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L218))
   - [ ] `TwoFactorOptions`
     - [x] Configure the trusted-browser lifetime and the challenge lifetime and observe each as a cookie max age ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L155))
     - [x] Configure authenticator, backup-code, lockout and skip-verification settings and observe each ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L162))
@@ -143,8 +158,10 @@
     - [ ] `twoFactorTable`
     - [ ] `totpOptions`
       - [x] Exercise configurable digits, period, provisioning and server-only generation on SQL ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L162))
-    - [ ] `otpOptions`
+      - [x] Pass digits and period through Options.TOTP and observe them in the provisioning URI and generated code, and refuse code generation and password-less URI reads once the disabled and passwordless switches are both set ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
+    - [x] `otpOptions` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L88))
       - [x] Complete native SDK delivery, verification and remembered login ([test](../../../client/twofactor_delivery_test.go#L73))
+      - [x] Pass the period, digit count, attempt limit, hashed storage and sender through Options.OTP and observe each in a delivered sign-in ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L88))
     - [x] `backupCodeOptions` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L210))
       - [x] Read plain and custom-encoded backup codes under configurable generation options ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L280))
       - [x] Configure four twelve-character codes stored plain, find the stored column holding the JSON list of the issued codes, and use a custom generator and cipher ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L210))
@@ -197,6 +214,7 @@
       - [x] `otp` ([test](../../../adapters/sqlstore/twofactor_options_test.go#L219))
         - [x] Check the password, then refuse method otp with OTP_NOT_CONFIGURED when no sender is configured and change nothing; with a sender, answer exactly method otp and challenge the next sign-in with otp ([test](../../../adapters/sqlstore/twofactor_options_test.go#L219))
       - [ ] `POST /two-factor/enable`
+        - [x] Enroll an authenticator with the password, answer method totp with its URI and ten backup codes, and leave sign-in unchallenged until the first code is verified, on three SQL engines ([test](../../../adapters/sqlstore/twofactor_options_test.go#L199))
         - [x] Parameter `password` ([test](../../../adapters/sqlstore/twofactor_test.go#L110))
           - [x] Refuse enrollment with a wrong password ([test](../../../adapters/sqlstore/twofactor_test.go#L110))
           - [x] Refuse a credential account that omits its password ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L304))
@@ -214,7 +232,9 @@
         - [x] Return a challenge and no token from a Go SignInEmail call for an enrolled account ([test](../../../adapters/sqlstore/twofactor_test.go#L149))
         - [x] Finish that Go sign-in over HTTP with the challenge cookie TwoFactorChallengeCookie builds ([test](../../../adapters/sqlstore/twofactor_test.go#L208))
     - [ ] Disabling 2FA
+      - [x] Refuse disabling without a password when the plugin-wide passwordless switch is off, refuse an account with a password that leaves it out or sends a wrong one with INVALID_PASSWORD, and let a passwordless account disable without one under the switch ([test](../../../adapters/sqlstore/twofactor_options_test.go#L107))
       - [ ] `POST /two-factor/disable`
+        - [x] Refuse disabling with a wrong password, disable with the right one, and let the next password sign-in through without a challenge while the original session stays revoked ([test](../../../adapters/sqlstore/twofactor_test.go#L264))
         - [x] Parameter `password` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L138))
           - [x] Under AllowPasswordless, disable the factor of an account without a password when none is sent, answering status true with the factor off and a new session in place of the old ([test](../../../adapters/sqlstore/twofactor_options_test.go#L138))
     - [ ] TOTP
@@ -234,6 +254,7 @@
           - [x] Activate a pending authenticator when its signed-in owner submits a current code ([test](../../../adapters/sqlstore/twofactor_test.go#L139))
           - [x] Refuse a code that completed one sign-in challenge when it is sent again with a new challenge ([test](../../../adapters/sqlstore/twofactor_test.go#L211))
           - [x] Confirm enrollment with a generated code through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L301))
+          - [x] Activate an authenticator and finish a sign-in with a current code across two instances, refuse the accepted code on the spent challenge and on a new one, and answer 429 once failed proofs lock the account ([test](../../../adapters/sqlstore/twofactor_test.go#L210))
           - [x] Parameter `code` ([test](../../../adapters/sqlstore/twofactor_test.go#L252))
             - [x] Refuse an invalid authenticator code with 401 and accept a current one ([test](../../../adapters/sqlstore/twofactor_test.go#L252))
           - [x] Parameter `trustDevice` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L352))
@@ -283,6 +304,7 @@
           - [x] Refuse a backup code that already completed a sign-in ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
           - [x] Answer 429 ACCOUNT_TEMPORARILY_LOCKED after the configured number of wrong backup codes across two servers ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L231))
           - [x] Accept an unused backup code sent with a signed-in session rather than a sign-in challenge ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L552))
+          - [x] Complete a sign-in challenge with an unused backup code and start a session, then refuse that code at a later challenge while another unused code still signs in, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L307))
           - [x] Parameter `code` ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
             - [x] Accept an unused backup code and refuse a spent one with 401 ([test](../../../adapters/sqlstore/twofactor_test.go#L207))
           - [x] Parameter `disableSession` (optional) ([test](../../../adapters/sqlstore/twofactor_test.go#L227))
@@ -290,12 +312,14 @@
           - [ ] Parameter `trustDevice` (optional)
             - [x] Set a Secure, HttpOnly, SameSite=Lax trust_device cookie with the configured lifetime after a backup-code proof with trustDevice ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L161))
             - [x] Rotate the remembered grant on each sign-in it completes ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L222))
+            - [x] Remember the browser for the configured lifetime after a backup-code proof with trustDevice, sign in from it without a challenge, and rotate its grant on each such sign-in ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L218))
       - [ ] Viewing Backup Codes
         - [x] Return the enrollment's backup codes from the server-side ViewBackupCodes call on another server ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L205))
         - [x] Answer 404 for the listing over HTTP ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L305))
         - [ ] `POST /two-factor/view-backup-codes` (server API)
           - [x] Return the stored codes for a server-supplied user ID through ViewBackupCodes ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L205))
           - [x] Answer 404 for the listing over HTTP ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L305))
+          - [x] Refuse ViewBackupCodes with BACKUP_CODES_NOT_ENABLED for an account with no two-factor record or an unknown account, and with INVALID_BACKUP_CODE for stored codes that are not a JSON list ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L115))
           - [x] Parameter `userId` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L280))
             - [x] Return the backup codes of the account named by the user ID ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L280))
     - [ ] Trusted Devices
@@ -303,6 +327,7 @@
       - [x] Refuse remembered grants that belong to another account, are tampered with, expired or predate a password reset, and still require the password ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L154))
       - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L747))
       - [x] Set the trust_device cookie after an authenticator code with trustDevice, and issue a session without a challenge at the next sign-in from that browser ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L274))
+      - [x] Remember the browser for thirty days in the cookie and the store after an authenticator code with trustDevice, skip the challenge at the next sign-in, and renew the cookie for thirty days ([test](../../../adapters/sqlstore/twofactor_options_test.go#L352))
     - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L94))
       - [x] Use the plugin's issuer in the provisioning URI when set, and the application name otherwise ([test](../../../conformance/goapi/freshness_test.go#L94))
   - [x] Schema ([test](../../../conformance/schema.test.mjs#L116))
@@ -340,6 +365,7 @@
         - [x] Without the option, a pending authenticator is not offered at sign-in until its enrollment code is verified ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L149))
       - [ ] allowPasswordless
         - [x] Enroll an account that has no credential password without one, and still require the password from an account that has one ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L304))
+        - [x] Enable, read the URI, replace backup codes and disable two-factor without a password for an account that has no credential password, and refuse a missing or wrong password from an account that has one ([test](../../../adapters/sqlstore/twofactor_options_test.go#L98))
       - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L94))
         - [x] Name the application, or the configured issuer, in the provisioning URI shown by authenticator apps ([test](../../../conformance/goapi/freshness_test.go#L94))
       - [x] TOTP options ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L193))
@@ -350,7 +376,7 @@
       - [x] `twoFactorTotpOptionsType.period` ([test](../../../adapters/sqlstore/twofactor_import_test.go#L97))
         - [x] Accept 45-second codes and report period=45 in the provisioning URI when configured ([test](../../../adapters/sqlstore/twofactor_import_test.go#L97))
         - [x] Accept 30-second codes from a standard generator with the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L139))
-      - [ ] OTP options
+      - [x] OTP options ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L79))
         - [x] Configure the sender, an eight-digit two-minute code and hashed storage; the sender gets the code and the stored digest expires two minutes after it was created ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L79))
       - [x] `twoFactorOtpOptionsType.sendOTP` ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L65))
         - [x] Call the configured sender with the challenged account and the generated code ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L65))

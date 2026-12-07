@@ -1414,6 +1414,74 @@
         "`disableMigration`"
       ],
       "reason": "not applicable: plugin tables need a generic database adapter; a Go plugin keeps its tables and migrations in its own package, see docs/plugins.md"
+    },
+    {
+      "page": "plugins/oauth-provider.md",
+      "within": "OAuth provider endpoints, types and options",
+      "labels": [
+        "`AuthMethod`",
+        "`ClientAuthenticationField`",
+        "`ExtractedCredentials`",
+        "`destructureCredentials`",
+        "`getJwtPlugin`",
+        "`getOAuthProviderPlugin`",
+        "`isInvalidJwtError`",
+        "`normalizeTimestampValue`",
+        "`oauthDeviceAuthorizationClient`",
+        "`oauthProviderClient`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "plugins/oauth-provider.md",
+      "within": "OAuth provider endpoints, types and options",
+      "labels": [
+        "`BearerMethodsSupported`",
+        "`GrantType`",
+        "`OAuthEndpointErrorResult`",
+        "`OAuthEndpointRedirectContext`",
+        "`OAuthErrorCode`",
+        "`OAuthFieldErrorCodeMap`",
+        "`OAuthFieldErrorCode`",
+        "`OAuthRedirectOnError`",
+        "`Scope`",
+        "`TokenEndpointAuthMethod`"
+      ],
+      "reason": "not applicable: TypeScript type only"
+    },
+    {
+      "page": "plugins/stripe.md",
+      "within": "Stripe endpoints, types and options",
+      "labels": [
+        "`StripePlugin`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "plugins/stripe.md",
+      "within": "Stripe endpoints, types and options",
+      "labels": [
+        "`StripeCtxSession`",
+        "`WithActiveOrganizationId`",
+        "`WithStripeCustomerId`"
+      ],
+      "reason": "not applicable: TypeScript type only"
+    },
+    {
+      "page": "plugins/organization.md",
+      "within": "Organization endpoints, types and options",
+      "labels": [
+        "`getOrgAdapter`"
+      ],
+      "reason": "not applicable: JavaScript only"
+    },
+    {
+      "page": "plugins/polar.md",
+      "within": "Preparation",
+      "labels": [
+        "Configuring Auth Client"
+      ],
+      "reason": "not applicable: JavaScript only"
     }
   ],
   "backlog": [

@@ -9,16 +9,18 @@
     - [ ] Checkout Integration
       - [x] Open an allowlisted personal checkout by slug or product ID through the Polar SDK ([test](../../../integrations/polar/checkout_test.go#L400))
       - [x] Open a checkout that offers several configured products in request order, on three SQL engines ([test](../../../integrations/polar/products_test.go#L85))
-    - [ ] Customer Portal
+    - [x] Customer Portal ([test](../../../integrations/polar/portal_test.go#L329))
       - [x] Open the merchant’s personal customer portal with an expiring, customer-bound link ([test](../../../integrations/polar/portal_test.go#L248))
       - [x] List the signed-in customer's benefits, orders and subscriptions through Polar's customer portal, on three SQL engines ([test](../../../integrations/polar/customer_lists_test.go#L115))
+      - [x] Open the signed-in customer's hosted portal by GET, POST or signed bearer with its theme and redirect preference, refuse selectors and delegated, guest or unverified sessions, and withhold it on provider conflicts or revocation, on three SQL engines ([test](../../../integrations/polar/portal_test.go#L329))
     - [x] Automatic Customer creation on signup ([test](../../../integrations/polar/customer_test.go#L27))
       - [x] Create a verified new account's Polar customer, identified by its account ID, from HTTP and Go sign-ups without ever failing the sign-up ([test](../../../integrations/polar/customer_test.go#L27))
     - [ ] Event Ingestion & Customer Meters for flexible Usage Based Billing
       - [x] List the signed-in customer's meters, on three SQL engines ([test](../../../integrations/polar/customer_lists_test.go#L203))
-    - [ ] Handle Polar Webhooks securely with signature verification
+    - [x] Handle Polar Webhooks securely with signature verification ([test](../../../integrations/polar/checkout_test.go#L416))
       - [x] Verify raw-body and time-bound delivery signatures for current and legacy merchant secrets ([test](../../../integrations/polar/checkout_test.go#L547))
       - [x] Keep an unsigned or altered delivery away from the event handler ([test](../../../integrations/polar/webhook_test.go#L106))
+      - [x] Refuse unsigned, altered, expired, future-dated and doubly identified deliveries with 403, accept current-format signatures, and accept legacy raw-secret signatures only on a node set for the legacy secret, on three SQL engines ([test](../../../integrations/polar/checkout_test.go#L416))
     - [x] Reference System to associate purchases with organizations ([test](../../../integrations/polar/organization_test.go#L373))
       - [x] A verified checkout delivery reports the organization the purchase bills ([test](../../../integrations/polar/organization_test.go#L258))
       - [x] Customer state names the organization each active subscription bills ([test](../../../integrations/polar/organization_test.go#L316))
@@ -30,7 +32,7 @@
       - [x] Reject guests and delegated billing sessions even when the serving node omits the guest plugin ([test](../../../integrations/polar/checkout_test.go#L381))
       - [x] Reject a verified guest on a checkout-only node when a PostgreSQL search path resolves the auth table from another schema ([test](../../../integrations/polar/checkout_test.go#L552))
       - [x] Enable checkout, portal and webhooks as separate sections around one client, each mounting only its routes, with a webhooks-only node completing checkouts another node reserved ([test](../../../integrations/polar/checkout_test.go#L393))
-    - [ ] Configuring Auth Client
+    - Configuring Auth Client — *not applicable: JavaScript only*
   - [ ] Configuration Options
     - [x] Configure the client, merchant and the checkout, portal and webhook sections, refusing a section without the ledger or checkout without products and a success URL ([test](../../../integrations/polar/checkout_test.go#L639))
     - [x] Required Options ([test](../../../integrations/polar/checkout_test.go#L639))

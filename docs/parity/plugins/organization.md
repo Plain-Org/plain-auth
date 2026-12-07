@@ -17,7 +17,7 @@
     - [x] Expose the default member grants and compose a custom role from them ([test](../../../plugins/organization/default_roles_test.go#L38))
   - [x] `defaultRoles` ([test](../../../plugins/organization/permissions_test.go#L48))
     - [x] Extend the built-in grants with an independent copy of the role definitions ([test](../../../plugins/organization/permissions_test.go#L48))
-  - [ ] `getOrgAdapter`
+  - `getOrgAdapter` — *not applicable: JavaScript only*
   - [x] `clientSideHasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L60))
     - [x] Calculate built-in role permissions locally from a comma-separated role list ([test](../../../plugins/organization/permissions_test.go#L10))
     - [x] Evaluate a configured role locally and require one role to cover every requested action ([test](../../../plugins/organization/permissions_test.go#L45))
@@ -44,6 +44,7 @@
     - [x] Resolve custom actions against live membership even when the caller holds multiple roles ([test](../../../conformance/organization-custom-roles.mjs#L63))
     - [x] Resolve the same role independently per organization and apply changes from another application on the next operation ([test](../../../conformance/organization-stored-roles.mjs#L54))
   - [ ] `organization`
+    - [x] Install organization.New with a SQL store and an invitation sender, then create, read, list, select, invite and accept over HTTP ([test](../../../plugins/organization/organization_test.go#L30))
   - `DefaultOrganizationPlugin` — *not applicable: JavaScript only*
   - `OrganizationCreator` — *not applicable: JavaScript only*
   - `DynamicAccessControlEndpoints` — *not applicable: JavaScript only*
@@ -58,6 +59,7 @@
     - [x] Create, read, list and remove a stored role through six different Go HTTP routers ([test](../../../integrations/routers/routers_test.go#L244))
     - [x] Read mapped role fields across applications and preserve defaults, explicit nulls, false and zero ([test](../../../conformance/organization-role-fields.mjs#L53))
     - [x] Refuse role creation to a member without ac:create and create the role for an owner ([test](../../../adapters/sqlstore/organization_contract_test.go#L131))
+    - [x] Create stored roles on both runtimes, covering sign-in, body validation, a missing access control, organization selection, membership, delegation of held grants, the role limit, reserved and duplicate names, unknown resources and Unicode case folding ([test](../../../conformance/organization-create-role.mjs#L6))
   - [x] `POST /organization/delete-role` ([test](../../../adapters/sqlstore/organization_delete_role_test.go#L63))
     - [x] Require a live member with permission to remove roles and reject predefined names ([test](../../../conformance/organization-delete-role.mjs#L48))
     - [x] Preserve a stored role while any tenant member holds it, including among multiple role names ([test](../../../conformance/organization-delete-role.mjs#L59))
@@ -149,6 +151,7 @@
     - [x] Reject a mailbox selector on HTTP and require a verified recipient session ([test](../../../conformance/organization-invitations.mjs#L103))
     - [x] Use the same database snapshot for current email verification and invitation rows ([test](../../../adapters/sqlstore/organization_received_test.go#L121))
     - [x] Allow a trusted Go service to list pending invitations by normalized email without a session ([test](../../../adapters/sqlstore/organization_received_test.go#L67))
+    - [x] List a verified recipient's pending invitations across organizations over HTTP on both runtimes. Reject an email selector, a missing session and an unverified address, skip rejected invitations, and include expired pending ones with each organization name ([test](../../../conformance/organization-invitations.mjs#L80))
   - [ ] `addMember (server API only)`
     - [x] Grant built-in roles and an optional team atomically, enforcing capacity alongside concurrent grants and invitation acceptance ([test](../../../adapters/sqlstore/organization_members_test.go#L15))
     - [x] Read grants stored by either server through the other runtime’s browser client without changing the recipient’s active organization ([test](../../../conformance/core.test.mjs#L1073))
@@ -212,6 +215,7 @@
     - [x] Update an explicit or active organization, clear its logo and replace metadata using the released client ([test](../../../conformance/organization-profile.mjs#L30))
     - [x] Require active owner or admin membership and roll back other changes on a slug collision ([test](../../../conformance/organization-profile.mjs#L38))
     - [x] Serialize competing slug claims across two connections and reject revoked sessions on three SQL engines ([test](../../../adapters/sqlstore/organization_profile_test.go#L112))
+    - [x] Update an explicit or active organization on both runtimes, refusing anonymous, non-member and unpermitted callers and a missing selection, replacing name, slug, logo and metadata, keeping omitted fields, and leaving the organization unchanged on a slug collision ([test](../../../conformance/organization-profile.mjs#L5))
   - [x] `POST /organization/delete` ([test](../../../adapters/sqlstore/organization_deletion_test.go#L18))
     - [x] Delete an organization over HTTP with permission, hook, cleanup and session-selection checks on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/organization_deletion_test.go#L18))
     - [x] Delete the organization with its members, invitations, teams, stored roles and organization API keys, clear every session selection and keep neighboring tenants ([test](../../../adapters/sqlstore/organization_deletion_test.go#L133))
@@ -228,6 +232,7 @@
     - [x] Read the member’s current role and the visible invitations from the same snapshot on three SQL engines ([test](../../../adapters/sqlstore/organization_full_test.go#L116))
     - [x] Clear the calling session’s selection after a denied lookup and preserve other sessions ([test](../../../conformance/organization-full.mjs#L71))
     - [x] Default the member page to the fixed membership limit and honor an explicit membersLimit ([test](../../../adapters/sqlstore/organization_contract_test.go#L97))
+    - [x] Read the full organization on both runtimes. Require sign-in, return null without a selection, resolve the slug ahead of the ID, apply the member page size, filter invitations by role, return public member profiles and teams only when enabled, answer not-found and non-member requests, and clear only the denied session's selection ([test](../../../conformance/organization-full.mjs#L6))
   - [x] `POST /organization/set-active` ([test](../../../conformance/organization-selection.mjs#L5))
     - [x] Preserve the same organization’s selected team and clear it across organization switches on a plain node ([test](../../../adapters/sqlstore/organization_topology_test.go#L123))
     - [x] Select by slug or clear the current session selection ([test](../../../plugins/organization/organization_test.go#L190))
@@ -473,8 +478,9 @@
         - [x] Store no organization when the default team hook fails ([test](../../../adapters/sqlstore/organization_default_team_hooks_test.go#L92))
       - [x] Hook Error Handling ([test](../../../adapters/sqlstore/organization_contract_test.go#L115))
         - [x] Return a hook's API error to the caller with its status and code for organization and team creation ([test](../../../adapters/sqlstore/organization_contract_test.go#L115))
-    - [ ] List User's Organizations
+    - [x] List User's Organizations ([test](../../../conformance/core.test.mjs#L285))
       - [x] List only organizations the current user belongs to ([test](../../../plugins/organization/organization_test.go#L113))
+      - [x] List no organizations before the user joins one and exactly the joined organization after accepting an invitation, on both runtimes ([test](../../../conformance/core.test.mjs#L285))
       - [x] `GET /organization/list` ([test](../../../conformance/core.test.mjs#L285))
         - [x] List no organizations before the user joins one and exactly the joined organization after accepting an invitation, on both runtimes ([test](../../../conformance/core.test.mjs#L285))
     - [ ] Active Organization
@@ -508,16 +514,18 @@
           - [x] Read an organization by ID, and answer an unknown ID with ORGANIZATION_NOT_FOUND ([test](../../../adapters/sqlstore/organization_get_test.go#L67))
         - [x] Parameter `organizationSlug` (optional) ([test](../../../adapters/sqlstore/organization_get_test.go#L67))
           - [x] Read an organization by slug, and clear the selection after a refused slug lookup ([test](../../../adapters/sqlstore/organization_get_test.go#L67))
-    - [ ] Get Full Organization
+    - [x] Get Full Organization ([test](../../../conformance/organization-full.mjs#L6))
       - [x] Return the shared roster and enabled teams with invitations filtered to the caller’s role ([test](../../../conformance/organization-full.mjs#L51))
       - [x] Read the member’s current role and the visible invitations from the same snapshot on three SQL engines ([test](../../../adapters/sqlstore/organization_full_test.go#L116))
       - [x] Clear the calling session’s selection after a denied lookup and preserve other sessions ([test](../../../conformance/organization-full.mjs#L71))
       - [x] Default the member page to the fixed membership limit and honor an explicit membersLimit ([test](../../../adapters/sqlstore/organization_contract_test.go#L97))
-      - [ ] `GET /organization/get-full-organization`
+      - [x] Read the full organization on both runtimes. Require sign-in, return null without a selection, resolve the slug ahead of the ID, apply the member page size, filter invitations by role, return public member profiles and teams only when enabled, answer not-found and non-member requests, and clear only the denied session's selection ([test](../../../conformance/organization-full.mjs#L6))
+      - [x] `GET /organization/get-full-organization` ([test](../../../conformance/organization-full.mjs#L6))
         - [x] Return the shared roster and enabled teams with invitations filtered to the caller’s role ([test](../../../conformance/organization-full.mjs#L51))
         - [x] Read the member’s current role and the visible invitations from the same snapshot on three SQL engines ([test](../../../adapters/sqlstore/organization_full_test.go#L116))
         - [x] Clear the calling session’s selection after a denied lookup and preserve other sessions ([test](../../../conformance/organization-full.mjs#L71))
         - [x] Default the member page to the fixed membership limit and honor an explicit membersLimit ([test](../../../adapters/sqlstore/organization_contract_test.go#L97))
+        - [x] Read the full organization on both runtimes. Require sign-in, return null without a selection, resolve the slug ahead of the ID, apply the member page size, filter invitations by role, return public member profiles and teams only when enabled, answer not-found and non-member requests, and clear only the denied session's selection ([test](../../../conformance/organization-full.mjs#L6))
         - [x] Parameter `organizationId` (optional) ([test](../../../conformance/organization-full.mjs#L46))
           - [x] Read by explicit ID, bound to membership and independent of the returned page ([test](../../../conformance/organization-full.mjs#L46))
         - [x] Parameter `organizationSlug` (optional) ([test](../../../conformance/organization-full.mjs#L39))
@@ -599,6 +607,7 @@
       - [x] Recheck the live recipient, grant and remaining seats after the host callback on all three SQL engines ([test](../../../adapters/sqlstore/organization_acceptance_hooks_test.go#L109))
       - [x] Read both committed records through the native Go client ([test](../../../plugins/organization/organization_test.go#L177))
       - [x] Return the accepted invitation and persisted membership with normalized roles and the configured team field ([test](../../../conformance/organization-invitations.mjs#L390))
+      - [x] Accept an invitation by ID with the recipient's signed-in session on both runtimes. Validate the ID, refuse another account and unknown IDs, apply the verification setting, return the accepted invitation and new membership, and consume the grant once ([test](../../../conformance/organization-invitations.mjs#L344))
       - [x] `POST /organization/accept-invitation` ([test](../../../conformance/organization-invitations.mjs#L390))
         - [x] Return the accepted invitation and persisted membership with normalized roles and the configured team field ([test](../../../conformance/organization-invitations.mjs#L390))
         - [x] Read both committed records through the native Go client ([test](../../../plugins/organization/organization_test.go#L177))
@@ -609,6 +618,7 @@
           - [x] Validate the required string before session lookup and treat its contents as an opaque ID ([test](../../../conformance/organization-invitations.mjs#L370))
       - [ ] Email Verification Requirement
         - [x] Require verified email before acceptance when configured ([test](../../../plugins/organization/organization_test.go#L199))
+        - [x] With the requirement off, accept from a matching session whose email is unverified; with it on, refuse with 403 until the email is verified, on both runtimes ([test](../../../conformance/organization-invitations.mjs#L375))
     - [x] Cancel Invitation ([test](../../../conformance/organization-invitations.mjs#L275))
       - [x] Cancel expired, rejected and accepted invitations and retain previously granted team and organization access ([test](../../../conformance/organization-invitations.mjs#L326))
       - [x] Recheck destination permissions for repeated cancellation after a role change ([test](../../../conformance/organization-invitations.mjs#L336))
@@ -741,7 +751,9 @@
     - [ ] Add Member
       - [x] Persist ordered role labels and empty roles when trusted application code grants membership ([test](../../../conformance/organization-server-grants.mjs#L41))
       - [x] Distinguish an unprivileged member from a missing membership on all three SQL engines ([test](../../../adapters/sqlstore/organization_members_test.go#L181))
+      - [x] Grant membership directly from trusted server code without an invitation, read it through the other runtime's browser client, and answer 404 for an HTTP add-member request ([test](../../../conformance/core.test.mjs#L1073))
       - [ ] `POST /organization/add-member` (server API)
+        - [x] A trusted grant checks the organization, user, roles and optional team, normalizes role labels, lets only one of two concurrent duplicate grants succeed, and enforces team and organization capacity on three SQL engines ([test](../../../adapters/sqlstore/organization_members_test.go#L15))
         - [x] Parameter `userId` ([test](../../../adapters/sqlstore/organization_members_test.go#L73))
           - [x] A trusted grant adds the named user, and a user ID that matches no account is rejected with USER_NOT_FOUND on three SQL engines ([test](../../../adapters/sqlstore/organization_members_test.go#L73))
         - [x] Parameter `role` ([test](../../../adapters/sqlstore/organization_members_test.go#L99))
@@ -759,13 +771,16 @@
   - [ ] Access Control
     - [ ] Roles
       - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
+      - [x] Evaluate the default owner, admin and member roles through has-permission on both runtimes, including a member invited with two roles ([test](../../../conformance/organization-permissions.mjs#L32))
       - [x] `owner` ([test](../../../conformance/organization-permissions.mjs#L47))
         - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
         - [x] The organization's creator holds every built-in organization, member, invitation, team and ac action through has-permission ([test](../../../conformance/organization-permissions.mjs#L47))
       - [ ] `admin`
         - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
-      - [ ] `member`
+        - [x] An admin can update a member's roles but can neither grant the owner role nor change the owner's membership on either runtime ([test](../../../conformance/organization-role.mjs#L44))
+      - [x] `member` ([test](../../../conformance/organization-permissions.mjs#L41))
         - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
+        - [x] A member-role holder can read roles but is denied every organization, member, invitation, team and role write action through has-permission on both runtimes ([test](../../../conformance/organization-permissions.mjs#L41))
     - [x] Permissions ([test](../../../conformance/organization-permissions.mjs#L47))
       - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
       - [x] organization ([test](../../../conformance/organization-permissions.mjs#L47))
@@ -795,20 +810,23 @@
   - [ ] Dynamic Access Control
     - [x] Resolve the same role independently per organization and apply changes from another application on the next operation ([test](../../../conformance/organization-stored-roles.mjs#L54))
     - [x] Roles stored at runtime for each organization are resolved independently by the service, and later grant changes apply on the next operation ([test](../../../conformance/organization-stored-roles.mjs#L9))
-    - [ ] Enabling Dynamic Access Control
+    - [x] Enabling Dynamic Access Control ([test](../../../conformance/organization-create-role.mjs#L38))
       - [x] Resolve the same role independently per organization and apply changes from another application on the next operation ([test](../../../conformance/organization-stored-roles.mjs#L54))
-    - [ ] Creating a role
+      - [x] Enable stored roles on both runtimes, and refuse role creation and updates with MISSING_AC_INSTANCE when no access controller is configured ([test](../../../conformance/organization-create-role.mjs#L38))
+    - [x] Creating a role ([test](../../../adapters/sqlstore/organization_create_role_test.go#L17))
       - [x] Normalize Unicode case on stored role names and reserve predefined and duplicate names ([test](../../../conformance/organization-create-role.mjs#L70))
       - [x] Combine individually held grants for delegation and reject unavailable actions ([test](../../../conformance/organization-create-role.mjs#L81))
       - [x] Create, read, list and remove a stored role through six different Go HTTP routers ([test](../../../integrations/routers/routers_test.go#L244))
       - [x] Read mapped role fields across applications and preserve defaults, explicit nulls, false and zero ([test](../../../conformance/organization-role-fields.mjs#L53))
       - [x] Refuse role creation to a member without ac:create and create the role for an owner ([test](../../../adapters/sqlstore/organization_contract_test.go#L131))
-      - [ ] `POST /organization/create-role`
+      - [x] Create a stored role as an admin holding ac:create, and refuse a member without it and any action the creator does not hold, on three SQL engines ([test](../../../adapters/sqlstore/organization_create_role_test.go#L17))
+      - [x] `POST /organization/create-role` ([test](../../../conformance/organization-create-role.mjs#L6))
         - [x] Normalize Unicode case on stored role names and reserve predefined and duplicate names ([test](../../../conformance/organization-create-role.mjs#L70))
         - [x] Combine individually held grants for delegation and reject unavailable actions ([test](../../../conformance/organization-create-role.mjs#L81))
         - [x] Create, read, list and remove a stored role through six different Go HTTP routers ([test](../../../integrations/routers/routers_test.go#L244))
         - [x] Read mapped role fields across applications and preserve defaults, explicit nulls, false and zero ([test](../../../conformance/organization-role-fields.mjs#L53))
         - [x] Refuse role creation to a member without ac:create and create the role for an owner ([test](../../../adapters/sqlstore/organization_contract_test.go#L131))
+        - [x] create-role validates its body, requires a configured access controller and membership, stores unique lower-cased names in the chosen or active organization, applies role limits and refuses ungranted actions on both runtimes ([test](../../../conformance/organization-create-role.mjs#L6))
         - [x] Parameter `role` ([test](../../../conformance/organization-create-role.mjs#L64))
           - [x] Normalize Unicode case on stored role names and reserve predefined and duplicate names ([test](../../../conformance/organization-create-role.mjs#L70))
           - [x] The role name must be a string, is lower-cased including Unicode, and must be unique per organization against stored and predefined names while being reusable in another organization ([test](../../../conformance/organization-create-role.mjs#L64))
@@ -902,7 +920,8 @@
       - [x] Round-trip JSON strings, booleans, numbers, objects, arrays and null on every SQL adapter ([test](../../../adapters/sqlstore/organization_role_fields_test.go#L192))
       - [x] Declared role fields are created, read, listed and edited between two applications sharing one database, with defaults, a mapped column name, server-owned input and type validation ([test](../../../conformance/organization-role-fields.mjs#L36))
   - [ ] Teams
-    - [ ] Enabling Teams
+    - [x] Enabling Teams ([test](../../../conformance/core.test.mjs#L618))
+      - [x] With teams enabled on the server and the released client, both runtimes create, update, select, invite into and remove teams and manage team members ([test](../../../conformance/core.test.mjs#L618))
     - [ ] Managing Teams
       - [x] Create Team ([test](../../../conformance/organization-team-limits.mjs#L35))
         - [x] Create teams within an organization and enforce its configured maximum ([test](../../../adapters/sqlstore/organization_teams_test.go#L106))
@@ -928,7 +947,9 @@
             - [x] Lists the teams of an explicitly named organization rather than the active one ([test](../../../conformance/organization-team-limits.mjs#L56))
       - [ ] Update Team
         - [x] Update the team name and reject another organization’s team ID ([test](../../../adapters/sqlstore/organization_teams_test.go#L114))
+        - [x] Rename a team with the released client on both runtimes, and refuse a team ID from another organization ([test](../../../conformance/core.test.mjs#L635))
         - [ ] `POST /organization/update-team`
+          - [x] update-team renames a team in the session's active organization when data.organizationId is empty, ignores client-supplied createdAt and updatedAt, and stamps a new update time, on three SQL engines ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L88))
           - [x] Parameter `teamId` ([test](../../../adapters/sqlstore/organization_teams_test.go#L114))
             - [x] Updating by a team ID in the caller's organization returns the renamed team, and another organization's team ID is rejected with TEAM_NOT_FOUND ([test](../../../adapters/sqlstore/organization_teams_test.go#L114))
           - [x] Parameter `data` ([test](../../../conformance/core.test.mjs#L635))
@@ -943,8 +964,10 @@
             - [x] Ignore a client-supplied updatedAt and stamp the update time on the server ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L88))
       - [ ] Remove Team
         - [x] Protect the active team and final team, and prune pending invitations when a team is removed ([test](../../../adapters/sqlstore/organization_teams_test.go#L136))
+        - [x] Remove a team with the released client on both runtimes, after which only the remaining team is listed ([test](../../../conformance/core.test.mjs#L655))
         - [ ] `POST /organization/remove-team`
           - [x] Remove a team from trusted server code without a session while keeping the final-team rule ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L104))
+          - [x] remove-team deletes a team in the active organization for an empty organizationId, and trusted code removes one without a session, clearing its memberships and active selections while keeping the final-team rule and rejecting unknown teams, organizations and missing input, on three SQL engines ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L18))
           - [x] Parameter `teamId` ([test](../../../conformance/core.test.mjs#L655))
             - [x] Remove the identified team and keep the organization's remaining team ([test](../../../conformance/core.test.mjs#L655))
           - [x] Parameter `organizationId` (optional) ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L83))
@@ -960,7 +983,9 @@
             - [x] Use the current team for an omitted or empty ID, select a member team by ID, and clear it with JSON null ([test](../../../conformance/core.test.mjs#L1998))
       - [ ] List User Teams
         - [x] Return self memberships across organizations and scope administrative queries to the selected organization ([test](../../../adapters/sqlstore/organization_teams_test.go#L266))
+        - [x] List the caller's teams across organizations or within one, and let only a member manager list another member's teams, on three SQL engines ([test](../../../adapters/sqlstore/organization_teams_test.go#L250))
         - [ ] `GET /organization/list-user-teams`
+          - [x] list-user-teams returns the caller's teams across organizations by default, scopes them to an explicit organization, and returns another member's teams only to a member manager, on three SQL engines ([test](../../../adapters/sqlstore/organization_teams_test.go#L256))
           - [x] Parameter `userId` (optional) ([test](../../../adapters/sqlstore/organization_teams_test.go#L263))
             - [x] An admin lists another member's teams by user ID, a plain member is refused another user's list, and an omitted ID lists the caller's own teams ([test](../../../adapters/sqlstore/organization_teams_test.go#L263))
           - [x] Parameter `organizationId` (optional) ([test](../../../adapters/sqlstore/organization_team_scope_test.go#L97))
@@ -1041,6 +1066,7 @@
   - [ ] Schema
     - [x] Generate and incrementally apply the organization schema with and without teams ([test](../../../conformance/schema.test.mjs#L129))
     - [x] Upgrade existing PostgreSQL and MySQL schemas with combined team, billing and factor profiles ([test](../../../adapters/sqlstore/profiles_test.go#L14))
+    - [x] Generate the organization, member, invitation, session and optional team tables identical to another runtime's DDL on three dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Organization ([test](../../../conformance/schema.test.mjs#L116))
       - [x] The generated organization table DDL is identical to the reference on SQLite, PostgreSQL and MySQL, with and without teams ([test](../../../conformance/schema.test.mjs#L116))
       - [x] `organizationTableFields.id` ([test](../../../conformance/schema.test.mjs#L116))
@@ -1165,3 +1191,4 @@
       - [x] Reserve the last invitation slot once across competing senders and revalidate the actor and organization after the resolver ([test](../../../adapters/sqlstore/organization_invitation_limit_test.go#L72))
       - [x] Keep a prior grant pending when an attempted replacement exceeds the quota ([test](../../../adapters/sqlstore/organization_invitation_limit_test.go#L87))
     - [ ] requireEmailVerificationOnInvitation
+      - [x] With the option set to true, an unverified recipient cannot accept an invitation until their email is verified, and with it set to false acceptance proceeds without verification, on both runtimes ([test](../../../conformance/organization-invitations.mjs#L375))

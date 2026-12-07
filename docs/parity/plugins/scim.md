@@ -5,14 +5,17 @@
 ## Interfaces
 
 - [ ] SCIM provisioning endpoints, types and options
-  - [ ] `SCIMAuthenticationOptions`
+  - [x] `SCIMAuthenticationOptions` ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L235))
+    - [x] Pass the verifier each request's token, method, route and headers, accept its declared or resolved directory, refuse a missing, expired or malformed result with 401 and a verifier error with 500, and ask it on every request so both instances refuse a token once it stops accepting it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L235))
     - [x] `verifyBearerToken` ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L235))
       - [x] Verify callback credentials per request with scoped identities and prospective revocation ([test](../../../conformance/scim-contract.mjs#L154))
       - [x] Refuse a token on both instances once the application verifier stops accepting it ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L235))
-  - [ ] `SCIMAuthorizationSource`
+  - [x] `SCIMAuthorizationSource` ([test](../../../adapters/sqlstore/scim_projection_test.go#L266))
     - [x] Hand each SCIM Group to the role mapper with its externalId, which selects the mapped roles ([test](../../../adapters/sqlstore/scim_projection_test.go#L80))
     - [x] Hand the mapper the Group's ID, display name and empty externalId, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L672))
-  - [ ] `SCIMBearerCredentialOptions`
+    - [x] Hand the role mapper and the reconciler each Group source with its SCIM ID, display name and externalId, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L266))
+  - [x] `SCIMBearerCredentialOptions` ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L194))
+    - [x] Authenticate static credentials by token, report each one's ID, its own scopes or all four when omitted, and its expiry, and pass an expired credential's token on to the verifier, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L194))
     - `type` — *not applicable: TypeScript only. It is a type tag the other runtime never checks, and a Go scim.Credential is always a static bearer credential. Confirmed: packages/scim/src/index.ts validates id, token, scopes and expiresAt but never reads credential.type.*
     - [x] `id` ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L189))
       - [x] Report the static credential's ID on the principal the store receives ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L189))
@@ -63,6 +66,7 @@
     - [x] Bound the serialized size on parsed values, ignoring unknown subattributes and surrounding spaces, and refuse a User over the bound ([test](../../../plugins/scim/http_test.go#L431))
     - [x] Hand the resolver the canonical User's display name, name, primary email and scalar attributes, and return them on read, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_identity_test.go#L204))
   - [ ] `SCIMCompatibilityOptions`
+    - [x] Refuse the classic Entra Group marker with 400 invalidValue by default and accept it without echoing it when the Entra option is on, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L147))
     - [x] `microsoftEntra` ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L147))
       - [x] Create a Group whose schemas include the classic Entra marker when AcceptLegacyEntraGroupSchema is on ([test](../../../adapters/sqlstore/scim_groups_test.go#L96))
       - [x] Refuse the classic Entra Group marker on creation without AcceptLegacyEntraGroupSchema ([test](../../../adapters/sqlstore/scim_groups_test.go#L415))
@@ -76,6 +80,7 @@
     - [x] Record active for a provisioned connection and complete after its retirement, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_decommission_test.go#L301))
     - [x] Record active for a populated managed connection, reconciling after an interrupted retirement and complete once retired, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_decommission_test.go#L138))
   - [ ] `SCIMConnectionOptions`
+    - [x] Configure case-distinct directory IDs with several scoped and expiring credentials in one provisioning domain, keep their Users apart and answer 409 when the domain is reassigned, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_test.go#L70))
     - [x] `id` ([test](../../../adapters/sqlstore/scim_test.go#L144))
       - [x] Isolate two directory identifiers differing only in case on every SQL engine ([test](../../../adapters/sqlstore/scim_test.go#L34))
       - [x] Hide a User created by one directory from a directory whose ID differs only in case ([test](../../../adapters/sqlstore/scim_test.go#L144))
@@ -101,8 +106,9 @@
     - [x] Undeclare the extension when a pathless value clears its last field ([test](../../../adapters/sqlstore/scim_attributes_test.go#L1006))
     - [x] Read, patch and write Enterprise Users with phone numbers, addresses and entitlements in a SQLite file shared with the other runtime, and serve the same Enterprise schema ([test](../../../conformance/scim-contract.mjs#L253))
     - [x] Treat an Enterprise object holding only nested nulls as omitted ([test](../../../plugins/scim/enterprise_test.go#L43))
-  - [ ] `SCIMGroupAuthorizationSource`
+  - [x] `SCIMGroupAuthorizationSource` ([test](../../../adapters/sqlstore/scim_projection_test.go#L316))
     - [x] Hand the mapper and the reconciler's grant an empty externalId for a Group created without one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L672))
+    - [x] Keep a renamed Group's SCIM ID on its grant and carry its new display name and externalId, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L316))
   - [ ] `SCIMIdentity`
     - [x] Resolve incoming SCIM Users to existing accounts before the directory transaction, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_identity_test.go#L20))
     - [x] Refuse identity resolution on a store that cannot apply it ([test](../../../plugins/scim/http_test.go#L209))
@@ -121,6 +127,7 @@
   - [x] `SCIMManagedBearerPrincipal` ([test](../../../adapters/sqlstore/scim_managed_contract_test.go#L83))
     - [x] Give a managed credential's principal its connection, domain, credential, scopes and expiry, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_managed_contract_test.go#L83))
   - [ ] `SCIMManagedConnectionOptions`
+    - [x] Digest managed tokens under the configured secret and refuse them under another, cap concurrent rotations at the configured two active credentials and throttle last-use writes under the default interval, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_managed_test.go#L187))
     - [x] `credentialHashSecret` ([test](../../../plugins/scim/managed_test.go#L50))
       - [x] Authenticate the other implementation’s issued credential from a shared keyed digest ([test](../../../conformance/scim-managed.mjs#L13))
       - [x] Refuse a digest secret under 32 UTF-16 code units and accept 32 ASCII characters or 16 emoji ([test](../../../plugins/scim/managed_test.go#L50))
@@ -133,6 +140,7 @@
       - [x] Default the last-use interval to five minutes, keep zero and a custom value, and refuse a negative one ([test](../../../plugins/scim/managed_test.go#L44))
       - [x] Record every use with a zero last-use interval, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_managed_test.go#L348))
   - [ ] `SCIMMicrosoftEntraCompatibilityOptions`
+    - [x] Refuse the classic Entra Group marker on a handler without AcceptLegacyEntraGroupSchema and accept it without echoing it on one with the option, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L109))
     - [x] `acceptLegacyGroupSchema` ([test](../../../adapters/sqlstore/scim_groups_test.go#L309))
       - [x] Accept one attribute-free Entra schema marker only when enabled and return the canonical Group schema ([test](../../../plugins/scim/groups_test.go#L9))
       - [x] Create a Group under an explicit compatibility option using the legacy marker and the core schema ([test](../../../adapters/sqlstore/scim_groups_test.go#L20))
@@ -191,6 +199,7 @@
     - [x] Expose the static-bearer kind and credential ID of a code-defined token through request context ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L189))
     - [x] Give a static credential's principal its directory, default provisioning domain, all scopes and no expiry, and carry a scoped, expiring credential's values, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L190))
   - [ ] `SCIMTransactionContext`
+    - [x] Run the role lookup and the reconciler on the directory transaction through scim.ProjectionTx, so the reconciler's application writes roll back with a failed Group replacement, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L303))
   - [x] `decommissionSCIMConnection (server API only)` ([test](../../../adapters/sqlstore/scim_decommission_test.go#L298))
     - [x] Persist a terminal binding before first use and read its completion timestamp from either implementation ([test](../../../conformance/core.test.mjs#L1068))
     - [x] Retire a code-defined connection in one batch, shut out its token, keep its rows, and refuse a managed connection with 400 invalidValue, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_decommission_test.go#L298))
@@ -317,6 +326,7 @@
     - [x] Link an existing account from a POST, and skip the resolver for a reclaimed deleted or inactive User's externalId ([test](../../../adapters/sqlstore/scim_identity_test.go#L227))
     - [x] Narrow a POST response with attributes, create an inactive User, and refuse a body without userName or schemas, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_users_contract_test.go#L115))
     - [x] Refuse a retired connection's invalid body with 400 and its unsupported body with 415 before the binding, as another runtime validates the body first, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_decommission_test.go#L320))
+    - [x] Create an account by default or on a create decision, link one the resolver names, and reprovision an inactive User posted again with its externalId under the same ID without calling the resolver, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_identity_test.go#L263))
   - [x] `GET /scim/v2/Users/:userId` ([test](../../../adapters/sqlstore/scim_test.go#L144))
     - [x] Read a scoped User written by the other implementation from shared SQLite ([test](../../../conformance/scim-contract.mjs#L45))
     - [x] Read canonical directory role arrays from SQLite records written by either implementation ([test](../../../conformance/scim-roles.mjs#L79))
@@ -358,12 +368,15 @@
 - [ ] Groups and custom roles
   - [x] Provision groups and memberships ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L101))
     - [x] Refuse a Group without displayName and one whose member value is an account ID, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L101))
-  - [ ] Map Groups to custom roles
+  - [x] Map Groups to custom roles ([test](../../../adapters/sqlstore/scim_projection_test.go#L310))
     - [x] Project mapped Group roles inside the directory transaction while preserving a manually assigned role ([test](../../../adapters/sqlstore/scim_projection_test.go#L202))
-    - [ ] `roles.map`
+    - [x] Map Group externalIds to roles, grant only roles the transaction-bound role table confirms, skip empty and unknown candidates, apply the complete grant set through the reconciler, keep a manual assignment, grant nothing without a projection and roll back every write when a callback fails, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L310))
+    - [x] `roles.map` ([test](../../../adapters/sqlstore/scim_projection_test.go#L249))
       - [x] Hand the mapper the directory, SCIM User, account and Group, grant a role returned padded once and skip an empty one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L675))
-    - [ ] `roles.exists`
+      - [x] Hand the mapper each Group source with its directory, SCIM User and account, and grant the one trimmed role among the several candidates it returns, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L249))
+    - [x] `roles.exists` ([test](../../../adapters/sqlstore/scim_projection_test.go#L359))
       - [x] Confirm each candidate role against the application's role table before granting it ([test](../../../adapters/sqlstore/scim_projection_test.go#L96))
+      - [x] Grant only roles the application's role table confirms in the domain, and withdraw one on replay once the table no longer has it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L359))
     - [x] `reconcileUser` ([test](../../../adapters/sqlstore/scim_projection_test.go#L112))
       - [x] Deliver each account's full desired grant set, so a reconciler that replaces its SCIM-owned roles in the domain matches the expected roles after every change ([test](../../../adapters/sqlstore/scim_projection_test.go#L112))
     - [x] `provisioningDomainId` ([test](../../../adapters/sqlstore/scim_projection_test.go#L486))
@@ -391,6 +404,7 @@
 
 - [ ] System for Cross-domain Identity Management (SCIM)
   - [ ] Configure your directory
+    - [x] Answer 401 to a User request without a bearer token, serve a schema without one, refuse a text/plain body with 415, read an application/json body and refuse malformed JSON in it with 400, and answer directory routes as application/scim+json ([test](../../../plugins/scim/http_test.go#L84))
     - [x] Base URL ([test](../../../adapters/sqlstore/scim_test.go#L126))
       - [x] Serve directory routes under the auth mount's /scim/v2 path and link created Users from the configured base URL ([test](../../../adapters/sqlstore/scim_test.go#L126))
     - [x] Authentication ([test](../../../plugins/scim/http_test.go#L301))
@@ -432,6 +446,7 @@
     - [x] `compatibility` ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L147))
       - [x] Refuse the legacy Entra Group marker without AcceptLegacyEntraGroupSchema and accept it with the option, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_groups_contract_test.go#L147))
     - [ ] Connection options
+      - [x] Answer 409 when a directory's provisioning domain changes after first use, while case-distinct directories with several scoped credentials keep their Users apart, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_test.go#L102))
       - [x] `id` ([test](../../../plugins/scim/http_test.go#L52))
         - [x] Refuse a padded or over-long connection ID ([test](../../../plugins/scim/http_test.go#L52))
       - [x] `credentials` ([test](../../../plugins/scim/http_test.go#L52))
@@ -442,6 +457,7 @@
         - [x] Refuse a padded or over-long provisioning domain ([test](../../../plugins/scim/http_test.go#L52))
         - [x] Default a static connection's provisioning domain to its ID, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L190))
     - [ ] Bearer credential options
+      - [x] Authenticate static credentials by token, report each one's ID, its own scopes or all four when omitted, and its expiry, and pass an expired credential's token on to the verifier, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L194))
       - `type` — *not applicable: TypeScript credential discriminant; the other runtime declares the "bearer" literal only in its option type (packages/scim/src/configuration.ts) and never reads it at run time, and Go credentials are a bearer-only struct with no type field*
       - [x] `id` ([test](../../../plugins/scim/http_test.go#L52))
         - [x] Expose a static credential's ID in the directory principal the store receives ([test](../../../adapters/sqlstore/scim_dynamic_test.go#L189))
@@ -459,6 +475,7 @@
     - [ ] Managed connection catalog
       - [x] Store only a keyed digest of an issued token, answer 401 under another digest secret and throttle last-use writes ([test](../../../adapters/sqlstore/scim_managed_test.go#L164))
       - [x] Issue tokens in the reserved credential namespace that both runtimes accept ([test](../../../conformance/scim-managed.mjs#L69))
+      - [x] Create, read, list, rotate, revoke and audit managed directories from either runtime's catalog, store only a digest of each token, refuse a reused creation request without a token and answer not found for another domain ([test](../../../conformance/scim-managed.mjs#L98))
       - [x] `createSCIMManagedConnection` ([test](../../../adapters/sqlstore/scim_managed_test.go#L103))
         - [x] Create one managed connection with a working initial token under two concurrent calls and refuse the reused creation request ID without returning a token ([test](../../../adapters/sqlstore/scim_managed_test.go#L103))
         - [x] Refuse a reused creation request ID with 409 and no token from the Go catalog ([test](../../../conformance/scim-managed.mjs#L77))
@@ -545,6 +562,7 @@
     - [ ] Supported User attributes
       - [x] Refuse a User whose primary email another account already uses with 409 ([test](../../../adapters/sqlstore/scim_test.go#L106))
       - [x] Use the lowercased work email as the account email when no email is marked primary ([test](../../../adapters/sqlstore/scim_test.go#L138))
+      - [x] Read an active string TRUE and refuse yes, take a userName address as the primary email when no email is sent and refuse one that is not an address, and refuse duplicate email types, two primaries and 21 emails ([test](../../../plugins/scim/http_test.go#L173))
       - [x] `userName` ([test](../../../adapters/sqlstore/scim_users_contract_test.go#L63))
         - [x] Keep the supplied userName casing in responses while a lowercase userName filter matches it, on both runtimes ([test](../../../conformance/scim-contract.mjs#L67))
         - [x] Keep userName unique without case within a connection and allow it on another connection, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_users_contract_test.go#L63))
@@ -626,6 +644,7 @@
       - [x] Answer a pathless remove with noTarget and writes to id, schemas or meta with mutability ([test](../../../adapters/sqlstore/scim_attributes_test.go#L338))
       - [x] Answer invalidPath for an unsupported email path and invalidValue for removing an email value path ([test](../../../adapters/sqlstore/scim_attributes_test.go#L536))
       - [x] Answer invalidPath for an unsupported address filter or subattribute ([test](../../../adapters/sqlstore/scim_attributes_test.go#L770))
+      - [x] Reach emails through core-prefixed and filtered paths, append a non-primary email when a type filter matches nothing, ignore an unmatched filtered removal and refuse an unsupported email path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_attributes_test.go#L518))
       - [x] `userName` ([test](../../../adapters/sqlstore/scim_attributes_test.go#L438))
         - [x] Replace userName through PATCH and refuse an empty value or a removal ([test](../../../adapters/sqlstore/scim_attributes_test.go#L222))
         - [x] Unwrap a one-element userName array ([test](../../../adapters/sqlstore/scim_attributes_test.go#L438))
@@ -698,6 +717,7 @@
       - [x] Roll back a Group replacement and the application's own writes when reconciliation fails ([test](../../../adapters/sqlstore/scim_projection_test.go#L303))
       - [x] Carry a renamed Group's new name and externalId on its grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L316))
   - [ ] Trusted server APIs
+    - [x] Answer 404 over HTTP, on both the directory handler and the host, for projection replay, connection retirement and the managed create, list, get and events operations, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_managed_contract_test.go#L194))
     - [x] `reconcileSCIMProjection` ([test](../../../adapters/sqlstore/scim_projection_test.go#L507))
       - [x] Replay a trusted policy for its complete domain on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L364))
       - [x] Report the domain, reconciled users and committed batches of a replay, and answer 409 without a policy, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/scim_projection_test.go#L507))

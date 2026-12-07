@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Username endpoints, types and options
+  - [x] Through the pinned client across both servers, with the display field on and off, sign up with a display name that becomes the login name, sign in by username, check availability, rename, clear both names, and check the wrong-password and too-short error codes ([test](../../../conformance/core.test.mjs#L837))
   - [ ] `UsernameClientOptions`
     - [x] `displayUsername` ([test](../../../conformance/core.test.mjs#L855))
       - [x] Consume public profiles with the display field enabled and disabled ([test](../../../conformance/core.test.mjs#L882))
@@ -55,6 +56,7 @@
       - [x] Serialize competing first assignments to an immutable username ([test](../../../adapters/sqlstore/username_test.go#L236))
       - [x] Require a live owner session and protect previously assigned immutable names from clearing ([test](../../../adapters/sqlstore/username_test.go#L238))
       - [x] Allow another profile change, clearing the display spelling, once the username is fixed ([test](../../../adapters/sqlstore/username_test.go#L240))
+      - [x] Under Immutable, let one of two racing first assignments set the username and refuse the other, refuse clearing it afterwards, and still allow clearing the display name, on every store ([test](../../../adapters/sqlstore/username_test.go#L210))
     - [x] `displayUsername` ([test](../../../conformance/core.test.mjs#L841))
       - [x] Store only the login name and accept a valid display-only fallback ([test](../../../adapters/sqlstore/username_test.go#L309))
       - [x] With the display field disabled on both servers, sign-up and renames never return a display spelling and login names are still lower-cased ([test](../../../conformance/core.test.mjs#L841))
@@ -65,7 +67,9 @@
 ## Username
 
 - [ ] Username
+  - [x] Register an email and password account whose login name comes from its display name, then sign in by that username instead of the email on the other server, through the pinned client ([test](../../../conformance/core.test.mjs#L858))
   - [ ] Usage
+    - [x] Sign up with a username, sign in by username, rename and check availability over HTTP on memory, SQLite, PostgreSQL and MySQL stores ([test](../../../adapters/sqlstore/username_test.go#L23))
     - [x] Sign up ([test](../../../adapters/sqlstore/username_test.go#L100))
       - [x] Set a normalized login name and preserve display spelling ([test](../../../adapters/sqlstore/username_test.go#L101))
       - [x] Sign up with only a username and get the lower-cased login name, with the submitted spelling as the display name ([test](../../../adapters/sqlstore/username_test.go#L100))
@@ -101,6 +105,7 @@
       - [x] Clear either optional field across both servers and immediately release the former login name ([test](../../../conformance/core.test.mjs#L875))
       - [x] Roll back a display-name clear if the same profile edit requests a claimed login name ([test](../../../adapters/sqlstore/username_test.go#L200))
       - [x] Allow one first username assignment and refuse a different one once it is fixed ([test](../../../adapters/sqlstore/username_test.go#L236))
+      - [x] Rename and clear the login name through update-user while keeping the display spelling, roll back a conflicting rename, release the old name, and under Immutable allow only one first assignment, on every store ([test](../../../adapters/sqlstore/username_test.go#L113))
       - [x] `POST /update-user` ([test](../../../conformance/core.test.mjs#L862))
         - [x] Rename through update-user on one server and read the lower-cased name from the other ([test](../../../conformance/core.test.mjs#L862))
         - [x] Parameter `username` (optional) ([test](../../../adapters/sqlstore/username_test.go#L118))
@@ -144,6 +149,7 @@
     - [ ] Immutable Username
       - [x] Serialize competing first assignments to an immutable username ([test](../../../adapters/sqlstore/username_test.go#L236))
       - [x] Allow another profile change, clearing the display spelling, once the username is fixed ([test](../../../adapters/sqlstore/username_test.go#L240))
+      - [x] Under Immutable, let one of two racing first assignments set the username and refuse the other, refuse clearing it afterwards, and still allow clearing the display name, on every store ([test](../../../adapters/sqlstore/username_test.go#L210))
     - [x] Disable Is Username Available ([test](../../../conformance/core.test.mjs#L1471))
       - [x] Remove the public endpoint while retaining the application lookup ([test](../../../adapters/sqlstore/username_test.go#L304))
       - [x] Disable just the public availability endpoint through general HTTP path configuration ([test](../../../conformance/core.test.mjs#L1454))

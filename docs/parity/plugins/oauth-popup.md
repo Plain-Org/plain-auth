@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] OAuth popup endpoints, types and options
+  - [x] Complete created, returning, declined and unknown-provider popup sign-ins through the released client on both runtimes, posting the session token or the error code to the opener ([test](../../../conformance/oauth-popup.mjs#L118))
   - [x] `getStoredPopupToken` ([test](../../../conformance/oauth-popup-browser.test.mjs#L223))
     - [x] Read the current mount’s stored credential and distinguish other auth origins or mounts ([test](../../../conformance/oauth-popup-browser.test.mjs#L223))
   - [x] `createSignInPopup` ([test](../../../conformance/oauth-popup-browser.test.mjs#L85))

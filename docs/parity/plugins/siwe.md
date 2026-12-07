@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Sign in with Ethereum endpoints, types and options
+  - [x] Issue a nonce on one runtime and verify the signed message on the other through the released client on a shared database, refusing a replay or a wrong signer ([test](../../../conformance/siwe-wallet.mjs#L44))
   - [x] `siweClient` ([test](../../../conformance/siwe-wallet.mjs#L28))
     - [x] Use both nonce aliases and sign in through the released client and a locally generated signing key ([test](../../../conformance/siwe-wallet.mjs#L28))
   - [x] `/siwe/nonce` ([test](../../../conformance/siwe-wallet.mjs#L35))
@@ -32,6 +33,7 @@
     - [x] Refuse a message with a foreign domain or URI, another chain, or outside its time bounds, and spend its nonce ([test](../../../adapters/sqlstore/siwe_test.go#L116))
     - [x] Keep an unverified wallet-derived address when the supplied email already belongs to another account ([test](../../../conformance/siwe-contact.mjs#L69))
     - [x] Answer a sanitized 401 when the host verifier or resolver errors or panics ([test](../../../adapters/sqlstore/siwe_callbacks_test.go#L225))
+    - [x] Verify a signed ERC-4361 message on either runtime, return the user with wallet address and chain, issue the session token the client then reads, refuse a replay or another signer, and record a second chain as a non-primary association ([test](../../../conformance/siwe-wallet.mjs#L47))
   - [x] `SIWEPluginOptions` ([test](../../../plugins/siwe/message_test.go#L54))
     - [x] Reject a malformed relying-party domain, chain ID or placeholder email domain when building the plugin and accept a valid configuration ([test](../../../plugins/siwe/message_test.go#L54))
     - [x] Accept a message signed for the configured domain and port and refuse an altered authority, URI or duplicated signed field ([test](../../../plugins/siwe/message_test.go#L9))
@@ -84,6 +86,7 @@
   - [x] Use a host nonce generator and signature verifier on both runtimes ([test](../../../conformance/siwe-wallet.mjs#L73))
   - [x] Add the wallet table, owner relationship and index on each SQL dialect ([test](../../../conformance/schema.test.mjs#L290))
   - [ ] Usage
+    - [x] Get a nonce by either client method, verify signed messages on chains 1 and 137 for one wallet, and keep one owner with a primary and a secondary association, on both runtimes ([test](../../../conformance/siwe-wallet.mjs#L58))
     - [x] Generate a Nonce ([test](../../../conformance/siwe-wallet.mjs#L35))
       - [x] Issue a random 15-minute challenge using either public client method ([test](../../../conformance/siwe-wallet.mjs#L35))
       - [x] Reject an expired stored nonce and clean it up at the next issuance ([test](../../../adapters/sqlstore/siwe_test.go#L145))
@@ -93,6 +96,7 @@
       - [x] Refuse a database account with an ambiguous wallet binding ([test](../../../adapters/sqlstore/siwe_test.go#L210))
       - [x] Refuse a message with a foreign domain or URI, another chain, or outside its time bounds, and spend its nonce ([test](../../../adapters/sqlstore/siwe_test.go#L116))
       - [x] Keep an unverified wallet-derived address when the supplied email already belongs to another account ([test](../../../conformance/siwe-contact.mjs#L69))
+      - [x] Verify a wallet signature through the released client, ignore an unsolicited email, and give the wallet the unverified placeholder address and a working session, on both runtimes ([test](../../../conformance/siwe-wallet.mjs#L51))
     - [x] Chain-Specific Messages ([test](../../../conformance/siwe-wallet.mjs#L58))
       - [x] A second signed chain for the same wallet keeps its local owner and creates a second association ([test](../../../conformance/siwe-wallet.mjs#L58))
   - [ ] Configuration Options

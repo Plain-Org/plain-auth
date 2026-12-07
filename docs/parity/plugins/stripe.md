@@ -11,7 +11,8 @@
     - [x] Answer the billing routes' error codes with another runtime's statuses and messages, including UNABLE_TO_CREATE_CUSTOMER for a personal or organization customer Stripe fails to find or create, before any Checkout and retryably ([test](../../../adapters/sqlstore/stripe_errors_test.go#L28))
   - [ ] `stripe`
     - [x] Create a user's customer at sign-up and keep an organization's customer in step with renames and deletion through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
-  - [ ] `StripePlugin`
+    - [x] Copy a user's changed email to their Stripe customer once stored with SyncEmail, change nothing when the email is kept, and leave the update intact for a deleted or unreachable customer, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L495))
+  - `StripePlugin` — *not applicable: JavaScript only*
   - [ ] `POST /subscription/upgrade`
     - [x] Reserve an owner-scoped checkout, send the configured recurring price and return the same checkout on retries ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
     - [x] Reuse an existing Stripe customer when starting a monthly subscription ([test](../../../adapters/sqlstore/subscriptions_test.go#L345))
@@ -55,6 +56,7 @@
     - [x] Recheck organization membership before disclosing cancellation and plan confirmation links or changing a future phase ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L24))
     - [x] Choose the first active subscription when the ID is omitted and the named one otherwise, and refuse another account's, an unknown or an ended subscription before Stripe opens a portal, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L162))
     - [x] Synchronize a cancellation Stripe already scheduled, keep subscriptions Stripe reports ended as history and leave ones it reports missing unchanged without opening a portal, and relay coded refusals while answering other Stripe failures with HTTP 502, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L209))
+    - [x] Open Stripe's cancellation flow for the owner's selected subscription and customer with the trusted return page, answering its link and redirect preference, through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L344))
   - [ ] `POST /subscription/restore`
     - [x] Clear an end-of-period cancellation through the native client on all three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L259))
     - [x] Clear an explicit cancellation date and synchronize the resulting provider state ([test](../../../adapters/sqlstore/stripe_management_test.go#L266))
@@ -65,6 +67,7 @@
     - [x] Refuse to release an organization schedule when the caller loses restore permission during Stripe’s response ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L204))
     - [x] Restore the first active subscription when the ID is omitted and the named one otherwise, and refuse ended, foreign or unknown subscriptions before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L267))
     - [x] Persist Stripe's cleared cancellation, release a schedule while keeping the plan, clear a schedule Stripe no longer reports, and relay Stripe's refusals, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L321))
+    - [x] Clear a dated cancellation at Stripe, answer Stripe's unmodified subscription and list it without the cancellation, through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L377))
   - [x] `GET /subscription/list` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L335))
     - [x] List only the authenticated owner’s active or trialing plans and configured price IDs ([test](../../../adapters/sqlstore/subscriptions_test.go#L258))
     - [x] Match the browser client's session, customer-type and foreign-reference errors before contacting Stripe ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L232))
@@ -84,6 +87,7 @@
     - [x] Preserve the original Stripe success URL and checkout attempt on retries across an upgrade ([test](../../../adapters/sqlstore/stripe_return_test.go#L354))
     - [x] Require an owner-bound original receipt for the correct metered price and billing mode before granting the subscription ([test](../../../adapters/sqlstore/stripe_metered_test.go#L137))
     - [x] Confirm an organization's paid Checkout from the hosted return for an authorized member without a webhook, and refuse another organization or a member demoted during Stripe's reply with HTTP errors before committing, on three SQL engines ([test](../../../adapters/sqlstore/stripe_return_test.go#L391))
+    - [x] Redirect signed-out, anonymous and unconfirmed returns to the callback, confirm a paid or trial Checkout for its signed-in owner before redirecting, and refuse foreign or unknown checkouts and untrusted callbacks, on three SQL engines ([test](../../../adapters/sqlstore/stripe_return_test.go#L321))
   - [ ] `POST /subscription/billing-portal`
     - [x] Open a billing portal for the authenticated customer and enforce its owner and return URL ([test](../../../plugins/stripe/portal_test.go#L27))
     - [x] Match the browser client's session, customer-type and foreign-reference errors before contacting Stripe ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L232))
@@ -112,14 +116,16 @@
     - [x] Claim trial conversion and expiration once across replicas and preserve general webhook delivery after callback failures ([test](../../../adapters/sqlstore/stripe_trial_callbacks_test.go#L21))
     - [x] Answer a missing signing secret with HTTP 500, a body over 1 MiB with 413 before the signature check, and another secret's signature with 400, before calling the application ([test](../../../plugins/stripe/stripe_test.go#L84))
     - [x] Pass an event with an account or a context to OnEvent without reading or changing subscriptions on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L243))
+    - [x] Apply signed subscription creation, update and deletion deliveries to the local subscription and call the general event callback after each, through the mounted route on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L592))
   - [x] `AuthorizeReferenceAction` ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L193))
     - [x] Pass upgrade-subscription, list-subscription, cancel-subscription, restore-subscription or billing-portal to the organization policy for each operation, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L193))
-  - [ ] `CustomerType`
+  - [x] `CustomerType` ([test](../../../conformance/stripe-organization-fixture.mjs#L154))
     - [x] Reject customer types other than user and organization on every billing route and refuse organizations when organization billing is off, matching the other runtime ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L233))
     - [x] Accept an explicit user customer type on the upgrade, list, billing-portal, cancel and restore routes on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L357))
-  - [ ] `WithStripeCustomerId`
-  - [ ] `WithActiveOrganizationId`
-  - [ ] `StripeCtxSession`
+    - [x] Accept the organization customer type to bill the active organization's own Stripe customer, and keep a purchase without a customer type on the user's own customer, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L154))
+  - `WithStripeCustomerId` — *not applicable: TypeScript type only*
+  - `WithActiveOrganizationId` — *not applicable: TypeScript type only*
+  - `StripeCtxSession` — *not applicable: TypeScript type only*
   - [x] `CheckoutSessionLocale` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
     - [x] Send the requested Checkout locale, keep the stored one on a retry, omit an empty one and refuse a non-string or over-long one before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
   - [ ] `CheckoutSessionLineItem`
@@ -128,6 +134,7 @@
     - [x] Follow a plan's line items and add-ons when an existing subscription changes plan, keeping a shared add-on ([test](../../../adapters/sqlstore/stripe_plan_items_test.go#L442))
   - [ ] `Subscription`
     - [x] Record the plan, reference, status, trial, billing period, interval, seats, cancellation, schedule and end dates from signed subscription events on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L23))
+    - [x] Record a subscription's local ID, plan, status, interval, billing period, cancellation, trial end and schedule from signed events on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L204))
   - [ ] `SubscriptionOptions`
     - [x] `plans` ([test](../../../adapters/sqlstore/stripe_loaded_plans_test.go#L28))
       - [x] Serve fixed or loaded plans, loading them outside any store transaction for each subscription request and plan webhook, and refuse a failing or invalid loader with FAILED_TO_FETCH_PLANS, on three SQL engines ([test](../../../adapters/sqlstore/stripe_loaded_plans_test.go#L28))
@@ -156,9 +163,11 @@
   - [ ] `StripeOptions`
     - [ ] `stripeClient`
       - [x] Send every portal, cancellation, restoration and schedule-release request through the caller-supplied Stripe SDK client on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L179))
-    - [ ] `stripeWebhookSecret`
+      - [x] Send portal, cancellation, restoration and schedule-release requests through the Stripe client given in the plugin options, with no other provider mutation, on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L285))
+    - [x] `stripeWebhookSecret` ([test](../../../plugins/stripe/stripe_test.go#L82))
       - [x] Refuse subscription billing without a signing secret at startup ([test](../../../plugins/stripe/stripe_test.go#L99))
       - [x] Answer a delivery with HTTP 500 when no signing secret is configured, and reject another secret's signature, before calling the application ([test](../../../plugins/stripe/stripe_test.go#L84))
+      - [x] Verify deliveries with the configured signing secret, reject another secret's signature and answer 500 when none is set, before calling the application ([test](../../../plugins/stripe/stripe_test.go#L82))
     - [x] `createCustomerOnSignUp` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
       - [x] Create or link each new user's Stripe customer after sign-up, from HTTP and Go calls, reusing a verified email's unowned match through search or list, and never failing the sign-up, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
       - [x] Refuse sign-up customer options without a client or the user's customer column at startup, and call Stripe for nothing when sign-up creation is off ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L362))
@@ -174,6 +183,7 @@
       - [x] With organization customers enabled, create the organization's customer on its first purchase, copy its rename to that customer and refuse deleting it while Stripe reports a billing subscription, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
     - [ ] `onEvent`
       - [x] Pass each verified webhook event with its original payload to the application callback, skip invalid deliveries and return STRIPE_WEBHOOK_ERROR when the callback fails ([test](../../../plugins/stripe/stripe_test.go#L21))
+      - [x] Call the general event callback after each signed subscription creation, update and deletion is applied, including after a lifecycle callback fails, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L588))
     - [ ] `schema`
 
 ## Stripe
@@ -187,14 +197,18 @@
       - [x] Create the user's customer once at sign-up with the user's email, name and metadata, and reuse it for a personal purchase, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L517))
     - [ ] Manage subscription plans and pricing
       - [x] Resolve a plan name case-insensitively to its configured annual Stripe price and send only that server-owned price to Checkout on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
+      - [x] Sell a plan's current price from loaded plans, keep subscribers on a retired price, unmap an unlisted one and refuse requests when the loader fails, on three SQL engines ([test](../../../adapters/sqlstore/stripe_loaded_plans_test.go#L203))
     - [x] Process subscription lifecycle events (creation, updates, cancellations) ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L23))
       - [x] Apply signed subscription creation, update and deletion events, including Dashboard-created subscriptions, renewals, plan changes and cancellations, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L23))
-    - [ ] Handle Stripe webhooks securely with signature verification
+    - [x] Handle Stripe webhooks securely with signature verification ([test](../../../plugins/stripe/stripe_test.go#L74))
       - [x] Reject empty bodies and missing, tampered or expired Stripe signatures before any processing and accept a correctly signed event ([test](../../../plugins/stripe/stripe_test.go#L69))
+      - [x] Reject empty, unsigned, tampered, expired and other-secret deliveries before the application callback and accept a correctly signed event ([test](../../../plugins/stripe/stripe_test.go#L74))
     - [ ] Expose subscription data to your application
       - [x] List the owner's current plan, price ID, status, billing interval, seats and period dates after a signed renewal through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L400))
+      - [x] List a subscription's plan, configured price ID and plan limits through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L335))
     - [ ] Support for trial periods and subscription upgrades
       - [x] Grant the configured trial on a new personal or organization checkout, withhold it after earlier trial history and record the trial window from the signed completion on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L396))
+      - [x] Change an existing subscription to another plan at its monthly or annual price through Stripe's confirmation page on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L295))
     - [x] Automatic trial abuse prevention ([test](../../../conformance/stripe-organization-fixture.mjs#L427))
       - [x] Offer the configured trial only for a new personal or organization billing reference with no trial history across plans ([test](../../../conformance/stripe-organization-fixture.mjs#L427))
       - [x] Preserve the granted trial and provider idempotency key after lost responses and across replicas ([test](../../../adapters/sqlstore/stripe_trial_test.go#L81))
@@ -203,10 +217,12 @@
     - [ ] Team subscription support with seats management
       - [x] Count organization members for a monthly licensed checkout and ignore the caller’s seat override ([test](../../../conformance/stripe-organization-fixture.mjs#L225))
       - [x] Buy an explicit organization seat quantity or bill each member automatically, and resize the Stripe seat item as members join and leave, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L114))
+      - [x] Resize the organization's Stripe seat item as members accept invitations and are removed, and list the confirmed seats, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L242))
   - [ ] Usage
     - [x] Switch, schedule, list, cancel and restore an existing subscription, open the billing portal and apply signed subscription updates through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L436))
-    - [ ] Customer Management
+    - [x] Customer Management ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
       - [x] Bind or reuse the authenticated account’s customer and roll back conflicting customer mappings ([test](../../../adapters/sqlstore/subscriptions_test.go#L298))
+      - [x] Create or link each new user's Stripe customer at sign-up without subscriptions, merge the host's customer parameters and report the customer to OnCustomerCreate, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
     - [ ] Subscription Management
       - [x] Change, schedule, cancel, restore and list an owner's existing subscription through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L436))
       - [x] Create a personal or organization subscription through Checkout with the browser client and record it from its signed completion on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L357))
@@ -219,15 +235,18 @@
         - [x] Answer the same Checkout Session plus redirect through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L157))
         - [ ] `POST /subscription/upgrade`
           - [x] Start a Stripe Checkout from a plan, annual price, seat count, callback URLs and disabled redirect, and retry it on a second server, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L32))
+          - [x] Start a Stripe Checkout from the upgrade request with the configured price, seats, callback pages and disabled redirect, and return the same Checkout on retries across servers, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
           - [ ] Parameter `plan`
             - [x] Resolve a case-insensitive plan name to its configured price and reject an unknown plan or a caller-supplied price before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L176))
           - [ ] Parameter `annual` (optional)
             - [x] Reject annual billing for a plan without an annual price and price monthly or annual changes from the configured IDs through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L268))
+            - [x] Send the plan's configured annual price to Checkout for an annual purchase and keep it on a retry from a second server, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
           - [ ] Parameter `referenceId` (optional)
             - [x] Refuse an organization the caller cannot manage before contacting Stripe and default a purchase to the active organization, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L144))
             - [x] Require an organization reference for a purchase when none is active, before contacting Stripe, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L140))
           - [ ] Parameter `subscriptionId` (optional)
             - [x] Change the named subscription or the owner's only subscription through a confirmation page and reject another user's subscription ID, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L291))
+            - [x] Change the named or the only subscription through a confirmation page, refuse another owner's subscription and require an ID when the owner has several, on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L169))
           - [ ] Parameter `metadata` (optional)
           - [x] Parameter `customerType` (optional) ([test](../../../conformance/stripe-organization-fixture.mjs#L204))
             - [x] Bill the organization's own Stripe customer, named after it, when customerType is organization, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L154))
@@ -246,14 +265,15 @@
             - [x] Send the resolved cancel page as the Checkout cancel URL and reject an untrusted cancel page before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L82))
           - [ ] Parameter `returnUrl` (optional)
             - [x] Send the trusted return page to the plan confirmation portal and its post-confirmation redirect, default it to the site root and reject a foreign page, on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L189))
-          - [ ] Parameter `disableRedirect`
+            - [x] Send the trusted return page to the plan confirmation portal, default it to the site root and refuse a foreign page, on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L271))
+          - [x] Parameter `disableRedirect` ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L271))
             - [x] Report redirect false when an upgrade disables it and true when the option is omitted, on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L271))
-          - [ ] Parameter `scheduleAtPeriodEnd` (optional)
+          - [x] Parameter `scheduleAtPeriodEnd` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L316))
             - [x] Schedule the requested annual price at the current period boundary with no proration, answer with the return page instead of a hosted link and keep the current price listed, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L316))
         - [ ] Simple Example:
           - [x] Accept the documented upgrade request with a locale for a person and an organization, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
           - [x] Create a Checkout Session and answer it with a redirect preference, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L502))
-      - [ ] Switching Plans
+      - [x] Switching Plans ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L291))
         - [x] Open monthly and annual confirmation pages for the owner’s existing subscription and preserve its price until Stripe confirms ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L291))
         - [x] Reject pending changes, unsupported recurring items, foreign customers and a session revoked during Stripe’s reply on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L105))
         - [x] Open an annual price confirmation for the selected organization and its existing subscription item ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L171))
@@ -274,24 +294,25 @@
         - [ ] `GET /subscription/list`
           - [x] List the owner’s trialing subscription with its configured annual price ID, current seats and period end, and nothing for another account, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L255))
           - [x] Return each listed plan's configured limits through the browser client on both runtimes, omitted for a plan without limits ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L335))
-          - [ ] Parameter `referenceId` (optional)
+          - [x] Parameter `referenceId` (optional) ([test](../../../conformance/stripe-organization-fixture.mjs#L199))
             - [x] List the organization named by referenceId rather than the active one and refuse a non-member's explicit reference, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L199))
-          - [ ] Parameter `customerType` (optional)
+          - [x] Parameter `customerType` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L486))
             - [x] List the active organization’s subscription when the browser client selects the organization customer type, while the personal list stays empty, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L486))
       - [ ] Canceling a Subscription
         - [x] Open a cancellation page scoped to the signed-in customer and selected subscription ([test](../../../adapters/sqlstore/stripe_management_test.go#L246))
         - [x] Confirm an organization’s cancellation through Stripe and reconcile it with a signed update on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L485))
         - [x] Recheck organization membership before disclosing cancellation and plan confirmation links or changing a future phase ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L24))
+        - [x] Open Stripe's billing portal cancellation flow for the owner's active subscription and answer a redirect, refusing a foreign, unknown or ended subscription before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L171))
         - [ ] `POST /subscription/cancel`
           - [x] Open Stripe’s cancellation flow for the signed-in owner’s subscription with the trusted return page and return its link without a redirect, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L344))
           - [x] Synchronize a cancellation Stripe already scheduled, keep subscriptions Stripe reports ended as history and leave ones it reports missing unchanged without opening a portal, and relay coded refusals while answering other Stripe failures with HTTP 502, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L209))
           - [ ] Parameter `referenceId` (optional)
             - [x] Open the cancellation page for the organization named by referenceId, refuse a personal subscription under that reference and recheck the member’s role while Stripe responds, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L125))
-          - [ ] Parameter `customerType` (optional)
+          - [x] Parameter `customerType` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L478))
             - [x] Open the organization’s cancellation page when the browser client selects the organization customer type, after refusing a non-member, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L478))
           - [x] Parameter `subscriptionId` (optional) ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L162))
             - [x] Choose the first active subscription when the ID is omitted and the named one otherwise, and refuse another account's, an unknown or an ended subscription before Stripe opens a portal, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L162))
-          - [ ] Parameter `returnUrl`
+          - [x] Parameter `returnUrl` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L348))
             - [x] Send the trusted return page to Stripe’s cancellation portal, require the field and reject a foreign page before contacting Stripe, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L348))
         - [x] Understanding Cancellation States ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
           - [x] Record period-end and dated cancellations with their request times from signed updates, clear them when undone, end a subscription through an update, and keep distinct cancellation and end times after deletion, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
@@ -318,16 +339,18 @@
         - [x] Release the current customer’s active schedule and persist the new subscription state ([test](../../../adapters/sqlstore/stripe_management_test.go#L279))
         - [x] Restore an organization’s dated or period-end cancellation on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L156))
         - [x] Refuse to release an organization schedule when the caller loses restore permission during Stripe’s response ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L204))
-        - [ ] `POST /subscription/restore`
+        - [x] Restore a pending period-end cancellation on the active subscription and refuse one with no pending change or one already ended, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L293))
+        - [x] `POST /subscription/restore` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L377))
           - [x] Return Stripe’s unmodified subscription object after the signed-in owner restores a dated cancellation, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L377))
           - [x] Persist Stripe's cleared cancellation, release a schedule while keeping the plan, clear a schedule Stripe no longer reports, and relay Stripe's refusals, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L321))
-          - [ ] Parameter `referenceId` (optional)
+          - [x] Parameter `referenceId` (optional) ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L150))
             - [x] Restore a cancellation for the organization named by referenceId when the member’s role permits restoring, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L150))
-          - [ ] Parameter `customerType` (optional)
+          - [x] Parameter `customerType` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L488))
             - [x] Clear an organization’s period-end cancellation when the browser client selects the organization customer type, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L488))
           - [x] Parameter `subscriptionId` (optional) ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L267))
             - [x] Restore the first active subscription when the ID is omitted and the named one otherwise, and refuse ended, foreign or unknown subscriptions before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L267))
-        - [ ] Pending cancellation
+        - [x] Pending cancellation ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L329))
+          - [x] Clear a period-end, dated or combined cancellation at Stripe with only the matching field and list the subscription without a period-end flag, cancelAt or canceledAt, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L329))
         - [x] Pending plan change ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L389))
           - [x] Release a pending scheduled plan change through the browser client and clear the stored schedule ID while the current plan stays in place, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L389))
           - [x] Release a schedule created by scheduleAtPeriodEnd and keep the current plan on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L331))
@@ -337,18 +360,21 @@
         - [ ] `POST /subscription/billing-portal`
           - [x] Require a session on the portal endpoint and reject foreign references and invalid customer types without contacting Stripe, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L226))
           - [x] Report a missing customer before contacting Stripe, a numeric locale as a validation error and a Stripe failure as UNABLE_TO_CREATE_BILLING_PORTAL, and redirect by default ([test](../../../plugins/stripe/portal_test.go#L94))
+          - [x] Require a session, refuse a foreign reference or return page, and create the signed-in user's Stripe portal session with the resolved return page and locale, answering its URL ([test](../../../plugins/stripe/portal_test.go#L87))
           - [ ] Parameter `locale` (optional)
             - [x] Pass the requested locale to the Stripe portal session and reject a non-string locale, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L342))
-          - [ ] Parameter `referenceId` (optional)
+          - [x] Parameter `referenceId` (optional) ([test](../../../conformance/stripe-organization-fixture.mjs#L186))
             - [x] Reject another user's personal reference ID on the portal and every other billing endpoint without contacting Stripe, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L236))
+            - [x] Open the portal of the organization named by referenceId with that organization's customer and refuse a non-member's explicit reference, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L186))
           - [ ] Parameter `customerType` (optional)
             - [x] Open the organization customer's portal for customerType organization and refuse a non-member, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L185))
           - [ ] Parameter `returnUrl` (optional)
             - [x] Send the trusted return URL to the Stripe portal session and reject a foreign return URL with INVALID_CALLBACK_URL, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L341))
-          - [ ] Parameter `disableRedirect` (optional)
+          - [x] Parameter `disableRedirect` (optional) ([test](../../../plugins/stripe/portal_test.go#L106))
             - [x] Return redirect false when a portal request disables redirection, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L337))
+            - [x] Answer redirect false when a portal request disables it and true when the option is omitted ([test](../../../plugins/stripe/portal_test.go#L106))
     - [ ] Reference System
-      - [ ] Team Subscriptions with Seats
+      - [x] Team Subscriptions with Seats ([test](../../../conformance/stripe-organization-fixture.mjs#L175))
         - [x] Reserve an explicit seat quantity, reject a conflicting retry and preserve single-seat reservations from earlier releases ([test](../../../adapters/sqlstore/subscriptions_test.go#L292))
         - [x] Validate a multi-seat receipt before activating the subscription on all three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L242))
         - [x] Verify a five-seat organization purchase and read the eight seats already active when the webhook arrives ([test](../../../conformance/stripe-organization-fixture.mjs#L181))
@@ -376,9 +402,10 @@
       - [x] Keep the latest provider state when same-second subscription events race across replicas ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L272))
       - [x] Accept an early signed subscription creation for a pending Checkout, reconcile repeated Checkout completions from the retrieved subscription and call the general event callback after each, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L324))
       - [x] Create a subscription from a signed creation outside Checkout, apply signed updates and its deletion, and call the general event callback after each, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L550))
-      - [ ] `checkout.session.completed`
+      - [x] Verify a signed invoice.paid delivery and pass it to the application's event callback, after rejecting unsigned, stale, foreign-secret and oversized deliveries ([test](../../../plugins/stripe/stripe_test.go#L34))
+      - [x] `checkout.session.completed` ([test](../../../conformance/stripe-organization-fixture.mjs#L177))
         - [x] Activate a reserved organization subscription from a signed Checkout completion with its customer, subscription ID, price and current seat count, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L177))
-      - [ ] `customer.subscription.created`
+      - [x] `customer.subscription.created` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L594))
         - [x] Create the local subscription once for a Dashboard-created subscription of a mapped customer and ignore its redelivery, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L594))
       - [ ] `customer.subscription.updated`
         - [x] Apply a signed update's plan, price, interval, seat count, billing period, period-end and dated cancellation and schedule to the local subscription on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L399))
@@ -406,53 +433,57 @@
       - [ ] `stripeOrganizationTableFields.stripeCustomerId`
         - [x] Add the organization customer column to an existing organization table without losing rows, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L241))
         - [x] Ignore a client's attempt to set the organization customer column ([test](../../../adapters/sqlstore/stripe_organization_test.go#L241))
-    - [ ] Subscription
+    - [x] Subscription ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Generate the subscription table with every billing column identical to another runtime's migrations on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
       - [x] `stripeSubscriptionTableFields.id` ([test](../../../conformance/schema.test.mjs#L106))
         - [x] Generate the subscription ID as the table's text primary key, matching another runtime's migrations on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
-      - [ ] `stripeSubscriptionTableFields.plan`
+      - [x] `stripeSubscriptionTableFields.plan` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L401))
         - [x] Store the configured plan name on the subscription and switch it when a signed renewal changes the price, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L401))
-      - [ ] `stripeSubscriptionTableFields.referenceId`
+      - [x] `stripeSubscriptionTableFields.referenceId` ([test](../../../conformance/stripe-organization-fixture.mjs#L437))
         - [x] Record the user or organization as the subscription reference and allow a new subscription for a reference that already has a canceled one, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L396))
+        - [x] Record the user or organization as the subscription reference and grant a new subscription for a reference that already holds a canceled one, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L437))
       - [x] `stripeSubscriptionTableFields.stripeCustomerId` ([test](../../../conformance/stripe-organization-fixture.mjs#L182))
         - [x] Record the billing customer's Stripe ID on the subscription after a signed Checkout completion, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L182))
-      - [ ] `stripeSubscriptionTableFields.stripeSubscriptionId`
+      - [x] `stripeSubscriptionTableFields.stripeSubscriptionId` ([test](../../../conformance/stripe-organization-fixture.mjs#L183))
         - [x] Record the Stripe subscription ID on the organization subscription after a signed Checkout completion, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L183))
       - [x] `stripeSubscriptionTableFields.status` ([test](../../../adapters/sqlstore/subscriptions_test.go#L218))
         - [x] Store a new checkout reservation as incomplete and list it only after the signed completion records the provider status, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L218))
-      - [ ] `stripeSubscriptionTableFields.periodStart`
+      - [x] `stripeSubscriptionTableFields.periodStart` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L407))
         - [x] Store the subscription item's current period start from a signed renewal, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L407))
-      - [ ] `stripeSubscriptionTableFields.periodEnd`
+      - [x] `stripeSubscriptionTableFields.periodEnd` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L408))
         - [x] Store the subscription item's current period end from a signed renewal, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L408))
-      - [ ] `stripeSubscriptionTableFields.cancelAtPeriodEnd`
+      - [x] `stripeSubscriptionTableFields.cancelAtPeriodEnd` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L355))
         - [x] Report a period-end cancellation from a signed update and clear it after restoration through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L355))
       - [x] `stripeSubscriptionTableFields.cancelAt` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L374))
         - [x] Store Stripe's cancel_at as reported, including none, and clear it after restoration on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L374))
-      - [ ] `stripeSubscriptionTableFields.canceledAt`
+      - [x] `stripeSubscriptionTableFields.canceledAt` ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L476))
         - [x] Store the provider's cancellation time after a signed deletion and keep it when a late update arrives on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L309))
         - [x] Record period-end and dated cancellations with their request times from signed updates, clear them when undone, end a subscription through an update, and keep distinct cancellation and end times after deletion, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
         - [x] Store Stripe's cancellation flag and dates from the retrieved subscription on Checkout confirmation, with no end time until Stripe reports one, on three SQL engines ([test](../../../adapters/sqlstore/stripe_return_test.go#L367))
+        - [x] Store the cancellation request time Stripe reports for period-end and dated cancellations from signed updates, clear it when undone, and keep it apart from the end time after deletion, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L476))
       - [x] `stripeSubscriptionTableFields.endedAt` ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
         - [x] Keep the end time from a signed deletion when a later update arrives on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L309))
         - [x] Leave the end time empty until Stripe reports one and store it apart from the cancellation time from an update or a deletion, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
         - [x] Store Stripe's cancellation flag and dates from the retrieved subscription on Checkout confirmation, with no end time until Stripe reports one, on three SQL engines ([test](../../../adapters/sqlstore/stripe_return_test.go#L367))
-      - [ ] `stripeSubscriptionTableFields.seats`
+      - [x] `stripeSubscriptionTableFields.seats` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L283))
         - [x] List the seat count from a signed quantity change through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L283))
-      - [ ] `stripeSubscriptionTableFields.trialStart`
+      - [x] `stripeSubscriptionTableFields.trialStart` ([test](../../../conformance/stripe-organization-fixture.mjs#L438))
         - [x] Record a signed trial and list its start and end fourteen days apart through the public billing client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L438))
-      - [ ] `stripeSubscriptionTableFields.trialEnd`
+      - [x] `stripeSubscriptionTableFields.trialEnd` ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L186))
         - [x] Store the provider's trial end for a new Dashboard trial and keep it after the subscription becomes active on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L186))
-      - [ ] `stripeSubscriptionTableFields.billingInterval`
+      - [x] `stripeSubscriptionTableFields.billingInterval` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L431))
         - [x] List a monthly interval after renewal and a yearly interval after the scheduled annual phase starts, through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L431))
-      - [ ] `stripeSubscriptionTableFields.stripeScheduleId`
+      - [x] `stripeSubscriptionTableFields.stripeScheduleId` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L329))
         - [x] Expose the pending schedule ID after a period-end plan change and clear it after release through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L329))
     - [ ] Customizing the Schema
   - [ ] Options
     - [ ] `stripeClient`
       - [x] Send customer, price, Checkout and subscription requests through the configured Stripe client on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L120))
-    - [ ] `stripeWebhookSecret`
+      - [x] Send a purchase's customer, price and Checkout requests through the Stripe client given in the subscription options, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
+    - [x] `stripeWebhookSecret` ([test](../../../plugins/stripe/stripe_test.go#L74))
       - [x] Accept only deliveries signed with the configured secret and reject missing, altered and stale signatures before any callback runs ([test](../../../plugins/stripe/stripe_test.go#L21))
       - [x] Refuse subscription billing without a signing secret at startup ([test](../../../plugins/stripe/stripe_test.go#L99))
+      - [x] Verify each delivery against the configured signing secret, refusing another secret's, missing, altered and stale signatures, and answer STRIPE_WEBHOOK_SECRET_NOT_FOUND when no secret is set, before any callback runs ([test](../../../plugins/stripe/stripe_test.go#L74))
     - [x] `createCustomerOnSignUp` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
       - [x] Create or link each new user's Stripe customer after sign-up, from HTTP and Go calls, reusing a verified email's unowned match through search or list, and never failing the sign-up, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
     - [x] `onCustomerCreate` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L273))
@@ -461,8 +492,10 @@
       - [x] Merge the host's customer parameters beneath the user's email, name and the plugin's metadata keys, and create nothing when the callback fails or names a connected account, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L235))
     - [ ] `onEvent`
       - [x] Pass each verified event with its raw object to the event callback, keep invalid deliveries away from it and answer a callback error with STRIPE_WEBHOOK_ERROR ([test](../../../plugins/stripe/stripe_test.go#L21))
-    - [ ] `subscription`
+      - [x] Pass each verified event with its raw object to the event callback, keep refused deliveries away from it and answer a callback error with STRIPE_WEBHOOK_ERROR ([test](../../../plugins/stripe/stripe_test.go#L88))
+    - [x] `subscription` ([test](../../../adapters/sqlstore/stripe_options_test.go#L107))
       - [x] Mount checkout, listing and signed webhook reconciliation for configured subscription plans on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L32))
+      - [x] Mount the upgrade, list, cancel, restore and success routes only when subscription options are given, and leave a signed subscription event unreconciled without them, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L107))
     - [x] `organization` ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
       - [x] Create the selected organization's own Stripe customer and bill its checkout to it through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L158))
       - [x] With organization customers enabled, create the organization's customer on its first purchase, copy its rename to that customer and refuse deleting it while Stripe reports a billing subscription, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
@@ -472,6 +505,7 @@
         - [x] Mount the upgrade, list, cancel, restore and success routes only with subscription options, leave the billing portal to portal options, and refuse a store without the Stripe schema at startup, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L27))
       - [ ] `plans`
         - [x] Select a configured plan by name for monthly and annual Checkout and refuse an unknown plan on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L176))
+        - [x] Serve checkout, listing and plan webhooks from plans a host function loads, sell its current price, and answer upgrades and listings with 500 FAILED_TO_FETCH_PLANS and plan webhooks with 500 when it fails, panics or returns no or invalid plans, on three SQL engines ([test](../../../adapters/sqlstore/stripe_loaded_plans_test.go#L203))
       - [x] `requireEmailVerification` ([test](../../../adapters/sqlstore/stripe_options_test.go#L131))
         - [x] Refuse Checkout for an unverified owner when required and continue once the email is verified on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L226))
         - [x] Let an unverified owner reach Checkout by default and, when required, refuse new checkouts and plan changes before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L131))
@@ -580,14 +614,17 @@
       - [ ] Enabling Organization Customer
         - [x] Generate the optional organization customer column with organization and subscription tables on three SQL dialects ([test](../../../conformance/schema.test.mjs#L190))
         - [x] Refuse organization billing at startup without the organization customer column, with or without subscriptions, and start after the schema upgrade keeps existing organizations, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L221))
-      - [ ] Creating Organization Subscriptions
+        - [x] With the organization plugin installed and organization billing enabled, create the organization's own named Stripe customer and bill its checkout to it on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L159))
+      - [x] Creating Organization Subscriptions ([test](../../../conformance/stripe-organization-fixture.mjs#L202))
         - [x] Use the active or selected organization for single-seat checkout and keep its Stripe customer separate from personal accounts ([test](../../../conformance/stripe-organization-fixture.mjs#L154))
         - [x] Recheck membership and active organization around Stripe responses, recover checkout under a different administrator, and refuse ambiguous customer ownership on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_test.go#L27))
         - [x] Buy five organization seats by passing the organization customer type through the browser client while the member's default personal list stays empty ([test](../../../conformance/stripe-organization-fixture.mjs#L154))
+        - [x] Bill the organization only for purchases that pass the organization customer type, and keep a purchase without it on the user's own customer while an organization is active, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L202))
       - [ ] Authorization
         - [x] Recheck membership and active organization around Stripe responses, recover checkout under a different administrator, and refuse ambiguous customer ownership on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_test.go#L27))
         - [x] Recheck organization membership before disclosing cancellation and plan confirmation links or changing a future phase ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L24))
         - [x] Answer upgrade, list, cancel, restore and billing-portal requests for an organization with AUTHORIZE_REFERENCE_REQUIRED before contacting Stripe or reserving a purchase when no policy is configured, and refuse the organization's Checkout return with 401, while personal billing still works, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L314))
+        - [x] Let the host's billing policy decide each organization operation from the member's role and action, refusing an outsider and a list-only finance member's purchase with 403 UNAUTHORIZED before Stripe while allowing that member's listing, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_test.go#L233))
       - [x] Organization Billing Email ([test](../../../conformance/stripe-organization-fixture.mjs#L205))
         - [x] Create the organization customer without an email and never update it during checkout or renewal, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L205))
     - [x] Handling user deletion ([test](../../../adapters/sqlstore/stripe_user_deletion_test.go#L26))
@@ -605,5 +642,5 @@
       - [x] Preserve the granted trial and provider idempotency key after lost responses and across replicas ([test](../../../adapters/sqlstore/stripe_trial_test.go#L81))
       - [ ] How it works:
         - [x] Deny a new trial after an earlier subscription on another plan recorded a trial start or end, while paid or abandoned history stays eligible, on three SQL engines ([test](../../../adapters/sqlstore/stripe_trial_test.go#L51))
-      - [ ] Example scenario:
+      - [x] Example scenario: ([test](../../../conformance/stripe-organization-fixture.mjs#L437))
         - [x] Charge a later plan immediately, with no trial and an active status, after a canceled subscription to another plan used its trial, through the browser client ([test](../../../conformance/stripe-organization-fixture.mjs#L437))

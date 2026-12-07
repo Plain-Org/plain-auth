@@ -14,6 +14,7 @@
   - [ ] `Provider`
     - [x] Accept the four token provider names recorded in the other runtime's fixture as Provider values, and verify with each ([test](../../../plugins/captcha/captcha_test.go#L53))
   - [ ] `BaseCaptchaOptions`
+    - [x] Send the secret key to each of the four token providers for a configured exact route, honor an override address for each, and answer 500 without a provider call when the secret is empty, matching the requests and replies recorded from another runtime ([test](../../../plugins/captcha/captcha_test.go#L53))
     - [x] `secretKey` ([test](../../../plugins/captcha/captcha_test.go#L124))
       - [x] Exercise the configured secretKey in the provider transport contract ([test](../../../plugins/captcha/captcha_test.go#L53))
       - [x] Send the configured secret key in each of the four token providers' verification requests ([test](../../../plugins/captcha/captcha_test.go#L124))

@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Custom session endpoints, types and options
+  - [x] Install the projection on both runtimes and read null before sign-up and the application-defined session after it through the official client ([test](../../../conformance/core.test.mjs#L434))
   - [x] `customSessionClient` ([test](../../../conformance/custom-session-types.mts#L26))
     - [x] Read an application-defined response through the JavaScript projection client on both runtimes ([test](../../../conformance/core.test.mjs#L431))
     - [x] Infer the configured JavaScript response type and reject access to a field the projection omits ([test](../../../conformance/custom-session-types.mts#L26))
@@ -20,6 +21,7 @@
     - [x] Expose deferred refresh state and accept the released query string coercion rules ([test](../../../conformance/custom-session-contract.mjs#L65))
     - [x] Omit disabled flags and suppress renewal on an explicitly non-refreshing native client read ([test](../../../client/session_view_test.go#L185))
     - [x] Project another runtime’s compact browser snapshot and compare it with a fresh deferred session result ([test](../../../conformance/session-cache-compact.mjs#L127))
+    - [x] Compare the projected session endpoint on both runtimes: GET-only access, anonymous null, query coercion, application headers and cookies, renewal, deferred refresh, stale cache cleanup, redacted failures, lookup failure and revoked sessions ([test](../../../conformance/custom-session-contract.mjs#L56))
   - [x] `CustomSessionPluginOptions` ([test](../../../conformance/custom-session-types.mts#L7))
     - [x] Verify that the public options type exposes only the tested device-list setting ([test](../../../conformance/custom-session-types.mts#L7))
     - [x] `shouldMutateListDeviceSessionsEndpoint` ([test](../../../conformance/core.test.mjs#L592))

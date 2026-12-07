@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] One tap endpoints, types and options
+  - [x] The pinned One Tap client signs in to the Go server with a host-issued nonce and a locally signed Google credential, and the server refuses the replayed credential ([test](../../../conformance/core.test.mjs#L690))
   - [ ] `GsiButtonConfiguration`
     - [x] Forward the button size option unchanged to Google's button renderer ([test](../../../conformance/one-tap-browser.test.mjs#L37))
     - [x] Forward the button theme option unchanged to Google's button renderer ([test](../../../conformance/one-tap-browser.test.mjs#L148))
@@ -67,6 +68,7 @@
     - [x] Render a sign-in button in a selector-addressed container without showing the prompt ([test](../../../conformance/one-tap-browser.test.mjs#L139))
     - [x] Retry a dismissed prompt and stop on a later skip, passing it to the notification callback ([test](../../../conformance/one-tap-browser.test.mjs#L114))
     - [x] Clear supported browser selection state only after the server revokes the session ([test](../../../conformance/one-tap-browser.test.mjs#L152))
+    - [x] The pinned One Tap client plugin initializes Google with the host-bound nonce, posts the credential to Go and reads the new session back, and Go retires the guest that was signed in ([test](../../../conformance/core.test.mjs#L668))
   - [ ] `POST /one-tap/callback`
     - [x] Verify Google-issued claims with a local RSA signing key and enforce Workspace ownership ([test](../../../adapters/sqlstore/onetap_test.go#L164))
     - [x] Consume a browser challenge once, including concurrent tokens signed for the same nonce ([test](../../../adapters/sqlstore/onetap_test.go#L179))
@@ -78,6 +80,7 @@
     - [x] Check the exact local mailbox before issuing a session on direct ID-token and One Tap sign-in across all SQL engines ([test](../../../adapters/sqlstore/oauth_verified_email_test.go#L18))
     - [x] Refuse an untrusted callbackURL with 403 ([test](../../../adapters/sqlstore/onetap_test.go#L158))
     - [x] Answer 401 when a new Google subject's email belongs to an existing unlinked account ([test](../../../adapters/sqlstore/onetap_test.go#L206))
+    - [x] Verify the signature, claims, host-bound nonce, origin and callback URL, consume each nonce once under concurrency, apply both sign-up switches and the hosted-domain rule, keep a returning subject after an email change, refuse to link an unverified local account with the same email (401), run the user-info gate and issue the owner's session, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/onetap_test.go#L28))
   - [x] `OneTapOptions` ([test](../../../onetap_test.go#L37))
     - [x] Use the explicitly configured audience for the browser challenge ([test](../../../onetap_test.go#L37))
     - [x] Issue the browser challenge for the Google provider's audience when the plugin sets none ([test](../../../adapters/sqlstore/onetap_test.go#L122))
@@ -94,3 +97,4 @@
 - [ ] One Tap
   - [x] Sign in to Go through the pinned One Tap client with a host-issued nonce and a locally signed Google credential ([test](../../../conformance/core.test.mjs#L683))
   - [x] Complete a stubbed prompt sign-in with the bundled browser module in headless Chrome ([test](../../../conformance/one-tap-browser.test.mjs#L66))
+  - [x] Sign in through the pinned One Tap client with the nonce the host bound, and read the signed-in user back from Go ([test](../../../conformance/core.test.mjs#L684))

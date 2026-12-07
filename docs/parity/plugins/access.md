@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Access endpoints, types and options
+  - [x] Build a catalog and a role and reach the shared allow or deny decision, also checked by the Go tests, for every AND and OR case ([test](../../../conformance/access.test.mjs#L8))
   - [x] `role` ([test](../../../plugins/access/access_test.go#L74))
     - [x] Check all or any requested actions across resources and reject empty or ungranted requests ([test](../../../plugins/access/access_test.go#L13))
     - [x] Compare nested permission decisions with the pinned client using the same test cases ([test](../../../conformance/access.test.mjs#L6))

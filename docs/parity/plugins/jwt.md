@@ -6,9 +6,10 @@
 
 - [ ] JSON Web Tokens endpoints, types and options
   - [x] Publish keys and issue signed tokens on both servers, and reject a token checked against the other server's keys ([test](../../../conformance/core.test.mjs#L460))
-  - [ ] `jwtClient`
+  - [x] `jwtClient` ([test](../../../conformance/core.test.mjs#L464))
     - [x] Read the key set and request a token through the published client against both servers ([test](../../../conformance/core.test.mjs#L438))
     - [x] The Go client reads the key set without a session, is refused a token anonymously and receives one after sign-up ([test](../../../client/jwt_test.go#L49))
+    - [x] Read one public key through the published client configured with the server's key path on both servers, and get 404 from a client left on the default /jwks path ([test](../../../conformance/core.test.mjs#L464))
   - [ ] `signJWT (server API only)`
     - [x] Sign trusted claims with a configured algorithm or a pinned key and keep the operation server-only ([test](../../../adapters/sqlstore/jwt_test.go#L334))
     - [x] Sign with caller-chosen audiences, issue, expiry and not-before times, and verify a multi-audience token ([test](../../../adapters/sqlstore/jwt_test.go#L323))
@@ -19,11 +20,12 @@
     - [x] Publish public keys to anonymous clients at a configured path and serialize concurrent initialization ([test](../../../adapters/sqlstore/jwt_test.go#L97))
     - [x] Retain rotated public keys through the grace interval and remove retired keys from publication ([test](../../../adapters/sqlstore/jwt_test.go#L177))
     - [x] Serve exactly one public key with no private members to an anonymous client of either server ([test](../../../conformance/core.test.mjs#L445))
-  - [ ] `GET /token`
+  - [x] `GET /token` ([test](../../../adapters/sqlstore/jwt_test.go#L78))
     - [x] Require an authenticated session and stop issuing tokens for a revoked session ([test](../../../adapters/sqlstore/jwt_test.go#L224))
     - [x] Verify Ed25519 signatures and configured issuer, audience and expiration independently ([test](../../../adapters/sqlstore/jwt_test.go#L131))
     - [x] Verify service tokens against their issuer’s published keys and reject a different issuer’s keys ([test](../../../conformance/core.test.mjs#L438))
     - [x] Put the signed-in user's profile in the default token, with the user as subject and the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L135))
+    - [x] Refuse an anonymous caller, return {token} to a signed-in session, signed with the current key and carrying the user's email, the user as subject and the configured issuer, audience and lifetime, and refuse the session once revoked, on three SQL engines ([test](../../../adapters/sqlstore/jwt_test.go#L78))
   - [ ] `jwt`
     - [x] Install the plugin with issuer, audience, lifetime, rotation and key-path settings, and serve its key and token routes ([test](../../../adapters/sqlstore/jwt_test.go#L28))
   - [ ] `resolveSigningKey`
@@ -48,9 +50,10 @@
       - [x] Suppress the assertion on session retrieval when requested ([test](../../../adapters/sqlstore/jwt_test.go#L149))
       - [x] By default, send the token header on session retrieval and expose it to browsers; omit it once disabled ([test](../../../adapters/sqlstore/jwt_test.go#L144))
     - [ ] `schema`
-    - [ ] `adapter`
+    - [x] `adapter` ([test](../../../conformance/goapi/jwt_key_store_test.go#L95))
       - [x] Keep signing keys in a host keyring outside the main store, and choose each tenant's keys from the request context for publication, issuance, session headers and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L150))
       - [x] Refuse a pinned key ID from another tenant's keyring and verify host calls only against the caller's tenant ([test](../../../conformance/goapi/jwt_key_store_test.go#L182))
+      - [x] Keep signing keys in a host keyring instead of the main store, generate each tenant's key once, and choose it from the request context for the key route, the token route, the session header, pinned signing and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L95))
   - [ ] `JWKOptions`
     - [x] Generate and independently verify keys for each supported algorithm with the default RSA modulus length ([test](../../../adapters/sqlstore/jwt_test.go#L272))
     - [x] `alg` ([test](../../../adapters/sqlstore/jwt_test.go#L272))
@@ -91,6 +94,7 @@
         - [x] Return a three-part token in the set-auth-jwt header on session retrieval and add it to the exposed headers ([test](../../../adapters/sqlstore/custom_session_test.go#L81))
     - [ ] Verifying the token
       - [x] Verify a service token locally with the published key set, and match its key ID to the published key ([test](../../../conformance/core.test.mjs#L457))
+      - [x] Verify an access token in the same process from the instance's keys without any HTTP request, with the issuer defaulting to the jwt plugin's, fetch keys from the remote key-set address when one is configured, and refuse a verifier with no key source unless it is set up for introspection ([test](../../../conformance/goapi/resource_verifier_test.go#L70))
       - [ ] Example using jose with remote JWKS
         - [x] Verify a token against keys fetched from the key endpoint by the client, with the server URL as issuer and audience ([test](../../../conformance/core.test.mjs#L453))
       - [x] Example with local JWKS ([test](../../../conformance/core.test.mjs#L451))
@@ -98,12 +102,14 @@
     - [ ] OAuth Provider Mode
       - [x] Disable both the browser token endpoint and the session JWT response header while retaining ordinary sessions ([test](../../../conformance/core.test.mjs#L1454))
       - [x] Report a token signed with a published key but carrying no authorized party as inactive at introspection ([test](../../../conformance/oauth-signed-introspection.mjs#L104))
+      - [x] Report a JWT signed with a published key that carries an authorized party and an accepted audience as active at introspection on both servers ([test](../../../conformance/oauth-signed-introspection.mjs#L71))
     - [x] Remote JWKS Url ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L64))
       - [x] Stop serving the local key route, advertise the remote key-set address in authorization-server and OpenID discovery, and keep issuing tokens that verify with the exported keys ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L64))
       - [x] Require an explicit signing algorithm and an absolute HTTPS address, or HTTP on loopback, for a remote key set ([test](../../../plugins/jwt/jwt_test.go#L43))
-    - [ ] Custom JWKS Path
+    - [x] Custom JWKS Path ([test](../../../client/jwt_test.go#L92))
       - [x] Serve the key set at a configured path to anonymous callers ([test](../../../adapters/sqlstore/jwt_test.go#L93))
       - [x] Serve the key set at the default /jwks path to the Go client ([test](../../../client/jwt_test.go#L46))
+      - [x] Serve the key set at a configured path such as /.well-known/jwks.json to the Go client, matching the server's keys, and answer 404 at the default path ([test](../../../client/jwt_test.go#L92))
       - [x] Server Configuration: ([test](../../../conformance/oauth-issuer-metadata.mjs#L96))
         - [x] Advertise a configured key path in discovery and verify issued tokens with keys fetched from it ([test](../../../conformance/oauth-issuer-metadata.mjs#L96))
       - [x] Client Configuration: ([test](../../../conformance/core.test.mjs#L467))
@@ -143,7 +149,7 @@
     - [ ] Algorithm of the Key Pair
       - [x] Generate an EdDSA key on the Ed25519 curve when no algorithm is configured ([test](../../../adapters/sqlstore/jwt_test.go#L97))
       - [x] Issue and independently verify tokens for each configured algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L272))
-      - [ ] EdDSA
+      - [x] EdDSA ([test](../../../adapters/sqlstore/jwt_test.go#L131))
         - [x] Sign with the default EdDSA key and verify the token independently against its published public key ([test](../../../adapters/sqlstore/jwt_test.go#L131))
         - [x] Default Curve ([test](../../../adapters/sqlstore/jwt_test.go#L97))
           - [x] Publish the default signing key as an EdDSA key on the Ed25519 curve ([test](../../../adapters/sqlstore/jwt_test.go#L97))

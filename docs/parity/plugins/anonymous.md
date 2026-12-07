@@ -51,6 +51,7 @@
 - [ ] Anonymous
   - [x] Give a guest a working session without credentials and later upgrade it by sign-up, on both servers with the official client ([test](../../../conformance/core.test.mjs#L808))
   - [ ] Usage
+    - [x] Sign in as a guest with a configured name and email domain, refuse a repeat, roll back a failed link callback on sign-up, transfer the guest on password, email code and magic-link sign-in (deleting it after the password sign-in), wait for a pending second factor, keep the guest on sign-out, delete it on request and refuse deletion for a permanent account or when disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/anonymous_test.go#L33))
     - [x] Sign In Anonymously ([test](../../../conformance/core.test.mjs#L819))
       - [x] Start a guest identity through the browser or native client ([test](../../../conformance/core.test.mjs#L808))
       - [x] Refuse a second guest sign-in from a guest session with ANONYMOUS_USERS_CANNOT_SIGN_IN_AGAIN_ANONYMOUSLY on both servers ([test](../../../conformance/core.test.mjs#L819))
@@ -69,6 +70,7 @@
       - [x] Hand a guest off to the account it signs in to with a phone code and remove the guest, on the memory and SQL stores ([test](../../../adapters/sqlstore/anonymous_test.go#L344))
       - [x] Transfer guest records in the callback and delete the guest when it signs in with a password ([test](../../../adapters/sqlstore/anonymous_test.go#L163))
       - [x] Hand a guest off to the account it signs in to with a phone number and password, and remove the guest, on the memory and SQL stores ([test](../../../adapters/sqlstore/anonymous_test.go#L390))
+      - [x] Run the link callback in the sign-in transaction, roll back a failed callback on sign-up, transfer the guest after password, email code and magic-link sign-in (deleting it after the password sign-in), transfer only after a pending second factor completes and never after sign-out, and keep the guest when deletion is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/anonymous_test.go#L150))
     - [x] Delete Anonymous User ([test](../../../adapters/sqlstore/anonymous_test.go#L172))
       - [x] Distinguish guest deletion from sign-out ([test](../../../adapters/sqlstore/anonymous_test.go#L178))
       - [x] Delete the signed-in guest so that it has no session and no user row ([test](../../../adapters/sqlstore/anonymous_test.go#L172))

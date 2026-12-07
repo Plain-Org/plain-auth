@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Magic link endpoints, types and options
+  - [x] Request links with the official client, deliver them to the host sender, redeem them by navigation and refuse a replay, under open and closed registration, on the Go memory and SQL stores and the other runtime ([test](../../../conformance/magic-link-delivery.mjs#L20))
   - [x] `magicLinkClient` ([test](../../../conformance/magic-link-delivery.mjs#L62))
     - [x] Redeem first and returning links, acquire the same session through the client and send repeat attempts to the configured error destination ([test](../../../conformance/magic-link-delivery.mjs#L62))
   - [x] `POST /sign-in/magic-link` ([test](../../../conformance/magic-link-delivery.mjs#L31))
@@ -57,6 +58,7 @@
 - [ ] Magic link
   - [x] Request a link by email, read it from the host sender and sign in by following it, on the Go memory and SQL stores and the other runtime ([test](../../../conformance/magic-link-delivery.mjs#L7))
   - [ ] Usage
+    - [x] Request links with every body field, follow them to the new-user, return and error destinations, and verify one through the client for the session it then reads, on the Go memory and SQL stores and the other runtime ([test](../../../conformance/magic-link-delivery.mjs#L69))
     - [x] Sign In with Magic Link ([test](../../../conformance/magic-link-delivery.mjs#L31))
       - [x] Deliver an opaque login link, browser locale and application metadata on the released client with both open and closed registration ([test](../../../conformance/magic-link-delivery.mjs#L31))
       - [x] `POST /sign-in/magic-link` ([test](../../../conformance/magic-link-delivery.mjs#L31))

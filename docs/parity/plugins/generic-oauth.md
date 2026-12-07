@@ -8,27 +8,31 @@
   - [ ] `BaseOAuthProviderOptions`
     - [ ] `clientId`
       - [x] For every catalog provider, the client ID passed to New reaches the token exchange through /sign-in/social and /callback requests ([test](../../../providers/catalog_test.go#L79))
+      - [x] Send the client ID given to each profile preset in its code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [ ] `clientSecret`
       - [x] For every catalog provider, the client secret passed to New is sent in the token exchange, by basic auth or form fields as the provider requires ([test](../../../providers/catalog_test.go#L80))
+      - [x] Send the client secret given to each profile preset in its code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [x] `tokenEndpointAuth` ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
       - [x] TokenEndpointAuth on a hand-configured OAuthProvider selects Basic, form secret, a public client, a private_key_jwt assertion or a custom authentication for the code exchange and refresh, and a Method overrides the preset's own AuthStyle ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
     - [ ] `scopes`
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
       - [x] For every catalog provider, the authorization URL carries exactly the provider's default scopes, including none ([test](../../../providers/catalog_test.go#L164))
-    - [ ] `redirectURI`
+      - [x] Replace a preset's default scopes with the configured list in sign-in and link authorization requests ([test](../../../conformance/goapi/provider_contract_test.go#L68))
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange ([test](../../../providers/profile_presets_test.go#L67))
     - [x] `endSessionEndpoint` ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
       - [x] OpenIDConnect discovery, as used by the Auth0, Keycloak and Okta presets, sets EndSessionEndpoint from the issuer's end_session_endpoint ([test](../../../providers/enterprise_oidc_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL, to the end-session endpoint with client ID and state, and refuse an untrusted one ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
-    - [ ] `pkce`
+    - [x] `pkce` ([test](../../../providers/catalog_test.go#L179))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
       - [x] A hand-built provider sends an S256 code challenge and a nonce by default, and the token request carries the matching verifier ([test](../../../conformance/goapi/oauth_test.go#L31))
-    - [ ] `disableImplicitSignUp`
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [ ] `disableSignUp`
       - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
@@ -44,59 +48,70 @@
       - [x] Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request ([test](../../../providers/enterprise_oidc_test.go#L129))
     - [ ] `clientId`
       - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L51))
+      - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client ID by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L48))
     - [ ] `clientSecret`
       - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L51))
+      - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L48))
     - [ ] `tokenEndpointAuth`
       - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
     - [ ] `scopes`
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L95))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
-    - [ ] `redirectURI`
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, the Auth0, Keycloak and Okta presets exchange the code with redirect_uri https://app.example/identity/callback/<provider> ([test](../../../providers/enterprise_oidc_test.go#L49))
     - [ ] `endSessionEndpoint`
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
       - [x] Discovery sets EndSessionEndpoint from the issuer's end_session_endpoint for the Auth0, Keycloak and Okta presets ([test](../../../providers/enterprise_oidc_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+      - [x] Take the provider logout URL from an enterprise preset's discovery document, Auth0 included ([test](../../../providers/enterprise_oidc_test.go#L70))
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL, to the end-session endpoint with client ID and state, and refuse an untrusted one ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
     - [ ] `pkce`
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L95))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
-    - [ ] `disableImplicitSignUp`
+      - [x] Verify the S256 code verifier from an enterprise preset's authorization, Auth0 included, at the token endpoint ([test](../../../providers/enterprise_oidc_test.go#L50))
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [ ] `disableSignUp`
       - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
     - [x] `overrideUserInfo` ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] With profile override on, a returning sign-in through either server updates the name, email, image and writable mapped fields, keeps fields marked not writable, and takes the provider's verification status for a changed email ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] With profile override off, a returning sign-in through either server keeps the mapped user fields stored at registration ([test](../../../conformance/social-user-fields.mjs#L110))
-  - [ ] `auth0`
+  - [x] `auth0` ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Discover a configured Auth0 tenant and authenticate with a signed ID token at a custom mount ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Match the Auth0 tenant discovery location and default scopes with the published preset ([test](../../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] `GumroadOptions`
     - [ ] `clientId`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
+      - [x] Send the configured client ID and secret in each profile preset's code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [ ] `clientSecret`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
+      - [x] Send the configured client ID and secret in each profile preset's code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [x] `tokenEndpointAuth` ([test](../../../providers/profile_presets_test.go#L32))
       - [x] The preset's own code exchange authenticates the way TokenEndpointAuth.Method says, such as HTTP Basic instead of its form secret, in a full browser sign-in; the refresh uses the same client authentication ([test](../../../providers/profile_presets_test.go#L32))
     - [ ] `scopes`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
-    - [ ] `redirectURI`
+      - [x] Request each profile preset's default scopes in the authorization URL ([test](../../../providers/profile_presets_test.go#L125))
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange ([test](../../../providers/profile_presets_test.go#L67))
-    - [ ] `endSessionEndpoint`
+    - [x] `endSessionEndpoint` ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+      - [x] Send the signed-out user to the configured end-session endpoint, keeping its query and adding the ID token hint, state and client ID ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL, to the end-session endpoint with client ID and state, and refuse an untrusted one ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
     - [ ] `pkce`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
-    - [ ] `disableImplicitSignUp`
+      - [x] Send an S256 code challenge in each profile preset's authorization URL and check the matching verifier in its code exchange ([test](../../../providers/profile_presets_test.go#L125))
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [ ] `disableSignUp`
       - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
@@ -106,32 +121,39 @@
   - [ ] `gumroad`
     - [x] Complete authorization-code sign-in, bind the provider subject and read the linked account profile ([test](../../../providers/profile_presets_test.go#L32))
     - [x] Compare default scopes, authenticated profile fields and subject with the published provider preset ([test](../../../conformance/profile-presets.test.mjs#L6))
+    - [x] Refuse an empty access token or an empty Gumroad profile, and return a successful Gumroad profile that has only a user ID with that subject and no email ([test](../../../providers/profile_presets_test.go#L162))
   - [ ] `HubSpotOptions`
     - [ ] `scopes`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
+      - [x] Request each profile preset's default scopes in the authorization URL ([test](../../../providers/profile_presets_test.go#L125))
     - [ ] `clientId`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
       - [x] HubSpot posts the configured client ID and secret with the access token to token introspection ([test](../../../providers/profile_presets_test.go#L93))
       - [x] An introspected HubSpot token issued to a different client is rejected ([test](../../../providers/profile_presets_test.go#L206))
+      - [x] Send the configured client ID and secret in each profile preset's code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [ ] `clientSecret`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
       - [x] HubSpot posts the configured client ID and secret with the access token to token introspection ([test](../../../providers/profile_presets_test.go#L93))
+      - [x] Send the configured client ID and secret in each profile preset's code exchange, as form fields or by HTTP Basic when TokenEndpointAuth chooses it ([test](../../../providers/profile_presets_test.go#L76))
     - [x] `tokenEndpointAuth` ([test](../../../providers/profile_presets_test.go#L32))
       - [x] The preset's own code exchange authenticates the way TokenEndpointAuth.Method says, such as HTTP Basic instead of its form secret, in a full browser sign-in; the refresh uses the same client authentication ([test](../../../providers/profile_presets_test.go#L32))
-    - [ ] `redirectURI`
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange ([test](../../../providers/profile_presets_test.go#L67))
-    - [ ] `endSessionEndpoint`
+    - [x] `endSessionEndpoint` ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+      - [x] Send the signed-out user to the configured end-session endpoint, keeping its query and adding the ID token hint, state and client ID ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL, to the end-session endpoint with client ID and state, and refuse an untrusted one ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
     - [ ] `pkce`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
-    - [ ] `disableImplicitSignUp`
+      - [x] Send an S256 code challenge in each profile preset's authorization URL and check the matching verifier in its code exchange ([test](../../../providers/profile_presets_test.go#L125))
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [ ] `disableSignUp`
       - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
@@ -142,40 +164,46 @@
     - [x] Complete authorization-code sign-in, bind the provider subject and read the linked account profile ([test](../../../providers/profile_presets_test.go#L32))
     - [x] Compare default scopes, authenticated profile fields and subject with the published provider preset ([test](../../../conformance/profile-presets.test.mjs#L6))
     - [x] Validate the introspected token’s registered client, active status and access-token use ([test](../../../providers/profile_presets_test.go#L193))
+    - [x] Refuse an empty access token or a HubSpot introspection without a user ID, and return a profile without an email without one ([test](../../../providers/profile_presets_test.go#L173))
   - [ ] `KeycloakOptions`
-    - [ ] `issuer`
+    - [x] `issuer` ([test](../../../providers/enterprise_oidc_test.go#L23))
       - [x] Build the Keycloak preset from a realm issuer with a trailing slash, discover its endpoints under that realm and complete a verified sign-in ([test](../../../providers/enterprise_oidc_test.go#L23))
       - [x] Reject a Keycloak issuer that lacks an HTTPS scheme or carries a fragment or query, before any discovery request ([test](../../../providers/enterprise_oidc_test.go#L134))
     - [ ] `clientId`
       - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L51))
+      - [x] Authenticate the Keycloak preset's code exchange with the configured client ID by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L48))
     - [ ] `clientSecret`
       - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L51))
+      - [x] Authenticate the Keycloak preset's code exchange with the configured client secret by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L48))
     - [ ] `tokenEndpointAuth`
       - [x] The preset keeps the standard token requests, so a TokenEndpointAuth method applies as on any provider; not yet exercised against this preset ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
     - [ ] `scopes`
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L95))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
-    - [ ] `redirectURI`
+      - [x] Request openid, profile and email by default for the Keycloak preset at its discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L94))
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, the Auth0, Keycloak and Okta presets exchange the code with redirect_uri https://app.example/identity/callback/<provider> ([test](../../../providers/enterprise_oidc_test.go#L49))
     - [ ] `endSessionEndpoint`
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
       - [x] Discovery sets EndSessionEndpoint from the issuer's end_session_endpoint for the Auth0, Keycloak and Okta presets ([test](../../../providers/enterprise_oidc_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL in its place, to the end-session endpoint, and refuse an untrusted callback URL ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
     - [ ] `pkce`
       - [x] The Auth0, Keycloak and Okta presets request openid profile email with a nonce and an S256 code challenge at the discovered authorization endpoint ([test](../../../providers/enterprise_oidc_test.go#L95))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
-    - [ ] `disableImplicitSignUp`
+      - [x] Verify the S256 code verifier from the Keycloak preset's authorization at the token endpoint ([test](../../../providers/enterprise_oidc_test.go#L50))
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [ ] `disableSignUp`
       - [x] A provider with DisableSignUp declines new-account creation even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
     - [x] `overrideUserInfo` ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] With profile override on, a returning sign-in through either server updates the name, email, image and writable mapped fields, keeps fields marked not writable, and takes the provider's verification status for a changed email ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] With profile override off, a returning sign-in through either server keeps the mapped user fields stored at registration ([test](../../../conformance/social-user-fields.mjs#L110))
-  - [ ] `keycloak`
+  - [x] `keycloak` ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Discover a configured Keycloak realm and authenticate with a signed ID token at a custom mount ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Match the Keycloak realm discovery location and default scopes with the published preset ([test](../../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] `LineOptions`
@@ -183,26 +211,31 @@
       - [x] Two LINE channels under their own keys keep their own client IDs, secrets, callbacks and account namespaces: a LINE user ID is a separate account per key, the same unverified email at a second key answers account_not_linked, a state from one key fails at the other's callback, and a direct ID token works only at its own channel's key ([test](../../../providers/line_test.go#L234))
     - [ ] `clientId`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
+      - [x] Send the configured LINE channel ID with the secret as form fields in the code exchange, with the callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L76))
     - [ ] `clientSecret`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets post the configured client ID and secret with the code, callback redirect URI and PKCE verifier ([test](../../../providers/profile_presets_test.go#L77))
+      - [x] Send the configured LINE channel secret with the channel ID as form fields in the code exchange ([test](../../../providers/profile_presets_test.go#L76))
     - [x] `tokenEndpointAuth` ([test](../../../providers/profile_presets_test.go#L32))
       - [x] The preset's own code exchange authenticates the way TokenEndpointAuth.Method says, such as HTTP Basic instead of its form secret, in a full browser sign-in; the refresh uses the same client authentication ([test](../../../providers/profile_presets_test.go#L32))
     - [ ] `scopes`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] On both servers, a provider configured with the scope profile sends exactly that scope when the sign-in request adds none ([test](../../../conformance/social-signup.mjs#L60))
-    - [ ] `redirectURI`
+      - [x] Request the LINE preset's default scopes openid profile email in the authorization URL ([test](../../../providers/profile_presets_test.go#L125))
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] A provider's Config.RedirectURL replaces the callback route in the authorization request and the code exchange, an application route forwards it to the callback, and a relative or non-HTTP URL is refused ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L22))
       - [x] With BasePath /identity, each profile preset sends https://app.example/identity/callback/<provider> as redirect_uri in the authorization URL and the code exchange ([test](../../../providers/profile_presets_test.go#L67))
     - [ ] `endSessionEndpoint`
       - [x] Provider sign-out revokes the local session and returns the configured EndSessionEndpoint with its own query, the ID token hint, state, client ID and post-logout return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L71))
-    - [ ] `postLogoutRedirectURI`
+    - [x] `postLogoutRedirectURI` ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] With PostLogoutRedirectURI /bye, provider sign-out sends the absolute /bye return URI, and a callbackURL in the request replaces it ([test](../../../conformance/goapi/oauth_logout_test.go#L56))
+      - [x] Send the configured post-logout return URI, resolved against the base URL, or the sign-out's own callback URL in its place, to the end-session endpoint, and refuse an untrusted callback URL ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
     - [x] `disableProviderLogout` ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
       - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
     - [ ] `pkce`
       - [x] The Gumroad, HubSpot, LINE, Patreon, Slack and Yandex presets send their default scopes, the callback redirect URI and an S256 challenge in the authorization URL ([test](../../../providers/profile_presets_test.go#L126))
       - [x] For every catalog provider, the authorization URL carries a code challenge exactly when the provider uses PKCE, and providers built with DisablePKCE send none ([test](../../../providers/catalog_test.go#L179))
-    - [ ] `disableImplicitSignUp`
+      - [x] Send an S256 code challenge in the LINE preset's authorization URL and verify its verifier in the code exchange ([test](../../../providers/profile_presets_test.go#L125))
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
       - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, and created when it is, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L118))
     - [x] `disableSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
       - [x] Decline a new account from a provider with sign-up disabled even when sign-up is requested, in browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L132))
@@ -221,6 +254,7 @@
       - [x] Reject a signed identity without an object ID, from another tenant or for another audience ([test](../../../providers/entra_test.go#L93))
     - [ ] `clientId`
       - [x] Reject an Entra ID token issued for an audience other than the configured client ID ([test](../../../providers/entra_test.go#L93))
+      - [x] Send the configured client ID with the secret, by HTTP Basic or form fields, to the tenant's token endpoint in the Entra code exchange ([test](../../../providers/entra_test.go#L126))
     - [x] `clientSecret` ([test](../../../providers/entra_test.go#L111))
       - [x] Send the configured client secret to the tenant's token endpoint in the code exchange ([test](../../../providers/entra_test.go#L111))
     - [x] `tokenEndpointAuth` ([test](../../../providers/microsoft_test.go#L247))
@@ -283,7 +317,7 @@
     - [x] `overrideUserInfo` ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] Refresh a returning profile with either server, preserve protected fields and use the new mailbox verification status ([test](../../../conformance/social-user-fields.mjs#L145))
       - [x] Apply the provider profile-update policy on direct sign-in, Google One Tap and permitted automatic links across three SQL engines ([test](../../../adapters/sqlstore/oauth_profile_sync_test.go#L16))
-  - [ ] `okta`
+  - [x] `okta` ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Discover a configured Okta organization or custom authorization server and authenticate with a signed ID token at a custom mount ([test](../../../providers/enterprise_oidc_test.go#L23))
     - [x] Match the Okta organization or custom authorization server discovery location and default scopes with the published preset ([test](../../../conformance/enterprise-oidc.test.mjs#L6))
   - [ ] `PatreonOptions`
@@ -318,6 +352,7 @@
   - [ ] `patreon`
     - [x] Complete authorization-code sign-in, bind the provider subject and read the linked account profile ([test](../../../providers/profile_presets_test.go#L32))
     - [x] Compare default scopes, authenticated profile fields and subject with the published provider preset ([test](../../../conformance/profile-presets.test.mjs#L6))
+    - [x] Refuse an empty access token or a Patreon identity without a user ID, and return a profile without an email without one ([test](../../../providers/profile_presets_test.go#L173))
   - [ ] `SlackOptions`
     - [x] `clientId` ([test](../../../providers/profile_presets_test.go#L76))
       - [x] Send the configured client ID and secret as form fields in each profile preset's code exchange ([test](../../../providers/profile_presets_test.go#L76))
@@ -350,6 +385,7 @@
   - [ ] `slack`
     - [x] Complete authorization-code sign-in, bind the provider subject and read the linked account profile ([test](../../../providers/profile_presets_test.go#L32))
     - [x] Compare default scopes, authenticated profile fields and subject with the published provider preset ([test](../../../conformance/profile-presets.test.mjs#L6))
+    - [x] Refuse an empty access token or a Slack UserInfo without a subject, and return a profile without an email without one ([test](../../../providers/profile_presets_test.go#L173))
   - [ ] `YandexOptions`
     - [x] `clientId` ([test](../../../providers/profile_presets_test.go#L76))
       - [x] Send the configured client ID and secret as form fields in each profile preset's code exchange ([test](../../../providers/profile_presets_test.go#L76))
@@ -384,12 +420,14 @@
     - [x] Compare default scopes, authenticated profile fields and subject with the published provider preset ([test](../../../conformance/profile-presets.test.mjs#L6))
     - [x] Refuse an empty token or a profile without a subject, and a Yandex profile without an email ([test](../../../providers/profile_presets_test.go#L162))
   - [ ] `GenericOAuthConfig`
-    - [ ] `providerId`
+    - [x] `providerId` ([test](../../../providers/line_test.go#L268))
       - [x] Build the authorization and code-exchange callback from the provider's registered key under the auth mount ([test](../../../providers/profile_presets_test.go#L125))
+      - [x] Each SocialProviders key names its provider: the sign-in selects it, the authorization and code exchange use its callback route, the linked account stores the key as its provider ID, and a state from one key fails at another key's callback ([test](../../../providers/line_test.go#L268))
     - [x] `name` ([test](../../../conformance/goapi/oauth_provider_options_test.go#L163))
       - [x] A provider's Name defaults to its SocialProviders key and OAuthProviderName returns it ([test](../../../conformance/goapi/oauth_provider_options_test.go#L163))
     - [ ] `accountSubject`
       - [x] Store the subject each profile preset reads from its id or sub field as the linked account ID ([test](../../../providers/profile_presets_test.go#L154))
+      - [x] A hand-configured provider names the account by the profile's id, a numeric id as its string, or an ID token's id claim over its sub, and a profile with only sub fails the sign-in ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L157))
     - [ ] `discoveryUrl`
       - [x] Read the authorization, token, key and end-session endpoints from issuer discovery, sign in with a verified ID token and reject another issuer's token ([test](../../../providers/enterprise_oidc_test.go#L23))
       - [x] Accept a direct ID token verified against discovered keys once, and reject a reused token or a mismatched nonce ([test](../../../providers/oidc_test.go#L23))
@@ -419,27 +457,30 @@
     - [ ] `scopes`
       - [x] Request only the configured scopes on sign-in and link authorization URLs, replacing a preset's defaults ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Request each catalog provider's configured scopes on the authorization URL, and no scope for providers configured without any ([test](../../../providers/catalog_test.go#L163))
-    - [ ] `redirectURI`
+    - [x] `redirectURI` ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
       - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
-    - [ ] `responseType`
+    - [x] `responseType` ([test](../../../providers/apple_microsoft_test.go#L116))
       - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
-    - [ ] `responseMode`
+      - [x] A provider's AuthorizationParams response_type, code id_token for the Apple preset, replaces the default code in the authorization URL and sign-in still completes ([test](../../../providers/apple_microsoft_test.go#L116))
+    - [x] `responseMode` ([test](../../../providers/apple_microsoft_test.go#L40))
       - [x] Send response_mode=form_post for the Apple preset and complete sign-in from the provider's cross-site form POST callback ([test](../../../providers/apple_microsoft_test.go#L40))
-    - [ ] `prompt`
+    - [x] `prompt` ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Send the configured prompt value on sign-in and link authorization URLs ([test](../../../conformance/goapi/provider_contract_test.go#L67))
-    - [ ] `pkce`
+    - [x] `pkce` ([test](../../../providers/catalog_test.go#L179))
       - [x] Send an S256 code challenge and a nonce on a hand-configured provider's authorization request ([test](../../../conformance/goapi/oauth_test.go#L30))
       - [x] Omit the code challenge for catalog providers configured without PKCE and send it for the others ([test](../../../providers/catalog_test.go#L179))
     - [x] `accessType` ([test](../../../conformance/goapi/oauth_provider_options_test.go#L61))
       - [x] AccessType is sent as access_type on sign-in and link authorization URLs, and AuthorizationParams override it ([test](../../../conformance/goapi/oauth_provider_options_test.go#L61))
     - [x] `accessTokenExpiresIn` ([test](../../../conformance/goapi/oauth_provider_options_test.go#L103))
       - [x] DefaultAccessTokenLifetime gives a token without expires_in an expiry on the code exchange and refresh, a provider's expires_in wins, no default leaves it unset, and a negative default is refused ([test](../../../conformance/goapi/oauth_provider_options_test.go#L103))
-    - [ ] `getToken`
+    - [x] `getToken` ([test](../../../providers/catalog_test.go#L75))
       - [x] Complete browser sign-in through a provider's own code exchange function instead of a token endpoint request ([test](../../../conformance/goapi/oauth_signup_test.go#L38))
       - [x] Pass the callback's device ID to the VK provider's own code exchange ([test](../../../providers/catalog_test.go#L76))
-    - [ ] `getUserInfo`
+      - [x] The VK preset's own code exchange function replaces the standard request and passes on the callback's code, the callback redirect URI, the matching PKCE verifier and the callback's device ID, and the sign-in completes ([test](../../../providers/catalog_test.go#L75))
+    - [x] `getUserInfo` ([test](../../../providers/preset_cases_test.go#L143))
       - [x] Sign in with the profile a hand-configured provider's own profile function reads from its user-info endpoint ([test](../../../conformance/goapi/oauth_test.go#L177))
+      - [x] A provider's own profile function decides the signed-in profile: a replaced profile function's result signs the user in, and a profile function that fails sends the browser to the error callback with unable_to_get_user_info and no session ([test](../../../providers/preset_cases_test.go#L143))
     - [ ] `mapProfileToUser`
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
     - [ ] `authorizationUrlParams`
@@ -449,7 +490,7 @@
       - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
     - [x] `refreshTokenParams` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
       - [x] RefreshParams adds fields to each refresh from the triggering request's headers and the owner, runs before the account is locked so it can read the store, nil adds nothing, a redirect_uri is sent, a server call gets nil headers, an error or a field the refresh or client authentication sets fails the refresh without calling the provider (deviation: refused instead of overwritten), and New refuses it with Refresh ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
-    - [ ] `disableImplicitSignUp`
+    - [x] `disableImplicitSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L117))
       - [x] Refuse a first-time account without requestSignUp, create it with requestSignUp and sign a returning user in, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L117))
     - [ ] `disableSignUp`
       - [x] Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L131))
@@ -469,35 +510,39 @@
     - [x] `disableIdTokenNonceBinding` ([test](../../../providers/oidc_test.go#L166))
       - [x] DisableNonceBinding sends no nonce on browser sign-in and accepts an ID token without one, while the default refuses it (deviation: a directly submitted ID token still needs its nonce) ([test](../../../providers/oidc_test.go#L166))
   - [ ] `GenericOAuthOptions`
-    - [ ] `config`
+    - [x] `config` ([test](../../../conformance/goapi/oauth_signup_test.go#L54))
       - [x] Register three hand-configured providers in one SocialProviders map and apply each one's own sign-up and ID-token settings ([test](../../../conformance/goapi/oauth_signup_test.go#L54))
+      - [x] Three hand-configured providers registered in one SocialProviders map each apply their own sign-up and ID-token settings ([test](../../../conformance/goapi/oauth_signup_test.go#L54))
   - [ ] `GenericOAuthUserInfo`
     - [x] Return each catalog provider's profile object, as that provider defines it, from account-info for the linked account ([test](../../../providers/catalog_test.go#L241))
     - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
+    - [x] A raw provider profile's numeric id names the account, its email, string email_verified, name and picture become user fields and its other keys stay in the account data account-info returns; an ID token's id claim names the account in place of its sub, and a profile with only a sub is refused ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L114))
 
 ## Generic OAuth
 
 - [ ] Generic OAuth
   - [ ] When to Use This Plugin
     - [ ] Customization Options
-      - [ ] Provider uses non-standard token exchange (GET, custom params)
+      - [x] Provider uses non-standard token exchange (GET, custom params) ([test](../../../providers/catalog_test.go#L66))
         - [x] Exchange WeChat codes with a GET request carrying appid and secret through the provider's own exchange function ([test](../../../providers/catalog_test.go#L66))
-      - [ ] Provider returns a non-standard user profile
+      - [x] Provider returns a non-standard user profile ([test](../../../providers/catalog_test.go#L214))
         - [x] Map each catalog provider's own profile response to the user's email, verification status, name and image ([test](../../../providers/catalog_test.go#L214))
+        - [x] Each catalog provider's own profile function maps that provider's response shape to the user's email, verification status, name and image through a real sign-in ([test](../../../providers/catalog_test.go#L214))
       - [ ] You need to map profile fields to your user model
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
-      - [ ] Provider requires extra authorization parameters
+      - [x] Provider requires extra authorization parameters ([test](../../../conformance/goapi/provider_contract_test.go#L67))
         - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
       - [x] Provider requires extra token parameters ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
         - [x] A provider that needs extra token parameters gets them on the code exchange through TokenParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] Provider requires custom HTTP headers ([test](../../../providers/oidc_test.go#L166))
         - [x] Token endpoint headers through TokenHeaders ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
         - [x] A provider built by OpenIDConnectWithOptions gets custom headers on discovery and same-origin signing keys through DiscoveryHeaders, never on its token request or keys on another origin, and on its token request through TokenHeaders, which stay off the signing keys ([test](../../../providers/oidc_test.go#L166))
-      - [ ] Provider does not support OIDC discovery
+      - [x] Provider does not support OIDC discovery ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L94))
         - [x] Sign in through a provider configured with explicit authorization and token endpoints and its own profile function ([test](../../../conformance/goapi/oauth_test.go#L21))
+        - [x] A provider configured with explicit authorization, token and user-info endpoints signs in through all three, calling the user-info endpoint with the access token from the token endpoint ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L94))
       - [ ] Provider uses a non-standard immutable user identifier
         - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
-      - [ ] Provider rejects PKCE
+      - [x] Provider rejects PKCE ([test](../../../providers/catalog_test.go#L179))
         - [x] Omit the code challenge for catalog providers configured without PKCE and send it for the others ([test](../../../providers/catalog_test.go#L179))
   - [ ] Usage
     - [ ] Sign In
@@ -506,8 +551,9 @@
     - [ ] Sign In with an ID Token
       - [x] Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch ([test](../../../providers/oidc_test.go#L23))
       - [x] Answer USER_EMAIL_NOT_FOUND for a verified ID token without an email and INVALID_TOKEN for a refused one, without a session ([test](../../../conformance/goapi/provider_contract_test.go#L70))
-    - [ ] Link Account
+    - [x] Link Account ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L158))
       - [x] Link a provider through /link-social from a live session, and fail the link when that session was revoked or signed out ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L22))
+      - [x] A signed-in user links a hand-configured provider through /link-social and returns to callbackURL with the provider account added and no new session ([test](../../../adapters/sqlstore/oauth_link_session_test.go#L158))
     - [ ] Handle OAuth Callback
       - [x] Return from the provider to the mounted callback route for the registered provider name ([test](../../../conformance/goapi/oauth_test.go#L141))
   - [ ] Validate OAuth User Info
@@ -520,7 +566,7 @@
   - [ ] Configuration
     - [ ] Manual Configuration
     - [ ] Other Provider Configurations
-      - [ ] providerId
+      - [x] providerId ([test](../../../conformance/goapi/oauth_test.go#L141))
         - [x] Return the browser to the callback route named by the provider's SocialProviders key ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [ ] accountSubject
         - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
@@ -532,44 +578,52 @@
         - [x] Discovery that cannot verify ID tokens is refused when the provider is built ([test](../../../providers/oidc_test.go#L129))
       - [x] disableIdTokenNonceBinding ([test](../../../providers/oidc_test.go#L166))
         - [x] DisableNonceBinding sends no nonce on browser sign-in and accepts an ID token without one, while the default refuses it (deviation: a directly submitted ID token still needs its nonce) ([test](../../../providers/oidc_test.go#L166))
-      - [ ] authorizationUrl
+      - [x] authorizationUrl ([test](../../../conformance/goapi/oauth_test.go#L30))
         - [x] Send a hand-configured provider's sign-in to its configured authorization endpoint with state, nonce and an S256 challenge ([test](../../../conformance/goapi/oauth_test.go#L30))
-      - [ ] tokenUrl
+      - [x] tokenUrl ([test](../../../conformance/goapi/oauth_test.go#L54))
         - [x] Exchange the code at a hand-configured provider's token endpoint with the matching redirect URI and PKCE verifier ([test](../../../conformance/goapi/oauth_test.go#L54))
+        - [x] The code is exchanged at the configured token endpoint with the authorized redirect URI and the matching PKCE verifier ([test](../../../conformance/goapi/oauth_test.go#L54))
       - [x] userInfoUrl ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
         - [x] UserInfoURL reads a hand-configured provider's profile from that endpoint with the access token, or from a token-endpoint ID token naming a subject and an email, whose id claim names the account when it has one; a numeric id becomes the subject, the whole profile is the account data, a profile without an id, an error status or no email fails the sign-in, and New refuses an insecure endpoint or one alongside Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
-      - [ ] endSessionEndpoint
+      - [x] endSessionEndpoint ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
         - [x] Send provider sign-out to a configured end-session endpoint, keeping its own query parameters ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
         - [x] Read the end-session endpoint from the issuer's discovery document ([test](../../../providers/enterprise_oidc_test.go#L71))
-      - [ ] postLogoutRedirectURI
+        - [x] Sign-out sends the user to the configured end-session endpoint, keeping its own query and adding the ID token hint, state, client ID and return URI ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
+      - [x] postLogoutRedirectURI ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
         - [x] Send the provider's configured post-logout return URI when sign-out names no callback, and the requested one when it does ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
+        - [x] The configured post-logout return URI is sent when sign-out names no callback, the requested one when it does, and an untrusted one is refused ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
       - [x] disableProviderLogout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
         - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../../conformance/goapi/oauth_logout_test.go#L87))
-      - [ ] clientId
+      - [x] clientId ([test](../../../providers/catalog_test.go#L79))
         - [x] Send the configured client ID and secret with the authorization-code grant at each catalog provider's token endpoint ([test](../../../providers/catalog_test.go#L80))
-      - [ ] clientSecret
+        - [x] Every catalog provider's code exchange sends the configured client ID, as client_id, the HTTP Basic user, WeChat's appid or TikTok's client_key, through real sign-in and callback requests ([test](../../../providers/catalog_test.go#L79))
+      - [x] clientSecret ([test](../../../providers/catalog_test.go#L80))
         - [x] Send the configured client ID and secret with the authorization-code grant at each catalog provider's token endpoint ([test](../../../providers/catalog_test.go#L80))
       - [x] tokenEndpointAuth ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
         - [x] TokenEndpointAuth on a hand-configured OAuthProvider selects Basic, form secret, a public client, a private_key_jwt assertion or a custom authentication for the code exchange and refresh, and a Method overrides the preset's own AuthStyle ([test](../../../conformance/goapi/oauth_token_auth_test.go#L159))
-      - [ ] scopes
+      - [x] scopes ([test](../../../providers/catalog_test.go#L163))
         - [x] Request only the configured scopes on sign-in and link authorization URLs, replacing a preset's defaults ([test](../../../conformance/goapi/provider_contract_test.go#L67))
+        - [x] Each catalog provider's authorization URL requests exactly its configured scopes, such as email and public_profile together, and none when it has none ([test](../../../providers/catalog_test.go#L163))
       - [ ] redirectURI
         - [x] Return the browser from the provider to the mounted callback route for the registered provider name by default ([test](../../../conformance/goapi/oauth_test.go#L141))
         - [x] Send a configured redirect URL in both the authorization request and the code exchange, and refuse one that is not an absolute HTTP(S) URL ([test](../../../conformance/goapi/oauth_redirect_uri_test.go#L95))
       - [ ] responseType
         - [x] Send the Apple preset's configured response_type of code id_token in place of the default code ([test](../../../providers/apple_microsoft_test.go#L116))
-      - [ ] responseMode
+      - [x] responseMode ([test](../../../providers/apple_microsoft_test.go#L139))
         - [x] Send response_mode=form_post for the Apple preset and complete sign-in from the provider's cross-site form POST callback ([test](../../../providers/apple_microsoft_test.go#L40))
-      - [ ] prompt
+        - [x] A provider configured with response_mode=form_post sends it on the authorization URL and completes sign-in from the provider's cross-site form POST callback ([test](../../../providers/apple_microsoft_test.go#L139))
+      - [x] prompt ([test](../../../conformance/goapi/provider_contract_test.go#L95))
         - [x] Send the configured prompt value on sign-in and link authorization URLs ([test](../../../conformance/goapi/provider_contract_test.go#L67))
-      - [ ] pkce
+        - [x] Send a prompt set in AuthorizationParams on sign-in and link authorization URLs ([test](../../../conformance/goapi/provider_contract_test.go#L95))
+      - [x] pkce ([test](../../../providers/catalog_test.go#L89))
         - [x] Send an S256 code challenge and a nonce on a hand-configured provider's authorization request ([test](../../../conformance/goapi/oauth_test.go#L30))
         - [x] Omit the code challenge for catalog providers configured without PKCE and send it for the others ([test](../../../providers/catalog_test.go#L179))
+        - [x] Send an S256 code challenge and its matching verifier for providers with PKCE on (the default), and neither for providers that set DisablePKCE, except TikTok, whose own exchange still sends its verifier ([test](../../../providers/catalog_test.go#L89))
       - [x] accessType ([test](../../../conformance/goapi/oauth_provider_options_test.go#L61))
         - [x] access_type=offline is added to sign-in and link authorization URLs ([test](../../../conformance/goapi/oauth_provider_options_test.go#L61))
       - [x] accessTokenExpiresIn ([test](../../../conformance/goapi/oauth_provider_options_test.go#L103))
         - [x] A fallback access token lifetime applies when the provider sends no expires_in ([test](../../../conformance/goapi/oauth_provider_options_test.go#L103))
-      - [ ] getToken
+      - [x] getToken ([test](../../../providers/catalog_test.go#L66))
         - [x] Complete browser sign-in through a provider's own code exchange function instead of a token endpoint request ([test](../../../conformance/goapi/oauth_signup_test.go#L38))
         - [x] Exchange WeChat codes with a GET request carrying appid and secret through the provider's own exchange function ([test](../../../providers/catalog_test.go#L66))
       - [ ] getUserInfo
@@ -577,6 +631,7 @@
         - [x] Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch ([test](../../../providers/oidc_test.go#L23))
       - [ ] mapProfileToUser
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
+        - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
       - [ ] authorizationUrlParams
         - [x] Add a configured authorization parameter (prompt) to every sign-in and link authorization URL ([test](../../../conformance/goapi/provider_contract_test.go#L67))
         - [x] Replace the default response_type with the Apple preset's configured code id_token and add response_mode=form_post ([test](../../../providers/apple_microsoft_test.go#L116))
@@ -584,8 +639,9 @@
         - [x] TokenParams add one-valued form fields such as audience and resource to the code exchange only; New refuses the grant and client authentication fields, two values, and ExchangeCode, which replaces the request (deviation: the protocol fields are refused instead of kept) ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
       - [x] refreshTokenParams ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
         - [x] RefreshParams adds fields to each refresh from the triggering request's headers and the owner, runs before the account is locked so it can read the store, nil adds nothing, a redirect_uri is sent, a server call gets nil headers, an error or a field the refresh or client authentication sets fails the refresh without calling the provider (deviation: refused instead of overwritten), and New refuses it with Refresh ([test](../../../conformance/goapi/oauth_token_requests_test.go#L128))
-      - [ ] disableImplicitSignUp
+      - [x] disableImplicitSignUp ([test](../../../conformance/goapi/oauth_signup_test.go#L124))
         - [x] Refuse a first-time account without requestSignUp, create it with requestSignUp and sign a returning user in, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L117))
+        - [x] Refuse a first-time account without requestSignUp, create it with requestSignUp and sign a returning user in, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L124))
       - [ ] disableSignUp
         - [x] Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L131))
       - [ ] authentication
@@ -598,16 +654,19 @@
       - [x] overrideUserInfo ([test](../../../conformance/social-user-fields.mjs#L145))
         - [x] Refresh a returning profile with either server, preserve protected fields and use the new mailbox verification status ([test](../../../conformance/social-user-fields.mjs#L145))
   - [ ] Advanced Usage
-    - [ ] Custom Token Exchange
+    - [x] Custom Token Exchange ([test](../../../providers/catalog_test.go#L100))
       - [x] Exchange WeChat codes with a GET request carrying appid and secret through the provider's own exchange function ([test](../../../providers/catalog_test.go#L66))
       - [x] Read the openid field from WeChat's token response and send it with the profile request ([test](../../../providers/catalog_test.go#L100))
-    - [ ] Custom User Info Fetching
+    - [x] Custom User Info Fetching ([test](../../../conformance/goapi/oauth_test.go#L177))
       - [x] Sign in with the profile a hand-configured provider's own profile function reads from its user-info endpoint ([test](../../../conformance/goapi/oauth_test.go#L177))
-    - [ ] Map User Info Fields
+      - [x] Sign in with the profile a hand-configured provider's own profile function reads from its user-info endpoint ([test](../../../conformance/goapi/oauth_test.go#L177))
+    - [x] Map User Info Fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
       - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
+      - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L201))
     - [ ] Accessing Raw Token Data
       - [x] Read the openid field from WeChat's token response and send it with the profile request ([test](../../../providers/catalog_test.go#L100))
     - [x] IDP-Initiated Flows ([test](../../../conformance/goapi/oauth_idp_initiated_test.go#L39))
       - [x] AllowIdPInitiated restarts a callback with a code and no state as a fresh authorization with new state, nonce and PKCE, without exchanging the code, and the restarted sign-in completes toward BaseURL; an empty, unknown or missing state still fails, a form POST without state goes through the GET callback, and a provider without the setting answers state_not_found ([test](../../../conformance/goapi/oauth_idp_initiated_test.go#L39))
-    - [ ] Error Handling
+    - [x] Error Handling ([test](../../../conformance/goapi/oauth_callback_errors_test.go#L114))
       - [x] Send each failed callback to the error callback, or to the error page when none was given, with the provider error or failure code and no session ([test](../../../conformance/goapi/oauth_callback_errors_test.go#L23))
+      - [x] Send each failed callback to the error callback, or to the error page when none was given, with the provider error or failure code and no session ([test](../../../conformance/goapi/oauth_callback_errors_test.go#L114))

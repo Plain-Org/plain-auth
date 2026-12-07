@@ -138,6 +138,7 @@
     - [x] authctl create-admin creates a verified administrator named Admin with the admin role, honours --no-email-verified, and refuses a populated database without --force or --yes on three SQL engines ([test](../../../cmd/authctl/admin_test.go#L98))
     - [x] A configured administrator user ID with no stored role holds administrative grants over HTTP ([test](../../../adapters/sqlstore/admin_test.go#L83))
     - [x] Refuse an administrative listing from a signed-out client with UNAUTHORIZED ([test](../../../adapters/sqlstore/admin_test.go#L86))
+    - [x] An administrator created by create-admin lists users, and an administrative call without a session is refused ([test](../../../cmd/authctl/admin_test.go#L89))
     - [x] Create User ([test](../../../adapters/sqlstore/admin_test.go#L102))
       - [x] Create a credential account and assign multiple roles ([test](../../../adapters/sqlstore/admin_test.go#L104))
       - [x] An administrator creates an account that then signs in with its password ([test](../../../adapters/sqlstore/admin_test.go#L102))
@@ -165,21 +166,26 @@
       - [ ] `GET /admin/list-users`
         - [x] Combine an email search, a role filter, a descending name sort and limit and offset paging, and return the filtered total ([test](../../../adapters/sqlstore/admin_test.go#L164))
         - [x] Refuse the listing from a signed-out client with UNAUTHORIZED ([test](../../../adapters/sqlstore/admin_test.go#L86))
+        - [x] Return 100 accounts on the default page of a larger table with the full total and without echoing bounds ([test](../../../adapters/sqlstore/admin_policy_test.go#L238))
         - [x] Parameter `searchValue` (optional) ([test](../../../adapters/sqlstore/admin_user_fields_test.go#L139))
           - [x] Return exactly the account whose email matches the search value ([test](../../../adapters/sqlstore/admin_user_fields_test.go#L139))
         - [ ] Parameter `searchField` (optional)
           - [x] Search the email field when searchField is email ([test](../../../adapters/sqlstore/admin_user_fields_test.go#L137))
           - [x] Search the email field when searchField is omitted ([test](../../../adapters/sqlstore/username_test.go#L434))
+          - [x] Search the name field when searchField is name ([test](../../../adapters/sqlstore/admin_listing_test.go#L80))
         - [ ] Parameter `searchOperator` (optional)
           - [x] Find the created account with a contains email search through the released client on either server ([test](../../../conformance/admin-fields.mjs#L76))
-        - [ ] Parameter `limit` (optional)
+          - [x] Match a starts_with name search and an ends_with email search ([test](../../../adapters/sqlstore/admin_listing_test.go#L83))
+        - [x] Parameter `limit` (optional) ([test](../../../adapters/sqlstore/admin_policy_test.go#L238))
           - [x] Return one row when limit is 1 while the total counts every match ([test](../../../adapters/sqlstore/admin_test.go#L161))
+          - [x] Return 100 accounts when the listing gives no limit, and two when it gives a limit of 2 ([test](../../../adapters/sqlstore/admin_policy_test.go#L238))
         - [x] Parameter `offset` (optional) ([test](../../../adapters/sqlstore/admin_test.go#L163))
           - [x] Skip the first sorted match when offset is 1 ([test](../../../adapters/sqlstore/admin_test.go#L163))
         - [x] Parameter `sortBy` (optional) ([test](../../../adapters/sqlstore/admin_test.go#L161))
           - [x] Order the filtered accounts by name ([test](../../../adapters/sqlstore/admin_test.go#L161))
         - [ ] Parameter `sortDirection` (optional)
           - [x] Sort names in descending order ([test](../../../adapters/sqlstore/admin_test.go#L161))
+          - [x] Sort emails in ascending order when sortDirection is asc ([test](../../../adapters/sqlstore/admin_listing_test.go#L83))
         - [x] Parameter `filterField` (optional) ([test](../../../adapters/sqlstore/admin_test.go#L161))
           - [x] Filter accounts on the role field ([test](../../../adapters/sqlstore/admin_test.go#L161))
         - [ ] Parameter `filterValue` (optional)
@@ -198,6 +204,7 @@
       - [x] Fetch an account by its id with the released client on both runtimes ([test](../../../conformance/core.test.mjs#L777))
       - [ ] `GET /admin/get-user`
         - [x] Refuse get-user to a signed-in account without the user get grant and serve it to an administrator, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L776))
+        - [x] Answer USER_NOT_FOUND for a removed account's id through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L804))
         - [x] Parameter `id` ([test](../../../adapters/sqlstore/admin_test.go#L300))
           - [x] Fetch the account named by the id query value and read its cleared ban fields ([test](../../../adapters/sqlstore/admin_test.go#L300))
       - [ ] Returns
@@ -208,8 +215,9 @@
       - [ ] `POST /admin/set-role`
         - [x] Accept a set-role request from an administrator through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L774))
         - [x] Change a role over POST /admin/set-role through the typed client and enforce the new grant ([test](../../../adapters/sqlstore/phone_admin_test.go#L173))
-        - [ ] Parameter `userId` (optional)
+        - [x] Parameter `userId` (optional) ([test](../../../adapters/sqlstore/phone_admin_test.go#L173))
           - [x] Demote the account named by userId so its existing session can no longer create users ([test](../../../adapters/sqlstore/admin_user_fields_test.go#L229))
+          - [x] Narrow the grant of the account named by userId so its existing session is refused an update it was allowed before ([test](../../../adapters/sqlstore/phone_admin_test.go#L173))
         - [ ] Parameter `role`
           - [x] Set a role sent as a one-element array by the typed client ([test](../../../adapters/sqlstore/phone_admin_test.go#L173))
           - [x] Accept a role sent as a single string through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L774))
@@ -219,6 +227,7 @@
       - [x] Create a credential account for a user created without a password and sign in with the password an administrator set ([test](../../../adapters/sqlstore/admin_listing_test.go#L169))
       - [ ] `POST /admin/set-user-password`
         - [x] Return status true and let the account sign in with the new password on the other runtime ([test](../../../conformance/core.test.mjs#L791))
+        - [x] Refuse a password change without the grant, check the length bounds before the account lookup, answer USER_NOT_FOUND for a missing account, and add a credential to an account without one ([test](../../../adapters/sqlstore/admin_policy_test.go#L345))
         - [x] Parameter `newPassword` ([test](../../../conformance/core.test.mjs#L792))
           - [x] Sign in on the other runtime with the password an administrator set ([test](../../../conformance/core.test.mjs#L792))
         - [x] Parameter `userId` ([test](../../../adapters/sqlstore/admin_test.go#L196))
@@ -238,8 +247,10 @@
     - [ ] Ban User
       - [x] Revoke existing logins, deny new sessions and automatically clear expired bans ([test](../../../adapters/sqlstore/admin_test.go#L303))
       - [x] Revoke the banned user's existing session and refuse their next password sign-in with BANNED_USER ([test](../../../adapters/sqlstore/admin_test.go#L176))
+      - [x] Leave a banned account no session when a ban races a new session on another store instance ([test](../../../adapters/sqlstore/admin_test.go#L293))
       - [ ] `POST /admin/ban-user`
         - [x] Return the banned user with its reason and refuse that account's sign-in on the other runtime ([test](../../../conformance/core.test.mjs#L788))
+        - [x] Return and store the banned user with the default reason and configured duration when a ban gives neither ([test](../../../adapters/sqlstore/admin_policy_test.go#L255))
         - [x] Parameter `userId` ([test](../../../adapters/sqlstore/admin_test.go#L168))
           - [x] Ban the account named by userId after refusing a request that names the acting administrator ([test](../../../adapters/sqlstore/admin_test.go#L168))
         - [x] Parameter `banReason` (optional) ([test](../../../conformance/core.test.mjs#L788))
@@ -259,6 +270,7 @@
       - [x] List every unexpired session of a user signed in on three clients, leave out an expired row, and replace each token with a revocation handle ([test](../../../adapters/sqlstore/admin_listing_test.go#L128))
       - [ ] `POST /admin/list-user-sessions`
         - [x] Return the target's sessions under a sessions key through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L782))
+        - [x] Refuse session listing to an account without the session list grant ([test](../../../adapters/sqlstore/admin_policy_test.go#L128))
         - [x] Parameter `userId` ([test](../../../conformance/core.test.mjs#L784))
           - [x] Return the one session belonging to the given userId ([test](../../../conformance/core.test.mjs#L784))
     - [ ] Revoke User Session
@@ -267,6 +279,7 @@
       - [x] Sign the target out after revoking the session picked from the administrative listing ([test](../../../adapters/sqlstore/admin_test.go#L208))
       - [ ] `POST /admin/revoke-user-session`
         - [x] Return success true and sign the target out on the other runtime ([test](../../../conformance/core.test.mjs#L786))
+        - [x] Refuse a single-session revocation to an operator without the session revoke grant ([test](../../../adapters/sqlstore/admin_test.go#L125))
         - [x] Parameter `sessionToken` ([test](../../../adapters/sqlstore/admin_test.go#L204))
           - [x] Revoke the session named by a token from the administrative listing ([test](../../../adapters/sqlstore/admin_test.go#L204))
           - [x] Revoke a session by its raw token, which also ends the delegated login that depends on it ([test](../../../adapters/sqlstore/admin_test.go#L265))
@@ -275,6 +288,7 @@
       - [x] End all three sessions of a user signed in on three clients and keep another user's session ([test](../../../adapters/sqlstore/admin_listing_test.go#L139))
       - [ ] `POST /admin/revoke-user-sessions`
         - [x] Return success true and sign the target out on the other runtime ([test](../../../conformance/core.test.mjs#L801))
+        - [x] Refuse revoking an account's sessions without the session revoke grant and keep the operator signed in ([test](../../../adapters/sqlstore/admin_policy_test.go#L135))
         - [x] Parameter `userId` ([test](../../../adapters/sqlstore/phone_admin_test.go#L177))
           - [x] End the sessions of the account named by userId so its next administrative call answers 401 ([test](../../../adapters/sqlstore/phone_admin_test.go#L177))
     - [ ] Impersonate User
@@ -284,6 +298,7 @@
       - [x] Give an impersonation session a one-hour lifetime by default ([test](../../../adapters/sqlstore/admin_policy_test.go#L287))
       - [ ] `POST /admin/impersonate-user`
         - [x] Return a session whose impersonatedBy is the administrator, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L794))
+        - [x] Refuse impersonation to an account without the impersonate grant ([test](../../../adapters/sqlstore/admin_policy_test.go#L134))
         - [x] Parameter `userId` ([test](../../../conformance/core.test.mjs#L795))
           - [x] Make the administrator's browser act as the account named by userId ([test](../../../conformance/core.test.mjs#L795))
     - [ ] Stop Impersonating User
@@ -291,29 +306,35 @@
       - [x] Return to the administrator's original session after an impersonation ends ([test](../../../adapters/sqlstore/admin_test.go#L232))
       - [ ] `POST /admin/stop-impersonating`
         - [x] Restore the administrator's original session token through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L798))
+        - [x] Refuse a stop from a direct session with 400, no code and the same message on both servers ([test](../../../conformance/core.test.mjs#L800))
     - [ ] Remove User
       - [x] Remove a user while guarding the acting administrator’s own account ([test](../../../adapters/sqlstore/admin_test.go#L309))
       - [x] Answer USER_NOT_FOUND when fetching a removed account ([test](../../../adapters/sqlstore/admin_test.go#L308))
+      - [x] Delete a signed-in account's user, credential and session rows on removal ([test](../../../adapters/sqlstore/admin_policy_test.go#L356))
       - [ ] `POST /admin/remove-user`
         - [x] Return success true from remove-user through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L803))
+        - [x] Refuse removal to an account without the delete grant ([test](../../../adapters/sqlstore/admin_policy_test.go#L139))
         - [x] Parameter `userId` ([test](../../../adapters/sqlstore/admin_test.go#L306))
           - [x] Remove the account named by userId ([test](../../../adapters/sqlstore/admin_test.go#L306))
   - [ ] Access Control
-    - [ ] Roles
+    - [x] Roles ([test](../../../adapters/sqlstore/admin_test.go#L161))
       - [x] Give ordinary accounts no administrative grants ([test](../../../plugins/admin/admin_test.go#L18))
       - [x] Store an account's two roles as one comma-separated value that a role filter matches ([test](../../../adapters/sqlstore/admin_test.go#L161))
       - [x] `admin` ([test](../../../conformance/core.test.mjs#L765))
         - [x] Let an account given the default admin role run every administrative route on both runtimes ([test](../../../conformance/core.test.mjs#L765))
-      - [ ] `user`
+      - [x] `user` ([test](../../../plugins/admin/admin_test.go#L81))
         - [x] Refuse get-user on both runtimes to an account holding the built-in user role ([test](../../../conformance/core.test.mjs#L776))
         - [x] Refuse get-user to an ordinary signed-up account whose configured user role has no grants, and report no user list grant for it ([test](../../../adapters/sqlstore/admin_test.go#L100))
-    - [ ] Permissions
+        - [x] Deny the built-in user role every built-in user and session action ([test](../../../plugins/admin/admin_test.go#L81))
+    - [x] Permissions ([test](../../../plugins/admin/admin_test.go#L75))
       - [x] Evaluate grants for user and session actions ([test](../../../plugins/admin/admin_test.go#L15))
       - [x] Grant the built-in admin role every built-in action except impersonate-admins and the user role none ([test](../../../plugins/admin/admin_test.go#L75))
-      - [ ] user
+      - [x] user ([test](../../../plugins/admin/admin_test.go#L46))
         - [x] Refuse an email verification change to a role that holds update but not set-email ([test](../../../adapters/sqlstore/admin_test.go#L147))
-      - [ ] session
+        - [x] Hold all twelve built-in user actions, impersonate-admins included, in the default role vocabulary and refuse a user action outside it ([test](../../../plugins/admin/admin_test.go#L46))
+      - [x] session ([test](../../../plugins/admin/admin_test.go#L47))
         - [x] Let a role holding session list list sessions and refuse it revocation without session revoke ([test](../../../adapters/sqlstore/admin_test.go#L125))
+        - [x] Hold the session actions list, revoke and delete in the default role vocabulary and refuse a session action outside it ([test](../../../plugins/admin/admin_test.go#L47))
     - [ ] Custom Permissions
       - [x] Define custom roles and evaluate each role’s entire grant ([test](../../../plugins/admin/admin_test.go#L25))
       - [x] Configure custom operator and reader roles and enforce their grants on the administrative routes ([test](../../../adapters/sqlstore/admin_test.go#L50))
@@ -321,8 +342,9 @@
         - [x] Create an access controller from a resource and action vocabulary and refuse roles outside it ([test](../../../plugins/access/access_test.go#L45))
       - [ ] Create Roles
         - [x] Define reader and manager roles with their own grants and evaluate each one separately ([test](../../../plugins/admin/admin_test.go#L20))
-      - [ ] Pass Roles to the Plugin
+      - [x] Pass Roles to the Plugin ([test](../../../adapters/sqlstore/admin_test.go#L113))
         - [x] Pass custom profile and phone roles to the plugin and enforce the phone grant on administrative updates ([test](../../../adapters/sqlstore/phone_admin_test.go#L38))
+        - [x] Pass custom admin, user, operator and reader roles to the plugin and enforce each role's grants on the administrative routes ([test](../../../adapters/sqlstore/admin_test.go#L113))
     - [ ] Access Control Usage
       - [x] Evaluate the authenticated caller’s grants and keep separate roles independent ([test](../../../adapters/sqlstore/admin_test.go#L137))
       - [x] Has Permission ([test](../../../adapters/sqlstore/admin_policy_test.go#L333))
@@ -336,11 +358,13 @@
           - [x] Evaluate a role passed directly, with no user id, against the default grants ([test](../../../plugins/admin/admin_test.go#L14))
         - [x] Parameter `permission` (optional) ([test](../../../adapters/sqlstore/admin_policy_test.go#L325))
           - [x] Refuse a has-permission body that sends a singular permission key instead of a permissions object with 400 ([test](../../../adapters/sqlstore/admin_policy_test.go#L325))
-        - [ ] Parameter `permissions` (optional)
+        - [x] Parameter `permissions` (optional) ([test](../../../adapters/sqlstore/admin_policy_test.go#L330))
           - [x] Refuse a check for two user actions that the caller holds only through two separate roles ([test](../../../adapters/sqlstore/admin_test.go#L134))
           - [x] Report success true for a permissions object naming the user list action, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L771))
-      - [ ] Check Role Permission
+          - [x] Grant a permissions object naming actions on two resources only when the caller's role holds all of them, and refuse a body without one with 400 ([test](../../../adapters/sqlstore/admin_policy_test.go#L330))
+      - [x] Check Role Permission ([test](../../../plugins/admin/admin_test.go#L99))
         - [x] Evaluate the default admin role's grants locally, with no request or user ([test](../../../plugins/admin/admin_test.go#L14))
+        - [x] Evaluate a named custom role's grants on two resources locally, with no request or user, and refuse an action the role lacks ([test](../../../plugins/admin/admin_test.go#L99))
   - [x] Schema ([test](../../../conformance/schema.test.mjs#L129))
     - [x] Generate the canonical columns on SQLite, PostgreSQL and MySQL, including combined plugin selections ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Migrate a populated SQLite database to each plugin profile, admin included, and match a fresh schema from the other runtime ([test](../../../conformance/schema.test.mjs#L129))

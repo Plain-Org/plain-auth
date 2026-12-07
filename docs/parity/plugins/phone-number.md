@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Phone number endpoints, types and options
+  - [x] Send and verify codes, sign up on verification, sign in by password, reset the password, link a number and release it through update-user with the released client on both servers ([test](../../../conformance/phone-contract.mjs#L7))
   - [x] `phoneNumberClient` ([test](../../../conformance/phone-user-fields.mjs#L54))
     - [x] Run signup, verification, recovery, password sign-in and owner linking on both HTTP servers ([test](../../../conformance/phone-contract.mjs#L7))
     - [x] Read and manage the phone profile through the released administrative client ([test](../../../conformance/phone-admin-contract.mjs#L30))
@@ -76,6 +77,7 @@
 ## Phone Number
 
 - [ ] Phone Number
+  - [x] Sign up and sign in with a phone number and verify it by code through the released client on both servers ([test](../../../conformance/phone-contract.mjs#L7))
   - [ ] Usage
     - [x] Send OTP for Verification ([test](../../../adapters/sqlstore/phone_test.go#L81))
       - [x] Request a six-digit code with the released browser client ([test](../../../conformance/phone-contract.mjs#L25))
@@ -100,16 +102,18 @@
     - [ ] Consume an OTP on the Server
       - [x] Expose single-use verification to server applications without account actions ([test](../../../adapters/sqlstore/phone_test.go#L126))
       - [x] Consume a phone code through the Go API with only the code's delete hooks running and no user or session created ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L914))
-    - [ ] Allow Sign-Up with Phone Number
+    - [x] Allow Sign-Up with Phone Number ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L17))
       - [x] Create a first-use account with configured email and name ([test](../../../adapters/sqlstore/phone_accounts_test.go#L77))
       - [x] Create a first-use phone account with the configured temporary email and name, and store extra profile fields sent with the code ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L100))
       - [x] Refuse a first-use phone verification that omits a required user field with MISSING_FIELD ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L78))
       - [x] Name a first-use phone account after its number when no name function is set ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L209))
+      - [x] Create a first-use phone account on verification with the temporary email and name functions, the number as the default name, and profile fields from the verify body, refusing a missing required field ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L17))
     - [ ] Sign In with Phone Number
       - [x] Sign in using the canonical account credential ([test](../../../conformance/phone-contract.mjs#L53))
       - [x] Sign in with a phone number and the password set by phone reset, after a wrong password is refused ([test](../../../adapters/sqlstore/phone_accounts_test.go#L112))
       - [ ] `POST /sign-in/phone-number`
         - [x] Answer a phone-number password sign-in with only a token and the user, on both servers ([test](../../../conformance/phone-contract.mjs#L52))
+        - [x] Sign in with phoneNumber and password (rememberMe false), refuse a wrong password, return only the token and user, and hold a session for that token, on both servers ([test](../../../conformance/phone-contract.mjs#L54))
         - [x] Parameter `phoneNumber` ([test](../../../adapters/sqlstore/phone_accounts_test.go#L153))
           - [x] Sign in by phone number into the account that holds the number after it moved to another user ([test](../../../adapters/sqlstore/phone_accounts_test.go#L153))
         - [x] Parameter `password` ([test](../../../adapters/sqlstore/phone_accounts_test.go#L106))
@@ -155,6 +159,7 @@
       - [x] Store sent verification and password-reset phone codes that expire five minutes after they are issued by default, and after the configured ExpiresIn when one is set ([test](../../../adapters/sqlstore/phone_options_test.go#L155))
     - [ ] `callbackOnVerification`
       - [x] Call OnVerification with the verified number and its user once per successful verification ([test](../../../adapters/sqlstore/phone_accounts_test.go#L156))
+      - [x] Pass the verified number and the user holding it to OnVerification on sign-up, existing-account verification and owner linking ([test](../../../adapters/sqlstore/phone_accounts_test.go#L31))
     - [ ] `sendPasswordResetOTP`
       - [x] Deliver a phone reset code with the password-reset purpose through a sender set for both verification and reset ([test](../../../adapters/sqlstore/phone_accounts_test.go#L95))
     - [x] `phoneNumberValidator` ([test](../../../adapters/sqlstore/phone_test.go#L73))
@@ -171,16 +176,18 @@
     - [ ] `requireVerification`
       - [x] Refuse an unverified number's password sign-in with PHONE_NUMBER_NOT_VERIFIED and text it a verification code ([test](../../../adapters/sqlstore/phone_accounts_test.go#L289))
       - [x] Send no password reset code to an unverified number ([test](../../../adapters/sqlstore/phone_accounts_test.go#L284))
-  - [ ] Schema
-    - [ ] User Table
+  - [x] Schema ([test](../../../conformance/schema.test.mjs#L106))
+    - [x] Generate the user table with the two phone-number columns with the same DDL as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
+    - [x] User Table ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Upgrade populated user tables, allow missing numbers, and enforce one owner per telephone number on three SQL engines ([test](../../../adapters/sqlstore/phone_schema_test.go#L10))
       - [x] Preserve a verified phone across migration replay and store an explicit false flag on reassignment ([test](../../../adapters/sqlstore/phone_schema_test.go#L57))
       - [x] Emit the same DDL as the other runtime for plugin combinations that include the phone-number user columns, on three dialects ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Add the phone-number user columns to a populated SQLite database and match the other runtime's live migration ([test](../../../conformance/schema.test.mjs#L129))
       - [x] `phoneNumberUserTableFields.phoneNumber` ([test](../../../adapters/sqlstore/phone_schema_test.go#L46))
         - [x] Allow users without a phone number and refuse a second user with the same number at the database, on three SQL engines ([test](../../../adapters/sqlstore/phone_schema_test.go#L46))
-      - [ ] `phoneNumberUserTableFields.phoneNumberVerified`
+      - [x] `phoneNumberUserTableFields.phoneNumberVerified` ([test](../../../conformance/schema.test.mjs#L106))
         - [x] Store and read back an explicit false verification flag on three SQL engines ([test](../../../adapters/sqlstore/phone_schema_test.go#L66))
+        - [x] Generate the optional boolean phoneNumberVerified user column the same as the other runtime on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] OTP Verification Attempts ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L798))
       - [x] Spend one shared attempt budget and permit only a single concurrent success ([test](../../../adapters/sqlstore/phone_test.go#L126))
       - [x] After three wrong guesses over HTTP, answer the right phone code with 403 TOO_MANY_ATTEMPTS and then find no code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L798))

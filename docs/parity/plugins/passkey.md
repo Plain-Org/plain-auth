@@ -5,6 +5,7 @@
 ## Interfaces
 
 - [ ] Passkey endpoints, types and options
+  - [x] Register, sign in, list, rename and delete passkeys through all seven plugin endpoints, across two instances on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L96))
   - [x] `commonAuthenticatorNames` ([test](../../../plugins/passkey/passkey_test.go#L102))
     - [x] List the 14 built-in authenticator names by lowercase AAGUID and hand out a copy that callers can extend without changing the lookup ([test](../../../plugins/passkey/passkey_test.go#L102))
   - [x] `getAuthenticatorName` ([test](../../../plugins/passkey/passkey_test.go#L59))
@@ -17,7 +18,7 @@
   - [x] `PASSKEY_ERROR_CODES` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Answer every server passkey error with its status, code and message from the passkey endpoints, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Refuse a configuration without browser origins when the plugin is built, so no request finds its origin unconfigured ([test](../../../plugins/passkey/passkey_test.go#L21))
-  - [ ] `passkey`
+  - [x] `passkey` ([test](../../../adapters/sqlstore/passkey_test.go#L96))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L96))
   - [ ] `GET /passkey/generate-register-options`
     - [x] Bind registration to a fresh account session and a secure one-use challenge ([test](../../../adapters/sqlstore/passkey_test.go#L183))
@@ -54,6 +55,7 @@
     - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L282))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L96))
+    - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L213))
   - [ ] `POST /passkey/delete-passkey`
     - [x] Remove an owned key and reject subsequent assertions ([test](../../../adapters/sqlstore/passkey_test.go#L296))
     - [x] Refuse to delete another account's passkey ([test](../../../adapters/sqlstore/passkey_test.go#L275))
@@ -98,9 +100,11 @@
       - [x] Run the application decision only after verified WebAuthn attestation ([test](../../../adapters/sqlstore/passkey_first_test.go#L168))
       - [x] Keep the client-supplied passkey name instead of the name the post-verification callback returns ([test](../../../adapters/sqlstore/passkey_first_test.go#L124))
       - [x] Attribute a passkey to the existing account the callback names when it explicitly allows that account ([test](../../../adapters/sqlstore/passkey_first_test.go#L143))
+      - [x] Pass the verified credential, context and resolved user to the callback, and apply its account and label decisions, refusing an account other than the signed-in one, on three SQL engines ([test](../../../adapters/sqlstore/passkey_first_test.go#L19))
     - [x] `extensions` ([test](../../../adapters/sqlstore/passkey_options_test.go#L236))
       - [x] Merge the resolver's registration extensions with credProps, and accept the registration without checking client extension outputs, requested or not, on three SQL engines ([test](../../../adapters/sqlstore/passkey_options_test.go#L236))
-  - [ ] `PasskeyAuthenticationOptions`
+  - [x] `PasskeyAuthenticationOptions` ([test](../../../adapters/sqlstore/passkey_options_test.go#L169))
+    - [x] Configure sign-in extensions and a sign-in callback together and observe both on every sign-in, on three SQL engines ([test](../../../adapters/sqlstore/passkey_options_test.go#L169))
     - [x] `extensions` ([test](../../../adapters/sqlstore/passkey_options_test.go#L264))
       - [x] Add the sign-in extensions the resolver returns for each request, and accept the sign-in without checking client extension outputs, on three SQL engines ([test](../../../adapters/sqlstore/passkey_options_test.go#L264))
     - [x] `afterVerification` ([test](../../../adapters/sqlstore/passkey_options_test.go#L286))
@@ -110,6 +114,7 @@
 ## Passkey
 
 - [ ] Passkey
+  - [x] Register a passkey without a prior session through the published client, then sign in with it, using a Chrome virtual authenticator on both servers ([test](../../../conformance/passkey-first-browser.mjs#L41))
   - [ ] Configuration (Optional)
     - [x] Add server-defined WebAuthn extensions, computed for each options request, to registration and sign-in options, accepting client extension outputs the server did not request, on three SQL engines ([test](../../../adapters/sqlstore/passkey_options_test.go#L248))
     - [ ] Passkey-first registration (pre-auth)
@@ -133,11 +138,11 @@
           - [x] Forward the registration context from the options request to ResolveUser and AfterVerification, and check the account decisions that depend on it ([test](../../../adapters/sqlstore/passkey_first_test.go#L82))
         - [x] Parameter `createSession` (optional) ([test](../../../adapters/sqlstore/passkey_first_test.go#L98))
           - [x] Return the new session and user, with a cookie that authenticates, when createSession is true, and return neither when it is false ([test](../../../adapters/sqlstore/passkey_first_test.go#L98))
-    - [ ] Sign in with a passkey
+    - [x] Sign in with a passkey ([test](../../../conformance/passkey-first-browser.mjs#L72))
       - [x] Sign in with a locally generated software authenticator and honor counter progression ([test](../../../adapters/sqlstore/passkey_test.go#L282))
       - [x] Sign in using the passkey the browser enrolled before login ([test](../../../conformance/passkey-first-browser.mjs#L72))
       - [x] Sign in with a software authenticator's assertion and get a session that another instance accepts ([test](../../../adapters/sqlstore/passkey_test.go#L252))
-      - [ ] Browser client action `signIn.passkey`
+      - [x] Browser client action `signIn.passkey` ([test](../../../conformance/passkey-first-browser.mjs#L71))
         - [x] Sign in with the published client's signIn.passkey action on both servers through a Chrome virtual authenticator ([test](../../../conformance/passkey-first-browser.mjs#L71))
         - Parameter `autoFill` (optional) — *not applicable: browser WebAuthn client behaviour*
         - Parameter `returnWebAuthnResponse` (optional) — *not applicable: browser WebAuthn client behaviour*
@@ -148,6 +153,7 @@
       - [ ] `GET /passkey/list-user-passkeys`
         - [x] List no passkeys through the published client for a newly signed-up account on both servers ([test](../../../conformance/core.test.mjs#L423))
         - [x] Keep another account's passkeys out of the signed-in caller's list ([test](../../../adapters/sqlstore/passkey_test.go#L271))
+        - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L213))
     - [x] Naming passkeys by authenticator ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
       - [x] Store each authenticator's AAGUID at registration, pass it to the registration callback and return it from the passkey list, set a default label from it in the callback while a client-supplied name wins, and resolve a label when reading, on three SQL engines ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
     - [ ] Deleting passkeys
@@ -162,6 +168,7 @@
       - [x] Refuse another account's rename, and rename the owner's passkey, returning the new name ([test](../../../adapters/sqlstore/passkey_test.go#L274))
       - [ ] `POST /passkey/update-passkey`
         - [x] Return the renamed passkey to its signed-in owner ([test](../../../adapters/sqlstore/passkey_test.go#L276))
+        - [x] Answer 401 UNAUTHORIZED to a rename or delete without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L211))
         - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L273))
           - [x] Rename and delete a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L273))
         - [ ] Parameter `name`

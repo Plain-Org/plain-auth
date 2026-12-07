@@ -63,6 +63,7 @@
     - [x] Name the missing required fields and both issuers in the discovery errors ([test](../../../plugins/sso/discovery_test.go#L181))
   - [ ] `validateDiscoveryUrl`
     - [x] Refuse discovery at an origin that is not explicitly trusted with discovery_untrusted_origin, without sending a request ([test](../../../plugins/sso/discovery_test.go#L52))
+    - [x] Refuse a malformed or non-HTTP issuer or discovery URL with 400 discovery_invalid_url without contacting the provider ([test](../../../plugins/sso/discovery_test.go#L226))
   - [x] `DiscoverOIDCConfigParams` ([test](../../../plugins/sso/discovery_test.go#L407))
     - [x] Bound each discovery fetch with a deadline no more than ten seconds away ([test](../../../plugins/sso/discovery_test.go#L31))
     - [x] Register providers whose oidcConfig names a discovery endpoint path on the issuer host ([test](../../../adapters/sqlstore/sso_test.go#L165))
@@ -70,11 +71,14 @@
     - [x] Keep configured endpoints and client_secret_post against a document that advertises others ([test](../../../plugins/sso/discovery_test.go#L407))
   - [ ] `DiscoveryError`
     - [x] Report discovery failures as API errors carrying a machine-readable code and an HTTP status ([test](../../../plugins/sso/discovery_test.go#L42))
+    - [x] Carry another runtime's discovery_incomplete message, naming the missing fields, in the discovery failure ([test](../../../plugins/sso/discovery_test.go#L181))
   - [ ] `DiscoveryErrorCode`
     - [x] Return discovery_timeout with 502 when the discovery request outlives its deadline ([test](../../../plugins/sso/discovery_test.go#L79))
     - [x] Return discovery_private_host for shared-address, documentation and cloud-metadata endpoints ([test](../../../plugins/sso/discovery_test.go#L55))
+    - [x] Answer discovery_not_found, discovery_invalid_json, discovery_incomplete, issuer_mismatch, discovery_untrusted_origin, discovery_invalid_url and discovery_private_host with 400, and discovery_timeout and discovery_unexpected_error with 502 ([test](../../../plugins/sso/discovery_test.go#L153))
   - [ ] `HydratedOIDCConfig`
     - [x] Hydrate the authorization, token and JWKS endpoints and the authentication method from a discovery document ([test](../../../plugins/sso/discovery_test.go#L61))
+    - [x] Record the discovery URL computed from the issuer, keep a configured endpoint, fill the others and choose the token endpoint authentication from the document ([test](../../../plugins/sso/discovery_test.go#L323))
     - [x] `issuer` ([test](../../../plugins/sso/discovery_test.go#L66))
       - [x] Reject a discovery document whose issuer differs from the configured issuer ([test](../../../plugins/sso/discovery_test.go#L66))
       - [x] Hydrate a provider whose discovery document names the configured issuer ([test](../../../plugins/sso/discovery_test.go#L61))
@@ -208,6 +212,7 @@
   - [ ] `/sso/callback`
     - [x] Authenticate using the shared callback on both servers and preserve the canonical linked account in SQLite ([test](../../../conformance/sso-browser.mjs#L59))
     - [x] Resume the original client authorization with the enterprise employee’s new session and redeem the code after consent ([test](../../../conformance/oauth-enterprise-authorization.mjs#L43))
+    - [x] Send a stateless return to the shared /sso/callback to the error page with error=state_not_found, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_idp_initiated_test.go#L73))
   - [x] `GET / POST /sso/saml2/sp/acs/:providerId` ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L452))
     - [x] POST a separately signed browser assertion, receive the application session and reuse the original account ([test](../../../conformance/sso-saml.mjs#L291))
     - [x] Validate a signed issuer, audience, recipient, request and validity window on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_test.go#L591))
@@ -251,6 +256,7 @@
     - [x] Apply the signature allow-list to a decrypted assertion ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L456))
     - [x] Apply the signature allow-list to the response signature around an allowed plain or encrypted assertion, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L278))
     - [x] Refuse a signature whose method is missing, repeated, foreign, prefixed or empty ([test](../../../plugins/sso/saml_test.go#L529))
+    - [x] Refuse response and assertion signatures and digests outside the allow-lists, and deprecated or unknown ones, with their SAML_ codes ([test](../../../plugins/sso/saml_test.go#L456))
     - [x] `onDeprecated` ([test](../../../plugins/sso/saml_test.go#L560))
       - [x] Always reject deprecated algorithms: an RSA-SHA1 response fails with saml_deprecated_algorithm (there is no warn or allow mode) ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L248))
       - [x] Refuse deprecated encryption algorithms as allow-list entries; there is no warn or allow mode, a documented deviation ([test](../../../plugins/sso/saml_test.go#L560))
@@ -285,7 +291,7 @@
     - [x] Reject a signed assertion whose NotBefore is an hour in the future ([test](../../../adapters/sqlstore/sso_saml_test.go#L604))
     - [x] Reject a signed assertion whose NotOnOrAfter passed an hour ago ([test](../../../adapters/sqlstore/sso_saml_test.go#L603))
     - [x] Accept an assertion valid in two minutes under the default skew and one with only NotOnOrAfter, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L838))
-  - [ ] `TimestampValidationOptions`
+  - [x] `TimestampValidationOptions` ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L864))
     - [x] Apply ClockSkew and RequireTimestamps at the ACS and log an assertion without timestamps, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L864))
     - [x] `clockSkew` ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L835))
       - [x] Accept an assertion expired two minutes ago under the default skew and refuse it under a one-minute skew, within the three-minute tolerance, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L829))
@@ -302,6 +308,7 @@
   - [ ] `validateSAMLTimestamp`
     - [x] Reject a signed assertion whose NotOnOrAfter passed an hour ago ([test](../../../adapters/sqlstore/sso_saml_test.go#L603))
     - [x] Reject a signed assertion whose NotBefore is an hour in the future ([test](../../../adapters/sqlstore/sso_saml_test.go#L604))
+    - [x] Accept assertions within the clock skew, refuse expired and not-yet-valid ones with saml_error, and log an assertion without timestamps or refuse it under RequireTimestamps, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L805))
   - [ ] `OIDCConfig`
     - [x] Sign in through a stored OIDC configuration with client credentials, explicit endpoints, PKCE and a secret authentication method on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_browser_test.go#L224))
     - [x] `issuer` ([test](../../../adapters/sqlstore/sso_browser_test.go#L368))
@@ -439,6 +446,7 @@
       - [x] ValidateUserInfo runs again when the enterprise user returns ([test](../../../adapters/sqlstore/sso_user_validation_test.go#L115))
       - [x] Run ResolveUser after the OIDC identity is verified and before the sign-in transaction, and require an ID token ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L133))
       - [x] Fail a SAML sign-in with SSO_USER_RESOLUTION_FAILED when the resolver errors, panics or returns an empty decision, and take the default sign-in on continue, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L149))
+      - [x] Resolve each verified OIDC identity before the sign-in transaction to a continued, linked or rejected sign-in, failing closed on an error, panic or invalid decision, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L124))
     - [x] `guardProviderMutation` ([test](../../../adapters/sqlstore/sso_delete_test.go#L355))
       - [x] Inspect the locked OIDC provider and linked-account count before deletion, and write nothing for a rejected mutation with a private conflict response ([test](../../../adapters/sqlstore/sso_delete_test.go#L147))
       - [x] Give the guard a locked metadata update of a linked SAML directory, with its record, reference, linked-account count and a changed authentication boundary, and reject the update when the guard refuses ([test](../../../adapters/sqlstore/sso_saml_metadata_test.go#L165))
@@ -513,6 +521,7 @@
     - [x] Keep the provider reference across a client secret rotation and change it with the scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_update_test.go#L112))
   - [ ] `SSOProviderUserProfile`
     - [x] Normalize the OIDC provider profile's email, verification and name for the resolver ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L146))
+    - [x] Carry the picture claim as the image of the resolver's provider profile ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L203))
   - [x] `SSOSAMLUserResolutionInput` ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L18))
     - [x] Give the SAML resolver the IdP entity ID and NameID as the account key, the verified attributes and no ID token claims, and link or reject the sign-in, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L18))
   - [x] `SSOUserResolution` ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L21))
@@ -579,13 +588,15 @@
     - [x] Replace an expired challenge once across two database instances ([test](../../../adapters/sqlstore/sso_domain_test.go#L231))
     - [x] Return the live token from a second database instance instead of issuing another ([test](../../../adapters/sqlstore/sso_domain_test.go#L189))
     - [x] Store a token that expires seven days after it is created ([test](../../../adapters/sqlstore/sso_domain_test.go#L184))
+    - [x] Reset a provider's DNS proof when update-provider changes its domain ([test](../../../adapters/sqlstore/sso_update_test.go#L139))
     - [x] `POST /sso/request-domain-verification` ([test](../../../conformance/sso-domains.mjs#L86))
       - [x] Return the current token with HTTP 201 through the released client on both runtimes ([test](../../../conformance/sso-domains.mjs#L86))
       - [x] Answer 401 to a token request without a session ([test](../../../adapters/sqlstore/sso_domain_test.go#L191))
       - [x] Parameter `providerId` ([test](../../../conformance/sso-domains.mjs#L85))
         - [x] Return the token of the provider named by providerId ([test](../../../conformance/sso-domains.mjs#L85))
-  - [ ] Errors
+  - [x] Errors ([test](../../../adapters/sqlstore/sso_domain_test.go#L206))
     - [x] Answer 403 to a signed-in user who does not manage the provider and 401 without a session when a token is requested ([test](../../../adapters/sqlstore/sso_domain_test.go#L197))
+    - [x] Answer 404 for an unknown provider on both domain routes, refuse a foreign caller with 403 on both (verification before any DNS lookup), and accept an organization admin but refuse one demoted to member, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_domain_test.go#L206))
     - [x] `DOMAIN_VERIFIED` ([test](../../../adapters/sqlstore/sso_domain_test.go#L244))
       - [x] Answer 409 DOMAIN_VERIFIED to a second verification and to a token request once the provider is verified ([test](../../../adapters/sqlstore/sso_domain_test.go#L244))
       - [x] Answer DOMAIN_VERIFIED to a token request for a verified provider on both runtimes ([test](../../../conformance/sso-domains.mjs#L99))
@@ -718,10 +729,12 @@
     - [x] Register discovered and manual OIDC clients with PKCE on by default, keep pkce false when submitted, and return the per-provider redirect URI on both runtimes ([test](../../../conformance/sso-providers.mjs#L12))
     - [ ] Mapping
       - [x] Save extraFields entries that name a declared, non-server-only user field, read the default email, name and picture claims, and use the first address of a list email claim ([test](../../../adapters/sqlstore/sso_claim_mapping_test.go#L93))
+      - [x] Fill an enterprise user's email, name, image and declared user fields from the claims oidcConfig.mapping names, skip server-only fields, never trust mapping.emailVerified, and use the first address of a list email claim, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_claim_mapping_test.go#L81))
   - [ ] OIDC discovery
     - [x] Resolve relative discovered endpoints under the issuer path and choose client_secret_basic from the advertised methods ([test](../../../plugins/sso/discovery_test.go#L61))
     - [x] Fill the JWKS location and client authentication method from discovery at registration on both runtimes ([test](../../../conformance/sso-providers.mjs#L75))
     - [x] Create an OIDC user with emailVerified false although the mapped verification claim is true ([test](../../../adapters/sqlstore/sso_claim_mapping_test.go#L90))
+    - [x] Fetch the issuer's well-known discovery document, keep configured endpoints and client authentication, and fill only the missing endpoints ([test](../../../plugins/sso/discovery_test.go#L410))
     - [x] Trusted origins ([test](../../../adapters/sqlstore/sso_request_origins_test.go#L239))
       - [x] Refuse discovery from an origin trusted only for browser redirects without contacting it ([test](../../../plugins/sso/discovery_test.go#L52))
       - [x] Keep a wildcard browser origin from granting server-side transport to an unlisted host ([test](../../../plugins/sso/identity_test.go#L73))
@@ -732,6 +745,7 @@
     - [ ] Discovery errors
       - [x] Reject registration when the discovery URL redirects, without requesting the redirect target ([test](../../../adapters/sqlstore/sso_test.go#L261))
       - [x] Refuse a redirecting identity provider response on the enterprise HTTP client without following it ([test](../../../plugins/sso/identity_test.go#L67))
+      - [x] Refuse an SSO sign-in whose runtime discovery fails with 400 and the codes discovery_untrusted_origin, issuer_mismatch and discovery_not_found, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_runtime_discovery_test.go#L120))
       - [x] `issuer_mismatch` ([test](../../../plugins/sso/discovery_test.go#L187))
         - [x] Reject a discovery document whose issuer differs from the configured issuer with 400 issuer_mismatch ([test](../../../plugins/sso/discovery_test.go#L66))
         - [x] Return 400 issuer_mismatch for a discovered issuer that differs only by a trailing slash ([test](../../../plugins/sso/discovery_test.go#L187))
@@ -944,6 +958,7 @@
   - [ ] InResponseTo validation
     - [x] Redirect with error=invalid_saml_response for a correlated response posted without its RelayState ([test](../../../adapters/sqlstore/sso_saml_test.go#L493))
     - [x] Reject an unsolicited response whose assertion cites a request ID ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L96))
+    - [x] Consume a SAML request once and bind it to its browser: refuse a reused state, the response posted to an unregistered provider ID's ACS and from another browser with 400, and redirect a correlated response without its state with invalid_saml_response, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_test.go#L514))
     - [x] `invalid_saml_response` ([test](../../../adapters/sqlstore/sso_saml_test.go#L670))
       - [x] Redirect with error=invalid_saml_response when the assertion's bearer confirmation answers another request ID ([test](../../../adapters/sqlstore/sso_saml_test.go#L601))
       - [x] Redirect with error=invalid_saml_response for a correlated response posted without its RelayState ([test](../../../adapters/sqlstore/sso_saml_test.go#L493))
@@ -965,14 +980,16 @@
       - [x] Reject the second of two concurrent IdP-initiated posts of one assertion with error=replay_detected ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L126))
       - [x] Redirect a repeated IdP-initiated assertion with error=replay_detected on both runtimes ([test](../../../conformance/sso-saml.mjs#L256))
       - [x] Redirect an SP-initiated assertion replay across browsers with replay_detected and SAML assertion has already been used ([test](../../../adapters/sqlstore/sso_saml_test.go#L750))
-  - [ ] Timestamp validation
+  - [x] Timestamp validation ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L805))
     - [x] Reject a signed assertion whose NotOnOrAfter passed an hour ago ([test](../../../adapters/sqlstore/sso_saml_test.go#L603))
     - [x] Reject a signed assertion whose NotBefore is an hour ahead ([test](../../../adapters/sqlstore/sso_saml_test.go#L604))
+    - [x] Accept assertions within the default clock skew, refuse expired and not-yet-valid ones beyond it or beyond a narrower configured skew with saml_error and their messages, log an assertion without timestamps and refuse it under RequireTimestamps, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L805))
     - [x] `saml_error` ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L832))
       - [x] Redirect expired and not-yet-valid assertions with error=saml_error and their messages, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L832))
       - [x] Redirect a future assertion with error=saml_error and SAML assertion is not yet valid ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L844))
   - [ ] Algorithm validation
     - [x] Check a directory's recorded algorithms against the policy at registration and store nothing when refused, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L703))
+    - [x] Check only the signatureAlgorithm and digestAlgorithm a SAML update names against the policy, refusing deprecated values and values outside an allow-list with 400, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_update_test.go#L371))
     - [x] Signature ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L689))
       - [x] Refuse an RSA-SHA1 response with saml_deprecated_algorithm and accept RSA-SHA384 and RSA-SHA512 responses, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L248))
       - [x] Accept an RSA-SHA512 response ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L254))
@@ -1021,6 +1038,7 @@
   - [ ] Size limits
     - [x] Reject an IdP metadata update larger than the default 100 KiB limit ([test](../../../adapters/sqlstore/sso_saml_metadata_test.go#L81))
     - [x] Refuse a negative or over-1 MiB MaxMetadataSize and default it to 100 KiB ([test](../../../plugins/sso/saml_test.go#L65))
+    - [x] Refuse IdP metadata over the 100 KiB default at registration and update with 400 naming the limit, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L200))
     - [x] `saml_error` ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L216))
       - [x] Redirect an oversized SAMLResponse with error=saml_error and the size message ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L216))
 
@@ -1049,6 +1067,7 @@
     - [x] Refuse a SAML registration without a certificate source with CERT_SOURCE_MISSING over HTTP ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L79))
   - [ ] Service provider settings
     - [x] Generate SP metadata with the configured SP entity ID and the provider's ACS ([test](../../../adapters/sqlstore/sso_saml_test.go#L191))
+    - [x] Refuse spMetadata.metadata at registration with 400 SAML_INVALID_SP_METADATA and store nothing, a documented deviation, and default the generated SP metadata's entity ID to the registered issuer, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_defaults_test.go#L160))
     - [x] Signed assertions ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L527))
       - [x] Redirect with error=invalid_saml_response when an encrypted assertion lacks its own signature ([test](../../../adapters/sqlstore/sso_saml_test.go#L560))
       - [x] Redirect with invalid_saml_response and 'SAML assertion signature is required' when a required assertion signature is missing, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L527))
@@ -1067,6 +1086,7 @@
   - [ ] Attribute mapping
     - [x] Link a SAML sign-in to the existing verified user whose email matches under a verified domain ([test](../../../adapters/sqlstore/sso_saml_test.go#L690))
     - [x] Fill a new user's email and name from the email and displayName attributes ([test](../../../adapters/sqlstore/sso_saml_test.go#L509))
+    - [x] Read the mapped email, first and last name, name, extraFields and emailVerified attributes, verify the email only with TrustEmailVerified, and leave a multi-valued attribute out of a scalar user field, a documented deviation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_mapping_test.go#L128))
     - [x] `email` ([test](../../../plugins/sso/saml_test.go#L243))
       - [x] Fill a new user's email from the default email attribute ([test](../../../adapters/sqlstore/sso_saml_test.go#L509))
       - [x] Take the email from the NameID when no email attribute is sent ([test](../../../plugins/sso/saml_test.go#L243))
@@ -1086,9 +1106,11 @@
     - [x] Land an IdP-initiated sign-in on the provider's idpInitiatedCallbackUrl ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L123))
     - [x] Fall back to the plugin's IdP-initiated landing page when the provider's is not a trusted origin, on both runtimes ([test](../../../conformance/sso-saml.mjs#L251))
     - [x] Reject a signed assertion with another audience or another bearer recipient ([test](../../../adapters/sqlstore/sso_saml_test.go#L591))
+    - [x] Choose the first usable portal landing candidate in the order directory page, host-wide page, samlConfig.callbackUrl, skipping untrusted URLs and the ACS path on the auth origin, falling back to the application origin, and refuse an invalid host-wide page at setup ([test](../../../plugins/sso/saml_unsolicited_test.go#L31))
   - [ ] IdP-initiated SSO
     - [x] Redirect with error=unsolicited_response for an IdP-initiated response when no directory policy allows it ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L69))
     - [x] Sign in from an IdP-initiated response through the released client and land on the configured page on both runtimes ([test](../../../conformance/core.test.mjs#L1574))
+    - [x] Refuse an unsolicited response with unsolicited_response and IdP-initiated SSO not allowed until the host's policy approves the directory, then accept one portal response from the IdP's origin, land it on the directory's page and refuse a replay, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L24))
   - [x] Service provider metadata ([test](../../../adapters/sqlstore/sso_saml_test.go#L185))
     - [x] Serve a provider's SP metadata as application/xml to a request without a session ([test](../../../adapters/sqlstore/sso_saml_test.go#L185))
     - [x] Read public XML metadata with the configured entity ID and mounted HTTP-POST ACS on both runtimes ([test](../../../conformance/sso-saml.mjs#L225))

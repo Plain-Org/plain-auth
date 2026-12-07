@@ -77,13 +77,14 @@
     - [ ] Let a registered CLI, TV app, or other public client call an OAuth-protected API
     - [ ] Authorize a CLI to call an API
   - [ ] First-party session flow
-    - [ ] Requesting Device Authorization
+    - [x] Requesting Device Authorization ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L107))
       - [x] Accept JSON and URL-encoded code requests ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L121))
       - [x] The code response includes the plain verification_uri beside the user code and the complete link ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L107))
-      - [ ] `POST /device/code`
+      - [x] `POST /device/code` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L97))
         - [x] Issue codes for form requests carrying client_id and scope, with an empty or pre-bound user_id ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L97))
-        - [ ] Parameter `client_id`
+        - [x] Parameter `client_id` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L123))
           - [x] Reject a repeated client_id and one the validator refuses at POST /device/code ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L121))
+          - [x] POST /device/code requires a nonempty client_id: an omitted or empty form value, or an omitted JSON field, gets 400 invalid_request before the request callback runs; a repeated or rejected client_id is refused ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L123))
         - [x] Parameter `scope` (optional) ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L188))
           - [x] The token response returns the requested space-separated scope ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L188))
           - [x] A code requested with only client_id and no scope is issued, approved and redeemed for a session ([test](../../../adapters/sqlstore/session_hooks_planned_test.go#L148))
@@ -112,8 +113,9 @@
         - [x] GET /device refuses an expired user code with expired_token ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L212))
       - [x] Authorization ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L169))
         - [x] Only the account that claimed the code can decide it; another signed-in account gets access_denied ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L169))
-    - [ ] Approving or Denying Device
+    - [x] Approving or Denying Device ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L147))
       - [x] An approval without a session returns 401 unauthorized ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L145))
+      - [x] Approve and deny each answer 401 unauthorized to a request without a session ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L147))
       - [x] Approve Device ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L145))
         - [x] Allow only the claimant to record the pending decision ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L170))
         - [x] An approval without a session returns 401 unauthorized, and the signed-in claimant's approval succeeds ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L145))
@@ -121,11 +123,12 @@
           - [x] The signed-in claimant approves by posting the JSON userCode; the same request without a session returns 401 ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L170))
           - [x] Parameter `userCode` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L118))
             - [x] Approve and deny requests carry the user code in the JSON userCode field ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L118))
-      - [ ] Deny Device
+      - [x] Deny Device ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L147))
         - [x] Consume denied grants and refuse a second decision ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L206))
         - [x] A denial without a session returns 401 unauthorized ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L147))
-        - [ ] `POST /device/deny`
+        - [x] `POST /device/deny` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L203))
           - [x] Denying a claimed code through the Go client makes the next poll return access_denied ([test](../../../client/deviceauthorization_test.go#L66))
+          - [x] The owner's POST /device/deny with userCode succeeds and the next poll gets access_denied; no session, an unknown, unclaimed, expired or already decided code, or another account is refused ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L203))
           - [x] Parameter `userCode` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L203))
             - [x] The bound user denies a pre-bound code by posting its userCode ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L203))
       - Example Approval Page — *not applicable: JavaScript only*
@@ -162,7 +165,7 @@
       - [x] Codes default to an 1800-second lifetime, and an expired code returns expired_token at GET /device and when polled ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L212))
     - [x] Client Validation ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L141))
       - [x] With a validator configured, an unregistered client ID is rejected when polling with invalid_client ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L141))
-    - [ ] HTTPS and approval UI
+    - [x] HTTPS and approval UI ([test](../../../client/deviceauthorization_test.go#L62))
       - [x] A code stays pending after lookup until the user explicitly approves or denies it ([test](../../../client/deviceauthorization_test.go#L62))
     - [x] User Code Format ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L247))
       - [x] Default user codes use only ABCDEFGHJKLMNPQRSTUVWXYZ23456789, leaving out 0, O, 1 and I ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L247))
@@ -205,6 +208,7 @@
         - [x] An approval without a session returns 401 unauthorized ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L145))
       - [ ] device.deny()
         - [x] The Go client denies a reviewed device code from the signed-in browser session, and the device's next poll fails with 400 access_denied ([test](../../../client/deviceauthorization_test.go#L66))
+        - [x] The browser client's device.deny() succeeds for the signed-in owner on either server, and the device's next poll gets access_denied ([test](../../../conformance/core.test.mjs#L513))
   - [ ] Schema
     - [x] Compare canonical device fields and unique indexes on all three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
     - [x] `deviceCodeTableFields.id` ([test](../../../conformance/schema.test.mjs#L116))

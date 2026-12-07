@@ -328,6 +328,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] List only credentials owned by the authenticated account ([test](../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../adapters/sqlstore/passkey_test.go#L282))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../adapters/sqlstore/passkey_test.go#L96))
+    - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../adapters/sqlstore/passkey_errors_test.go#L213))
   - [ ] Client integration (`./client`)
     - [x] Enroll a passkey without a prior session, creating the account and session, then sign in with that discoverable credential through the published client and a Chrome virtual authenticator on both servers ([test](../../conformance/passkey-first-browser.mjs#L70))
 

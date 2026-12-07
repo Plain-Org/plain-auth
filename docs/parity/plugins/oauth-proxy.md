@@ -29,6 +29,7 @@
 ## OAuth Proxy
 
 - [ ] OAuth Proxy
+  - [x] Exchange the code on production without storing the user, create the user and session only on the preview, and leave production's own sign-in unproxied ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L282))
   - Upgrading existing deployments — *not applicable: cutover notes for the other runtime's earlier releases and their proxy state format; this library has no earlier proxy format to upgrade from*
   - [x] How it works ([test](../../../conformance/core.test.mjs#L1792))
     - [x] Follow the complete production-to-preview return with host-scoped cookies in Chrome ([test](../../../conformance/core.test.mjs#L1792))
