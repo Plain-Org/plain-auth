@@ -26862,6 +26862,12 @@
       "label": "change-email does not reveal whether the target address is registered: the same 200 {\"status\":true}, no mail and no change",
       "test": "conformance/goapi/change_email_test.go",
       "marker": "t.Fatal(\"a taken address set cookies or sent mail\")"
+    },
+    {
+      "label": "A duplicate sign-up hashes the password once, like a fresh one; with RequireEmailVerification or DisableAutoSignIn it answers with the same keys, a null token and no cookie, on three engines; with the change-email case this covers the enumeration protections",
+      "test": "adapters/sqlstore/existing_signup_test.go",
+      "marker": "t.Fatalf(\"%s: a fresh sign-up answered %d and hashed %d times, a duplicate hashed %d times\", name, fresh.Code, freshHashes, dupHashes)",
+      "complete": true
     }
   ],
   "docs/content/docs/concepts/email.mdx#L26": [

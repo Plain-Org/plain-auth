@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -274,6 +275,76 @@ func TestProtectedSignUpPluginFields(t *testing.T) {
 					if v, ok := fresh[key]; !ok || v != nil {
 						t.Fatal("missing public phone field in default sign-up")
 					}
+				}
+			}
+		})
+	}
+}
+
+// A duplicate sign-up hashes the password once, like a fresh one, so its
+// timing does not reveal the account. With RequireEmailVerification or
+// DisableAutoSignIn it answers like a fresh sign-up, with the same keys, a
+// null token and no cookie; otherwise it answers 422.
+func TestDuplicateSignUpHashesOnce(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			for name, edit := range map[string]func(*auth.Options){
+				"verification":    func(o *auth.Options) { o.RequireEmailVerification = true },
+				"no auto sign-in": func(o *auth.Options) { o.DisableAutoSignIn = true },
+				"default":         func(*auth.Options) {},
+			} {
+				store, err := Open(t.Context(), dialect, organizationTestDSN(t, dialect))
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { store.Close() })
+				var hashes atomic.Int32
+				off := false
+				opts := auth.Options{Store: store, BaseURL: "https://auth.example", Secret: strings.Repeat("s", 32), EmailAndPassword: true, RateLimit: &off,
+					SendVerificationEmail: func(context.Context, auth.MailLink) error { return nil },
+					PasswordHash: func(_ context.Context, password string) (string, error) {
+						hashes.Add(1)
+						return "fixture:" + password, nil
+					}}
+				edit(&opts)
+				a, err := auth.New(opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				signUp := func() (*httptest.ResponseRecorder, int32) {
+					before := hashes.Load()
+					r := httptest.NewRequest("POST", "https://auth.example/api/auth/sign-up/email", strings.NewReader(`{"name":"Sam","email":"sam@example.test","password":"local fixture password"}`))
+					r.Header.Set("Content-Type", "application/json")
+					r.Header.Set("Origin", "https://auth.example")
+					w := httptest.NewRecorder()
+					a.ServeHTTP(w, r)
+					return w, hashes.Load() - before
+				}
+				keys := func(w *httptest.ResponseRecorder) []string {
+					var body map[string]any
+					_ = json.Unmarshal(w.Body.Bytes(), &body)
+					var out []string
+					for k := range body {
+						out = append(out, k)
+					}
+					slices.Sort(out)
+					return out
+				}
+				fresh, freshHashes := signUp()
+				dup, dupHashes := signUp()
+				if fresh.Code != 200 || freshHashes != 1 || dupHashes != 1 {
+					t.Fatalf("%s: a fresh sign-up answered %d and hashed %d times, a duplicate hashed %d times", name, fresh.Code, freshHashes, dupHashes)
+				}
+				if name == "default" {
+					if dup.Code != 422 || !strings.Contains(dup.Body.String(), "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+						t.Fatalf("a duplicate sign-up answered %d %s", dup.Code, dup.Body)
+					}
+					continue
+				}
+				var body struct{ Token *string }
+				_ = json.Unmarshal(dup.Body.Bytes(), &body)
+				if dup.Code != 200 || body.Token != nil || !slices.Equal(keys(dup), keys(fresh)) || len(dup.Result().Cookies()) != 0 {
+					t.Fatalf("%s: a duplicate sign-up answered %d %s with cookies %v, a fresh one %s", name, dup.Code, dup.Body, dup.Result().Cookies(), fresh.Body)
 				}
 			}
 		})

@@ -532,8 +532,8 @@
       - [x] Bind delayed session issuance to the exact proposed credential and redeem it only once across stores ([test](../../adapters/sqlstore/email_verification_observers_test.go#L287))
     - [x] Callback on duplicate sign-up attempt ([test](../../conformance/core.test.mjs#L1542))
       - [x] Deliver the stored owner to the host while preserving private responses across both modes and ordinary 422 behavior in the released client ([test](../../conformance/core.test.mjs#L1542))
-      - [x] Run the callback after storage releases the account, isolate errors and panics, and preserve owned request metadata ([test](../../adapters/sqlstore/existing_signup_test.go#L83))
-      - [x] Use one committed owner for concurrent registrations across separate instances and storage connections ([test](../../adapters/sqlstore/existing_signup_test.go#L197))
+      - [x] Run the callback after storage releases the account, isolate errors and panics, and preserve owned request metadata ([test](../../adapters/sqlstore/existing_signup_test.go#L84))
+      - [x] Use one committed owner for concurrent registrations across separate instances and storage connections ([test](../../adapters/sqlstore/existing_signup_test.go#L198))
   - [x] Password Reset Email ([test](../../conformance/goapi/mail_request_test.go#L56))
     - [x] Deliver password reset links with the user, URL, token and a body-free copy of the request, or no request for a Go call ([test](../../conformance/goapi/mail_request_test.go#L56))
 

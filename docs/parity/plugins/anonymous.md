@@ -25,7 +25,7 @@
   - [x] `schema` ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Emit the same schema as the other runtime for every verified plugin selection, including anonymous, on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
     - [x] Store a sign-up that sends isAnonymous true as a permanent account ([test](../../../conformance/goapi/credential_contract_test.go#L128))
-    - [x] Return isAnonymous false on an ordinary sign-up ([test](../../../adapters/sqlstore/existing_signup_test.go#L270))
+    - [x] Return isAnonymous false on an ordinary sign-up ([test](../../../adapters/sqlstore/existing_signup_test.go#L271))
   - [x] `AnonymousSession` ([test](../../../adapters/sqlstore/anonymous_test.go#L148))
     - [x] Return isAnonymous true on the user of a guest's session ([test](../../../adapters/sqlstore/anonymous_test.go#L148))
   - [x] `UserWithAnonymous` ([test](../../../conformance/core.test.mjs#L815))

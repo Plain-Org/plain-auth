@@ -430,8 +430,8 @@
       - [x] With PasswordResetTokenTTL set to one nanosecond, the issued reset link is rejected with INVALID_TOKEN ([test](../../conformance/goapi/account_test.go#L142))
     - [x] `onExistingUserSignUp` ([test](../../conformance/core.test.mjs#L1542))
       - [x] Deliver the stored owner to the host while preserving private responses across both modes and ordinary 422 behavior in the released client ([test](../../conformance/core.test.mjs#L1542))
-      - [x] Run the callback after storage releases the account, isolate errors and panics, and preserve owned request metadata ([test](../../adapters/sqlstore/existing_signup_test.go#L83))
-      - [x] Use one committed owner for concurrent registrations across separate instances and storage connections ([test](../../adapters/sqlstore/existing_signup_test.go#L197))
+      - [x] Run the callback after storage releases the account, isolate errors and panics, and preserve owned request metadata ([test](../../adapters/sqlstore/existing_signup_test.go#L84))
+      - [x] Use one committed owner for concurrent registrations across separate instances and storage connections ([test](../../adapters/sqlstore/existing_signup_test.go#L198))
     - [x] `customSyntheticUser` ([test](../../conformance/synthetic-user.mjs#L5))
       - [x] On both runtimes the hook sets the values of a duplicate sign-up's user fields but cannot add fields a real sign-up lacks ([test](../../conformance/synthetic-user.mjs#L5))
     - [x] `password` ([test](../../conformance/core.test.mjs#L1476))
@@ -813,8 +813,9 @@
     - [x] Provider discovery and signing-key requests do not follow redirects, so a redirected key set fails the sign-in and the redirect target is never contacted ([test](../../providers/redirects_test.go#L55))
     - [x] A provider token endpoint's redirect is not followed on the code exchange or a refresh, so credentials never reach its target ([test](../../conformance/goapi/provider_redirects_test.go#L118))
     - [x] A token introspection endpoint's redirect is not followed and the verification fails; with the token exchange, refresh and key-set requests above, every outbound provider request refuses redirects ([test](../../plugins/oauthprovider/access_token_verifier_test.go#L511))
-  - [ ] Email Enumeration Protection
+  - [x] Email Enumeration Protection ([test](../../adapters/sqlstore/existing_signup_test.go#L336))
     - [x] change-email does not reveal whether the target address is registered: the same 200 {"status":true}, no mail and no change ([test](../../conformance/goapi/change_email_test.go#L181))
+    - [x] A duplicate sign-up hashes the password once, like a fresh one; with RequireEmailVerification or DisableAutoSignIn it answers with the same keys, a null token and no cookie, on three engines; with the change-email case this covers the enumeration protections ([test](../../adapters/sqlstore/existing_signup_test.go#L336))
   - [ ] Reporting Vulnerabilities
 
 ## Telemetry
