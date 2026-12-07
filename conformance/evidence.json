@@ -3090,6 +3090,12 @@
       "label": "A non-string name or non-boolean createSession answers 400 VALIDATION_ERROR before the registration challenge is spent, and the challenge then still registers the passkey",
       "test": "adapters/sqlstore/passkey_errors_test.go",
       "marker": "t.Fatal(\"a malformed registration spent its challenge\")"
+    },
+    {
+      "label": "Name every malformed body field with 400 VALIDATION_ERROR before the challenge is spent, and finish with that challenge afterwards",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "[body.name] Invalid input: expected string, received number; [body.createSession] Invalid input: expected boolean, received string",
+      "complete": true
     }
   ],
   "plugin/passkey/POST /passkey/verify-authentication": [
@@ -3137,6 +3143,12 @@
       "label": "A missing or non-object response answers 400 VALIDATION_ERROR before the authentication challenge is spent",
       "test": "adapters/sqlstore/passkey_errors_test.go",
       "marker": "t.Fatal(\"a malformed authentication spent its challenge\")"
+    },
+    {
+      "label": "Answer a missing or non-object response with 400 VALIDATION_ERROR and keep the challenge",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "[body.response] Invalid input: expected record, received string",
+      "complete": true
     }
   ],
   "plugin/passkey/GET /passkey/list-user-passkeys": [
@@ -5276,6 +5288,12 @@
       "label": "Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "a token signed by the legacy key did not verify"
+    },
+    {
+      "label": "Serve no HTTP route for verification",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "verify-jwt was served over HTTP",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/JWSAlgorithms": [
@@ -39701,6 +39719,12 @@
       "label": "AuthenticatorSelection.UserVerification asks registration and sign-in options for discouraged, preferred or required user verification, and New refuses another value or a conflict with RequireUserVerification",
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "t.Fatalf(\"sign-in options for %s asked for %v\", uv, options[\"userVerification\"])"
+    },
+    {
+      "label": "Advertise attachment, resident key and user verification, and enforce required verification on registration and sign-in",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "an unverified registration answered",
+      "complete": true
     }
   ],
   "plugin-symbol/passkey/PasskeyOptions/registration": [

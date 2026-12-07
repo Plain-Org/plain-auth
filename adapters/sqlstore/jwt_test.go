@@ -854,6 +854,15 @@ func TestJWTSubjectAndLegacyKeys(t *testing.T) {
 			if _, err := plain.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); !errors.Is(err, auth.ErrInvalidJWT) {
 				t.Fatal("a token without a key ID verified", err)
 			}
+			// Verification is a server API only; no route serves it.
+			post := httptest.NewRequest("POST", origin+"/api/auth/verify-jwt", strings.NewReader(`{"token":"x"}`))
+			post.Header.Set("Content-Type", "application/json")
+			post.Header.Set("Origin", origin)
+			served := httptest.NewRecorder()
+			plain.ServeHTTP(served, post)
+			if served.Code != 404 {
+				t.Fatal("verify-jwt was served over HTTP", served.Code)
+			}
 			unnamed := libjwt.NewWithClaims(libjwt.SigningMethodEdDSA, libjwt.MapClaims{"iss": origin, "aud": origin, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix()})
 			unnamed.Header["kid"] = "legacy-key"
 			if raw, err = unnamed.SignedString(private); err != nil {

@@ -32,7 +32,7 @@
     - [x] Generate discoverable options and allow the current account’s enrolled credentials ([test](../../../adapters/sqlstore/passkey_test.go#L293))
     - [x] Run the challenge's verification create hooks for a signed-out caller, naming no owner ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L314))
     - [x] Return a challenge of at least 22 characters in sign-in options requested through the published client, on both servers ([test](../../../conformance/core.test.mjs#L416))
-  - [ ] `POST /passkey/verify-registration`
+  - [x] `POST /passkey/verify-registration` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L142))
     - [x] Verify the attested key and preserve distinct credential and record IDs ([test](../../../adapters/sqlstore/passkey_test.go#L203))
     - [x] Commit the passwordless user, unique credential and optional browser session together on three SQL backends ([test](../../../adapters/sqlstore/passkey_first_test.go#L98))
     - [x] Roll back account provisioning when another enrollment already owns the same credential ([test](../../../adapters/sqlstore/passkey_first_test.go#L175))
@@ -43,7 +43,8 @@
     - [x] Refuse to register a credential the account has already enrolled ([test](../../../adapters/sqlstore/passkey_test.go#L192))
     - [x] Accept a registration without client extension outputs, as the browser client sends it, even when the options require large blob support ([test](../../../adapters/sqlstore/passkey_options_test.go#L265))
     - [x] A non-string name or non-boolean createSession answers 400 VALIDATION_ERROR before the registration challenge is spent, and the challenge then still registers the passkey ([test](../../../adapters/sqlstore/passkey_errors_test.go#L144))
-  - [ ] `POST /passkey/verify-authentication`
+    - [x] Name every malformed body field with 400 VALIDATION_ERROR before the challenge is spent, and finish with that challenge afterwards ([test](../../../adapters/sqlstore/passkey_errors_test.go#L142))
+  - [x] `POST /passkey/verify-authentication` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L153))
     - [x] Verify a signed assertion and atomically persist its counter and session ([test](../../../adapters/sqlstore/passkey_test.go#L252))
     - [x] Authenticate a real assertion after the trusted callback chooses a different final account ID ([test](../../../adapters/sqlstore/passkey_first_test.go#L115))
     - [x] Spend the challenge with its verification delete hooks before the assertion is verified and before the session hooks ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L325))
@@ -53,6 +54,7 @@
     - [x] Answer 401 for an assertion whose signature does not verify and 400 for another refused assertion, and 500 UNABLE_TO_CREATE_SESSION when a session hook skips the session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L217))
     - [x] Refuse a malformed signature or a stored key that does not parse with 400 AUTHENTICATION_FAILED, keeping 401 for a well-formed signature that does not verify ([test](../../../adapters/sqlstore/passkey_errors_test.go#L226))
     - [x] A missing or non-object response answers 400 VALIDATION_ERROR before the authentication challenge is spent ([test](../../../adapters/sqlstore/passkey_errors_test.go#L155))
+    - [x] Answer a missing or non-object response with 400 VALIDATION_ERROR and keep the challenge ([test](../../../adapters/sqlstore/passkey_errors_test.go#L153))
   - [ ] `GET /passkey/list-user-passkeys`
     - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L271))
     - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L282))
@@ -78,10 +80,11 @@
     - [ ] `origin`
       - [x] Require explicitly configured secure origins within the relying-party ID ([test](../../../plugins/passkey/passkey_test.go#L14))
       - [x] Refuse a signed assertion whose client data names an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L261))
-    - [ ] `authenticatorSelection`
+    - [x] `authenticatorSelection` ([test](../../../adapters/sqlstore/passkey_options_test.go#L409))
       - [x] Require user verification in sign-in options when configured, on both servers ([test](../../../conformance/core.test.mjs#L415))
       - [x] Advertise the configured authenticator attachment and resident-key requirement in registration options ([test](../../../adapters/sqlstore/passkey_options_test.go#L112))
       - [x] AuthenticatorSelection.UserVerification asks registration and sign-in options for discouraged, preferred or required user verification, and New refuses another value or a conflict with RequireUserVerification ([test](../../../adapters/sqlstore/passkey_options_test.go#L159))
+      - [x] Advertise attachment, resident key and user verification, and enforce required verification on registration and sign-in ([test](../../../adapters/sqlstore/passkey_options_test.go#L409))
     - [x] `advanced` ([test](../../../adapters/sqlstore/passkey_options_test.go#L371))
       - [x] Rename the challenge cookie through the core cookie override and complete both ceremonies under the new name ([test](../../../adapters/sqlstore/passkey_options_test.go#L371))
     - [ ] `schema`

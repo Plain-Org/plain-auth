@@ -13,10 +13,11 @@
   - [ ] `signJWT (server API only)`
     - [x] Sign trusted claims with a configured algorithm or a pinned key and keep the operation server-only ([test](../../../adapters/sqlstore/jwt_test.go#L334))
     - [x] Sign with caller-chosen audiences, issue, expiry and not-before times, and verify a multi-audience token ([test](../../../adapters/sqlstore/jwt_test.go#L323))
-  - [ ] `verifyJWT (server API only)`
+  - [x] `verifyJWT (server API only)` ([test](../../../adapters/sqlstore/jwt_test.go#L864))
     - [x] Reject untrusted signatures, wrong identities and expired or inactive tokens ([test](../../../adapters/sqlstore/jwt_test.go#L315))
     - [x] Return verified claims and refuse tokens checked against another issuer, audience or subject, or with an altered payload ([test](../../../adapters/sqlstore/jwt_test.go#L298))
     - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L824))
+    - [x] Serve no HTTP route for verification ([test](../../../adapters/sqlstore/jwt_test.go#L864))
   - [ ] `GET /jwks (configurable)`
     - [x] Publish public keys to anonymous clients at a configured path and serialize concurrent initialization ([test](../../../adapters/sqlstore/jwt_test.go#L97))
     - [x] Retain rotated public keys through the grace interval and remove retired keys from publication ([test](../../../adapters/sqlstore/jwt_test.go#L177))
