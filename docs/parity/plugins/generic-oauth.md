@@ -650,9 +650,10 @@
       - [x] getToken ([test](../../../providers/catalog_test.go#L66))
         - [x] Complete browser sign-in through a provider's own code exchange function instead of a token endpoint request ([test](../../../conformance/goapi/oauth_signup_test.go#L39))
         - [x] Exchange WeChat codes with a GET request carrying appid and secret through the provider's own exchange function ([test](../../../providers/catalog_test.go#L66))
-      - [ ] getUserInfo
+      - [x] getUserInfo ([test](../../../providers/oidc_test.go#L463))
         - [x] Sign in with the profile a hand-configured provider's own profile function reads from its user-info endpoint ([test](../../../conformance/goapi/oauth_test.go#L177))
         - [x] Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch ([test](../../../providers/oidc_test.go#L27))
+        - [x] A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo runs after verification and binds to the verified subject in the browser flow, and receives only the ID token for a directly submitted one ([test](../../../providers/oidc_test.go#L463))
       - [ ] mapProfileToUser
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L206))

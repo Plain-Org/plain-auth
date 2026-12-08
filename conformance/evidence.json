@@ -36600,6 +36600,12 @@
       "label": "Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch",
       "test": "providers/oidc_test.go",
       "marker": "func TestDiscoveredOIDCDirectGrantAndExplicitLink("
+    },
+    {
+      "label": "A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo runs after verification and binds to the verified subject in the browser flow, and receives only the ID token for a directly submitted one",
+      "test": "providers/oidc_test.go",
+      "marker": "func TestOpenIDConnectUserInfo(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L310/mapProfileToUser": [

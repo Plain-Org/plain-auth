@@ -455,3 +455,116 @@ func TestOpenIDConnectRefusesBadBrowserIDTokens(t *testing.T) {
 		t.Fatal("a valid ID token did not sign in", user)
 	}
 }
+
+// A discovered provider completes a verified ID token without an email from
+// its UserInfo endpoint, whose subject must match; a custom GetUserInfo
+// runs after verification and binds to the verified subject, in the
+// browser flow and for a directly submitted ID token.
+func TestOpenIDConnectUserInfo(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "test", Algorithm: "RS256", Use: "sig"}}}
+	var nonce, bearer string
+	var calls int
+	var withEmail, advertise bool
+	userInfo := map[string]any{}
+	var issuer *httptest.Server
+	idToken := func(n string) string {
+		c := jwt.MapClaims{"iss": issuer.URL, "sub": "subject", "aud": "client", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(), "nonce": n}
+		if withEmail {
+			c["email"], c["email_verified"] = "token@example.org", true
+		}
+		token := jwt.NewWithClaims(jwt.SigningMethodRS256, c)
+		token.Header["kid"] = "test"
+		raw, err := token.SignedString(key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	issuer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			doc := map[string]any{"issuer": issuer.URL, "authorization_endpoint": issuer.URL + "/authorize", "token_endpoint": issuer.URL + "/token",
+				"jwks_uri": issuer.URL + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}}
+			if advertise {
+				doc["userinfo_endpoint"] = issuer.URL + "/userinfo"
+			}
+			_ = json.NewEncoder(w).Encode(doc)
+		case "/keys":
+			_ = json.NewEncoder(w).Encode(keys)
+		case "/token":
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "provider-access", "token_type": "Bearer", "id_token": idToken(nonce)})
+		case "/userinfo":
+			calls++
+			bearer = r.Header.Get("Authorization")
+			_ = json.NewEncoder(w).Encode(userInfo)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer issuer.Close()
+	flow := func(get func(context.Context, *oauth2.Token, auth.OAuthProfile) (auth.OAuthProfile, error)) browserFlow {
+		t.Helper()
+		provider, err := OpenIDConnectWithOptions(t.Context(), OpenIDConnectOptions{Issuer: issuer.URL, ClientID: "client", ClientSecret: "secret", GetUserInfo: get})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return runBrowserFlowNonce(t, "oidc", provider, &nonce)
+	}
+	refusedWith := func(f browserFlow, code string) bool {
+		return strings.HasPrefix(f.callback.Header().Get("Location"), "/oops?error="+code) && len(sessionCookies(f.callback)) == 0
+	}
+	// UserInfo completes a token without an email.
+	advertise, userInfo = true, map[string]any{"sub": "subject", "email": "info@example.org", "email_verified": true, "name": "Info Name"}
+	f := flow(nil)
+	if user := signedInUser(t, f); user.Email != "info@example.org" || !user.EmailVerified || user.Name != "Info Name" || bearer != "Bearer provider-access" || calls != 1 {
+		t.Fatal("UserInfo did not complete the profile", user, bearer, calls)
+	}
+	// Another subject at UserInfo refuses the sign-in.
+	userInfo = map[string]any{"sub": "other", "email": "info@example.org"}
+	if f := flow(nil); !refusedWith(f, "unable_to_get_user_info") {
+		t.Fatal("a UserInfo reply for another subject signed in", f.callback.Header().Get("Location"))
+	}
+	// Without an advertised endpoint the email is missing.
+	advertise = false
+	if f := flow(nil); !refusedWith(f, "email_not_found") {
+		t.Fatal("a token without an email signed in", f.callback.Header().Get("Location"))
+	}
+	// A token with an email does not read UserInfo.
+	advertise, withEmail, calls = true, true, 0
+	if user := signedInUser(t, flow(nil)); user.Email != "token@example.org" || calls != 0 {
+		t.Fatal("UserInfo was read for a token with an email", user, calls)
+	}
+	// A custom profile binds to the verified subject.
+	custom := func(subject string) func(context.Context, *oauth2.Token, auth.OAuthProfile) (auth.OAuthProfile, error) {
+		return func(_ context.Context, token *oauth2.Token, verified auth.OAuthProfile) (auth.OAuthProfile, error) {
+			return auth.OAuthProfile{Subject: subject, Email: "custom@example.org", EmailVerified: true, Name: verified.Name + "custom"}, nil
+		}
+	}
+	if f := flow(custom("other")); !refusedWith(f, "unable_to_get_user_info") {
+		t.Fatal("a custom profile for another subject signed in", f.callback.Header().Get("Location"))
+	}
+	for _, subject := range []string{"", "subject"} {
+		f := flow(custom(subject))
+		user := signedInUser(t, f)
+		accounts, err := f.store.ListUserAccounts(t.Context(), user.ID)
+		if err != nil || user.Email != "custom@example.org" || len(accounts) != 1 || accounts[0].AccountID != "subject" {
+			t.Fatal("a custom profile did not bind to the verified subject", subject, user, accounts, err)
+		}
+	}
+	// A directly submitted ID token reaches GetUserInfo with only the token.
+	var seen *oauth2.Token
+	f = flow(func(_ context.Context, token *oauth2.Token, verified auth.OAuthProfile) (auth.OAuthProfile, error) {
+		seen = token
+		return verified, nil
+	})
+	raw := idToken("direct-nonce")
+	var out map[string]any
+	if code := f.call(t, "POST", "/sign-in/social", `{"provider":"oidc","idToken":{"token":"`+raw+`","nonce":"direct-nonce"}}`, &out); code != 200 || seen == nil || seen.AccessToken != "" || seen.Extra("id_token") != raw {
+		t.Fatal("a direct ID token did not reach GetUserInfo with the token alone", code, out, seen)
+	}
+}
