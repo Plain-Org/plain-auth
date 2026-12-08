@@ -568,6 +568,7 @@
     - [x] Migrate a populated enterprise provider to the DNS profile and compare 24 profile selections on all three SQL dialects ([test](../../../conformance/schema.test.mjs#L252))
     - [x] Answer HTTP 401 to sign-in through a new unverified provider on a node with DNS verification and on one without the option ([test](../../../adapters/sqlstore/sso_domain_test.go#L208))
     - [x] Link a verified local user to a new enterprise identity only under a proved domain or subdomain ([test](../../../adapters/sqlstore/sso_domain_test.go#L334))
+    - [x] Without DomainVerification a verified email under a registered provider's domain joins no organization and POST /sso/verify-domain is not served, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_domain_org_test.go#L180))
   - [ ] Verify your domain
     - [x] Get the verification token ([test](../../../conformance/sso-domains.mjs#L84))
       - [x] Read a seven-day registration challenge with the released client and return HTTP 201 for a repeated request ([test](../../../conformance/sso-domains.mjs#L86))

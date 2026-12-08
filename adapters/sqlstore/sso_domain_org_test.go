@@ -168,6 +168,25 @@ func TestEnterpriseDomainOrganizationAssignment(t *testing.T) {
 			if got := roles(signIn(h, "ambiguous@acme.example", true)); len(got) != 0 {
 				t.Fatal("a domain two organizations serve assigned one", got)
 			}
+			// Without DomainVerification no domain assigns an organization and
+			// the verification route is not served.
+			exec(`DELETE FROM "ssoProvider" WHERE "providerId"=?`, "beta")
+			plain, err := sso.New(sso.Options{})
+			must(err)
+			off, err := auth.New(auth.Options{BaseURL: "https://domain.test", BasePath: "/identity", Store: store, Secret: strings.Repeat("x", 32), TrustedOrigins: []string{idp.URL}, EmailAndPassword: true, RateLimit: new(bool),
+				Plugins: []auth.Plugin{plain}, SocialProviders: map[string]auth.OAuthProvider{"social": social}})
+			must(err)
+			if got := roles(signIn(off, "off@acme.example", true)); len(got) != 0 {
+				t.Fatal("a domain assigned an organization without DomainVerification", got)
+			}
+			r := httptest.NewRequest("POST", "https://domain.test/identity/sso/verify-domain", strings.NewReader(`{"providerId":"acme"}`))
+			r.Header.Set("Origin", "https://domain.test")
+			r.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			off.ServeHTTP(w, r)
+			if w.Code != 404 {
+				t.Fatal("the verification route was served without DomainVerification", w.Code)
+			}
 		})
 	}
 }

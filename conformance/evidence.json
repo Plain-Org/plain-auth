@@ -13297,6 +13297,11 @@
       "label": "Link a verified local user to a new enterprise identity only under a proved domain or subdomain",
       "test": "adapters/sqlstore/sso_domain_test.go",
       "marker": "t.Fatal(\"proved subdomain failed to link verified existing identity\""
+    },
+    {
+      "label": "Without DomainVerification a verified email under a registered provider's domain joins no organization and POST /sso/verify-domain is not served, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/sso_domain_org_test.go",
+      "marker": "a domain assigned an organization without DomainVerification"
     }
   ],
   "docs/content/docs/plugins/sso/domain-verification.mdx#L74": [
