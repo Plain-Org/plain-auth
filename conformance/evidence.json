@@ -43159,7 +43159,7 @@
       "marker": "func TestJWTSignTimesAndGracePeriod(t *testing.T) {"
     },
     {
-      "label": "SignJWT refuses an empty subject, an expiry at or before issuance or activation and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL",
+      "label": "SignJWT refuses an empty subject, an expiry at or before issuance or activation in whole seconds, including one within the issuance second, and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "t.Errorf(\"%s was signed\", name)",
       "complete": true
@@ -43259,9 +43259,9 @@
       "marker": "t.Fatal(\"a key store without JWTKeyCreator created a key:\", err)"
     },
     {
-      "label": "Keys created back to back sign in order, each stored with a later creation time, even within one millisecond",
+      "label": "A key the store receives dated in the same millisecond as the newest key, or earlier, is moved past it and becomes the active key, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
-      "marker": "t.Fatal(\"a key created back to back does not sign:\", kid(signed), again.ID, again.CreatedAt, previous)"
+      "marker": "t.Fatal(\"a key dated at or before the newest did not move past it:\", stored.CreatedAt, newest.CreatedAt, active.ID)"
     }
   ],
   "plugin-symbol/jwt/generateExportedKeyPair": [

@@ -1073,6 +1073,23 @@ func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
 				}
 				previous = again.CreatedAt
 			}
+			// At the store, a key dated in the same millisecond as the newest
+			// key, or earlier, is moved past it and signs next.
+			newest, err := store.ActiveJWTKey(ctx, "EdDSA", time.Now(), nil)
+			must(err)
+			for i, offset := range []time.Duration{0, -time.Hour} {
+				tie := newest
+				tie.ID = "tie-key-" + string(rune('a'+i))
+				tie.CreatedAt = newest.CreatedAt.Add(offset)
+				stored, err := store.CreateJWTKey(ctx, tie)
+				must(err)
+				active, err := store.ActiveJWTKey(ctx, "EdDSA", time.Now(), nil)
+				must(err)
+				if !stored.CreatedAt.After(newest.CreatedAt) || active.ID != tie.ID {
+					t.Fatal("a key dated at or before the newest did not move past it:", stored.CreatedAt, newest.CreatedAt, active.ID)
+				}
+				newest = active
+			}
 			set, err := a.PublicJWKS(ctx)
 			must(err)
 			published := map[string]bool{}
@@ -1105,12 +1122,13 @@ func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
 				subject string
 				opts    auth.JWTSignOptions
 			}{
-				"an empty subject":             {"", auth.JWTSignOptions{}},
-				"an expiry before issuance":    {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now.Add(-time.Minute)}},
-				"an expiry at issuance":        {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now}},
-				"an expiry before activation":  {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Minute)}},
-				"an expiry at activation":      {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Hour)}},
-				"an already expired assertion": {"svc", auth.JWTSignOptions{ExpiresAt: now.Add(-time.Minute)}},
+				"an empty subject":                     {"", auth.JWTSignOptions{}},
+				"an expiry before issuance":            {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now.Add(-time.Minute)}},
+				"an expiry at issuance":                {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now}},
+				"an expiry before activation":          {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Minute)}},
+				"an expiry at activation":              {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Hour)}},
+				"an expiry within the issuance second": {"svc", auth.JWTSignOptions{IssuedAt: now.Truncate(time.Second).Add(200 * time.Millisecond), ExpiresAt: now.Truncate(time.Second).Add(900 * time.Millisecond)}},
+				"an already expired assertion":         {"svc", auth.JWTSignOptions{ExpiresAt: now.Add(-time.Minute)}},
 			} {
 				if _, err := a.SignJWT(ctx, tc.subject, tc.opts); err == nil {
 					t.Errorf("%s was signed", name)

@@ -35,10 +35,10 @@
     - [x] Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second ([test](../../../plugins/jwt/jwt_test.go#L30))
   - [ ] `resolveSigningKey`
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L321))
-  - [x] `signJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L1116))
+  - [x] `signJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L1134))
     - [x] Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject ([test](../../../adapters/sqlstore/jwt_test.go#L260))
     - [x] A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L911))
-    - [x] SignJWT refuses an empty subject, an expiry at or before issuance or activation and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1116))
+    - [x] SignJWT refuses an empty subject, an expiry at or before issuance or activation in whole seconds, including one within the issuance second, and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1134))
   - [x] `getJwtToken` ([test](../../../adapters/sqlstore/jwt_test.go#L799))
     - [x] Build the token from a host payload function while keeping the authenticated user as subject ([test](../../../adapters/sqlstore/jwt_test.go#L224))
     - [x] Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header ([test](../../../adapters/sqlstore/jwt_test.go#L799))
@@ -92,7 +92,7 @@
     - [x] Beside a remote key set the keys are local, so a key is created, exported in the public key set and signs next ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L101))
     - [x] With a Sign callback signing every token, CreateJWTKey is refused ([test](../../../conformance/goapi/jwt_signer_test.go#L213))
     - [x] A key store without JWTKeyCreator refuses CreateJWTKey ([test](../../../conformance/goapi/jwt_key_store_test.go#L186))
-    - [x] Keys created back to back sign in order, each stored with a later creation time, even within one millisecond ([test](../../../adapters/sqlstore/jwt_test.go#L1072))
+    - [x] A key the store receives dated in the same millisecond as the newest key, or earlier, is moved past it and becomes the active key, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1089))
   - [ ] `generateExportedKeyPair`
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L278))
   - [x] `toExpJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L969))

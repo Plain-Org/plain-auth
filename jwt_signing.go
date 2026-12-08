@@ -112,8 +112,8 @@ func (o *JWTOptions) enablesAlgorithm(alg string) bool {
 // SignJWT signs an assertion for a server-chosen subject. Only trusted host
 // code should decide who can obtain an assertion and which claims to include.
 // Unlike another runtime, it refuses an empty subject and an expiration at
-// or before the issuance or activation time (safety): such a token names no
-// one or can never be used.
+// or before the issuance or activation time, in the whole seconds the token
+// carries (safety): such a token names no one or is never valid.
 func (a *Auth) SignJWT(ctx context.Context, subject string, settings JWTSignOptions) (string, error) {
 	opts := a.serviceJWT
 	if opts == nil {
@@ -134,7 +134,8 @@ func (a *Auth) SignJWT(ctx context.Context, subject string, settings JWTSignOpti
 	if exp.IsZero() {
 		exp = iat.Add(opts.Expiration)
 	}
-	if !exp.After(iat) || (!settings.NotBefore.IsZero() && !exp.After(settings.NotBefore)) {
+	// The token carries whole seconds, so the order is checked in them.
+	if exp.Unix() <= iat.Unix() || (!settings.NotBefore.IsZero() && exp.Unix() <= settings.NotBefore.Unix()) {
 		return "", errors.New("jwt: expiration must follow issuance and activation")
 	}
 	claims := maps.Clone(settings.Claims)
