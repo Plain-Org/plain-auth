@@ -9,7 +9,7 @@
   - [x] `getIssuer` ([test](../../../oauth_issuer_test.go#L28))
     - [x] Publish the issuer with an ASCII lowercase host, a canonical IP literal, no default or empty port and resolved dot segments, without its query, fragment and one trailing slash, and accept both the published and the configured spelling in the token issuer check; IPv4 shorthand is a documented deviation ([test](../../../oauth_issuer_test.go#L28))
     - [x] Publish discovery for an issuer with a query and trailing slash at its normalized paths ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L118))
-    - [x] Sign machine access tokens with the published issuer when the configured issuer has a trailing slash, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L155))
+    - [x] Sign machine access tokens with the published issuer when the configured issuer has a trailing slash, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L156))
   - [x] `PublicClientJwksValidationResult` ([test](../../../plugins/oauthprovider/registration_test.go#L205))
     - [x] Return a validation error for unsupported algorithms and private key members ([test](../../../plugins/oauthprovider/registration_test.go#L149))
     - [x] Refuse each invalid public key set with invalid_client_metadata and the description naming its reason ([test](../../../plugins/oauthprovider/registration_test.go#L205))
@@ -106,7 +106,7 @@
     - [x] Authenticate issuance, introspection and revocation with independently signed assertions and reject replay across issuers ([test](../../../conformance/oauth-client-assertions.mjs#L5))
     - [x] Issue a sender-bound machine token, enforce its key on an independent resource verifier, introspect it and revoke it ([test](../../../conformance/dpop-machine-tokens.mjs#L43))
     - [x] Issue signed or opaque machine tokens for several registered APIs and verify them with an independent issuer ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L28))
-    - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L30))
+    - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L31))
     - [x] Exchange a browser-issued S256 code, verify the delegated access token with an independent issuer and isolate replay cleanup to that code ([test](../../../conformance/oauth-authorization-code.mjs#L5))
     - [x] Roll back failed token inserts and serialize simultaneous redemptions across independent SQL connections on all three databases ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L22))
     - [x] Issue an offline token pair, rotate the refresh token at an independent issuer after session expiry and remove the rotated tokens on code replay ([test](../../../conformance/oauth-authorization-code.mjs#L67))
@@ -375,7 +375,7 @@
       - [x] Retry rejected entries when a second manager supplies a different validator ([test](../../../adapters/sqlstore/oauth_resource_seed_test.go#L169))
     - [ ] `cachedResources`
     - [x] `enforcePerClientResources` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L238))
-      - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L30))
+      - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L31))
       - [x] Refuse a resource not linked to the client at authorize, at the code exchange and at refresh unless AllowUnlinkedResources is set, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L238))
       - [x] Refuse an unlinked resource at authorize and admit it with AllowUnlinkedResources ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
     - [ ] `clientRegistrationDefaultResources`
@@ -502,7 +502,7 @@
       - [x] Use the current user, registered client metadata and narrowed scopes without invoking the hook for an exchange that drops OpenID ([test](../../../conformance/oauth-id-tokens.mjs#L141))
       - [x] Retry after callback failure and recheck the profile and metadata on three databases, including hidden fields and active-plugin isolation ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L182))
     - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L127))
-      - [x] Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L162))
+      - [x] Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L163))
       - [x] Run the host's access-token claims for an opaque token at introspection and ValidateAccessToken with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L127))
     - [x] `customTokenResponseFields` ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
       - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, pass the account, client metadata and code value, run outside the grant transaction even without a refresh token, and leave the code or refresh token usable when it fails, on SQLite, PostgreSQL and MySQL; the scope recheck and the usable code are documented deviations ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
@@ -972,7 +972,7 @@
     - [ ] `POST /oauth2/token`
       - [x] Issue opaque bearer tokens with Basic or form authentication and verify their scope, expiry, introspection and revocation at an independent server ([test](../../../conformance/oauth-machine-tokens.mjs#L64))
       - [x] Issue signed or opaque machine tokens for several registered APIs and verify them with an independent issuer ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L28))
-      - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L30))
+      - [x] Require links to every machine-token audience and recheck concurrent unlink, scope, binding and signing policy changes on three engines ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L31))
       - [x] Exchange a browser-issued S256 code, verify the delegated access token with an independent issuer and isolate replay cleanup to that code ([test](../../../conformance/oauth-authorization-code.mjs#L5))
       - [x] Roll back failed token inserts and serialize simultaneous redemptions across independent SQL connections on all three databases ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L22))
       - [x] Issue an offline token pair, rotate the refresh token at an independent issuer after session expiry and remove the rotated tokens on code replay ([test](../../../conformance/oauth-authorization-code.mjs#L67))
@@ -1310,12 +1310,14 @@
     - [x] `refreshTokenTtl` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L177))
       - [x] Persist and reset the refreshTokenTtl policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L55))
       - [x] Cap the refresh token at the shortest resource refresh lifetime at the code exchange and from each rotation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L177))
-    - [ ] `signingAlgorithm`
+    - [x] `signingAlgorithm` ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L177))
       - [x] Persist and reset the signingAlgorithm policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L56))
       - [x] Reject conflicting resource pins and verify the selected key on a machine access token ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L124))
-    - [ ] `signingKeyId`
+      - [x] A resource pinned to ES256 gets tokens whose header names ES256, while a token for an unpinned audience is signed with the default EdDSA key, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L177))
+    - [x] `signingKeyId` ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L181))
       - [x] Persist and reset the signingKeyId policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L57))
       - [x] Reject conflicting resource pins and verify the selected key on a machine access token ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L124))
+      - [x] A resource pinned to a key ID gets tokens with that kid, a token for an unpinned audience carries another key's kid, and an unknown key ID answers 500 ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L181))
     - [ ] `customClaims`
       - [x] Persist and reset the customClaims policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L59))
       - [x] Verify ordered resource claims on signed and opaque machine tokens and keep reserved protocol claims authoritative ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L132))

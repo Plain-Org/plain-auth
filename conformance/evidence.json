@@ -17739,6 +17739,12 @@
       "label": "Reject conflicting resource pins and verify the selected key on a machine access token",
       "test": "conformance/oauth-resource-machine-tokens.mjs",
       "marker": "assert.equal(single.protectedHeader.kid, protectedHeader.kid);"
+    },
+    {
+      "label": "A resource pinned to ES256 gets tokens whose header names ES256, while a token for an unpinned audience is signed with the default EdDSA key, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_machine_resources_test.go",
+      "marker": "the pinned algorithm did not sign the token:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L72/`signingKeyId`": [
@@ -17751,6 +17757,12 @@
       "label": "Reject conflicting resource pins and verify the selected key on a machine access token",
       "test": "conformance/oauth-resource-machine-tokens.mjs",
       "marker": "assert.equal(single.protectedHeader.kid, protectedHeader.kid);"
+    },
+    {
+      "label": "A resource pinned to a key ID gets tokens with that kid, a token for an unpinned audience carries another key's kid, and an unknown key ID answers 500",
+      "test": "adapters/sqlstore/oauth_machine_resources_test.go",
+      "marker": "the pinned key did not sign the token:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L73/`customClaims`": [

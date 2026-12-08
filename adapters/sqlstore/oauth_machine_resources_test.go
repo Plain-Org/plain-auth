@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -161,12 +162,33 @@ func TestMachineResourceIssuance(t *testing.T) {
 				claims["active"] != "extension" || claims["token_type"] != "extension" || claims["sid"] != nil || claims["azp"] != id || claims["nbf"] != nil {
 				t.Fatal("the contributed access token claims were not layered", claims)
 			}
+			// The resource's pinned algorithm and key sign its tokens.
+			header := func(raw string) map[string]any {
+				t.Helper()
+				part, _, _ := strings.Cut(raw, ".")
+				data, err := base64.RawURLEncoding.DecodeString(part)
+				must(err)
+				var h map[string]any
+				must(json.Unmarshal(data, &h))
+				return h
+			}
+			pinned := header(response["access_token"].(string))
+			if pinned["alg"] != "ES256" {
+				t.Fatal("the pinned algorithm did not sign the token:", pinned)
+			}
+			write(`UPDATE "oauthResource" SET "signingKeyId"=?`, pinned["kid"])
+			if again := header(request(signed, res, 200, "")["access_token"].(string)); again["kid"] != pinned["kid"] || again["alg"] != "ES256" {
+				t.Fatal("the pinned key did not sign the token:", again)
+			}
 			write(`UPDATE "oauthResource" SET "signingKeyId"='missing'`)
 			request(signed, res, 500, "")
 			implicit := origin + "/auth/oauth2/userinfo"
 			response = request(signed, []string{implicit}, 200, "")
 			_, err = signed.VerifyJWT(ctx, response["access_token"].(string), auth.JWTVerifyOptions{Issuer: published, Audience: implicit, Subject: id})
 			must(err)
+			if unpinned := header(response["access_token"].(string)); unpinned["alg"] != "EdDSA" || unpinned["kid"] == pinned["kid"] {
+				t.Fatal("a token for an unpinned audience did not use the default key:", unpinned)
+			}
 			request(signed, []string{published + "/oauth2/userinfo"}, 400, "invalid_target")
 			var count int
 			must(peer.db.QueryRowContext(ctx, peer.bind(`SELECT COUNT(*) FROM "oauthAccessToken" WHERE "clientId"=?`), id).Scan(&count))
