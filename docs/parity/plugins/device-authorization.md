@@ -8,11 +8,12 @@
   - [x] `deviceAuthorizationClient` ([test](../../../conformance/core.test.mjs#L477))
     - [x] Use the browser SDK methods across a shared SQLite installation ([test](../../../conformance/core.test.mjs#L477))
   - `deviceAuthorizationOptionsSchema` — *not applicable: JavaScript only*
-  - [ ] `DeviceAuthorizationOptions`
+  - [x] `DeviceAuthorizationOptions` ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
     - [x] Build verification links from a custom path, refuse a client that ValidateClient rejects, and call OnDeviceAuthRequest only for the accepted code request ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L31))
     - [x] Issue 40-character device codes and 8-character user codes by default ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L130))
     - [x] Default to a 30-minute code lifetime and a five-second polling interval ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
     - [x] Issue codes from custom device and user code generators ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L262))
+    - [x] A ten-minute lifetime, a twelve-second interval, a 191-character device code and an absolute verification URI reach the code response, the stored grant and polling; New refuses out-of-range lengths, sub-second durations and bad verification URIs; client validation, the request callback, the defaults and custom generators are covered by their own cases ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
   - [x] `DeviceAuthorizationRequest` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L99))
     - [x] Accept client_id, scope and an optional user_id on a code request, treating an empty user_id as omitted and pre-binding a given one ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L99))
     - [x] Hide a pre-bound request's details from a reviewer who is not its account ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L200))
@@ -23,6 +24,7 @@
     - [x] Serve the code, token, verification, approve and deny routes against SQLite, PostgreSQL and MySQL stores ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L20))
     - [x] Answer 429 to the sixth GET /device lookup once five have been made ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L276))
     - [x] Share device grants with the other runtime through the released client ([test](../../../conformance/core.test.mjs#L477))
+    - [x] New refuses code lengths outside 1 to 191, a lifetime or interval under a second, and a verification URI with user information, a non-HTTP scheme or a host without a scheme, and accepts 191-character codes ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L24))
   - [x] `POST /device/code` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L107))
     - [x] Issue distinct indexed codes with expiry, polling interval, callback and display links ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L130))
     - [x] Require an allowed client and reject repeated form parameters ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L121))
@@ -161,6 +163,7 @@
   - [ ] Security Considerations
     - [ ] Verification and polling limits
       - [x] The sixth GET /device request from one client returns 429 ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L276))
+      - [x] With a ten-minute lifetime, the sixth GET /device lookup answers 429 with X-Retry-After between 595 and 600 seconds ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
     - [x] Code Expiration ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L212))
       - [x] Codes default to an 1800-second lifetime, and an expired code returns expired_token at GET /device and when polled ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L212))
     - [x] Client Validation ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L141))
@@ -177,18 +180,25 @@
     - [ ] Server
       - [ ] verificationUri
         - [x] A relative verification path with a query is resolved against the base URL in verification_uri_complete ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
-      - [ ] expiresIn
+        - [x] An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
+      - [x] expiresIn ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
         - [x] The default lifetime is reported as expires_in 1800 ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
-      - [ ] interval
+        - [x] ExpiresIn ten minutes answers expires_in 600, stores the grant for ten minutes and answers expired_token once past it; 500ms is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
+      - [x] interval ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
         - [x] The default polling interval is reported as 5 seconds ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
-      - [ ] userCodeLength
+        - [x] Interval twelve seconds answers interval 12; a poll six seconds after the last answers slow_down and thirteen seconds after answers authorization_pending; 500ms is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
+      - [x] userCodeLength ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L24))
         - [x] User codes default to eight characters ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L129))
-      - [ ] deviceCodeLength
+        - [x] A user code length of 191 is accepted and 192 or -1 is refused; the 191-character issuance is covered by the flow case ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L24))
+      - [x] deviceCodeLength ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
         - [x] Device codes default to 40 characters ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L129))
-      - [ ] generateDeviceCode
+        - [x] DeviceCodeLength 191 issues a 191-character alphanumeric device code that redeems after approval, and 192 is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
+      - [x] generateDeviceCode ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L184))
         - [x] A custom device code generator's code is issued and must be polled with its exact case ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L262))
-      - [ ] generateUserCode
+        - [x] A custom device code of 191 characters, multi-byte included, is issued as generated; 192 characters answer 400 invalid_request "Generated code must contain 1 to 191 characters" and a failing generator fails the request, both storing nothing; exact-case polling is covered by the flow case ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L184))
+      - [x] generateUserCode ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L184))
         - [x] A custom user code is matched exactly at GET /device: the exact code verifies and a lower-cased copy is refused ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L267))
+        - [x] A custom 191-character user code is issued and looks up exactly at GET /device; 192 characters answer 400 invalid_request "Generated code must contain 1 to 191 characters" with nothing stored ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L184))
       - [x] validateClient ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L31))
         - [x] Client IDs the validator accepts get codes and tokens, and the others get invalid_client at both endpoints ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L31))
         - [x] Any client ID is accepted when no validator is configured ([test](../../../client/deviceauthorization_test.go#L30))

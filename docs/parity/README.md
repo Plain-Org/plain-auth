@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,712 of 6,312 inventory entries are fully verified (58.8%).**
+**3,719 of 6,312 inventory entries are fully verified (58.9%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,712 |
-| Partially verified | 1,308 |
+| Fully verified | 3,719 |
+| Partially verified | 1,301 |
 | No linked test evidence | 1,292 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,260 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,270 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -99,7 +99,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Captcha](plugins/captcha.md) | 184 | 12 | 0 |
 | [Client ID metadata documents](plugins/cimd.md) | 93 | 12 | 0 |
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
-| [Device authorization](plugins/device-authorization.md) | 187 | 34 | 3 |
+| [Device authorization](plugins/device-authorization.md) | 204 | 27 | 3 |
 | [Electron](plugins/electron.md) | 0 | 12 | 40 |
 | [Email otp](plugins/email-otp.md) | 283 | 33 | 0 |
 | [Expo](plugins/expo.md) | 14 | 0 | 14 |

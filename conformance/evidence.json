@@ -41353,6 +41353,12 @@
       "label": "Issue codes from custom device and user code generators",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "fixed.GenerateDeviceCode ="
+    },
+    {
+      "label": "A ten-minute lifetime, a twelve-second interval, a 191-character device code and an absolute verification URI reach the code response, the stored grant and polling; New refuses out-of-range lengths, sub-second durations and bad verification URIs; client validation, the request callback, the defaults and custom generators are covered by their own cases",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/device-authorization/DeviceAuthorizationRequest": [
@@ -41383,6 +41389,11 @@
       "label": "Share device grants with the other runtime through the released client",
       "test": "conformance/core.test.mjs",
       "marker": "device grants created in either runtime can issue a first-party session in the other"
+    },
+    {
+      "label": "New refuses code lengths outside 1 to 191, a lifetime or interval under a second, and a verification URI with user information, a non-HTTP scheme or a host without a scheme, and accepts 191-character codes",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationOptionBounds(t *testing.T) {"
     }
   ],
   "plugin-symbol/device-authorization/DeviceCode": [
@@ -41646,6 +41657,11 @@
       "label": "The sixth GET /device request from one client returns 429",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "check(verify(limited, u, owner), 429, \"\")"
+    },
+    {
+      "label": "With a ten-minute lifetime, the sixth GET /device lookup answers 429 with X-Retry-After between 595 and 600 seconds",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L738/Code Expiration": [
@@ -41693,6 +41709,11 @@
       "label": "A relative verification path with a query is resolved against the base URL in verification_uri_complete",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "r.data[\"verification_uri_complete\"] != origin+\"/activate?from=tv&user_code=\""
+    },
+    {
+      "label": "An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L751/expiresIn": [
@@ -41700,6 +41721,12 @@
       "label": "The default lifetime is reported as expires_in 1800",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "r.data[\"expires_in\"] != float64(1800)"
+    },
+    {
+      "label": "ExpiresIn ten minutes answers expires_in 600, stores the grant for ten minutes and answers expired_token once past it; 500ms is refused",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L753/interval": [
@@ -41707,6 +41734,12 @@
       "label": "The default polling interval is reported as 5 seconds",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "r.data[\"interval\"] != float64(5)"
+    },
+    {
+      "label": "Interval twelve seconds answers interval 12; a poll six seconds after the last answers slow_down and thirteen seconds after answers authorization_pending; 500ms is refused",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L755/userCodeLength": [
@@ -41714,6 +41747,12 @@
       "label": "User codes default to eight characters",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "len(d) != 40 || len(u) != 8"
+    },
+    {
+      "label": "A user code length of 191 is accepted and 192 or -1 is refused; the 191-character issuance is covered by the flow case",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationOptionBounds(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L757/deviceCodeLength": [
@@ -41721,6 +41760,12 @@
       "label": "Device codes default to 40 characters",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "len(d) != 40 || len(u) != 8"
+    },
+    {
+      "label": "DeviceCodeLength 191 issues a 191-character alphanumeric device code that redeems after approval, and 192 is refused",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L759/generateDeviceCode": [
@@ -41728,6 +41773,12 @@
       "label": "A custom device code generator's code is issued and must be polled with its exact case",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "fixed.GenerateDeviceCode ="
+    },
+    {
+      "label": "A custom device code of 191 characters, multi-byte included, is issued as generated; 192 characters answer 400 invalid_request \"Generated code must contain 1 to 191 characters\" and a failing generator fails the request, both storing nothing; exact-case polling is covered by the flow case",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationGeneratorLimits(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L761/generateUserCode": [
@@ -41735,6 +41786,12 @@
       "label": "A custom user code is matched exactly at GET /device: the exact code verifies and a lower-cased copy is refused",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "check(verify(limited, strings.ToLower(u), owner), 400, \"invalid_request\")"
+    },
+    {
+      "label": "A custom 191-character user code is issued and looks up exactly at GET /device; 192 characters answer 400 invalid_request \"Generated code must contain 1 to 191 characters\" with nothing stored",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationGeneratorLimits(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L763/validateClient": [
