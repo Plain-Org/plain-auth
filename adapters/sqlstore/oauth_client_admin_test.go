@@ -436,6 +436,29 @@ func TestAdminClientCreation(t *testing.T) {
 				ClientCredentialsScopes: []string{" "}})
 			refusedInput(err, "[body.redirect_uris.0] Redirect URI must not contain a fragment component; [body.contacts.0] Too small: expected string to have >=1 characters; "+
 				"[body.client_credentials_scopes.0] Too small: expected string to have >=1 characters; [body.resources.0] resource must be an absolute URI")
+			_, err = manager.CreateClient(ctx, nil, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, SubjectType: "bogus"}})
+			refusedInput(err, `[body.subject_type] Invalid option: expected one of "public"|"pairwise"`)
+			// Another account needs the scope privilege too, and cannot combine
+			// machine scopes with other changes.
+			denyScopes = true
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, otherHeaders, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{}})
+				return err
+			}()); status != 401 {
+				t.Fatal("another account cleared machine scopes without the privilege", status)
+			}
+			denyScopes = false
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, otherHeaders, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports"}, Fields: named})
+				return err
+			}()); status != 401 {
+				t.Fatal("another account changed fields beside machine scopes", status)
+			}
+			var kept sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), created.ClientID).Scan(&kept))
+			if !sameJSON(kept.String, `["reports"]`) {
+				t.Fatal("a refused cross-owner update changed the machine scopes", kept)
+			}
 			// Without the scope privilege an owner cannot set machine scopes.
 			denyScopes = true
 			if status, _ := statusOf(func() error {

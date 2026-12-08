@@ -475,6 +475,25 @@ func TestAuthorizationCodeResources(t *testing.T) {
 				body["error_description"] != "requested resources require conflicting signing keys" {
 				t.Fatal("conflicting signing keys were accepted", status, body)
 			}
+			// A key ID pinned on one resource picks the key for the whole token,
+			// and resources pinning the same algorithm or key share a token.
+			var pinned struct{ Kid string }
+			must(json.Unmarshal(pinnedHeader, &pinned))
+			write(`UPDATE "oauthResource" SET "signingKeyId"=NULL WHERE "id"='urn:audit'`)
+			write(`UPDATE "oauthResource" SET "signingKeyId"=? WHERE "id"='urn:reports'`, pinned.Kid)
+			kidStatus, kidBody := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}}))
+			if kidStatus != 200 {
+				t.Fatal("a key pin beside an unpinned resource was refused", kidStatus, kidBody)
+			}
+			kidHeader, err := base64.RawURLEncoding.DecodeString(strings.Split(kidBody["access_token"].(string), ".")[0])
+			must(err)
+			if !strings.Contains(string(kidHeader), `"kid":"`+pinned.Kid+`"`) {
+				t.Fatal("the pinned key did not sign the whole token", string(kidHeader))
+			}
+			write(`UPDATE "oauthResource" SET "signingKeyId"=?,"signingAlgorithm"='RS256' WHERE "id" IN ('urn:reports','urn:audit')`, pinned.Kid)
+			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 200 {
+				t.Fatal("resources with the same pins were refused", status, body)
+			}
 			write(`UPDATE "oauthResource" SET "signingKeyId"=NULL WHERE "id" IN ('urn:reports','urn:audit')`)
 			write(`UPDATE "oauthResource" SET "signingAlgorithm"=NULL WHERE "id" IN ('urn:reports','urn:audit')`)
 			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 200 {
@@ -502,7 +521,14 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			// A resource's customClaims reach every token for it, above the
 			// host's claims and below the issuer's; an edit shows on an opaque
 			// token at introspection while a signed one keeps its value.
-			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"reports","sub":"forged","client_id":"forged","scope":"forged","acr":"forged"}`)
+			reserved := []string{"iss", "sub", "aud", "exp", "iat", "jti", "client_id", "scope", "auth_time", "acr", "amr", "cnf"}
+			forged := map[string]any{"tier": "reports"}
+			for _, name := range reserved {
+				forged[name] = "forged"
+			}
+			forgedClaims, err := json.Marshal(forged)
+			must(err)
+			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, string(forgedClaims))
 			claimsHost := func(opaque bool) *auth.Auth {
 				t.Helper()
 				p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}, Tokens: op.TokenOptions{OpaqueResourceTokens: opaque,
@@ -547,8 +573,14 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			}
 			for _, m := range tokens {
 				c := claimsOf(m)
-				if c["tier"] != "reports" || c["hostonly"] != float64(1) || c["sub"] == "forged" || c["client_id"] != "app" || !strings.Contains(fmt.Sprint(c["scope"]), "reports") || c["scope"] == "forged" || c["acr"] != nil {
+				if c["tier"] != "reports" || c["hostonly"] != float64(1) || c["client_id"] != "app" || !strings.Contains(fmt.Sprint(c["scope"]), "reports") {
 					t.Fatal("the resource's claims were not merged above the host's and below the issuer's", m.kind, m.opaque, c)
+				}
+				// Every reserved claim is the issuer's or absent, never the resource's.
+				for _, name := range reserved {
+					if strings.Contains(fmt.Sprint(c[name]), "forged") {
+						t.Fatal("a resource set a reserved claim", name, m.kind, m.opaque, c)
+					}
 				}
 			}
 			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"edited"}`)

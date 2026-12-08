@@ -91,7 +91,12 @@ func (m *ClientManager) CreateClient(ctx context.Context, headers http.Header, i
 	}
 	_, scopeErr := normalizeScopeField("body.client_credentials_scopes", in.ClientCredentialsScopes)
 	extra := append(issuesOf(scopeErr), issuesOf(resourceInputIssues(in.Resources))...)
-	if err := clientBodyError(clientBodyIssues(input, "body.", true, extra...)); err != nil {
+	issues := clientBodyIssues(input, "body.", true, extra...)
+	// The administrator schema also lists subject_type, after the DPoP flag.
+	if v, ok := input["subject_type"]; ok && v != "public" && v != "pairwise" {
+		issues = append(issues, `[body.subject_type] Invalid option: expected one of "public"|"pairwise"`)
+	}
+	if err := clientBodyError(issues); err != nil {
 		return AdministrativeClient{}, err
 	}
 	session, err := m.auth.GetSession(ctx, headers)
