@@ -53361,6 +53361,12 @@
       "label": "Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "func TestAdminClientCreation("
+    },
+    {
+      "label": "A browser client's administrative response lists its registration fields with an empty client_credentials_scopes, and an update's response carries no client secret, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"the administrative response of a browser client is\", string(raw), err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L79/`require_pkce`": [

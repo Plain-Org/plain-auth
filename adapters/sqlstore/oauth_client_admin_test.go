@@ -173,8 +173,13 @@ func TestAdminClientCreation(t *testing.T) {
 			if name.String != "Admin named" || !sameJSON(meta.String, `{"tier":"silver"}`) || skip.Bool || updated.SkipConsent == nil || *updated.SkipConsent {
 				t.Fatal("the administrator update was not stored", name, meta, skip)
 			}
-			if raw, err := json.Marshal(updated); err != nil || !strings.Contains(string(raw), `"tier":"silver"`) {
-				t.Fatal("the update response lost the metadata", string(raw), err)
+			if raw, err := json.Marshal(updated); err != nil || !strings.Contains(string(raw), `"tier":"silver"`) || strings.Contains(string(raw), `"client_secret":`) {
+				t.Fatal("the update response lost the metadata or carried a secret", string(raw), err)
+			}
+			// A client without machine scopes still lists them, empty, beside
+			// its registration fields.
+			if raw, err := json.Marshal(app); err != nil || !strings.Contains(string(raw), `"client_credentials_scopes":[]`) || !strings.Contains(string(raw), `"client_id":"`+app.ClientID+`"`) || !strings.Contains(string(raw), `"redirect_uris":["https://app.example.test/cb"]`) {
+				t.Fatal("the administrative response of a browser client is", string(raw), err)
 			}
 			// Metadata replaces the stored object; an empty object, or one
 			// holding only reserved keys, leaves it as it is.
