@@ -54998,9 +54998,10 @@
       "marker": "func TestClientDiscoveryLookups("
     },
     {
-      "label": "One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery is accepted; its grant, method, fields and claims work together, the issuer keeps its own claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL",
+      "label": "One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery is accepted and each part works together: the method authenticates the grant, the claims reach the tokens and UserInfo, the discovery resolves an unregistered client that uses the grant, the issuer keeps its own claims and fields, and a second extension cannot repeat a grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
-      "marker": "func TestProviderExtensionSurface("
+      "marker": "func TestProviderExtensionSurface(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/extensions": [

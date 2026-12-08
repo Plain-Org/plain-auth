@@ -946,11 +946,15 @@ func TestProviderExtensionSurface(t *testing.T) {
 				return op.ClientAuthenticationResult{ClientID: in.ClientID}, nil
 			}}
 			handler := func(in op.GrantInput) (op.TokenResponse, error) {
-				client, err := in.Provider.AuthenticateClient(op.ClientAuthenticationRequest{})
+				client, err := in.Provider.AuthenticateClient(op.ClientAuthenticationRequest{AllowPublic: true})
 				if err != nil {
 					return op.TokenResponse{}, err
 				}
-				return in.Provider.IssueTokens(op.TokenIssueParams{ClientID: client.ClientID, UserID: "owner", SessionID: "sid", Scopes: []string{"openid", "email"}, Resources: []string{"urn:api"}})
+				params := op.TokenIssueParams{ClientID: client.ClientID, UserID: "owner", SessionID: "sid", Scopes: []string{"openid", "email"}}
+				if client.ClientID == "app" {
+					params.Resources = []string{"urn:api"}
+				}
+				return in.Provider.IssueTokens(params)
 			}
 			ext := op.Extension{
 				Grants:               map[string]op.GrantHandler{grant: handler},
@@ -967,8 +971,18 @@ func TestProviderExtensionSurface(t *testing.T) {
 				UserInfoClaims: func(context.Context, op.UserInfoInput) (map[string]any, error) {
 					return map[string]any{"ext_userinfo": "yes", "sub": "forged"}, nil
 				},
-				ClientDiscoveries: []op.ClientDiscovery{{ID: "never", Matches: func(string) bool { return false },
-					Resolve:  func(context.Context, op.DiscoveryRequest) (*op.DiscoveredClient, error) { return nil, nil },
+				ClientDiscoveries: []op.ClientDiscovery{{ID: "surface", Matches: func(id string) bool { return strings.HasPrefix(id, "https://discovered.example.test/") },
+					Resolve: func(ctx context.Context, req op.DiscoveryRequest) (*op.DiscoveredClient, error) {
+						doc, err := op.ParseClientMetadataDocument([]byte(`{"client_id":"` + req.ClientID + `","grant_types":["` + grant + `"],"token_endpoint_auth_method":"none"}`))
+						if err != nil {
+							return nil, err
+						}
+						result, err := req.Register(ctx, doc)
+						if err != nil {
+							return nil, err
+						}
+						return &result.Client, nil
+					},
 					Metadata: map[string]any{"client_id_metadata_document_supported": true, "issuer": "forged"}}},
 			}
 			const origin = "https://surface.example.test"
@@ -1039,12 +1053,30 @@ func TestProviderExtensionSurface(t *testing.T) {
 			if out.Code != 200 || json.Unmarshal(out.Body.Bytes(), &info) != nil || info["ext_userinfo"] != "yes" || info["sub"] != "owner" {
 				t.Fatal("UserInfo lacks the extension's claim or lost the issuer's", out.Code, out.Body.String())
 			}
+			// The discovery resolves an unregistered public client, which then
+			// uses the extension's grant.
+			const discovered = "https://discovered.example.test/client.json"
+			form := url.Values{"grant_type": {grant}, "client_id": {discovered}}
+			req = httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			var issued map[string]any
+			_ = json.Unmarshal(out.Body.Bytes(), &issued)
+			if out.Code != 200 || issued["access_token"] == nil {
+				t.Fatal("a discovered client could not use the extension's grant", out.Code, issued)
+			}
+			var source string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientDiscoveryId" FROM "oauthClient" WHERE "clientId"=?`), discovered).Scan(&source))
+			if source != "surface" {
+				t.Fatal("the discovered client was not stored for its discovery", source)
+			}
 			// A second extension may not repeat a dispatched kind.
 			for refusal, other := range map[string]op.Extension{
 				"extension grant type is defined twice":                     {Grants: map[string]op.GrantHandler{grant: handler}},
 				`extension authentication method "attest" is defined twice`: {ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"attest": strategy}},
 				`client assertion type "urn:test:attest" is defined twice`:  {ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"other": strategy}},
-				`client discovery "never" is registered more than once`:     {ClientDiscoveries: []op.ClientDiscovery{{ID: "never", Matches: func(string) bool { return false }, Resolve: ext.ClientDiscoveries[0].Resolve}}},
+				`client discovery "surface" is registered more than once`:   {ClientDiscoveries: []op.ClientDiscovery{{ID: "surface", Matches: func(string) bool { return false }, Resolve: ext.ClientDiscoveries[0].Resolve}}},
 			} {
 				if _, err := host(ext, other); err == nil || !strings.Contains(err.Error(), refusal) {
 					t.Fatal("a second extension's repetition was not refused", refusal, err)
