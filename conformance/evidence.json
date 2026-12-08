@@ -36304,6 +36304,17 @@
       "label": "Reject a discovered provider's ID token whose nonce does not match",
       "test": "providers/oidc_test.go",
       "marker": "t.Fatalf(\"nonce mismatch: %d\", res.Code)"
+    },
+    {
+      "label": "A discovered provider's browser callback refuses ID tokens for another audience or issuer, with another nonce, an unknown key, an unadvertised algorithm or a past expiry, and lands on the error URL without a session",
+      "test": "providers/oidc_test.go",
+      "marker": "func TestOpenIDConnectRefusesBadBrowserIDTokens(",
+      "complete": true
+    },
+    {
+      "label": "Discovery that lacks endpoints or answers with an error gives no provider at startup, where another runtime retries at request time (documented difference)",
+      "test": "providers/oidc_test.go",
+      "marker": "t.Fatal(\"OpenIDConnect accepted a discovery that answered 500\")"
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L258/authorizationUrl": [

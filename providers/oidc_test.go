@@ -3,6 +3,8 @@ package providers
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -18,6 +20,7 @@ import (
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlite"
+	jose "github.com/go-jose/go-jose/v4"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -176,6 +179,8 @@ func TestOpenIDConnectRefusesUnverifiableDiscovery(t *testing.T) {
 		{"no issuer", func(_ string, d map[string]any) { delete(d, "issuer") }},
 		{"another issuer", func(_ string, d map[string]any) { d["issuer"] = "https://other.example" }},
 		{"no token endpoint", func(_ string, d map[string]any) { delete(d, "token_endpoint") }},
+		{"no authorization endpoint", func(_ string, d map[string]any) { delete(d, "authorization_endpoint") }},
+		{"insecure authorization endpoint", func(_ string, d map[string]any) { d["authorization_endpoint"] = "http://login.example/authorize" }},
 	} {
 		keys := 0
 		var issuer *httptest.Server
@@ -194,6 +199,16 @@ func TestOpenIDConnectRefusesUnverifiableDiscovery(t *testing.T) {
 			t.Fatalf("%s: OpenIDConnect returned %v after %d key requests", tc.name, err, keys)
 		}
 		issuer.Close()
+	}
+	// A discovery request that fails gives no provider; it is not retried
+	// later.
+	failing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) }))
+	if _, err := OpenIDConnect(context.Background(), failing.URL, "client", "secret"); err == nil {
+		t.Fatal("OpenIDConnect accepted a discovery that answered 500")
+	}
+	failing.Close()
+	if _, err := OpenIDConnect(context.Background(), failing.URL, "client", "secret"); err == nil {
+		t.Fatal("OpenIDConnect accepted an unreachable issuer")
 	}
 }
 
@@ -336,5 +351,95 @@ func TestOpenIDConnectWithOptions(t *testing.T) {
 	defer mu.Unlock()
 	if len(seen) != 0 {
 		t.Fatal("a refused configuration still made requests:", seen)
+	}
+}
+
+// A browser sign-in through a discovered provider refuses an ID token for
+// another audience or issuer, with another nonce, signed by an unknown key,
+// with an algorithm the discovery does not advertise or already expired:
+// the callback lands on the error URL without a session. A valid token
+// signs in.
+func TestOpenIDConnectRefusesBadBrowserIDTokens(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stranger, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ec, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "test", Algorithm: "RS256", Use: "sig"}, {Key: &ec.PublicKey, KeyID: "ec", Algorithm: "ES256", Use: "sig"}}}
+	var nonce string
+	var mint func(issuer string) string
+	var issuer *httptest.Server
+	issuer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": issuer.URL, "authorization_endpoint": issuer.URL + "/authorize", "token_endpoint": issuer.URL + "/token",
+				"jwks_uri": issuer.URL + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}})
+		case "/keys":
+			_ = json.NewEncoder(w).Encode(keys)
+		case "/token":
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "at", "token_type": "Bearer", "id_token": mint(issuer.URL)})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer issuer.Close()
+	sign := func(method jwt.SigningMethod, signer any, kid string, claims jwt.MapClaims) string {
+		token := jwt.NewWithClaims(method, claims)
+		token.Header["kid"] = kid
+		raw, err := token.SignedString(signer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	claims := func(iss string, edit func(jwt.MapClaims)) jwt.MapClaims {
+		c := jwt.MapClaims{"iss": iss, "sub": "person", "aud": "client", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(), "nonce": nonce,
+			"email": "person@example.org", "email_verified": true}
+		if edit != nil {
+			edit(c)
+		}
+		return c
+	}
+	for name, build := range map[string]func(iss string) string{
+		"another audience": func(iss string) string {
+			return sign(jwt.SigningMethodRS256, key, "test", claims(iss, func(c jwt.MapClaims) { c["aud"] = "other-client" }))
+		},
+		"another issuer": func(iss string) string {
+			return sign(jwt.SigningMethodRS256, key, "test", claims("https://other.example", nil))
+		},
+		"another nonce": func(iss string) string {
+			return sign(jwt.SigningMethodRS256, key, "test", claims(iss, func(c jwt.MapClaims) { c["nonce"] = "wrong" }))
+		},
+		"an unknown key":      func(iss string) string { return sign(jwt.SigningMethodRS256, stranger, "test", claims(iss, nil)) },
+		"an unadvertised alg": func(iss string) string { return sign(jwt.SigningMethodES256, ec, "ec", claims(iss, nil)) },
+		"an expired token": func(iss string) string {
+			return sign(jwt.SigningMethodRS256, key, "test", claims(iss, func(c jwt.MapClaims) { c["exp"] = time.Now().Add(-time.Hour).Unix() }))
+		},
+	} {
+		mint = build
+		provider, err := OpenIDConnect(t.Context(), issuer.URL, "client", "secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := runBrowserFlowNonce(t, "oidc", provider, &nonce)
+		if location := f.callback.Header().Get("Location"); f.callback.Code != 302 || !strings.HasPrefix(location, "/oops?error=unable_to_get_user_info") || len(sessionCookies(f.callback)) != 0 {
+			t.Fatalf("an ID token with %s was not refused: %d %q", name, f.callback.Code, location)
+		}
+	}
+	mint = func(iss string) string { return sign(jwt.SigningMethodRS256, key, "test", claims(iss, nil)) }
+	provider, err := OpenIDConnect(t.Context(), issuer.URL, "client", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if user := signedInUser(t, runBrowserFlowNonce(t, "oidc", provider, &nonce)); user.Email != "person@example.org" {
+		t.Fatal("a valid ID token did not sign in", user)
 	}
 }
