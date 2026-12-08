@@ -36061,6 +36061,12 @@
       "label": "A discovered provider verifies a submitted ID token's signature, issuer, audience and nonce and signs in without a redirect, refuses a reused token, a wrong nonce and a token without an email (401 USER_EMAIL_NOT_FOUND, no cookie), links explicitly only for the signed-in user's email, and a hand-configured provider without a verifier answers 404 ID_TOKEN_NOT_SUPPORTED",
       "test": "providers/oidc_test.go",
       "marker": "func TestDiscoveredOIDCDirectGrantAndExplicitLink(t *testing.T) {"
+    },
+    {
+      "label": "A direct ID-token sign-in through a discovered provider stores only the ID token, ignoring an access or refresh token sent with it; one without an email answers 401 USER_EMAIL_NOT_FOUND and a hand-configured provider answers 404 ID_TOKEN_NOT_SUPPORTED",
+      "test": "providers/oidc_test.go",
+      "marker": "t.Fatal(\"the work account was not found:\", accounts)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L98": [

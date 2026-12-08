@@ -108,6 +108,9 @@ func TestDiscoveredOIDCDirectGrantAndExplicitLink(t *testing.T) {
 		t.Fatalf("explicit link: %d %s", res.Code, res.Body)
 	}
 	login := grant(email, "subject", "login")
+	// An access or refresh token sent beside the ID token is ignored.
+	login["idToken"].(map[string]string)["accessToken"] = "sent-access-token"
+	login["idToken"].(map[string]string)["refreshToken"] = "sent-refresh-token"
 	res := request("sign-in/social", login, nil)
 	if res.Code != 200 {
 		t.Fatalf("direct sign-in: %d %s", res.Code, res.Body)
@@ -115,6 +118,24 @@ func TestDiscoveredOIDCDirectGrantAndExplicitLink(t *testing.T) {
 	var actual auth.AuthResult
 	if err := json.Unmarshal(res.Body.Bytes(), &actual); err != nil || actual.User.ID != owner.User.ID || actual.Token == "" {
 		t.Fatalf("unexpected identity %#v, %v", actual, err)
+	}
+	accounts, err := store.ListUserAccounts(t.Context(), owner.User.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, a := range accounts {
+		if a.ProviderID != "work" {
+			continue
+		}
+		checked++
+		stored, err := store.ProviderCredential(t.Context(), owner.User.ID, a.ID)
+		if err != nil || stored.AccessToken != "" || stored.RefreshToken != "" || stored.IDToken != login["idToken"].(map[string]string)["token"] {
+			t.Fatalf("the direct sign-in stored access %q, refresh %q and an ID token %v: %v", stored.AccessToken, stored.RefreshToken, stored.IDToken != "", err)
+		}
+	}
+	if checked != 1 {
+		t.Fatal("the work account was not found:", accounts)
 	}
 	if res := request("sign-in/social", login, nil); res.Code != 401 {
 		t.Fatalf("reused token: %d %s", res.Code, res.Body)
