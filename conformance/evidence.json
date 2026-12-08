@@ -35909,6 +35909,17 @@
       "label": "HTTP Basic client authentication without a secret is refused when the instance is built",
       "test": "conformance/goapi/oauth_token_auth_test.go",
       "marker": "func TestTokenEndpointAuthRefusals(t *testing.T) {"
+    },
+    {
+      "label": "Without a method, AuthStyleInHeader sends the secret only in a Basic header and AuthStyleInParams only as form fields, on both the code exchange and the refresh",
+      "test": "conformance/goapi/oauth_token_auth_test.go",
+      "marker": "headerStyle.Config.Endpoint.AuthStyle = oauth2.AuthStyleInHeader"
+    },
+    {
+      "label": "Without a method or an AuthStyle the exchange tries HTTP Basic first and repeats with the form when the token endpoint refuses Basic (deviation: another runtime sends the form)",
+      "test": "conformance/goapi/oauth_token_auth_test.go",
+      "marker": "func TestTokenEndpointAuthDefaultStyle(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/GenericOAuthOptions/config": [

@@ -178,6 +178,11 @@ func TestTokenEndpointAuthMethods(t *testing.T) {
 	}
 	basicOverParams := workProvider(srv, "secret", auth.TokenEndpointAuth{Method: auth.TokenAuthClientSecretBasic})
 	basicOverParams.Config.Endpoint.AuthStyle = oauth2.AuthStyleInParams
+	// Without a method, the endpoint's AuthStyle chooses.
+	headerStyle := workProvider(srv, "secret", auth.TokenEndpointAuth{})
+	headerStyle.Config.Endpoint.AuthStyle = oauth2.AuthStyleInHeader
+	paramsStyle := workProvider(srv, "secret", auth.TokenEndpointAuth{})
+	paramsStyle.Config.Endpoint.AuthStyle = oauth2.AuthStyleInParams
 	for _, tc := range []struct {
 		name     string
 		provider auth.OAuthProvider
@@ -186,6 +191,13 @@ func TestTokenEndpointAuthMethods(t *testing.T) {
 		{"basic", basicOverParams, func(r tokenRecord) bool {
 			u, p, ok := (&http.Request{Header: r.header}).BasicAuth()
 			return ok && u == "client" && p == "secret" && !r.form.Has("client_secret")
+		}},
+		{"header style", headerStyle, func(r tokenRecord) bool {
+			u, p, ok := (&http.Request{Header: r.header}).BasicAuth()
+			return ok && u == "client" && p == "secret" && !r.form.Has("client_secret")
+		}},
+		{"params style", paramsStyle, func(r tokenRecord) bool {
+			return r.header.Get("Authorization") == "" && r.form.Get("client_id") == "client" && r.form.Get("client_secret") == "secret"
 		}},
 		{"post", workProvider(srv, "secret", auth.TokenEndpointAuth{Method: auth.TokenAuthClientSecretPost}), func(r tokenRecord) bool {
 			return r.header.Get("Authorization") == "" && r.form.Get("client_id") == "client" && r.form.Get("client_secret") == "secret"
@@ -230,6 +242,51 @@ func TestTokenEndpointAuthMethods(t *testing.T) {
 	defer mu.Unlock()
 	if len(assertions) != 2 || assertions[0].GrantType != "authorization_code" || assertions[1].GrantType != "refresh_token" || assertions[0].ClientID != "client" || assertions[0].TokenURL != srv.URL+"/token" {
 		t.Fatalf("the assertion callback saw %+v", assertions)
+	}
+}
+
+// Without a method or an AuthStyle the exchange tries HTTP Basic first and
+// repeats with the form when the token endpoint refuses Basic, where another
+// runtime sends the form.
+func TestTokenEndpointAuthDefaultStyle(t *testing.T) {
+	var mu sync.Mutex
+	var styles []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/authorize":
+			target, _ := url.Parse(r.URL.Query().Get("redirect_uri"))
+			target.RawQuery = url.Values{"code": {"c"}, "state": {r.URL.Query().Get("state")}}.Encode()
+			http.Redirect(w, r, target.String(), http.StatusFound)
+		case "/token":
+			_ = r.ParseForm()
+			_, _, basic := r.BasicAuth()
+			mu.Lock()
+			defer mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			if basic {
+				styles = append(styles, "basic")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":"invalid_client"}`))
+				return
+			}
+			styles = append(styles, "form:"+r.PostForm.Get("client_secret"))
+			_, _ = w.Write([]byte(`{"access_token":"access","refresh_token":"refresh","token_type":"Bearer","expires_in":3600}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	n, err := newTokenAuthNode(t, workProvider(srv, "secret", auth.TokenEndpointAuth{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if to := n.signIn(t); to != "/done" {
+		t.Fatal("the sign-in landed at", to)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(styles) != 2 || styles[0] != "basic" || styles[1] != "form:secret" {
+		t.Fatal("the default exchange authenticated as", styles)
 	}
 }
 

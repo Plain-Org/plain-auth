@@ -503,9 +503,11 @@
     - [x] `disableSignUp` ([test](../../../conformance/goapi/oauth_signup_test.go#L149))
       - [x] Refuse a new account from a provider with sign-up disabled even when requestSignUp is set, for browser and ID-token sign-in ([test](../../../conformance/goapi/oauth_signup_test.go#L154))
       - [x] With sign-up disabled for a provider, sign in an identity that already has its account and refuse a new one, even when it asks to sign up, through the browser and with an ID token ([test](../../../conformance/goapi/oauth_signup_test.go#L149))
-    - [ ] `authentication`
+    - [x] `authentication` ([test](../../../conformance/goapi/oauth_token_auth_test.go#L251))
       - [x] Send client credentials in a Basic header or in the token form, as each catalog provider is configured ([test](../../../providers/catalog_test.go#L59))
-      - [x] HTTP Basic client authentication without a secret is refused when the instance is built ([test](../../../conformance/goapi/oauth_token_auth_test.go#L238))
+      - [x] HTTP Basic client authentication without a secret is refused when the instance is built ([test](../../../conformance/goapi/oauth_token_auth_test.go#L295))
+      - [x] Without a method, AuthStyleInHeader sends the secret only in a Basic header and AuthStyleInParams only as form fields, on both the code exchange and the refresh ([test](../../../conformance/goapi/oauth_token_auth_test.go#L183))
+      - [x] Without a method or an AuthStyle the exchange tries HTTP Basic first and repeats with the form when the token endpoint refuses Basic (deviation: another runtime sends the form) ([test](../../../conformance/goapi/oauth_token_auth_test.go#L251))
     - [x] `discoveryHeaders` ([test](../../../providers/oidc_test.go#L185))
       - [x] DiscoveryHeaders reach the discovery request and signing keys on the issuer's origin, not the token endpoint or keys on another origin; an invalid header fails before any request (deviation: discovery follows no redirects, even within the origin) ([test](../../../providers/oidc_test.go#L185))
     - [x] `authorizationHeaders` ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
@@ -665,7 +667,7 @@
         - [x] With sign-up disabled for a provider, sign in an identity that already has its account and refuse a new one ([test](../../../conformance/goapi/oauth_signup_test.go#L149))
       - [ ] authentication
         - [x] Send client credentials in a Basic header or in the token form, as each catalog provider is configured ([test](../../../providers/catalog_test.go#L59))
-        - [x] HTTP Basic client authentication without a secret is refused when the instance is built ([test](../../../conformance/goapi/oauth_token_auth_test.go#L238))
+        - [x] HTTP Basic client authentication without a secret is refused when the instance is built ([test](../../../conformance/goapi/oauth_token_auth_test.go#L295))
       - [x] discoveryHeaders ([test](../../../providers/oidc_test.go#L185))
         - [x] DiscoveryHeaders reach the discovery request and signing keys on the issuer's origin, not the token endpoint or keys on another origin; an invalid header fails before any request (deviation: discovery follows no redirects, even within the origin) ([test](../../../providers/oidc_test.go#L185))
       - [x] authorizationHeaders ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
