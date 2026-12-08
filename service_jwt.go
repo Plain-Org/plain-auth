@@ -323,27 +323,29 @@ func (a *Auth) newJWTKey(now time.Time, algorithm string) (StoredJWTKey, error) 
 	return row, nil
 }
 
-// JWTKeyCreator stores a new signing key even while another is live; the
-// newest live key then signs. Auth.CreateJWTKey needs it, and
-// adapters/sqlstore implements it.
+// JWTKeyCreator stores a new signing key even while another is live. The
+// store makes it the newest key for its algorithm, moving its creation time
+// past any key created in the same instant, so it signs next, and returns
+// the key as stored. Auth.CreateJWTKey needs it, and adapters/sqlstore
+// implements it.
 type JWTKeyCreator interface {
-	CreateJWTKey(ctx context.Context, key StoredJWTKey) error
+	CreateJWTKey(ctx context.Context, key StoredJWTKey) (StoredJWTKey, error)
 }
 
 // CreateJWTKey creates and stores a new signing key for algorithm, or for
 // the configured Algorithm when it is empty, as another runtime's createJwk
 // does. The new key signs from then on, while older keys stay published
-// until they expire, so tokens they signed keep verifying. Use it to rotate a
-// key on demand, for example one that may have been exposed. It needs a key
-// store implementing JWTKeyCreator, and is refused when a Sign callback or a
-// RemoteJWKSURL holds the keys elsewhere.
+// until their expiry plus GracePeriod, so tokens they signed keep verifying;
+// it does not retire a key. With RemoteJWKSURL, republish PublicJWKS before
+// verifiers see tokens from the new key. It needs a key store implementing
+// JWTKeyCreator, and is refused when a Sign callback signs every token.
 func (a *Auth) CreateJWTKey(ctx context.Context, algorithm string) (PublicJWTKey, error) {
 	opts := a.serviceJWT
 	if opts == nil {
 		return PublicJWTKey{}, &APIError{404, "NOT_FOUND", "JWT plugin is not enabled"}
 	}
-	if opts.Sign != nil || opts.RemoteJWKSURL != "" {
-		return PublicJWTKey{}, errors.New("jwt: signing keys are held outside this server")
+	if opts.Sign != nil {
+		return PublicJWTKey{}, errors.New("jwt: a Sign callback signs every token")
 	}
 	if algorithm == "" {
 		algorithm = opts.Algorithm
@@ -359,10 +361,11 @@ func (a *Auth) CreateJWTKey(ctx context.Context, algorithm string) (PublicJWTKey
 	if err != nil {
 		return PublicJWTKey{}, err
 	}
-	if err := creator.CreateJWTKey(ctx, key); err != nil {
+	stored, err := creator.CreateJWTKey(ctx, key)
+	if err != nil {
 		return PublicJWTKey{}, err
 	}
-	return key.PublicJWTKey, nil
+	return stored.PublicJWTKey, nil
 }
 
 // IssueJWT creates an audience-bound assertion from an active authenticated session.

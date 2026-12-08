@@ -208,6 +208,10 @@ func TestJWTCustomSigner(t *testing.T) {
 		if _, err := a.SignJWT(ctx, "worker", authn.JWTSignOptions{ContentType: "application/json"}); err == nil {
 			t.Fatal("accepted a token without the requested content type")
 		}
+		// The callback signs every token, so no local key can be created.
+		if _, err := a.CreateJWTKey(ctx, ""); err == nil || !strings.Contains(err.Error(), "Sign callback") {
+			t.Fatal("a key was created beside a custom signer:", err)
+		}
 		mode = "fail"
 		if _, err := a.SignJWT(ctx, "worker", authn.JWTSignOptions{}); err == nil || !strings.Contains(err.Error(), "key service unavailable") {
 			t.Fatal("signer failure did not fail issuance", err)

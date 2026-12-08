@@ -94,4 +94,26 @@ func TestJWTRemoteKeySet(t *testing.T) {
 	}, libjwt.WithValidMethods([]string{"ES256"}), libjwt.WithIssuer(base), libjwt.WithAudience(base)); err != nil {
 		t.Fatal("token does not verify with the exported key set", err)
 	}
+	// The keys are local, so a key can be created on demand; the host then
+	// republishes the exported set, which lists it.
+	created, err := a.CreateJWTKey(ctx, "")
+	if err != nil {
+		t.Fatal("a key could not be created beside a remote key set:", err)
+	}
+	set, err = a.PublicJWKS(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := false
+	for _, k := range set.Keys {
+		listed = listed || k.KeyID == created.ID
+	}
+	raw, err := a.SignJWT(ctx, "worker", authn.JWTSignOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, _, err := libjwt.NewParser().ParseUnverified(raw, libjwt.MapClaims{})
+	if err != nil || !listed || created.Algorithm != "ES256" || parsed.Header["kid"] != created.ID {
+		t.Fatal("the created key is not exported or does not sign", created, listed, err)
+	}
 }

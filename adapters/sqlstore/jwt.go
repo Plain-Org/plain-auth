@@ -87,10 +87,19 @@ func (s *Store) ActiveJWTKey(ctx context.Context, alg string, now time.Time, gen
 
 var _ auth.JWTKeyCreator = (*Store)(nil)
 
-// CreateJWTKey stores a new signing key even while another is live; the
-// newest live key signs from then on.
-func (s *Store) CreateJWTKey(ctx context.Context, row auth.StoredJWTKey) error {
-	return s.insertJWTKey(ctx, s.db, row)
+// CreateJWTKey stores a new signing key even while another is live. Its
+// creation time moves past the newest key for its algorithm, so a key made
+// in the same millisecond cannot outrank it, and the new key signs next.
+func (s *Store) CreateJWTKey(ctx context.Context, row auth.StoredJWTKey) (auth.StoredJWTKey, error) {
+	var newest time.Time
+	err := s.db.QueryRowContext(ctx, s.bind(`SELECT "createdAt" FROM "jwks" WHERE "alg"=? ORDER BY "createdAt" DESC LIMIT 1`), row.Algorithm).Scan(&newest)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return row, err
+	}
+	if err == nil && !row.CreatedAt.After(newest) {
+		row.CreatedAt = newest.Add(time.Millisecond)
+	}
+	return row, s.insertJWTKey(ctx, s.db, row)
 }
 
 func (s *Store) insertJWTKey(ctx context.Context, db interface {

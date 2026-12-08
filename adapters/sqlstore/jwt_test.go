@@ -1060,6 +1060,19 @@ func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
 			if _, err := a.VerifyJWT(ctx, first, auth.JWTVerifyOptions{}); err != nil {
 				t.Fatal("the older key's token stopped verifying:", err)
 			}
+			// Keys created back to back sign in order, even within one
+			// millisecond.
+			previous := created.CreatedAt
+			for range 3 {
+				again, err := a.CreateJWTKey(ctx, "")
+				must(err)
+				signed, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{})
+				must(err)
+				if kid(signed) != again.ID || !again.CreatedAt.After(previous) {
+					t.Fatal("a key created back to back does not sign:", kid(signed), again.ID, again.CreatedAt, previous)
+				}
+				previous = again.CreatedAt
+			}
 			set, err := a.PublicJWKS(ctx)
 			must(err)
 			published := map[string]bool{}
@@ -1096,6 +1109,7 @@ func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
 				"an expiry before issuance":    {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now.Add(-time.Minute)}},
 				"an expiry at issuance":        {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now}},
 				"an expiry before activation":  {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Minute)}},
+				"an expiry at activation":      {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Hour)}},
 				"an already expired assertion": {"svc", auth.JWTSignOptions{ExpiresAt: now.Add(-time.Minute)}},
 			} {
 				if _, err := a.SignJWT(ctx, tc.subject, tc.opts); err == nil {

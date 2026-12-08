@@ -181,6 +181,10 @@ func TestJWTKeyStoreSelectsTenantKeys(t *testing.T) {
 	if _, err := a.VerifyJWT(betaCtx, issued.Token, authn.JWTVerifyOptions{}); !errors.Is(err, authn.ErrInvalidJWT) {
 		t.Fatal("verified a token with another tenant's keyring", err)
 	}
+	// A key store that cannot create keys on demand refuses CreateJWTKey.
+	if _, err := a.CreateJWTKey(alphaCtx, ""); err == nil || !strings.Contains(err.Error(), "cannot create keys") {
+		t.Fatal("a key store without JWTKeyCreator created a key:", err)
+	}
 	if _, err := a.SignJWT(betaCtx, "worker", authn.JWTSignOptions{KeyID: alpha.Keys[0].KeyID}); err == nil {
 		t.Fatal("signed with a key from another tenant's keyring")
 	}

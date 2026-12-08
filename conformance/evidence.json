@@ -43242,6 +43242,26 @@
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "t.Fatal(\"the created key does not sign:\", kid(next), created.ID)",
       "complete": true
+    },
+    {
+      "label": "Beside a remote key set the keys are local, so a key is created, exported in the public key set and signs next",
+      "test": "conformance/goapi/jwt_remote_keys_test.go",
+      "marker": "t.Fatal(\"a key could not be created beside a remote key set:\", err)"
+    },
+    {
+      "label": "With a Sign callback signing every token, CreateJWTKey is refused",
+      "test": "conformance/goapi/jwt_signer_test.go",
+      "marker": "t.Fatal(\"a key was created beside a custom signer:\", err)"
+    },
+    {
+      "label": "A key store without JWTKeyCreator refuses CreateJWTKey",
+      "test": "conformance/goapi/jwt_key_store_test.go",
+      "marker": "t.Fatal(\"a key store without JWTKeyCreator created a key:\", err)"
+    },
+    {
+      "label": "Keys created back to back sign in order, each stored with a later creation time, even within one millisecond",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"a key created back to back does not sign:\", kid(signed), again.ID, again.CreatedAt, previous)"
     }
   ],
   "plugin-symbol/jwt/generateExportedKeyPair": [
