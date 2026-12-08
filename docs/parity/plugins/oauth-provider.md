@@ -751,12 +751,14 @@
     - [x] `deleteOAuthClient` ([test](../../../conformance/oauth-client-directory.mjs#L191))
       - [x] Delete personally owned or tenant-owned registrations with an empty success response and enforce the session, privilege and immutable-client rules ([test](../../../conformance/oauth-client-directory.mjs#L191))
     - [ ] Restricted fields
-      - [ ] `skip_consent`
+      - [x] `skip_consent` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L309))
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
+        - [x] A client created from server code with SkipConsent signs the owner straight in, and once UpdateClient turns it off the consent page opens, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L309))
       - [x] `enable_end_session` ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
         - [x] Create and update a client's end-session setting from server code, and refuse logout for a client without it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
-      - [ ] `require_pkce`
+      - [x] `require_pkce` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L303))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
+        - [x] A confidential client created with RequirePKCE false authorizes and redeems without PKCE, while one created without the setting is refused without it; ClientAdminUpdate has no RequirePKCE, so the setting is create-only, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L303))
       - [ ] `client_credentials_scopes`
         - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))

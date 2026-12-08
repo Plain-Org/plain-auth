@@ -235,3 +235,79 @@ func TestAdminClientCreation(t *testing.T) {
 		})
 	}
 }
+
+// A client created from server code with SkipConsent signs a signed-in
+// owner straight in, and once UpdateClient turns it off the consent page
+// opens; one created with RequirePKCE false authorizes and redeems without
+// PKCE, while one created without the setting requires it.
+func TestAdminClientBrowserSettings(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			opts := op.Options{Scopes: []string{"openid", "reports"}, Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}}
+			p, err := op.New(opts)
+			must(err)
+			const origin = "https://admin-browser.example.test"
+			const callback = "https://app.example.test/cb"
+			off := false
+			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("b", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p}, RateLimit: &off})
+			must(err)
+			owner, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
+			must(err)
+			signed, err := owner.SignUpEmail(ctx, client.SignUpRequest{Name: "Admin", Email: "admin@browser.test", Password: "local admin test password"})
+			must(err)
+			cookie := h.SessionCookie(*signed.Token, true)
+			headers := http.Header{"Cookie": {cookie.String()}}
+			manager, err := op.NewClientManager(h, s, opts)
+			must(err)
+			yes, no := true, false
+			relaxed, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{callback}}, SkipConsent: &yes, RequirePKCE: &no})
+			must(err)
+			strict, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{callback}}, SkipConsent: &yes})
+			must(err)
+			authorize := func(clientID string) *url.URL {
+				t.Helper()
+				q := url.Values{"response_type": {"code"}, "client_id": {clientID}, "redirect_uri": {callback}, "scope": {"reports"}, "state": {"s"}}
+				r := httptest.NewRequest("GET", origin+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
+				r.AddCookie(cookie)
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, r)
+				u, err := url.Parse(w.Header().Get("Location"))
+				must(err)
+				return u
+			}
+			granted := authorize(relaxed.ClientID)
+			code := granted.Query().Get("code")
+			if granted.Host != "app.example.test" || code == "" {
+				t.Fatal("a skip-consent client without PKCE did not get a code:", granted)
+			}
+			form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {callback}}
+			r := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.SetBasicAuth(relaxed.ClientID, relaxed.ClientSecret)
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != 200 || !strings.Contains(w.Body.String(), "access_token") {
+				t.Fatal("a code issued without PKCE did not redeem without a verifier:", w.Code, w.Body.String())
+			}
+			if refused := authorize(strict.ClientID); refused.Query().Get("code") != "" || refused.Query().Get("error") == "" {
+				t.Fatal("a client that requires PKCE got a code without it:", refused)
+			}
+			if _, err := manager.UpdateClient(ctx, headers, relaxed.ClientID, op.ClientAdminUpdate{SkipConsent: &no}); err != nil {
+				t.Fatal(err)
+			}
+			if page := authorize(relaxed.ClientID); page.Path != "/consent" {
+				t.Fatal("turning SkipConsent off did not open the consent page:", page)
+			}
+		})
+	}
+}

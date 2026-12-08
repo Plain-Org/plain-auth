@@ -53368,6 +53368,12 @@
       "label": "Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "func TestAdminClientCreation("
+    },
+    {
+      "label": "A confidential client created with RequirePKCE false authorizes and redeems without PKCE, while one created without the setting is refused without it; ClientAdminUpdate has no RequirePKCE, so the setting is create-only, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a client that requires PKCE got a code without it:\", refused)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L81/`resources`": [
@@ -53417,6 +53423,12 @@
       "label": "Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"a disabled client still got a token or lost its machine scopes\", err, disabled.ClientCredentialsScopes)"
+    },
+    {
+      "label": "A client created from server code with SkipConsent signs the owner straight in, and once UpdateClient turns it off the consent page opens, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"turning SkipConsent off did not open the consent page:\", page)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L82/`disabled`": [
