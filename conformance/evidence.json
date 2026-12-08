@@ -1146,6 +1146,12 @@
       "label": "Create an organization and its owner membership atomically",
       "test": "plugins/organization/organization_test.go",
       "marker": "invalid owner membership:"
+    },
+    {
+      "label": "Create stores the name, slug, logo and metadata and selects the new organization unless keepCurrentActiveOrganization is set; missing or invalid parameters answer VALIDATION_ERROR, a body userId cannot take a session-backed creation from the session's user, a request without a session answers 401, and a taken slug answers 400 ORGANIZATION_ALREADY_EXISTS, with nothing stored on a refusal, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/organization_contract_test.go",
+      "marker": "a body userId took the new organization from the session's user:",
+      "complete": true
     }
   ],
   "plugin/organization/GET /organization/list": [

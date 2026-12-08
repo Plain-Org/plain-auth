@@ -84,6 +84,24 @@ func TestOrganizationRequestContract(t *testing.T) {
 			if stored != 2 {
 				t.Fatal("a rejected creation stored an organization", stored)
 			}
+			// A session-backed create belongs to the session's user, whatever
+			// userId the body names; without a session nothing is created; a
+			// taken slug is refused.
+			bob := account("Bob")
+			var claimed org.Organization
+			must(adaHTTP.Do(ctx, http.MethodPost, "/organization/create", map[string]any{"name": "Claimed", "slug": "claimed", "userId": bob.UserID}, &claimed))
+			var owner string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "userId" FROM "member" WHERE "organizationId"=? AND "role"='owner'`), claimed.ID).Scan(&owner))
+			if owner != ada.UserID {
+				t.Fatal("a body userId took the new organization from the session's user:", owner)
+			}
+			signedOut := organizationRoleClient(t, store, service, auth.Session{Token: "no-such-session"})
+			code(signedOut.Do(ctx, http.MethodPost, "/organization/create", map[string]any{"name": "Nobody", "slug": "nobody", "userId": bob.UserID}, nil), 401, "UNAUTHORIZED")
+			code(adaHTTP.Do(ctx, http.MethodPost, "/organization/create", map[string]any{"name": "Again", "slug": "acme"}, nil), 400, "ORGANIZATION_ALREADY_EXISTS")
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM "organization"`)).Scan(&stored))
+			if stored != 3 {
+				t.Fatal("a refused creation stored an organization", stored)
+			}
 
 			// Update sets a new logo.
 			next := "https://cdn.example.test/acme-2.png"
