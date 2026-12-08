@@ -43216,6 +43216,12 @@
       "label": "Create the first signing key on demand and store its private half encrypted",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "stored private signing key was unprotected"
+    },
+    {
+      "label": "Each algorithm's first key row records the algorithm, the curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatalf(\"%s key row is alg %q crv %q created %v expires %v\", algorithm, storedAlg, curve.String, created, expires)",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/generateExportedKeyPair": [

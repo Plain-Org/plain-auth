@@ -82,8 +82,9 @@
     - [x] Read a stored key without an algorithm as the configured algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L832))
     - [x] Store each key with its algorithm, its curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation ([test](../../../adapters/sqlstore/jwt_test.go#L297))
   - `ResolvedSigningKey` — *not applicable: TypeScript type*
-  - [ ] `createJwk`
+  - [x] `createJwk` ([test](../../../adapters/sqlstore/jwt_test.go#L297))
     - [x] Create the first signing key on demand and store its private half encrypted ([test](../../../adapters/sqlstore/jwt_test.go#L108))
+    - [x] Each algorithm's first key row records the algorithm, the curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L297))
   - [ ] `generateExportedKeyPair`
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L278))
   - [x] `toExpJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L969))
