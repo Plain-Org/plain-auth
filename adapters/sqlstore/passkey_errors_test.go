@@ -70,6 +70,8 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 						return pk.RegistrationUser{Name: "nameless@passkey.test"}, nil
 					case *v == "no-name":
 						return pk.RegistrationUser{ID: "pending"}, nil
+					case *v == "shown":
+						return pk.RegistrationUser{ID: "pending", Name: "shown@passkey.test", DisplayName: "Shown Person"}, nil
 					}
 					return pk.RegistrationUser{ID: "pending", Name: *v + "@passkey.test"}, nil
 				},
@@ -108,6 +110,11 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 				t.Helper()
 				creation, err := c.BeginPasskeyRegistration(ctx, client.PasskeyRegistrationRequest{Context: context})
 				must(err)
+				// The resolved name names the credential, and the display name
+				// falls back to it.
+				if context != nil && (creation.User.Name != *context+"@passkey.test" || creation.User.DisplayName != creation.User.Name) {
+					t.Fatal("the resolved user is not in the creation options:", creation.User)
+				}
 				key.handle = creation.User.ID.(string)
 				raw, err := json.Marshal(key.response(t, base64.RawURLEncoding.EncodeToString(creation.Challenge), origin, rp, 0, true))
 				must(err)
@@ -125,6 +132,12 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 			}
 			if challenges() != before {
 				t.Fatal("a refused resolver stored a challenge")
+			}
+			// A resolved display name is offered as is.
+			shown, err := c.BeginPasskeyRegistration(ctx, client.PasskeyRegistrationRequest{Context: named("shown")})
+			must(err)
+			if shown.User.Name != "shown@passkey.test" || shown.User.DisplayName != "Shown Person" {
+				t.Fatal("the resolved display name is not offered:", shown.User)
 			}
 			// A malformed body is refused before its challenge is spent, as
 			// another runtime's body schema does, and the challenge still works.

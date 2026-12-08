@@ -40214,6 +40214,12 @@
       "label": "A first-use registration without a name in the request gives the WebAuthn user the resolver's name and display name",
       "test": "adapters/sqlstore/passkey_first_test.go",
       "marker": "a registration without a name did not use the resolver's labels:"
+    },
+    {
+      "label": "A resolved user's name names the WebAuthn user, its display name falls back to that name, a resolved display name is offered as is, and a user without an ID or name is refused",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "the resolved user is not in the creation options:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L244/Parameter `password`": [
