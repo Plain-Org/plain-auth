@@ -18525,7 +18525,7 @@
     {
       "label": "Store the default SHA-256 digest or a host hash of the unprefixed secret, authenticate only the exact prefixed secret, and pass the unprefixed secret and stored value to VerifySecret, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_secret_storage_test.go",
-      "marker": "func TestHashedClientSecrets(",
+      "marker": "func TestClientSecretStorageModes(",
       "complete": true
     }
   ],
@@ -53605,6 +53605,12 @@
       "label": "Store a registered client's secret as the base64url SHA-256 digest of its unprefixed value by default, on both runtimes",
       "test": "conformance/oauth-registration.mjs",
       "marker": "createHash(\"sha256\").update(app.client_secret.slice(\"fixture_\".length))"
+    },
+    {
+      "label": "Store a client secret by every mode: the default SHA-256 digest of the unprefixed secret, a host hash, a host hash with VerifySecret, with DisableJWTPlugin the default envelope sealed with the auth secret, and a host encrypt and decrypt pair; authenticate only the exact prefixed secret in each; and refuse an unknown mode at startup, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_secret_storage_test.go",
+      "marker": "{\"encrypted\", true, op.RegistrationOptions{}, func(raw, stored string) bool {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L301/`storeClientSecret`": [
@@ -59256,9 +59262,10 @@
   ],
   "plugin-symbol/oauth-provider/decryptStoredClientSecret": [
     {
-      "label": "Read an encrypted client secret back with the auth secret, or with the host's decrypt function, and authenticate it exactly, on SQLite, PostgreSQL and MySQL; the envelope format is this library's own, as documented",
+      "label": "Read an encrypted client secret back with the auth secret, or with the host's decrypt function, and authenticate it exactly; refuse a wrong secret, an envelope copied to another client and a damaged envelope as invalid_client rather than a server error; answer a host decrypt error as a server error; and key the client's HS256 ID token and check its logout hint with the secret read back, on SQLite, PostgreSQL and MySQL; the envelope format is this library's own, as documented",
       "test": "adapters/sqlstore/oauth_secret_storage_test.go",
-      "marker": "t.Fatal(\"the encrypted secret did not authenticate exactly\")"
+      "marker": "t.Fatal(\"a damaged envelope was not refused as a wrong secret\")",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/challengeHeaders": [
