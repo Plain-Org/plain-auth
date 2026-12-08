@@ -48,6 +48,10 @@ func TestTokenLifetimeLimits(t *testing.T) {
 			// A resource whose lifetimes exceed the provider's defaults.
 			write(`INSERT INTO "oauthResource" ("id","identifier","name","accessTokenTtl","refreshTokenTtl") VALUES ('long','urn:long','Long',?,?)`, 7200, 60*24*3600)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:long','app')`)
+			// A resource with a shorter access lifetime, and one without its own.
+			write(`INSERT INTO "oauthResource" ("id","identifier","name","accessTokenTtl") VALUES ('short','urn:short','Short',?)`, 120)
+			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('plain','urn:plain','Plain')`)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link-short','urn:short','app'),('link-plain','urn:plain','app')`)
 			p, err := op.New(op.Options{Scopes: []string{"read:payments", "write:payments", "offline_access"},
 				Tokens: op.TokenOptions{ScopeLifetimes: map[string]time.Duration{"write:payments": 5 * time.Minute, "read:payments": 30 * time.Minute}}})
 			must(err)
@@ -111,6 +115,26 @@ func TestTokenLifetimeLimits(t *testing.T) {
 			}
 			if d := refreshExpiry(long["refresh_token"].(string)); d < 30*24*time.Hour-time.Minute || d > 30*24*time.Hour+time.Minute {
 				t.Fatal("a resource extended the refresh lifetime", d)
+			}
+			// The access lifetime is the earliest of the scope or default
+			// lifetime and every requested resource's accessTokenTtl, also at
+			// refresh.
+			short := exchange("offline_access", "urn:short")
+			for _, tc := range []struct {
+				body map[string]any
+				want float64
+				what string
+			}{
+				{short, 120, "a resource's shorter lifetime"},
+				{exchange("offline_access", "urn:plain"), 3600, "a resource without its own lifetime"},
+				{exchange("offline_access", "urn:short", "urn:long"), 120, "the earliest resource lifetime"},
+				{exchange("write:payments", "urn:long"), 300, "a scope lifetime earlier than the resource's"},
+				{exchange("read:payments", "urn:short"), 120, "a resource lifetime earlier than the scope's"},
+				{post(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {short["refresh_token"].(string)}, "resource": {"urn:short"}}), 120, "a refreshed token for the shorter resource"},
+			} {
+				if tc.body["expires_in"] != tc.want {
+					t.Fatal(tc.what, "gave", tc.body["expires_in"], "want", tc.want)
+				}
 			}
 			// A refresh restarts the window: a token near its end is replaced by
 			// one with a whole new lifetime.

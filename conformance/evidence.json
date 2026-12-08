@@ -17882,6 +17882,12 @@
       "label": "Cap delegated access tokens at the targeted resource's lifetime at the code exchange and on refresh, and give a resource without one the provider's default, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"a refresh subset was not applied\", status, body)"
+    },
+    {
+      "label": "Give a delegated access token the earliest of the scope or default lifetime and every requested resource's accessTokenTtl, the default for a resource without one, and the same at refresh, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_token_lifetimes_test.go",
+      "marker": "{exchange(\"read:payments\", \"urn:short\"), 120, \"a resource lifetime earlier than the scope's\"},",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L70/`refreshTokenTtl`": [

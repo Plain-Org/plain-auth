@@ -1391,10 +1391,11 @@
       - [x] Persist and reset the allowedScopes policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L58))
       - [x] Narrow machine grants to the intersection of API scopes and reject an empty intersection ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L70))
       - [x] Narrow a multi-resource grant to the allowed scopes every resource shares ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L88))
-    - [ ] `accessTokenTtl`
+    - [x] `accessTokenTtl` ([test](../../../adapters/sqlstore/oauth_token_lifetimes_test.go#L132))
       - [x] Persist and reset the accessTokenTtl policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L54))
       - [x] Apply the shortest lifetime from the original machine scopes and every requested API, including scopes dropped at issuance ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L89))
       - [x] Cap delegated access tokens at the targeted resource's lifetime at the code exchange and on refresh, and give a resource without one the provider's default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L217))
+      - [x] Give a delegated access token the earliest of the scope or default lifetime and every requested resource's accessTokenTtl, the default for a resource without one, and the same at refresh, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_token_lifetimes_test.go#L132))
     - [x] `refreshTokenTtl` ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L205))
       - [x] Persist and reset the refreshTokenTtl policy through startup configuration ([test](../../../conformance/resource-seeds.mjs#L55))
       - [x] Cap the refresh token at the shortest resource refresh lifetime at the code exchange and from each rotation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L205))
