@@ -573,9 +573,9 @@
     - [x] Handle OAuth Callback ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
       - [x] Return from the provider to the mounted callback route for the registered provider name ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [x] Send the provider's callback route as redirect_uri, serve no bare callback route, and land a callback for an unconfigured provider on the error page with no session ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
-  - [ ] Validate OAuth User Info
-    - [x] Check social sign-up, returning sign-in and email-link sign-in with the provider name and fresh profile, and send refusals to the error callback ([test](../../../conformance/goapi/user_validation_test.go#L267))
-    - [x] Refuse ID-token sign-ups and explicit links with a 403 and the application's code, leaving a refused identity unlinked ([test](../../../conformance/goapi/user_validation_test.go#L338))
+  - [x] Validate OAuth User Info ([test](../../../conformance/goapi/user_validation_test.go#L342))
+    - [x] Check social sign-up, returning sign-in and email-link sign-in with the provider name and fresh profile, and send refusals to the error callback ([test](../../../conformance/goapi/user_validation_test.go#L269))
+    - [x] Check sign-ups, returning sign-ins and links with the provider name and fresh profile: an ID-token refusal answers 403 with the application's code and no session, a browser refusal lands on the error URL, and a refused link leaves the identity unlinked ([test](../../../conformance/goapi/user_validation_test.go#L342))
     - [x] RP-Initiated Logout ([test](../../../conformance/goapi/oauth_logout_test.go#L147))
       - [x] Clear the session and build the provider end-session URL with id_token_hint, state, client_id and the default or requested return URI, without redirecting when asked ([test](../../../conformance/goapi/oauth_logout_test.go#L78))
       - [x] Compare a hand-configured provider's end-session URL and local sign-out with the other runtime ([test](../../../conformance/social-logout.mjs#L4))

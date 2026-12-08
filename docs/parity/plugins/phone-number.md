@@ -33,7 +33,7 @@
     - [x] Verify a first-use number, suppress session creation, link to an owner and reject reuse ([test](../../../conformance/phone-contract.mjs#L68))
     - [x] Count an incorrect anonymous link attempt, spend a correct proof and keep the caller signed out on both servers ([test](../../../conformance/phone-contract.mjs#L31))
     - [x] Exchange phone proofs between both runtimes, accept declared new-user inputs, then preserve the profile on returning verification and phone replacement ([test](../../../conformance/phone-user-fields.mjs#L87))
-    - [x] ValidateUserInfo sees the new phone user with the verified number and can refuse it with a 403 ([test](../../../conformance/goapi/user_validation_test.go#L162))
+    - [x] ValidateUserInfo sees the new phone user with the verified number and can refuse it with a 403 ([test](../../../conformance/goapi/user_validation_test.go#L164))
     - [x] Sign up exactly once when six verify requests race for one code across two handlers ([test](../../../adapters/sqlstore/phone_code_hooks_test.go#L232))
     - [x] Without sign-up on verification, a new number's code is spent, the route answers 500 FAILED_TO_UPDATE_USER without a cookie, and no account holds the number; the other branches are covered by the phone account cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L113))
   - [x] `POST /phone-number/request-password-reset` ([test](../../../conformance/phone-contract.mjs#L45))

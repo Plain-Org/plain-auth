@@ -6,7 +6,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -333,8 +335,10 @@ func TestValidateUserInfoDecidedSignIns(t *testing.T) {
 	}
 }
 
-// ID-token sign-ups and explicit links run the gate; a refused link leaves
-// the identity unlinked.
+// ID-token and browser sign-ups, returning sign-ins and explicit links run
+// the gate with the provider's fresh profile; a refused returning sign-in
+// issues no session, a refused browser flow lands on its error URL, and a
+// refused link leaves the identity unlinked.
 func TestValidateUserInfoIDTokenLinks(t *testing.T) {
 	store, err := sqlite.Open(":memory:")
 	if err != nil {
@@ -343,10 +347,28 @@ func TestValidateUserInfoIDTokenLinks(t *testing.T) {
 	defer store.Close()
 	var checks []authn.UserInfoValidation
 	refuse := map[authn.UserInfoAction]bool{}
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/authorize":
+			target, _ := url.Parse(r.URL.Query().Get("redirect_uri"))
+			q := target.Query()
+			q.Set("code", "grant")
+			q.Set("state", r.URL.Query().Get("state"))
+			target.RawQuery = q.Encode()
+			http.Redirect(w, r, target.String(), 302)
+		case "/token":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"access_token":"access","token_type":"Bearer","expires_in":3600}`))
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer idp.Close()
+	browserProfile := authn.OAuthProfile{Subject: "one", Email: "moved@other.test", EmailVerified: true, Name: "Owner", Data: map[string]any{"sub": "one", "level": 7}}
 	p := authn.OAuthProvider{
-		Config: oauth2.Config{ClientID: "mobile", Endpoint: oauth2.Endpoint{AuthURL: "https://issuer.example/authorize", TokenURL: "https://issuer.example/token"}},
+		Config: oauth2.Config{ClientID: "mobile", Endpoint: oauth2.Endpoint{AuthURL: idp.URL + "/authorize", TokenURL: idp.URL + "/token"}},
 		Resolve: func(context.Context, *oauth2.Token, string) (authn.OAuthProfile, error) {
-			return authn.OAuthProfile{}, errors.New("unused")
+			return browserProfile, nil
 		},
 		VerifyIDToken: func(_ context.Context, raw, _ string) (authn.OAuthProfile, time.Time, error) {
 			claims := strings.Split(raw, "|")
@@ -370,12 +392,60 @@ func TestValidateUserInfoIDTokenLinks(t *testing.T) {
 	host.Config.Handler = node
 	host.Start()
 	defer host.Close()
-	newClient := func() *client.Client {
-		c, err := client.New(base, &http.Client{})
+	browser := func() *http.Client {
+		jar, err := cookiejar.New(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	newClientWith := func(b *http.Client) *client.Client {
+		c, err := client.New(base, b)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return c
+	}
+	newClient := func() *client.Client { return newClientWith(browser()) }
+	// browserFlow starts a sign-in or link at path in b, follows the
+	// provider's redirect and returns the callback's answer.
+	browserFlow := func(b *http.Client, path, callbackURL string) *http.Response {
+		t.Helper()
+		req, err := http.NewRequest("POST", base+"/api/auth"+path, strings.NewReader(`{"provider":"mobile","callbackURL":"`+callbackURL+`","errorCallbackURL":"/failed"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", base)
+		res, err := b.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var start struct{ URL string }
+		err = json.NewDecoder(res.Body).Decode(&start)
+		res.Body.Close()
+		if err != nil || start.URL == "" {
+			t.Fatal("the flow did not start", res.StatusCode, err)
+		}
+		res, err = b.Get(start.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		res, err = b.Get(res.Header.Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res
+	}
+	sessionCookie := func(res *http.Response) bool {
+		for _, c := range res.Cookies() {
+			if strings.HasSuffix(c.Name, "session_token") && c.MaxAge >= 0 {
+				return true
+			}
+		}
+		return false
 	}
 	token := func(raw string) client.SocialSignInRequest {
 		return client.SocialSignInRequest{Provider: "mobile", IDToken: &client.SocialIDToken{Token: raw, Nonce: "nonce"}}
@@ -396,17 +466,50 @@ func TestValidateUserInfoIDTokenLinks(t *testing.T) {
 		t.Fatalf("the ID-token check was %+v", check)
 	}
 	refuse[authn.UserInfoCreateUser] = false
-	owner := newClient()
+	ownerBrowser := browser()
+	owner := newClientWith(ownerBrowser)
 	created, err := owner.SignInSocial(t.Context(), token("one|owner@example.test"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A returning sign-in sees the provider's fresh email; a refusal issues
+	// no session and changes nothing.
+	refuse[authn.UserInfoSignIn] = true
+	returning := newClient()
+	if _, err := returning.SignInSocial(t.Context(), token("one|moved@other.test")); code(err) != "sign-in_blocked" {
+		t.Fatal("a refused returning sign-in signed in", err)
+	}
+	if check := checks[len(checks)-1]; check.Action != authn.UserInfoSignIn || check.User.ID != created.User.ID || check.User.Email != "moved@other.test" || check.Provider != "mobile" || check.Profile["sub"] != "one" {
+		t.Fatalf("the returning sign-in check was %+v", check)
+	}
+	if session, err := returning.GetSession(t.Context()); err != nil || session != nil {
+		t.Fatal("a refused returning sign-in left a session", session, err)
+	}
+	if session, err := owner.GetSession(t.Context()); err != nil || session == nil || session.User.Email != "owner@example.test" {
+		t.Fatal("a refused sign-in changed the user", session, err)
+	}
+	// Through the browser, a refusal goes to the error URL with no session.
+	if res := browserFlow(browser(), "/sign-in/social", "/done"); res.Header.Get("Location") != "/failed?error=sign-in_blocked&error_description=Not+allowed" || sessionCookie(res) {
+		t.Fatal("a refused browser sign-in did not land on the error URL", res.StatusCode, res.Header.Get("Location"))
+	}
+	if check := checks[len(checks)-1]; check.Action != authn.UserInfoSignIn || check.User.Email != "moved@other.test" || check.Profile["level"] != json.Number("7") {
+		t.Fatalf("the browser sign-in check was %+v", check)
+	}
+	refuse[authn.UserInfoSignIn] = false
 	refuse[authn.UserInfoLinkAccount] = true
 	if _, err := owner.LinkSocial(t.Context(), token("two|owner@example.test")); code(err) != "link-account_blocked" {
 		t.Fatal("a refused link succeeded", err)
 	}
 	if check := checks[len(checks)-1]; check.Action != authn.UserInfoLinkAccount || check.User.ID != created.User.ID || check.Profile["sub"] != "two" {
 		t.Fatalf("the link check was %+v", check)
+	}
+	// A refused browser link lands on the error URL.
+	browserProfile = authn.OAuthProfile{Subject: "three", Email: "owner@example.test", EmailVerified: true, Name: "Owner", Data: map[string]any{"sub": "three"}}
+	if res := browserFlow(ownerBrowser, "/link-social", "/linked"); res.Header.Get("Location") != "/failed?error=link-account_blocked&error_description=Not+allowed" {
+		t.Fatal("a refused browser link did not land on the error URL", res.StatusCode, res.Header.Get("Location"))
+	}
+	if check := checks[len(checks)-1]; check.Action != authn.UserInfoLinkAccount || check.User.ID != created.User.ID || check.Profile["sub"] != "three" {
+		t.Fatalf("the browser link check was %+v", check)
 	}
 	accounts, err := owner.ListAccounts(t.Context())
 	if err != nil || len(accounts) != 1 {

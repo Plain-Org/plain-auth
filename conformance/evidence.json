@@ -36251,9 +36251,10 @@
       "marker": "func TestValidateUserInfoDecidedSignIns("
     },
     {
-      "label": "Refuse ID-token sign-ups and explicit links with a 403 and the application's code, leaving a refused identity unlinked",
+      "label": "Check sign-ups, returning sign-ins and links with the provider name and fresh profile: an ID-token refusal answers 403 with the application's code and no session, a browser refusal lands on the error URL, and a refused link leaves the identity unlinked",
       "test": "conformance/goapi/user_validation_test.go",
-      "marker": "func TestValidateUserInfoIDTokenLinks("
+      "marker": "func TestValidateUserInfoIDTokenLinks(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L153": [

@@ -39,7 +39,7 @@
     - [x] Register a new mailbox with public, hidden and host-owned user fields through both released-client runtimes on shared SQLite ([test](../../../conformance/user-fields.mjs#L73))
     - [x] Spend invalid registration claims and authenticate returning owners without changing stored fields across four adapters ([test](../../../adapters/sqlstore/emailotp_user_fields_test.go#L29))
     - [x] Roll back a new profile when required session storage fails, then redeem the original proof once after correcting the configuration ([test](../../../adapters/sqlstore/emailotp_user_fields_test.go#L191))
-    - [x] ValidateUserInfo refuses a new email-code user with a 403 and stores nothing ([test](../../../conformance/goapi/user_validation_test.go#L267))
+    - [x] ValidateUserInfo refuses a new email-code user with a 403 and stores nothing ([test](../../../conformance/goapi/user_validation_test.go#L269))
     - [x] Sign in an unverified password account with a mailed code, mark it verified and remove its password ([test](../../../adapters/sqlstore/emailotp_test.go#L316))
     - [x] Register a new mailbox with its name and image, sign in existing and previously unverified owners while removing unproven credentials and sessions, refuse unknown mailboxes when registration is closed, and set the session cookie over HTTP ([test](../../../adapters/sqlstore/emailotp_test.go#L267))
   - [x] `POST /email-otp/request-password-reset` ([test](../../../adapters/sqlstore/emailotp_test.go#L271))

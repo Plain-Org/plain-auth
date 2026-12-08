@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,871 of 6,312 inventory entries are fully verified (61.3%).**
+**3,872 of 6,312 inventory entries are fully verified (61.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,871 |
-| Partially verified | 1,176 |
+| Fully verified | 3,872 |
+| Partially verified | 1,175 |
 | No linked test evidence | 1,265 |
 | Not applicable to a Go server | 713 |
 
@@ -103,7 +103,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Electron](plugins/electron.md) | 33 | 0 | 40 |
 | [Email otp](plugins/email-otp.md) | 295 | 28 | 0 |
 | [Expo](plugins/expo.md) | 14 | 0 | 14 |
-| [Generic OAuth](plugins/generic-oauth.md) | 620 | 69 | 0 |
+| [Generic OAuth](plugins/generic-oauth.md) | 621 | 68 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
 | [Internationalization](plugins/i18n.md) | 191 | 3 | 0 |
 | [JSON Web Tokens](plugins/jwt.md) | 185 | 24 | 2 |
