@@ -7,6 +7,7 @@ import (
 	"crypto/rsa"
 	"encoding/base64"
 	"encoding/json"
+	"golang.org/x/oauth2"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -47,7 +48,9 @@ func TestDiscoveredOIDCDirectGrantAndExplicitLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	handler, err := auth.New(auth.Options{Store: store, BaseURL: "http://app.example.org", Secret: strings.Repeat("s", 32), EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"work": p}})
+	// A hand-configured provider beside it has no ID token verifier.
+	manual := auth.OAuthProvider{Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: "https://manual.example/authorize", TokenURL: "https://manual.example/token"}}, UserInfoURL: "https://manual.example/userinfo"}
+	handler, err := auth.New(auth.Options{Store: store, BaseURL: "http://app.example.org", Secret: strings.Repeat("s", 32), EmailAndPassword: true, SocialProviders: map[string]auth.OAuthProvider{"work": p, "manual": manual}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,6 +123,22 @@ func TestDiscoveredOIDCDirectGrantAndExplicitLink(t *testing.T) {
 	invalid["idToken"].(map[string]string)["nonce"] = "wrong"
 	if res := request("sign-in/social", invalid, nil); res.Code != 401 {
 		t.Fatalf("nonce mismatch: %d", res.Code)
+	}
+	// An ID token without an email signs nobody in.
+	unnamed := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{"iss": issuer.URL, "aud": "client", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(), "sub": "no-email", "nonce": "no-email"})
+	unnamed.Header["kid"] = "test"
+	rawUnnamed, err := unnamed.SignedString(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := request("sign-in/social", map[string]any{"provider": "work", "idToken": map[string]string{"token": rawUnnamed, "nonce": "no-email"}}, nil); res.Code != 401 || !strings.Contains(res.Body.String(), "USER_EMAIL_NOT_FOUND") || len(res.Result().Cookies()) != 0 {
+		t.Fatalf("an ID token without an email answered %d %s", res.Code, res.Body)
+	}
+	// A provider without an ID token verifier refuses ID tokens.
+	manualGrant := grant(email, "subject", "manual")
+	manualGrant["provider"] = "manual"
+	if res := request("sign-in/social", manualGrant, nil); res.Code != 404 || !strings.Contains(res.Body.String(), "ID_TOKEN_NOT_SUPPORTED") {
+		t.Fatalf("a provider without a verifier answered %d %s", res.Code, res.Body)
 	}
 }
 
