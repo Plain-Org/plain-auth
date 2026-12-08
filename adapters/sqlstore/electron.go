@@ -31,7 +31,9 @@ func (s *Store) readElectronCode(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }, code string, lock bool) (id, value string, expires time.Time, err error) {
 	want := "electron:" + code
-	query := `SELECT "id","identifier","value","expiresAt" FROM "verification" WHERE ` + s.scimExact(`"identifier"`) + `=? ORDER BY "createdAt" DESC,"id" DESC`
+	// The exact match is on the value, so MySQL still uses the identifier
+	// index and locks only this code's rows.
+	query := `SELECT "id","identifier","value","expiresAt" FROM "verification" WHERE "identifier"=` + s.exactSQLValue("?") + ` ORDER BY "createdAt" DESC,"id" DESC`
 	if lock {
 		query = s.readForUpdate(query)
 	} else {
@@ -79,7 +81,7 @@ func (s *Store) TakeElectronCode(ctx context.Context, code string, now time.Time
 	if err != nil {
 		return "", err
 	}
-	res, err := tx.ExecContext(ctx, s.bind(`DELETE FROM "verification" WHERE `+s.scimExact(`"identifier"`)+`=?`), "electron:"+code)
+	res, err := tx.ExecContext(ctx, s.bind(`DELETE FROM "verification" WHERE "identifier"=`+s.exactSQLValue("?")), "electron:"+code)
 	if err != nil {
 		return "", err
 	}

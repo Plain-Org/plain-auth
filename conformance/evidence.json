@@ -59240,7 +59240,7 @@
       "marker": "func TestTransferCookieCompletesLaterSignIn(t *testing.T) {"
     },
     {
-      "label": "A pending transfer cookie is spent only by the sign-in it began: a direct sign-in or a start without the app's request mints nothing and clears it",
+      "label": "A pending transfer cookie is spent only by the sign-in it began: a direct sign-in without the app's request mints nothing and clears it, another account's magic link finished in the same browser mints nothing, and a start without the app's request clears it",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestPendingTransferStaysWithItsSignIn(t *testing.T) {"
     }
@@ -59283,7 +59283,7 @@
   ],
   "plugin/electron/POST /electron/transfer-user": [
     {
-      "label": "POST /electron/transfer-user mints a code for the signed-in browser and answers {url, redirect, electron_authorization_code} with no-store; a signed-out request answers 401, and a missing or empty state and a non-string callbackURL answer 400",
+      "label": "POST /electron/transfer-user mints a code for the signed-in browser and answers {url, redirect, electron_authorization_code} with no-store; a signed-out request answers 401, a guest 403 ANONYMOUS_USER, and a missing or empty state and a non-string callbackURL answer 400",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestTransferUser(t *testing.T) {",
       "complete": true
@@ -59315,7 +59315,7 @@
   ],
   "plugin-symbol/electron/ElectronOptions": [
     {
-      "label": "electron.Options applies the defaults and New refuses an invalid or prefixed redirect cookie name and durations under a second",
+      "label": "electron.Options takes a custom client ID, cookie prefix and lifetimes, and New refuses an invalid or prefixed redirect cookie name and durations under a second; the defaults, five-minute codes and a two-minute redirect cookie, are covered by the sign-in case",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestOptions(t *testing.T) {",
       "complete": true
@@ -59327,6 +59327,11 @@
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestOptions(t *testing.T) {",
       "complete": true
+    },
+    {
+      "label": "By default a code lasts five minutes",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "the default code lives until"
     }
   ],
   "plugin-symbol/electron/ElectronOptions/redirectCookieExpiresIn": [
@@ -59375,6 +59380,11 @@
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestSocialSignIn(t *testing.T) {",
       "complete": true
+    },
+    {
+      "label": "A signed-in browser hands its user to the app through transfer-user with a fresh code",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestTransferUser(t *testing.T) {"
     }
   ],
   "docs/content/docs/integrations/electron.mdx#L555": [

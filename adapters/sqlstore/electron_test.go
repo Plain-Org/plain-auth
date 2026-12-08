@@ -102,6 +102,14 @@ func TestElectronCodesAndLogin(t *testing.T) {
 			}
 			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "impersonatedBy"=NULL WHERE "token"=?`), "browser-token")
 			must(err)
+			// An expired browser session hands nothing over.
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "expiresAt"=? WHERE "token"=?`), s.date(now.Add(-time.Minute)), "browser-token")
+			must(err)
+			if _, err := s.FinishElectronLogin(ctx, user.ID, electron.SessionTokenHash("browser-token"), app, now); !errors.Is(err, auth.ErrNotFound) {
+				t.Fatal("an expired browser session handed the account over", err)
+			}
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "expiresAt"=? WHERE "token"=?`), s.date(now.Add(time.Hour)), "browser-token")
+			must(err)
 			got, err := s.FinishElectronLogin(ctx, user.ID, electron.SessionTokenHash("browser-token"), app, now)
 			if err != nil || got.ID != user.ID {
 				t.Fatal("a live browser session did not finish", got, err)

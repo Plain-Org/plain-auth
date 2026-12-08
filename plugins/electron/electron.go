@@ -58,11 +58,18 @@ var finishes = map[string]bool{
 	"/one-tap/callback": false, "/passkey/verify-authentication": false, "/phone-number/verify": false,
 }
 
-// isStart reports a sign-in or sign-up start. A guest is never handed to
-// the app.
+// clearsOnly lists the sign-in starts whose sign-in never reaches the app,
+// a guest's, an enterprise one or a popup's: they keep no request and clear
+// a pending one, so a later sign-in cannot spend it.
+var clearsOnly = map[string]bool{"/sign-in/anonymous": true, "/sign-in/sso": true, "/oauth-popup/start": true}
+
+// isStart reports a sign-in or sign-up start that may keep the app's
+// request.
 func isStart(path string) bool {
-	return path != "/sign-in/anonymous" && (strings.HasPrefix(path, "/sign-in/") || strings.HasPrefix(path, "/sign-up/"))
+	return !clearsOnly[path] && (strings.HasPrefix(path, "/sign-in/") || strings.HasPrefix(path, "/sign-up/"))
 }
+
+func guest(u plainauth.User) bool { return u.IsAnonymous != nil && *u.IsAnonymous }
 
 // New returns the plugin. List it after the other plugins, so its after
 // hook sees the response they leave. The store must implement Store.
@@ -91,8 +98,11 @@ func New(o Options) (plainauth.Plugin, error) {
 			{Method: http.MethodPost, Path: "/electron/transfer-user", Handler: p.transferUser},
 		},
 		Hooks: plainauth.EndpointHooks{After: []plainauth.EndpointHook{{
-			Match: func(c *plainauth.HookContext) bool { _, ok := finishes[c.Path]; return ok || isStart(c.Path) },
-			Run:   p.afterSignIn,
+			Match: func(c *plainauth.HookContext) bool {
+				_, ok := finishes[c.Path]
+				return ok || isStart(c.Path) || clearsOnly[c.Path]
+			},
+			Run: p.afterSignIn,
 		}}},
 		ValidateStore: func(s plainauth.Store) error {
 			if _, ok := s.(Store); !ok {
@@ -110,10 +120,13 @@ func New(o Options) (plainauth.Plugin, error) {
 }
 
 // transfer is the app's request a sign-in carries: its state and PKCE
-// challenge.
+// challenge, and, in the transfer cookie, what the start named, so that only
+// the sign-in it began can spend it: the email it was for, or the provider.
 type transfer struct {
 	State     string `json:"state"`
 	Challenge string `json:"code_challenge"`
+	Email     string `json:"email,omitempty"`
+	Provider  string `json:"provider,omitempty"`
 }
 
 func problem(status int, code, message string) error {
@@ -141,6 +154,37 @@ func (p *plugin) parse(q url.Values) (transfer, error) {
 		return transfer{}, problem(400, "INVALID_CLIENT_ID", "Invalid client ID")
 	}
 	return checkTransfer(transfer{State: q.Get("state"), Challenge: q.Get("code_challenge")})
+}
+
+// startOf records what a start named in the request it keeps.
+func startOf(c *plainauth.HookContext, t transfer) transfer {
+	t.Email, _ = c.Body["email"].(string)
+	if c.Path == "/sign-in/social" {
+		t.Provider, _ = c.Body["provider"].(string)
+	}
+	return t
+}
+
+// finishedBy reports whether a response that issued source's session on
+// this route finishes the start t was kept for: a provider's own callback,
+// the account of the email it named, a second factor proved during a
+// sign-in, and a new session rather than one the browser already had.
+func finishedBy(c *plainauth.HookContext, source *plainauth.SessionResult, t transfer) bool {
+	if t.Provider != "" && (c.Path != "/callback/:id" || c.Params["id"] != t.Provider) {
+		return false
+	}
+	if t.Email != "" && !strings.EqualFold(source.User.Email, t.Email) {
+		return false
+	}
+	if strings.HasPrefix(c.Path, "/two-factor/") {
+		if _, err := c.Request.Cookie(c.Auth.Cookie("two_factor", "", -1).Name); err != nil {
+			return false
+		}
+	}
+	if current, ok := c.Auth.SignedCookieValue(c.Request, "session_token"); ok && current == source.Session.Token {
+		return false
+	}
+	return true
 }
 
 // checkTransfer checks a state and challenge: present, a state of at most
@@ -195,12 +239,18 @@ func (p *plugin) afterSignIn(c *plainauth.HookContext) error {
 		}
 		source = s
 	}
+	if clearsOnly[c.Path] {
+		if pending {
+			c.SetCookie(expired)
+		}
+		return nil
+	}
 	if source == nil {
 		// A start keeps the app's request, even when it answers with an
 		// error such as an unverified email, as another runtime does.
 		if isStart(c.Path) {
 			if terr == nil {
-				c.SetCookie(c.Auth.SignedCookie(transferCookie, t.encode(), p.codeSeconds()))
+				c.SetCookie(c.Auth.SignedCookie(transferCookie, startOf(c, t).encode(), p.codeSeconds()))
 			} else if pending {
 				c.SetCookie(expired)
 			}
@@ -211,11 +261,14 @@ func (p *plugin) afterSignIn(c *plainauth.HookContext) error {
 		c.SetCookie(expired)
 		if terr != nil && finishes[c.Path] {
 			if v, ok := c.Auth.SignedCookieValue(c.Request, transferCookie); ok {
-				t, terr = decodeTransfer(v)
+				if t, terr = decodeTransfer(v); terr == nil && !finishedBy(c, source, t) {
+					terr = errors.New("electron: the transfer belongs to another sign-in")
+				}
 			}
 		}
 	}
-	if terr != nil {
+	// A guest is never handed to the app.
+	if terr != nil || guest(source.User) {
 		return nil
 	}
 	code, err := p.mint(c.EndpointContext, source, t)

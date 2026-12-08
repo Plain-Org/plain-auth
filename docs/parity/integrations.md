@@ -70,12 +70,13 @@
 
 ## Electron Integration
 
-- [x] Electron Integration ([test](../../plugins/electron/electron_test.go#L189))
-  - [x] A server with the Electron plugin and the app's scheme trusted hands browser sign-ins to the desktop app with a single-use PKCE-bound code; the client halves are JavaScript only ([test](../../plugins/electron/electron_test.go#L189))
-  - [x] Usage ([test](../../plugins/electron/electron_test.go#L189))
-    - [x] A sign-in carrying the app's request answers with a code the app exchanges for its own session ([test](../../plugins/electron/electron_test.go#L189))
-    - [x] Handling Authorization in the Browser ([test](../../plugins/electron/electron_test.go#L268))
-      - [x] Sign-ins in the browser, social through the proxy route and later-finishing ones through the transfer cookie, hand a code to the app; a signed-in browser uses transfer-user ([test](../../plugins/electron/electron_test.go#L268))
+- [x] Electron Integration ([test](../../plugins/electron/electron_test.go#L196))
+  - [x] A server with the Electron plugin and the app's scheme trusted hands browser sign-ins to the desktop app with a single-use PKCE-bound code; the client halves are JavaScript only ([test](../../plugins/electron/electron_test.go#L196))
+  - [x] Usage ([test](../../plugins/electron/electron_test.go#L196))
+    - [x] A sign-in carrying the app's request answers with a code the app exchanges for its own session ([test](../../plugins/electron/electron_test.go#L196))
+    - [x] Handling Authorization in the Browser ([test](../../plugins/electron/electron_test.go#L290))
+      - [x] Sign-ins in the browser, social through the proxy route and later-finishing ones through the transfer cookie, hand a code to the app; a signed-in browser uses transfer-user ([test](../../plugins/electron/electron_test.go#L290))
+      - [x] A signed-in browser hands its user to the app through transfer-user with a fresh code ([test](../../plugins/electron/electron_test.go#L355))
     - Handling Authentication in Electron — *not applicable: JavaScript only*
     - Sign Out — *not applicable: JavaScript only*
     - Subscribing to User Updates — *not applicable: JavaScript only*
@@ -85,18 +86,18 @@
       - Electron:
     - User Image Proxy — *not applicable: JavaScript only*
     - Creating IPC bridges — *not applicable: JavaScript only*
-  - [x] Options ([test](../../plugins/electron/electron_test.go#L414))
-    - [x] The server plugin's options take effect; the client options are JavaScript only ([test](../../plugins/electron/electron_test.go#L414))
-    - [x] Server plugin ([test](../../plugins/electron/electron_test.go#L414))
-      - [x] The server plugin's ClientID, lifetimes and cookie prefix take effect ([test](../../plugins/electron/electron_test.go#L414))
-      - [x] `codeExpiresIn?` ([test](../../plugins/electron/electron_test.go#L414))
-        - [x] codeExpiresIn sets the code's and the transfer cookie's lifetime ([test](../../plugins/electron/electron_test.go#L414))
-      - [x] `redirectCookieExpiresIn?` ([test](../../plugins/electron/electron_test.go#L414))
-        - [x] redirectCookieExpiresIn sets the redirect cookie's lifetime ([test](../../plugins/electron/electron_test.go#L414))
-      - [x] `cookiePrefix?` ([test](../../plugins/electron/electron_test.go#L414))
-        - [x] cookiePrefix starts the redirect cookie's name ([test](../../plugins/electron/electron_test.go#L414))
-      - [x] `clientID?` ([test](../../plugins/electron/electron_test.go#L414))
-        - [x] clientID is required in the app's requests and names the redirect cookie ([test](../../plugins/electron/electron_test.go#L414))
+  - [x] Options ([test](../../plugins/electron/electron_test.go#L453))
+    - [x] The server plugin's options take effect; the client options are JavaScript only ([test](../../plugins/electron/electron_test.go#L453))
+    - [x] Server plugin ([test](../../plugins/electron/electron_test.go#L453))
+      - [x] The server plugin's ClientID, lifetimes and cookie prefix take effect ([test](../../plugins/electron/electron_test.go#L453))
+      - [x] `codeExpiresIn?` ([test](../../plugins/electron/electron_test.go#L453))
+        - [x] codeExpiresIn sets the code's and the transfer cookie's lifetime ([test](../../plugins/electron/electron_test.go#L453))
+      - [x] `redirectCookieExpiresIn?` ([test](../../plugins/electron/electron_test.go#L453))
+        - [x] redirectCookieExpiresIn sets the redirect cookie's lifetime ([test](../../plugins/electron/electron_test.go#L453))
+      - [x] `cookiePrefix?` ([test](../../plugins/electron/electron_test.go#L453))
+        - [x] cookiePrefix starts the redirect cookie's name ([test](../../plugins/electron/electron_test.go#L453))
+      - [x] `clientID?` ([test](../../plugins/electron/electron_test.go#L453))
+        - [x] clientID is required in the app's requests and names the redirect cookie ([test](../../plugins/electron/electron_test.go#L453))
     - Proxy client — *not applicable: JavaScript only*
       - `protocol`
       - `callbackPath?`

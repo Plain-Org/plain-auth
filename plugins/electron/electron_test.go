@@ -13,6 +13,7 @@ import (
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlstore"
+	"github.com/Plain-Org/plain-auth/plugins/anonymous"
 	"github.com/Plain-Org/plain-auth/plugins/electron"
 	"github.com/Plain-Org/plain-auth/plugins/magiclink"
 	"github.com/Plain-Org/plain-auth/schema"
@@ -42,7 +43,7 @@ type fixture struct {
 
 func newFixture(t *testing.T, o electron.Options, edit func(*auth.Options)) *fixture {
 	t.Helper()
-	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", nil, schema.Options{})
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"anonymous"}, schema.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +60,10 @@ func newFixture(t *testing.T, o electron.Options, edit func(*auth.Options)) *fix
 	if err != nil {
 		t.Fatal(err)
 	}
+	guests, err := anonymous.New(anonymous.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	local := auth.OAuthProvider{Config: oauth2.Config{ClientID: "client", ClientSecret: "secret", Endpoint: oauth2.Endpoint{AuthURL: "https://provider.test/authorize", TokenURL: "https://provider.test/token"}},
 		ExchangeCode: func(context.Context, oauth2.Config, string, string, url.Values) (*oauth2.Token, error) {
 			return &oauth2.Token{AccessToken: "access"}, nil
@@ -68,7 +73,7 @@ func newFixture(t *testing.T, o electron.Options, edit func(*auth.Options)) *fix
 		}}
 	opts := auth.Options{Store: store, BaseURL: base, Secret: strings.Repeat("e", 32), RateLimit: new(bool), EmailAndPassword: true,
 		TrustedOrigins: []string{"myapp://", "https://trusted.test"}, SocialProviders: map[string]auth.OAuthProvider{"local": local},
-		Plugins: []auth.Plugin{links, plugin}}
+		Plugins: []auth.Plugin{links, guests, plugin}}
 	if edit != nil {
 		edit(&opts)
 	}
@@ -162,7 +167,9 @@ func redirectToken(t *testing.T, w *httptest.ResponseRecorder, name string) (cod
 // exchange posts the code to /electron/token as the app does.
 func (f *fixture) exchange(code, state, verifier string) answer {
 	f.t.Helper()
-	return f.serve("POST", "/electron/token", http.Header{"Origin": {"myapp://"}, "Cookie": {"unrelated=1"}}, map[string]any{"token": code, "state": state, "code_verifier": verifier})
+	// The released client sends its scheme as "myapp:/" and a Cookie header,
+	// empty while its jar is.
+	return f.serve("POST", "/electron/token", http.Header{"Origin": {app}, "Cookie": {""}}, map[string]any{"token": code, "state": state, "code_verifier": verifier})
 }
 
 func (f *fixture) signUp(j jar, email string) {
@@ -199,6 +206,10 @@ func TestSignInHandsCodeToApp(t *testing.T) {
 	if c == nil || cookieCode != code || cookieState != "st-1" || c.HttpOnly || c.MaxAge != 120 || c.Path != "/" || !c.Secure {
 		t.Fatalf("the redirect cookie is %+v", c)
 	}
+	// By default a code lasts five minutes.
+	if _, _, expires, err := f.store.FindElectronCode(t.Context(), code, time.Now()); err != nil || time.Until(expires) < 4*time.Minute+50*time.Second || time.Until(expires) > 5*time.Minute+time.Second {
+		t.Fatal("the default code lives until", expires, err)
+	}
 	got := f.exchange(code, "st-1", verifier)
 	user, _ := got.body["user"].(map[string]any)
 	token := sessionOf(got.Result().Header.Values("Set-Cookie"))
@@ -211,6 +222,14 @@ func TestSignInHandsCodeToApp(t *testing.T) {
 	session := f.serve("GET", "/get-session", http.Header{"Cookie": {"__Secure-authn.session_token=" + token}}, nil)
 	if s, _ := session.body["user"].(map[string]any); session.Code != 200 || s["email"] != "desk@example.test" {
 		t.Fatal("the app's session did not read", session.Code, session.body)
+	}
+	// The app's session is its own, and the browser keeps its session.
+	browserToken := sessionOf(w.Result().Header.Values("Set-Cookie"))
+	if token == browserToken {
+		t.Fatal("the app was given the browser's session")
+	}
+	if kept := f.serve("GET", "/get-session", http.Header{"Cookie": {"__Secure-authn.session_token=" + browserToken}}, nil); kept.body["user"] == nil {
+		t.Fatal("the browser lost its session to the app", kept.body)
 	}
 	// Without the app's request a sign-in mints nothing.
 	plain := f.serve("POST", "/sign-in/email", browser(jar{}), map[string]any{"email": "desk@example.test", "password": password})
@@ -245,7 +264,10 @@ func TestExchangeRefusals(t *testing.T) {
 	if w := f.exchange(code, "st-2", "another-verifier-that-is-long-enough-for-the-test-0123456"); w.Code != 400 || w.code() != "INVALID_CODE_VERIFIER" {
 		t.Fatal("a wrong verifier answered", w.Code, w.body)
 	}
-	if w := f.serve("POST", "/electron/token", http.Header{"Origin": {"myapp://"}}, map[string]any{"token": 5, "state": ""}); w.Code != 400 || w.code() != "VALIDATION_ERROR" ||
+	if w := f.exchange(code, "st-2", verifier); w.Code != 404 || w.code() != "INVALID_TOKEN" {
+		t.Fatal("a code refused for its verifier was not spent", w.Code, w.body)
+	}
+	if w := f.serve("POST", "/electron/token", http.Header{"Origin": {app}, "Cookie": {"unrelated=1"}}, map[string]any{"token": 5, "state": ""}); w.Code != 400 || w.code() != "VALIDATION_ERROR" ||
 		w.body["message"] != "[body.token] Invalid input: expected string, received number; [body.state] Too small: expected string to have >=1 characters; [body.code_verifier] Invalid input: expected string, received undefined" {
 		t.Fatal("a malformed body answered", w.Code, w.body)
 	}
@@ -345,6 +367,12 @@ func TestTransferUser(t *testing.T) {
 	if w := f.serve("POST", "/electron/transfer-user?"+transferQuery("st-4"), browser(jar{}), map[string]any{}); w.Code != 401 {
 		t.Fatal("a signed-out transfer answered", w.Code, w.body)
 	}
+	// A guest is never handed to the app.
+	guest := jar{}
+	guest.merge(f.serve("POST", "/sign-in/anonymous", browser(guest), map[string]any{}).Result().Header.Values("Set-Cookie"))
+	if w := f.serve("POST", "/electron/transfer-user?"+transferQuery("st-4"), browser(guest), map[string]any{}); w.Code != 403 || w.code() != "ANONYMOUS_USER" {
+		t.Fatal("a guest's transfer answered", w.Code, w.body)
+	}
 	if w := f.serve("POST", "/electron/transfer-user?client_id=electron&code_challenge="+challenge, browser(j), map[string]any{}); w.Code != 400 || w.code() != "VALIDATION_ERROR" ||
 		w.body["message"] != "[query.state] Invalid input: expected string, received undefined" {
 		t.Fatal("a transfer without a state answered", w.Code, w.body)
@@ -399,6 +427,17 @@ func TestPendingTransferStaysWithItsSignIn(t *testing.T) {
 	planted.merge(w.Result().Header.Values("Set-Cookie"))
 	if _, kept := planted["__Secure-authn.transfer_token"]; kept {
 		t.Fatal("the pending transfer survived another sign-in")
+	}
+	// A pending transfer for one email is not spent by another account's
+	// magic link finished in the same browser.
+	shared := jar{}
+	f.signUp(jar{}, "other@example.test")
+	shared.merge(f.serve("POST", "/sign-in/magic-link?"+transferQuery("st-8"), browser(shared), map[string]any{"email": "pending@example.test"}).Result().Header.Values("Set-Cookie"))
+	f.links = nil
+	f.serve("POST", "/sign-in/magic-link", browser(jar{}), map[string]any{"email": "other@example.test"})
+	other := f.serve("GET", f.links[0], shared.header(http.Header{}), nil)
+	if code, _, _ := redirectToken(t, other.ResponseRecorder, "authn.electron"); code != "" {
+		t.Fatal("another account's sign-in spent the pending transfer")
 	}
 	// A start without the app's request also clears a pending transfer.
 	again := jar{}

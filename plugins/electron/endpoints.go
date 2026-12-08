@@ -124,6 +124,7 @@ func (p *plugin) initOAuthProxy(c plainauth.EndpointContext) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	t.Provider = q.Get("provider")
 	c.ResponseHeader.Add("Set-Cookie", c.Auth.SignedCookie(transferCookie, t.encode(), p.codeSeconds()).String())
 	return plainauth.Redirect(target), nil
 }
@@ -145,6 +146,9 @@ func (p *plugin) transferUser(c plainauth.EndpointContext) (any, error) {
 	}
 	if err := session.Session.RequireOwner(); err != nil {
 		return nil, err
+	}
+	if guest(session.User) {
+		return nil, problem(403, "ANONYMOUS_USER", "An anonymous user cannot be handed to the app")
 	}
 	t, err := p.parse(c.Request.URL.Query())
 	if err != nil {

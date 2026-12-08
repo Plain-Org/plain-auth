@@ -4,10 +4,10 @@
 
 ## Interfaces
 
-- [x] Electron endpoints, types and options ([test](../../../plugins/electron/electron_test.go#L189))
-  - [x] The Electron plugin hands a browser sign-in carrying the app's client_id, state and PKCE challenge to the app: the sign-in answers with a code, also in a short-lived redirect cookie, which the app exchanges once for a session of its own; social, magic-link and transfer-user hand-offs are covered by their own cases ([test](../../../plugins/electron/electron_test.go#L189))
-  - [x] A sign-in that finishes on a later route, a magic link, carries the app's request in the signed transfer cookie, mints the code where it finishes and clears the cookie ([test](../../../plugins/electron/electron_test.go#L362))
-  - [x] A pending transfer cookie is spent only by the sign-in it began: a direct sign-in or a start without the app's request mints nothing and clears it ([test](../../../plugins/electron/electron_test.go#L389))
+- [x] Electron endpoints, types and options ([test](../../../plugins/electron/electron_test.go#L196))
+  - [x] The Electron plugin hands a browser sign-in carrying the app's client_id, state and PKCE challenge to the app: the sign-in answers with a code, also in a short-lived redirect cookie, which the app exchanges once for a session of its own; social, magic-link and transfer-user hand-offs are covered by their own cases ([test](../../../plugins/electron/electron_test.go#L196))
+  - [x] A sign-in that finishes on a later route, a magic link, carries the app's request in the signed transfer cookie, mints the code where it finishes and clears the cookie ([test](../../../plugins/electron/electron_test.go#L390))
+  - [x] A pending transfer cookie is spent only by the sign-in it began: a direct sign-in without the app's request mints nothing and clears it, another account's magic link finished in the same browser mints nothing, and a start without the app's request clears it ([test](../../../plugins/electron/electron_test.go#L417))
   - `requestAuth` — *not applicable: JavaScript only*
   - `authenticate` — *not applicable: JavaScript only*
   - `kElectron` — *not applicable: JavaScript only*
@@ -17,23 +17,23 @@
     - `token`
   - `handleDeepLink` — *not applicable: JavaScript only*
   - `electronClient` — *not applicable: JavaScript only*
-  - [x] `electron` ([test](../../../plugins/electron/electron_test.go#L189))
-    - [x] electron.New returns the server plugin that hands a browser sign-in to the desktop app ([test](../../../plugins/electron/electron_test.go#L189))
+  - [x] `electron` ([test](../../../plugins/electron/electron_test.go#L196))
+    - [x] electron.New returns the server plugin that hands a browser sign-in to the desktop app ([test](../../../plugins/electron/electron_test.go#L196))
   - `setupRenderer` — *not applicable: JavaScript only*
   - `ExposedBridges` — *not applicable: JavaScript only*
   - `SetupRendererConfig` — *not applicable: JavaScript only*
     - `channelPrefix`
   - `electronProxyClient` — *not applicable: JavaScript only*
-  - [x] `POST /electron/token` ([test](../../../plugins/electron/electron_test.go#L189))
-    - [x] POST /electron/token exchanges a code with its state and verifier for a session cookie and the user, with no-store, and a spent code answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L189))
-    - [x] A wrong state (400 STATE_MISMATCH) or verifier (400 INVALID_CODE_VERIFIER) spends the code, a malformed body answers one VALIDATION_ERROR, and an unknown code or one whose browser session ended answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L224))
+  - [x] `POST /electron/token` ([test](../../../plugins/electron/electron_test.go#L196))
+    - [x] POST /electron/token exchanges a code with its state and verifier for a session cookie and the user, with no-store, and a spent code answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L196))
+    - [x] A wrong state (400 STATE_MISMATCH) or verifier (400 INVALID_CODE_VERIFIER) spends the code, a malformed body answers one VALIDATION_ERROR, and an unknown code or one whose browser session ended answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L243))
     - [x] A code is taken once even under concurrent takes, an expired one is refused, and the session is stored only while the issuing browser session is live, not impersonated, and the account not banned, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/electron_test.go#L18))
-  - [x] `GET /electron/init-oauth-proxy` ([test](../../../plugins/electron/electron_test.go#L268))
-    - [x] GET /electron/init-oauth-proxy starts the provider sign-in in process, keeps the app's request in the transfer cookie and follows a trusted callbackURL; the callback hands the code over in the redirect cookie, under both state strategies ([test](../../../plugins/electron/electron_test.go#L268))
-    - [x] The proxy route refuses, with no cookie, another site's navigation, a missing or unknown provider, an untrusted or repeated callbackURL, another client and a missing or plain challenge ([test](../../../plugins/electron/electron_test.go#L295))
-    - [x] With /sign-in/social disabled the proxy route answers 404 and sets no cookie ([test](../../../plugins/electron/electron_test.go#L323))
-  - [x] `POST /electron/transfer-user` ([test](../../../plugins/electron/electron_test.go#L333))
-    - [x] POST /electron/transfer-user mints a code for the signed-in browser and answers {url, redirect, electron_authorization_code} with no-store; a signed-out request answers 401, and a missing or empty state and a non-string callbackURL answer 400 ([test](../../../plugins/electron/electron_test.go#L333))
+  - [x] `GET /electron/init-oauth-proxy` ([test](../../../plugins/electron/electron_test.go#L290))
+    - [x] GET /electron/init-oauth-proxy starts the provider sign-in in process, keeps the app's request in the transfer cookie and follows a trusted callbackURL; the callback hands the code over in the redirect cookie, under both state strategies ([test](../../../plugins/electron/electron_test.go#L290))
+    - [x] The proxy route refuses, with no cookie, another site's navigation, a missing or unknown provider, an untrusted or repeated callbackURL, another client and a missing or plain challenge ([test](../../../plugins/electron/electron_test.go#L317))
+    - [x] With /sign-in/social disabled the proxy route answers 404 and sets no cookie ([test](../../../plugins/electron/electron_test.go#L345))
+  - [x] `POST /electron/transfer-user` ([test](../../../plugins/electron/electron_test.go#L355))
+    - [x] POST /electron/transfer-user mints a code for the signed-in browser and answers {url, redirect, electron_authorization_code} with no-store; a signed-out request answers 401, a guest 403 ANONYMOUS_USER, and a missing or empty state and a non-string callbackURL answer 400 ([test](../../../plugins/electron/electron_test.go#L355))
   - `storage` — *not applicable: JavaScript only*
   - `Storage` — *not applicable: JavaScript only*
   - `ElectronSharedClientOptions` — *not applicable: JavaScript only*
@@ -57,20 +57,21 @@
     - `protocol`
     - `callbackPath`
     - `clientID`
-  - [x] `ElectronSharedOptions` ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] electron.Options holds the shared ClientID, which the app's requests must carry ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] `clientID` ([test](../../../plugins/electron/electron_test.go#L414))
-      - [x] A custom ClientID is required in the app's requests, names the redirect cookie, and the default client ID is then refused with INVALID_CLIENT_ID ([test](../../../plugins/electron/electron_test.go#L414))
-  - [x] `ElectronOptions` ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] electron.Options applies the defaults and New refuses an invalid or prefixed redirect cookie name and durations under a second ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] `codeExpiresIn` ([test](../../../plugins/electron/electron_test.go#L414))
-      - [x] CodeExpiresIn sets how long a code lasts in the store and how long the transfer cookie keeps the app's request ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] `redirectCookieExpiresIn` ([test](../../../plugins/electron/electron_test.go#L414))
-      - [x] RedirectCookieExpiresIn sets the redirect cookie's Max-Age ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] `cookiePrefix` ([test](../../../plugins/electron/electron_test.go#L414))
-      - [x] CookiePrefix starts the redirect cookie's name, and a name with __Secure- or __Host- is refused ([test](../../../plugins/electron/electron_test.go#L414))
-    - [x] `clientID` ([test](../../../plugins/electron/electron_test.go#L414))
-      - [x] ClientID selects the app's requests and ends the redirect cookie's name ([test](../../../plugins/electron/electron_test.go#L414))
+  - [x] `ElectronSharedOptions` ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] electron.Options holds the shared ClientID, which the app's requests must carry ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] `clientID` ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] A custom ClientID is required in the app's requests, names the redirect cookie, and the default client ID is then refused with INVALID_CLIENT_ID ([test](../../../plugins/electron/electron_test.go#L453))
+  - [x] `ElectronOptions` ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] electron.Options takes a custom client ID, cookie prefix and lifetimes, and New refuses an invalid or prefixed redirect cookie name and durations under a second; the defaults, five-minute codes and a two-minute redirect cookie, are covered by the sign-in case ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] `codeExpiresIn` ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] CodeExpiresIn sets how long a code lasts in the store and how long the transfer cookie keeps the app's request ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] By default a code lasts five minutes ([test](../../../plugins/electron/electron_test.go#L211))
+    - [x] `redirectCookieExpiresIn` ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] RedirectCookieExpiresIn sets the redirect cookie's Max-Age ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] `cookiePrefix` ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] CookiePrefix starts the redirect cookie's name, and a name with __Secure- or __Host- is refused ([test](../../../plugins/electron/electron_test.go#L453))
+    - [x] `clientID` ([test](../../../plugins/electron/electron_test.go#L453))
+      - [x] ClientID selects the app's requests and ends the redirect cookie's name ([test](../../../plugins/electron/electron_test.go#L453))
   - `fetchUserImage` — *not applicable: JavaScript only*
   - `normalizeUserOutput` — *not applicable: JavaScript only*
   - `FetchUserImageResult` — *not applicable: JavaScript only*

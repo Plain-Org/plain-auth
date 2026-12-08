@@ -29,7 +29,7 @@ opts := plainauth.Options{
 4. A browser that is already signed in calls `POST /electron/transfer-user` with the app's query.
 5. The web page opens the app's deep link with the code, and the app posts `POST /electron/token` with `token`, `state` and `code_verifier`. The session reaches the app through `Set-Cookie`. The browser keeps its own session.
 
-Enterprise SSO and SAML sign-ins do not mint a code; call `transferUser` after them. An anonymous guest is never handed to the app.
+Enterprise SSO and SAML sign-ins do not mint a code; call `transferUser` after them. Their starts, a popup sign-in's and a guest's clear a pending request. An anonymous guest is never handed to the app: `transfer-user` refuses one.
 
 ## Endpoints
 
@@ -37,7 +37,7 @@ Enterprise SSO and SAML sign-ins do not mint a code; call `transferUser` after t
 | --- | --- |
 | `POST /electron/token` | 200 `{token, user}`; 400 `VALIDATION_ERROR`, `STATE_MISMATCH`, `MISSING_CODE_CHALLENGE` or `INVALID_CODE_VERIFIER`; 404 `INVALID_TOKEN` for an unknown, expired or spent code or one whose browser session has ended. The code is spent before any check. |
 | `GET /electron/init-oauth-proxy` | 302 to the provider; 400 `VALIDATION_ERROR`, `INVALID_CLIENT_ID`, `MISSING_STATE` or `MISSING_PKCE`; 403 for another site's navigation or an untrusted `callbackURL`; 404 `PROVIDER_NOT_FOUND`, or when `/sign-in/social` is disabled. At most three requests per ten seconds. |
-| `POST /electron/transfer-user` | 200 `{url, redirect, electron_authorization_code}`; 401 without a session; 403 `OWNER_SESSION_REQUIRED` for an impersonated or API-key session; the same query errors as the proxy route. |
+| `POST /electron/transfer-user` | 200 `{url, redirect, electron_authorization_code}`; 401 without a session; 403 `OWNER_SESSION_REQUIRED` for an impersonated or API-key session and 403 `ANONYMOUS_USER` for a guest; the same query errors as the proxy route. |
 
 Every route answers with `Cache-Control: no-store`.
 
@@ -54,12 +54,12 @@ Every route answers with `Cache-Control: no-store`.
 
 ## Cookies
 
-- `transfer_token` is signed and HTTP-only, with the instance's prefix and attributes; it lasts `CodeExpiresIn` and is expired by the response that issues the sign-in's session.
+- `transfer_token` is signed and HTTP-only, with the instance's prefix and attributes; it lasts `CodeExpiresIn` and is expired by any matched response that issues a session. It names what its start named, the email or the provider, and is spent only by a sign-in of that account at that provider, a second factor proved during a sign-in, and a new session rather than one the browser already had, so on a shared browser another person's sign-in cannot carry a pending request to the app.
 - The redirect cookie, `authn.electron` by default, is readable by the web page's script, takes the session cookie's attributes with `Path=/`, and holds base64url JSON `{identifier, state}`. Keep the web page on the auth host: with `CrossSubDomainCookies` the cookie also reaches sibling subdomains for its lifetime.
 
 ## Codes and verification hooks
 
-A code is a verification row whose identifier is `electron:` and the code, with a value another runtime reads, so either can redeem a code on a shared database. Verification create hooks see the kind `electron` with the row ID `electron.RecordID(code)` and the user; delete hooks run on `/electron/token` and need a store with `FindElectronCode`. `StoreVerificationIdentifier` does not cover these rows: a code is useless without its verifier. The memory store keeps no codes.
+A code is a verification row whose identifier is `electron:` and the code, with a value another runtime reads, so either can redeem a code on a shared database where the other runtime stores verification identifiers plainly, its default; this library cannot read a code another runtime stores under a hashed identifier. Verification create hooks see the kind `electron` with the row ID `electron.RecordID(code)` and the user; delete hooks run on `/electron/token` and need a store with `FindElectronCode`. `StoreVerificationIdentifier` does not cover these rows: a code is useless without its verifier. The memory store keeps no codes.
 
 ## Security
 
@@ -72,9 +72,9 @@ A code is a verification row whose identifier is `electron:` and the code, with 
 1. `CookiePrefix` defaults to `authn`, durations are `time.Duration`, and `New` returns an error.
 2. `init-oauth-proxy` starts the sign-in in process rather than with a request back to the server: start errors keep their status, `/sign-in/social`'s endpoint hooks and captcha do not run, a disabled `/sign-in/social` is honored, and a trusted `callbackURL` is followed (simplicity and safety).
 3. Every entry point validates the app's request alike: `client_id` is required on the proxy route, state and challenge must be present, the challenge must be an S256 value, state is at most 256 bytes, and repeated parameters are refused (safety).
-4. The request's own valid query wins over a transfer cookie from an earlier start, only routes that finish a start read the cookie, and a start without a valid query clears it (safety).
+4. The request's own valid query wins over a transfer cookie from an earlier start, only routes that finish a start read the cookie and only for the account and provider the start named, and a start without a valid query, an SSO start, a popup start and a guest's sign-in clear it (safety).
 5. A code is bound to the session the response issues, never to one the browser already had (safety).
-6. Routes match exact templates and the three two-factor verification routes; never `/sign-in/anonymous`, SSO or the OAuth proxy's hops (safety).
+6. Routes match exact templates and the three two-factor verification routes; `/sign-in/anonymous`, SSO and the OAuth proxy's hops never mint a code, and `transfer-user` refuses a guest (safety).
 7. There is no refresh hook for the transfer cookie (simplicity).
 8. `transfer-user` requires the account owner's session, and the exchange refuses an impersonated source where the admin schema is installed (safety).
 9. The exchange checks the source session and the account and stores the session in one transaction; a banned account is refused and a deleted one answers 404 `INVALID_TOKEN` (safety).
