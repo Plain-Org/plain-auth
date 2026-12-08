@@ -46947,6 +46947,12 @@
       "label": "Register providers up to the creator limit across two nodes, refuse registration when the limit is zero, and return the provider's redirect URI",
       "test": "adapters/sqlstore/sso_test.go",
       "marker": "func TestEnterpriseProviderManagement("
+    },
+    {
+      "label": "Without a limit option one user registers ten providers and the eleventh answers 403 \"You have reached the maximum number of SSO providers\", on SQLite, PostgreSQL and MySQL; a zero limit, the resolver, reserved IDs, discovery trust and the remaining parameters are covered by their own cases",
+      "test": "adapters/sqlstore/sso_limit_test.go",
+      "marker": "func TestEnterpriseProviderDefaultLimit(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/index.mdx#L100/Your customers, each for their own domain": [

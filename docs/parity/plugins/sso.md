@@ -479,10 +479,10 @@
     - [ ] `modelName`
     - [ ] `fields`
     - [ ] `schema`
-    - [x] `providersLimit` ([test](../../../adapters/sqlstore/sso_limit_test.go#L20))
+    - [x] `providersLimit` ([test](../../../adapters/sqlstore/sso_limit_test.go#L21))
       - [x] Reject disabled registration and serialize concurrent requests for the final account slot ([test](../../../adapters/sqlstore/sso_test.go#L23))
       - [x] Refuse registration with 403 when the provider limit is zero ([test](../../../adapters/sqlstore/sso_test.go#L181))
-      - [x] Resolve the registration quota per signed-in user, refuse zero with 403, count a negative number as reached and fail on a resolver error ([test](../../../adapters/sqlstore/sso_limit_test.go#L20))
+      - [x] Resolve the registration quota per signed-in user, refuse zero with 403, count a negative number as reached and fail on a resolver error ([test](../../../adapters/sqlstore/sso_limit_test.go#L21))
     - [x] `trustEmailVerified` ([test](../../../adapters/sqlstore/sso_saml_mapping_test.go#L139))
       - [x] Store a new enterprise OIDC user as unverified although the ID token says email_verified true ([test](../../../adapters/sqlstore/sso_browser_test.go#L303))
       - [x] Store a new SAML user as unverified by default on both runtimes ([test](../../../conformance/sso-saml.mjs#L296))
@@ -646,8 +646,9 @@
       - [x] Register, verify over DNS and sign in through a domain-verified provider on both runtimes ([test](../../../conformance/sso-domains.mjs#L57))
   - [ ] Register a provider
     - [x] Register providers up to the creator limit across two nodes, refuse registration when the limit is zero, and return the provider's redirect URI ([test](../../../adapters/sqlstore/sso_test.go#L23))
+    - [x] Without a limit option one user registers ten providers and the eleventh answers 403 "You have reached the maximum number of SSO providers", on SQLite, PostgreSQL and MySQL; a zero limit, the resolver, reserved IDs, discovery trust and the remaining parameters are covered by their own cases ([test](../../../adapters/sqlstore/sso_limit_test.go#L113))
     - [x] Only your administrators ([test](../../../adapters/sqlstore/sso_update_test.go#L236))
-      - [x] Return zero from the per-user quota for everyone but administrators ([test](../../../adapters/sqlstore/sso_limit_test.go#L83))
+      - [x] Return zero from the per-user quota for everyone but administrators ([test](../../../adapters/sqlstore/sso_limit_test.go#L84))
       - [x] Let an organization admin change a linked provider's domain, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_test.go#L244))
       - [x] Block a domain change with GuardProviderMutation, answering 409 SSO_PROVIDER_MUTATION_REJECTED and keeping the domain, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_update_test.go#L236))
     - [x] Your customers, each for their own domain ([test](../../../conformance/sso-domains.mjs#L87))
