@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { generateKeyPair, SignJWT } from "jose";
 
-export async function exerciseMachineTokens({ server, issuer, db, credentials, cookie, created, setMachineScopes }) {
+export async function exerciseMachineTokens({ server, issuer, db, credentials, cookie, created, setMachineScopes, keyed, signer, key }) {
   const grant = { grant_type: "client_credentials" };
   const bodyClient = { client_id: credentials.client_id, client_secret: credentials.client_secret };
   const basicClient = await created({ grant_types: ["client_credentials"], token_endpoint_auth_method: "client_secret_basic" }, { cookie });
@@ -89,16 +90,55 @@ export async function exerciseMachineTokens({ server, issuer, db, credentials, c
   await error({}, 400, "invalid_request", {}, undefined, "grant_type is required");
   await error({ grant_type: "unknown" }, 400, "unsupported_grant_type");
   await error(grant, 400, "invalid_request", {}, undefined, "Missing required client_id");
-  await error({ ...grant, client_id: "absent", client_secret: "bad" }, 400, "invalid_client");
+  await error({ ...grant, client_id: "absent", client_secret: "bad" }, 400, "invalid_client", {}, undefined, "client not found");
   // A confidential client that sends no secret is refused, whatever its method.
   await error({ ...grant, client_id: credentials.client_id }, 400, "invalid_client");
   await error({ ...grant, client_id: defaulted.client_id }, 400, "invalid_client");
-  await error({ ...grant, ...bodyClient, client_secret: "bad" }, 400, "invalid_client");
+  await error({ ...grant, ...bodyClient, client_secret: "bad" }, 400, "invalid_client", {}, undefined, "invalid client_secret");
   await error({ ...grant, ...bodyClient, client_secret: credentials.client_secret.slice("fixture_".length) }, 400, "invalid_client");
   await error(grant, 401, "invalid_client", { authorization: basic(basicClient.client_id, "wrong") }, "Basic");
   await error(grant, 401, "invalid_client", { authorization: basic(credentials.client_id, credentials.client_secret) }, "Basic");
   await error(grant, 401, "invalid_client", { authorization: "Basic invalid!" }, "Basic");
   await error(grant, 401, "invalid_client", { authorization: "Bearer example" }, "Bearer");
+  // A disabled client, a public client sending a secret, a key client
+  // sending a secret and a client without the grant are each refused.
+  const scratch = await created({ grant_types: ["client_credentials"], token_endpoint_auth_method: "client_secret_post" }, { cookie });
+  await setMachineScopes(scratch.client_id, ["reports"]);
+  db.prepare("UPDATE oauthClient SET disabled=1 WHERE clientId=?").run(scratch.client_id);
+  await error({ ...grant, client_id: scratch.client_id, client_secret: scratch.client_secret }, 400, "invalid_client", {}, undefined, "client is disabled");
+  const publicClient = await created({ redirect_uris: ["https://client.example.test/cb"], token_endpoint_auth_method: "none" }, { cookie });
+  await error({ ...grant, client_id: publicClient.client_id, client_secret: "anything" }, 400, "invalid_client", {}, undefined, "client registered for none cannot use client_secret_post");
+  await error({ ...grant, client_id: keyed.client_id, client_secret: "anything" }, 400, "invalid_client", {}, undefined, "client registered for private_key_jwt cannot use client_secret_post");
+  const codeOnly = await created({ redirect_uris: ["https://client.example.test/cb"], grant_types: ["authorization_code"], token_endpoint_auth_method: "client_secret_post" }, { cookie });
+  await error({ ...grant, client_id: codeOnly.client_id, client_secret: codeOnly.client_secret }, 400, "unauthorized_client", {}, undefined, "client is not authorized to use grant type client_credentials");
+  // The right secret by another method than the registered one gets no
+  // challenge; an assertion signed by another key, or expired, gets Basic.
+  await error({ ...grant, client_id: basicClient.client_id, client_secret: basicClient.client_secret }, 400, "invalid_client");
+  const jwtBearer = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+  const signAssertion = (privateKey, expires) => new SignJWT({ jti: randomUUID() }).setProtectedHeader({ alg: "ES256", kid: key.kid })
+    .setIssuer(keyed.client_id).setSubject(keyed.client_id).setAudience(server.baseURL + "/api/auth/oauth2/token")
+    .setIssuedAt().setExpirationTime(expires).sign(privateKey);
+  const stranger = await generateKeyPair("ES256");
+  await error({ ...grant, client_assertion_type: jwtBearer, client_assertion: await signAssertion(stranger.privateKey, "60s") }, 401, "invalid_client", {}, "Basic");
+  await error({ ...grant, client_assertion_type: jwtBearer, client_assertion: await signAssertion(signer.privateKey, Math.floor(Date.now() / 1000) - 60) }, 401, "invalid_client", {}, "Basic");
+  // Introspection, revocation, registration and UserInfo name their scheme
+  // when they refuse credentials or a token, and expose the challenge.
+  async function challenged(path, init, scheme) {
+    const response = await server.send(new Request(server.baseURL + "/api/auth" + path, init));
+    assert.equal(response.status, 401, path);
+    assert.match(response.headers.get("www-authenticate") ?? "", new RegExp("^" + scheme), path);
+    assert.match(response.headers.get("access-control-expose-headers") ?? "", /WWW-Authenticate/i, path);
+    return response;
+  }
+  for (const path of ["/oauth2/introspect", "/oauth2/revoke"]) {
+    for (const authorization of [basic(basicClient.client_id, "wrong"), "Basic invalid!"]) {
+      await challenged(path, { method: "POST", headers: { "content-type": formType, authorization }, body: new URLSearchParams({ token: "unknown" }) }, "Basic");
+    }
+  }
+  const registration = await challenged("/oauth2/register", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer invalid", origin: server.baseURL },
+    body: JSON.stringify({ redirect_uris: ["https://client.example.test/cb"] }) }, "Bearer");
+  assert.match(registration.headers.get("www-authenticate"), /error="invalid_token"/);
+  await challenged("/oauth2/userinfo", { method: "GET" }, "Bearer");
   await error({ ...grant, ...bodyClient }, 400, "invalid_request", authHeader);
   await error({ ...grant, client_id: credentials.client_id, client_assertion: "value" }, 400, "invalid_client");
   // A secret and an assertion, in the body or with a Basic header, are two methods.

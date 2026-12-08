@@ -345,7 +345,7 @@ export async function compareClientRegistration(t, reference, goFixture) {
         const configured = await setMachineScopes(credentials.client_id, [" reports ", "reports"]);
         assert.deepEqual(configured.client_credentials_scopes, ["reports"]);
         await t.test("issue opaque machine tokens accepted by an independent authorization server", async () => {
-          await exerciseMachineTokens({ server, issuer, db, credentials, cookie, created, setMachineScopes });
+          await exerciseMachineTokens({ server, issuer, db, credentials, cookie, created, setMachineScopes, keyed, signer, key });
         });
         await t.test("issue sender-bound machine tokens for an independent resource verifier", async () => {
           await exerciseBoundMachineTokens({ server, issuer, db, credentials });

@@ -165,6 +165,18 @@ export async function exerciseBrowserAuthorization({ server, issuer, db }) {
     assert.ok(output.access_token);
     assert.equal(output.scope, "reports");
   }
+  // The user lists the personal consent and the tenant's, and narrowing the
+  // personal one makes the dropped scope need consent again.
+  const listed = await server.send(new Request(base + "/oauth2/get-consents", { headers: { cookie } }));
+  assert.equal(listed.status, 200);
+  const consents = (await listed.json()).filter(c => c.clientId === app.client_id);
+  const personal = consents.find(c => c.referenceId === undefined || c.referenceId === null);
+  assert.deepEqual(personal.scopes, ["reports", "email"]);
+  assert.deepEqual(consents.find(c => c.referenceId === "other-tenant").scopes, ["reports"]);
+  const narrowed = await json("/oauth2/update-consent", { id: personal.id, update: { scopes: ["reports"] } }, { cookie });
+  assert.equal(narrowed.status, 200);
+  rejected(await authorize({ scope: "email" }), "consent_required");
+  assert.ok((await authorize()).searchParams.get("code"), "the narrowed consent no longer covered its remaining scope");
   // Once the user deletes the consent, a silent authorization needs it again.
   const grant = db.prepare("SELECT id FROM oauthConsent WHERE clientId=? AND userId=? AND referenceId IS NULL").get(app.client_id, owner);
   const removed = await json("/oauth2/delete-consent", { id: grant.id }, { cookie });

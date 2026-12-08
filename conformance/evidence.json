@@ -53312,7 +53312,7 @@
     {
       "label": "Authenticate a client_secret_post client from body credentials and reject a wrong body secret",
       "test": "conformance/oauth-machine-tokens.mjs",
-      "marker": "await error({ ...grant, ...bodyClient, client_secret: \"bad\" }, 400, \"invalid_client\");",
+      "marker": "await error({ ...grant, ...bodyClient, client_secret: \"bad\" }, 400, \"invalid_client\", {}, undefined, \"invalid client_secret\");",
       "complete": true
     }
   ],
@@ -59313,9 +59313,10 @@
   ],
   "plugin-symbol/oauth-provider/challengeHeaders": [
     {
-      "label": "Expose WWW-Authenticate to cross-origin callers on every token-endpoint client authentication challenge, for Basic and other schemes, on both runtimes",
+      "label": "Answer every client authentication or token refusal that carries a challenge with its scheme and expose WWW-Authenticate to cross-origin callers: Basic and other schemes at the token endpoint, Basic at introspection and revocation, an invalid_token Bearer challenge at registration with an invalid initial access token, and the challenge at UserInfo without a token, on both runtimes",
       "test": "conformance/oauth-machine-tokens.mjs",
-      "marker": "if (challenge) assert.match(response.headers.get(\"access-control-expose-headers\"), /WWW-Authenticate/i);"
+      "marker": "await challenged(\"/oauth2/userinfo\", { method: \"GET\" }, \"Bearer\");",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/clientAllowsGrant": [
@@ -59336,9 +59337,10 @@
   ],
   "plugin-symbol/oauth-provider/validateClientCredentials": [
     {
-      "label": "Refuse an unknown client, a wrong or unprefixed secret and a client registered for another method with invalid_client, answering 401 with a Basic challenge only for Basic authentication, on both runtimes",
+      "label": "Refuse an unknown client, a wrong or unprefixed secret, a disabled client, a public or key client sending a secret and a client registered for another method with invalid_client and each one's description, a client without the client_credentials grant with unauthorized_client, and a wrong Basic secret with 401 and a Basic challenge, on both runtimes",
       "test": "conformance/oauth-machine-tokens.mjs",
-      "marker": "await error({ ...grant, client_id: \"absent\", client_secret: \"bad\" }, 400, \"invalid_client\");"
+      "marker": "\"client is not authorized to use grant type client_credentials\");",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/parseClientMetadata": [
@@ -59436,6 +59438,12 @@
       "label": "List, read, update and delete a user's stored consents with their client and reference, while other users' and unassigned consents stay out of reach, on both runtimes",
       "test": "conformance/oauth-consent.mjs",
       "marker": "assert.deepEqual(await (await request(list, owner.cookie)).json(), [initial]);"
+    },
+    {
+      "label": "Store consent per user, client and reference, so a tenant's consent does not cover a personal request; let the user list both, narrow the personal one, after which a dropped scope needs consent again and a kept one does not, and delete it, after which a silent authorization needs it again, on both runtimes",
+      "test": "conformance/oauth-browser-authorization.mjs",
+      "marker": "assert.ok((await authorize()).searchParams.get(\"code\"), \"the narrowed consent no longer covered its remaining scope\");",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/openid-connect.mdx": [
@@ -59468,9 +59476,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L376/`invalid_client`": [
     {
-      "label": "Answer 400 invalid_client for an unknown client, a wrong body secret or an assertion from a secret client, and 401 with a browser-readable Basic challenge, or one naming the presented scheme, when header authentication fails or the client registered another method, on both runtimes",
+      "label": "Answer 400 invalid_client for an unknown client, a wrong body secret, a disabled client and a client using a method other than its registered one, even with the right secret, and 401 with a browser-readable Basic challenge for failed Basic authentication and for a private_key_jwt assertion signed by another key or expired, on both runtimes",
       "test": "conformance/oauth-machine-tokens.mjs",
-      "marker": "await error({ ...grant, client_id: \"absent\", client_secret: \"bad\" }, 400, \"invalid_client\");"
+      "marker": "await error({ ...grant, client_assertion_type: jwtBearer, client_assertion: await signAssertion(stranger.privateKey, \"60s\") }, 401, \"invalid_client\", {}, \"Basic\");",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L382/`invalid_scope`": [
