@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -199,6 +200,7 @@ func TestEmailOTPRouteRateLimits(t *testing.T) {
 				}
 				return a
 			}
+			var retry int
 			post := func(a *auth.Auth, path string) int {
 				t.Helper()
 				r := httptest.NewRequest("POST", emailOTPOrigin+"/api/auth"+path, strings.NewReader(`{"email":"limits@example.test","type":"sign-in","otp":"000000","newEmail":"next@example.test","password":"a new password here"}`))
@@ -206,14 +208,17 @@ func TestEmailOTPRouteRateLimits(t *testing.T) {
 				r.Header.Set("Origin", emailOTPOrigin)
 				w := httptest.NewRecorder()
 				a.ServeHTTP(w, r)
+				retry, _ = strconv.Atoi(w.Header().Get("X-Retry-After"))
 				return w.Code
 			}
 			a := build(nil)
+			// The refusal's wait shows the one-minute window, which also
+			// tells the plugin's rule from the built-in sign-in rule.
 			for _, path := range []string{"/email-otp/send-verification-otp", "/email-otp/check-verification-otp", "/email-otp/verify-email", "/sign-in/email-otp", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password", "/email-otp/request-email-change", "/email-otp/change-email"} {
 				for i := range 4 {
 					status := post(a, path)
-					if status == 404 || i < 3 && status == 429 || i == 3 && status != 429 {
-						t.Fatalf("request %d to %s answered %d", i+1, path, status)
+					if status == 404 || i < 3 && status == 429 || i == 3 && (status != 429 || retry < 55 || retry > 60) {
+						t.Fatalf("request %d to %s answered %d with a wait of %d seconds", i+1, path, status, retry)
 					}
 				}
 			}

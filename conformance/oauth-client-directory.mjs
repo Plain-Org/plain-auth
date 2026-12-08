@@ -117,11 +117,14 @@ export async function compareClientDirectory(t, reference, goFixture) {
       assert.deepEqual(privateView, expected);
       assert.deepEqual(await ok(list, individual.cookie), [privateView]);
       assert.deepEqual(await ok(list, other.cookie), []);
+      // A member of the owning organization reads its metadata too.
+      db.prepare("UPDATE oauthClient SET metadata=? WHERE clientId=?").run(JSON.stringify({ billing: { tier: "team" } }), shared.client_id);
       const teamView = await ok(get(shared.client_id), member.cookie);
       assert.equal(teamView.reference_id, "reports-team");
       assert.equal(teamView.user_id, undefined);
       assert.deepEqual(teamView, {
         ...shared,
+        billing: { tier: "team" },
         skip_consent: true,
         enable_end_session: false,
         require_pkce: false,

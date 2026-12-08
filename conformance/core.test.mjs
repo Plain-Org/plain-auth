@@ -957,11 +957,16 @@ test("the pinned API key client manages owner credentials on both runtimes", asy
     assert.equal(read.data.key, undefined);
     assert.deepEqual([read.data.id, read.data.name, read.data.start, read.data.metadata], [row.id, row.name, row.start, row.metadata]);
     shape.read = Object.keys(read.data).sort();
+    await new Promise((resolve) => setTimeout(resolve, 5));
     const change = await client.apiKey.update({ keyId: row.id, name: "Renamed" });
     assert.equal(change.error, null);
     assert.equal(change.data.name, "Renamed");
     assert.equal(change.data.key, undefined);
     assert.equal(change.data.id, row.id);
+    // Go stamps a saved update; the other runtime's database storage keeps
+    // the creation time.
+    if (runtime.databasePath) assert.ok(new Date(change.data.updatedAt) > new Date(row.updatedAt));
+    else assert.equal(new Date(change.data.updatedAt).getTime(), new Date(row.updatedAt).getTime());
     shape.update = Object.keys(change.data).sort();
     if (runtime.databasePath) {
       const database = new DatabaseSync(runtime.databasePath);

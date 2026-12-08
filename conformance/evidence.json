@@ -39675,7 +39675,7 @@
       "marker": "custom email OTP rate limit was ignored"
     },
     {
-      "label": "Under the default budget each of the nine email OTP routes refuses the fourth request in a minute from one peer with 429, and a custom budget's window frees the route once it passes",
+      "label": "Under the default budget each of the nine email OTP routes refuses the fourth request from one peer with 429 and a one-minute wait, and a custom budget's window frees the route once it passes",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPRouteRateLimits(t *testing.T) {",
       "complete": true
@@ -44435,6 +44435,11 @@
       "test": "conformance/core.test.mjs",
       "marker": "shape.update = Object.keys(change.data).sort();",
       "complete": true
+    },
+    {
+      "label": "A saved update stamps updatedAt on Go, while the other runtime's database storage keeps the creation time (documented difference)",
+      "test": "conformance/core.test.mjs",
+      "marker": "if (runtime.databasePath) assert.ok(new Date(change.data.updatedAt) > new Date(row.updatedAt));"
     }
   ],
   "docs/content/docs/plugins/api-key/index.mdx#L323/`POST /api-key/delete`": [
@@ -53333,6 +53338,11 @@
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"updating metadata with\", step.metadata, \"stored\", stored(), err)",
       "complete": true
+    },
+    {
+      "label": "A member of the owning organization reads the client's metadata through get-client, on both runtimes",
+      "test": "conformance/oauth-client-directory.mjs",
+      "marker": "billing: { tier: \"team\" },"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L380": [
@@ -59505,9 +59515,9 @@
       "marker": "func TestEmailOTPDefaults(t *testing.T) {"
     },
     {
-      "label": "The default rate limit allows three requests a minute per peer on every email OTP route",
+      "label": "The default rate limit allows three requests a minute per peer on every email OTP route, refusing the fourth with a one-minute wait",
       "test": "adapters/sqlstore/emailotp_options_test.go",
-      "marker": "t.Fatalf(\"request %d to %s answered %d\", i+1, path, status)",
+      "marker": "t.Fatalf(\"request %d to %s answered %d with a wait of %d seconds\", i+1, path, status, retry)",
       "complete": true
     }
   ],

@@ -9,13 +9,13 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 - [ ] API keys
   - [ ] Default interface (`.`)
     - [x] Issue a user-owned key and return its secret to the official client ([test](../../conformance/core.test.mjs#L935))
-    - [x] Issue a key whose reference identifies the caller’s organization ([test](../../conformance/core.test.mjs#L1033))
+    - [x] Issue a key whose reference identifies the caller’s organization ([test](../../conformance/core.test.mjs#L1038))
     - [x] Refuse every invalid create body with its error-table status, code and message, organization keys included, on three SQL engines ([test](../../adapters/sqlstore/apikey_errors_test.go#L68))
-    - [x] Refuse a signed-out create with 401 UNAUTHORIZED_SESSION on both runtimes ([test](../../conformance/core.test.mjs#L1303))
+    - [x] Refuse a signed-out create with 401 UNAUTHORIZED_SESSION on both runtimes ([test](../../conformance/core.test.mjs#L1308))
   - [ ] Client integration (`./client`)
     - [x] Create, retrieve, update, list and revoke user-owned keys with the official client ([test](../../conformance/core.test.mjs#L935))
-    - [x] Manage organization keys alongside separately authenticated automation clients ([test](../../conformance/core.test.mjs#L1012))
-    - [x] Answer the released client's expired-key purge with 404 on both runtimes, because that call is for server code only ([test](../../conformance/core.test.mjs#L1307))
+    - [x] Manage organization keys alongside separately authenticated automation clients ([test](../../conformance/core.test.mjs#L1017))
+    - [x] Answer the released client's expired-key purge with 404 on both runtimes, because that call is for server code only ([test](../../conformance/core.test.mjs#L1312))
   - Configuration and result types (`./types`) — *not applicable: JavaScript only*
 
 ## Authentication server and framework bindings
@@ -123,8 +123,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Expose the default administrative statements and the built-in admin and user roles as copies that custom roles can extend ([test](../../plugins/admin/admin_test.go#L42))
   - [ ] Plugin interface for anonymous (`./plugins/anonymous`)
     - [x] Sign a guest in, refuse a repeat guest sign-in, upgrade by sign-up and delete a guest through the released client on both runtimes ([test](../../conformance/core.test.mjs#L856))
-  - [x] Plugin interface for bearer (`./plugins/bearer`) ([test](../../conformance/core.test.mjs#L1367))
-    - [x] Issue, read and revoke bearer sessions with and without required signatures like another runtime ([test](../../conformance/core.test.mjs#L1367))
+  - [x] Plugin interface for bearer (`./plugins/bearer`) ([test](../../conformance/core.test.mjs#L1372))
+    - [x] Issue, read and revoke bearer sessions with and without required signatures like another runtime ([test](../../conformance/core.test.mjs#L1372))
   - [ ] Plugin interface for captcha (`./plugins/captcha`)
     - [x] Verify reCAPTCHA, Turnstile, hCaptcha and CaptchaFox tokens in each provider's request format and answer failures with the recorded status, code and message ([test](../../plugins/captcha/captcha_test.go#L53))
   - [ ] Plugin interface for custom session (`./plugins/custom-session`)
@@ -148,7 +148,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Plugin interface for organization permissions (`./plugins/organization/access`)
     - [x] Expose the default organization statements and the owner, admin and member roles as copies that custom roles can extend ([test](../../plugins/organization/default_roles_test.go#L14))
   - [ ] Plugin interface for one time token (`./plugins/one-time-token`)
-    - [x] Generate and redeem single-use session transfer tokens with the released client's guards, deadlines and cookies on both runtimes ([test](../../conformance/core.test.mjs#L1802))
+    - [x] Generate and redeem single-use session transfer tokens with the released client's guards, deadlines and cookies on both runtimes ([test](../../conformance/core.test.mjs#L1807))
   - [ ] Plugin interface for one tap (`./plugins/one-tap`)
     - [x] Verify a Google ID token bound to a host-issued nonce and browser cookie, issue the owner's session once, keep the owner by subject, and refuse invalid claims, hosted-domain mismatches, personal accounts and disabled sign-ups on three SQL engines ([test](../../adapters/sqlstore/onetap_test.go#L28))
   - [ ] Plugin interface for open api (`./plugins/open-api`)
@@ -351,7 +351,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
     - [x] Provision and synchronize directory Users over authenticated SCIM HTTP using compatible SQL records ([test](../../conformance/scim-contract.mjs#L45))
     - [x] Exchange canonical Group and membership records with the reference runtime ([test](../../conformance/scim-contract.mjs#L92))
     - [x] Issue, rotate, authenticate and revoke managed directory credentials from either runtime on shared SQLite ([test](../../conformance/scim-managed.mjs#L13))
-    - [x] Retire managed directories across runtimes and retain their canonical status and audit records ([test](../../conformance/core.test.mjs#L1142))
+    - [x] Retire managed directories across runtimes and retain their canonical status and audit records ([test](../../conformance/core.test.mjs#L1147))
 
 ## Single sign-on
 

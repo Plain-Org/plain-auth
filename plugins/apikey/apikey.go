@@ -641,6 +641,9 @@ func (s *Service) manage(ctx context.Context, owner Owner, id string, action Mut
 			if err := s.apply(k, in, now); err != nil {
 				return Read, err
 			}
+			// A saved update stamps updatedAt, as the field's documentation
+			// says; another runtime's database storage keeps the creation
+			// time.
 			k.UpdatedAt = now
 		}
 		result = k

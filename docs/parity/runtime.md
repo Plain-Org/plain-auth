@@ -339,7 +339,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Map signed provider account fields across both servers, preserve credentials and explicitly reauthorize an existing link ([test](../../conformance/apple-native.mjs#L87))
     - [x] Map browser grants on first links and verified email linking, keep identity bindings and reject invalid updates atomically ([test](../../conformance/account-fields.mjs#L25))
     - [x] Keep provider credentials separate from native input, transform fields once and expose only owned public account fields on three SQL engines ([test](../../adapters/sqlstore/account_fields_test.go#L17))
-    - [x] Use creation defaults while completing the separately verified One Tap challenge ([test](../../conformance/core.test.mjs#L1925))
+    - [x] Use creation defaults while completing the separately verified One Tap challenge ([test](../../conformance/core.test.mjs#L1930))
     - [x] Complete proxy sign-in across two deployments without invoking provider account mapping on either host ([test](../../adapters/sqlstore/oauth_proxy_test.go#L90))
   - [x] `disableImplicitSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L121))
     - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L121))
