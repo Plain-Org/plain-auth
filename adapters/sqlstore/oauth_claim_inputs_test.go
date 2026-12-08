@@ -48,7 +48,7 @@ func TestTokenClaimInputs(t *testing.T) {
 			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','browser',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
 			const secret = "claim-input-secret"
 			secretDigest := sha256.Sum256([]byte(secret))
-			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata","clientCredentialsScopes") VALUES ('app','app',?,'client_secret_post','[]',?,?,?,?)`,
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata","clientCredentialsScopes","referenceId") VALUES ('app','app',?,'client_secret_post','[]',?,?,?,?,'org-owner')`,
 				base64.RawURLEncoding.EncodeToString(secretDigest[:]), `["openid","reports","offline_access"]`, `["authorization_code","refresh_token","client_credentials"]`, `{"tier":"gold"}`, `["reports"]`)
 			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('urn:reports','urn:reports','Reports')`)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:reports','app')`)
@@ -117,6 +117,11 @@ func TestTokenClaimInputs(t *testing.T) {
 				}
 				if !slices.Contains(in.Scopes, "reports") || string(in.Metadata["tier"]) != `"gold"` {
 					t.Fatalf("%s claims for %s got scopes %v and metadata %v", kind, grant, in.Scopes, in.Metadata)
+				}
+				// The client record names its owner, distinct from the consent
+				// tenant.
+				if in.Client == nil || in.Client.ClientID != "app" || in.Client.ReferenceID == nil || *in.Client.ReferenceID != "org-owner" {
+					t.Fatalf("%s claims for %s got client %+v", kind, grant, in.Client)
 				}
 			}
 			for _, kind := range []string{"host", "access"} {

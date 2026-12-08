@@ -3,6 +3,7 @@ package oauthprovider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 
 	auth "github.com/Plain-Org/plain-auth"
@@ -25,6 +26,40 @@ type TokenClaimsInput struct {
 	// Authorization.ConsentReference. SessionID is the live session a
 	// user's tokens are issued for. Both are empty for client tokens.
 	ReferenceID, SessionID string
+	// Client is the client's registration as the client directory reads
+	// it; Client.ReferenceID is the client's owner from ClientReference,
+	// not the consent tenant ReferenceID. It is nil when the store does not
+	// implement ClientDirectoryStore.
+	Client *ClientDetails
+}
+
+// claimsClient reads the client a claims contributor sees, resolving a
+// discovered client as ProviderAPI.Client does. A missing client answers
+// ErrClientNotFound.
+func (opts Options) claimsClient(c auth.EndpointContext, clientID string) (*ClientDetails, error) {
+	store, ok := c.Store().(ClientDirectoryStore)
+	if !ok {
+		return nil, nil
+	}
+	c, err := opts.discoverRequestClient(c, clientID)
+	if err != nil {
+		return nil, err
+	}
+	client, err := store.LookupOAuthClient(c.Request.Context(), clientID)
+	if err != nil {
+		return nil, err
+	}
+	return &client, nil
+}
+
+// issuanceClient reads the client for contributors at issuance, where a
+// missing client fails the request.
+func (opts Options) issuanceClient(c auth.EndpointContext, clientID string) (*ClientDetails, error) {
+	client, err := opts.claimsClient(c, clientID)
+	if errors.Is(err, ErrClientNotFound) {
+		return nil, invalidClient("client not found")
+	}
+	return client, err
 }
 
 // TokenClaimsFunc contributes application claims to an access token. It runs

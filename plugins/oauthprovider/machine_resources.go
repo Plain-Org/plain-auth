@@ -188,7 +188,13 @@ func (opts Options) issueResourceMachineToken(c auth.EndpointContext, store Mach
 	if signed {
 		// Contributed claims are resolved outside the store's transactions.
 		var extra map[string]any
-		extra, err = opts.accessTokenClaims(c, TokenClaimsInput{ClientID: in.id, Scopes: policy.scopes, GrantType: "client_credentials", Resources: in.resources, Metadata: first.Metadata}, nil)
+		claimsIn := TokenClaimsInput{ClientID: in.id, Scopes: policy.scopes, GrantType: "client_credentials", Resources: in.resources, Metadata: first.Metadata}
+		if opts.contributesAccessClaims() {
+			if claimsIn.Client, err = opts.issuanceClient(c, in.id); err != nil {
+				return MachineToken{}, err
+			}
+		}
+		extra, err = opts.accessTokenClaims(c, claimsIn, nil)
 		if err != nil {
 			return MachineToken{}, err
 		}
@@ -322,6 +328,13 @@ func newDelegatedSigning(c auth.EndpointContext, policy machineResourcePolicy, r
 // transactions, with the contributed and resource claims below the issuer's.
 func (opts Options) signDelegated(c auth.EndpointContext, s *delegatedSigning, grantType, clientID, userID, sid, thumb, snapshot string, now time.Time) (string, error) {
 	in := TokenClaimsInput{ClientID: clientID, Scopes: s.policy.scopes, GrantType: grantType, Resources: s.resources, ReferenceID: s.reference, SessionID: sid}
+	if opts.contributesAccessClaims() {
+		client, err := opts.issuanceClient(c, clientID)
+		if err != nil {
+			return "", err
+		}
+		in.Client = client
+	}
 	if snapshot != "" {
 		var claims IDTokenClaimsInput
 		if err := json.Unmarshal([]byte(snapshot), &claims); err == nil && claims.User.ID != "" {

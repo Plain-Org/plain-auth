@@ -109,6 +109,7 @@ type idTokenContributors struct {
 	// claims are an extension grant's per-issuance claims, which win over
 	// the extensions' within the add-only layer, as in another runtime.
 	claims map[string]any
+	opts   Options
 }
 
 func (opts Options) extendsIDTokens() bool {
@@ -116,7 +117,7 @@ func (opts Options) extendsIDTokens() bool {
 }
 
 func (opts Options) idTokenContributors(grantType, reference, session string, resources []string) idTokenContributors {
-	return idTokenContributors{grantType: grantType, extensions: opts.Extensions, reference: reference, session: session, resources: resources}
+	return idTokenContributors{grantType: grantType, extensions: opts.Extensions, reference: reference, session: session, resources: resources, opts: opts}
 }
 
 // standardIDClaim reports a claim an ID-token extension cannot set: a
@@ -145,8 +146,12 @@ func (x idTokenContributors) add(c auth.EndpointContext, claims map[string]any, 
 	if err := json.Unmarshal([]byte(grant.ClaimsInput), &snapshot); err != nil || snapshot.User.ID == "" {
 		return errors.New("oauthprovider: missing ID token claims input")
 	}
+	client, err := x.opts.issuanceClient(c, clientID)
+	if err != nil {
+		return err
+	}
 	in := TokenClaimsInput{User: &snapshot.User, ClientID: clientID, Scopes: snapshot.Scopes, GrantType: x.grantType, Metadata: snapshot.Metadata, UserFields: snapshot.UserFields,
-		ReferenceID: x.reference, SessionID: x.session, Resources: slices.Clone(x.resources)}
+		ReferenceID: x.reference, SessionID: x.session, Resources: slices.Clone(x.resources), Client: client}
 	added := map[string]bool{}
 	for _, extension := range x.extensions {
 		if extension.IDTokenClaims == nil {

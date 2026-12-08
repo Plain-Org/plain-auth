@@ -135,7 +135,7 @@
       - [x] Forward customIdTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L169))
       - [x] Forward customAccessTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-      - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L132))
+      - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L136))
       - [x] A host claim configured through the MCP options reaches the signed MCP access token, with the token's resources as input, and the MCP guard's verified claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L169))
     - [x] `customTokenResponseFields` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customTokenResponseFields to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))

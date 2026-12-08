@@ -416,7 +416,15 @@ func (p *ProviderAPI) issueTokens(params TokenIssueParams) (TokenResponse, error
 	var issued, stored string
 	if signed {
 		// Contributed claims are resolved outside the store's transactions.
-		extra, err := opts.accessTokenClaims(c, TokenClaimsInput{ClientID: params.ClientID, Scopes: policy.scopes, GrantType: p.grant, Resources: params.Resources, Metadata: metadata}, params.AccessTokenClaims)
+		claimsIn := TokenClaimsInput{ClientID: params.ClientID, Scopes: policy.scopes, GrantType: p.grant, Resources: params.Resources, Metadata: metadata}
+		if opts.contributesAccessClaims() {
+			client, err := opts.issuanceClient(c, params.ClientID)
+			if err != nil {
+				return TokenResponse{}, err
+			}
+			claimsIn.Client = client
+		}
+		extra, err := opts.accessTokenClaims(c, claimsIn, params.AccessTokenClaims)
 		if err != nil {
 			return TokenResponse{}, err
 		}

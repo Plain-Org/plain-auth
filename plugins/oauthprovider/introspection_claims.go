@@ -25,6 +25,14 @@ func (opts Options) addContributedClaims(c auth.EndpointContext, claims map[stri
 	}
 	ctx := c.Request.Context()
 	in := TokenClaimsInput{ClientID: token.ClientID, Scopes: slices.Clone(token.Scopes), Resources: slices.Clone(token.Resources), ReferenceID: token.ReferenceID}
+	client, err := opts.claimsClient(c, token.ClientID)
+	if errors.Is(err, ErrClientNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	in.Client = client
 	if reader, ok := c.Store().(MachineClientReader); ok {
 		client, err := reader.LookupMachineClient(ctx, token.ClientID)
 		if errors.Is(err, ErrClientNotFound) {

@@ -172,7 +172,13 @@ func registrationFixtureOptions() op.Options {
 		// The contributor and grant conformance/oauth-extensions.mjs registers.
 		opts.Extensions = []op.Extension{{Metadata: func(in op.MetadataInput) map[string]any {
 			return map[string]any{"credential_issuer": "https://wallet.example.test/" + in.Type, "issuer": "forged", "token_endpoint": "forged"}
-		}, Grants: map[string]op.GrantHandler{"urn:conformance:client": extensionClientGrant}}}
+		}, Grants: map[string]op.GrantHandler{"urn:conformance:client": extensionClientGrant},
+			AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
+				if in.Client == nil || in.Client.ReferenceID == nil {
+					return nil, nil
+				}
+				return map[string]any{"https://example.com/org": *in.Client.ReferenceID}, nil
+			}}}
 	}
 	if os.Getenv("CONFORMANCE_REQUEST_URI") == "1" {
 		// The pushed request conformance/oauth-request-uri.mjs stores.

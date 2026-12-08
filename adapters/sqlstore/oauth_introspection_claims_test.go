@@ -49,7 +49,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','browser',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
 			const secret = "introspection-claims-secret"
 			digest := sha256.Sum256([]byte(secret))
-			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata") VALUES ('app','app',?,'client_secret_post','[]',?,?,?)`,
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","metadata","referenceId") VALUES ('app','app',?,'client_secret_post','[]',?,?,?,'org-owner')`,
 				base64.RawURLEncoding.EncodeToString(digest[:]), `["reports","offline_access"]`, `["authorization_code","refresh_token","urn:test:check"]`, `{"tier":"gold"}`)
 			write(`INSERT INTO "oauthResource" ("id","identifier","name","customClaims") VALUES ('urn:reports','urn:reports','Reports',?)`, `{"plan":"resource"}`)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:reports','app')`)
@@ -69,7 +69,11 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test", "label": label}, nil
 				}},
 				Extensions: []op.Extension{{AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
-					return map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}, nil
+					out := map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}
+					if in.Client != nil && in.Client.ReferenceID != nil {
+						out["https://example.test/org"] = *in.Client.ReferenceID
+					}
+					return out, nil
 				}, Grants: map[string]op.GrantHandler{"urn:test:check": func(in op.GrantInput) (op.TokenResponse, error) {
 					payload, err := in.Provider.ValidateAccessToken(in.Form.Get("token"), in.Form.Get("caller"))
 					if err != nil {
@@ -124,7 +128,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			mu.Unlock()
 			claims := post("/oauth2/introspect", url.Values{"token": {tokens["access_token"].(string)}})
 			if claims["active"] != true || claims["tier"] != `"gold"` || claims["user_email"] != "owner@example.test" || claims["plan"] != "resource" ||
-				claims["iss"] != origin+"/api/auth" || claims["client_id"] != "app" {
+				claims["iss"] != origin+"/api/auth" || claims["client_id"] != "app" || claims["https://example.test/org"] != "org-owner" {
 				t.Fatal("introspection did not carry the contributed claims under the resource's and issuer's", claims)
 			}
 			mu.Lock()
@@ -147,7 +151,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 				before := len(inputs)
 				mu.Unlock()
 				if payload := validate(access, caller); payload["active"] != true || payload["tier"] != `"gold"` || payload["user_email"] != "owner@example.test" ||
-					payload["plan"] != "resource" || payload["client_id"] != "app" {
+					payload["plan"] != "resource" || payload["client_id"] != "app" || payload["https://example.test/org"] != "org-owner" {
 					t.Fatalf("ValidateAccessToken for %q did not carry the contributed claims: %v", caller, payload)
 				}
 				mu.Lock()
@@ -183,6 +187,28 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			mu.Unlock()
 			if code, body := send("/oauth2/introspect", url.Values{"token": {access}}); code != 500 || body["active"] != nil {
 				t.Fatal("a failing callback did not fail introspection", code, body)
+			}
+			// A disabled client's tokens are inactive to a resource server.
+			mu.Lock()
+			refuse = nil
+			mu.Unlock()
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","grantTypes") VALUES ('reader','reader',?,'client_secret_post','[]',?)`,
+				base64.RawURLEncoding.EncodeToString(digest[:]), `["client_credentials"]`)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('reader-link','urn:reports','reader')`)
+			inspect := func() string {
+				t.Helper()
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(url.Values{"token": {access}, "client_id": {"reader"}, "client_secret": {secret}}.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				return out.Body.String()
+			}
+			if body := inspect(); !strings.Contains(body, `"active":true`) {
+				t.Fatal("the resource server could not introspect the token", body)
+			}
+			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "clientId"='app'`, true)
+			if body := inspect(); !strings.Contains(body, `"active":false`) {
+				t.Fatal("a disabled client's token was active", body)
 			}
 		})
 	}

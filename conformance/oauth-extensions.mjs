@@ -51,7 +51,8 @@ export async function compareExtensionGrant(t, { reference, goFixture }) {
         loginPage: "/login", consentPage: "/consent", scopes: ["openid", "email", "reports", "extra"],
         m2mAccessTokenExpiresIn: 600, scopeExpirations: { reports: "90s" },
         prefix: { clientSecret: "fixture_", opaqueAccessToken: "access_" },
-        extensions: [{ metadata: input => extensionMetadata({ type: input.type }), grants: { [extensionGrant]: clientGrant } }],
+        extensions: [{ metadata: input => extensionMetadata({ type: input.type }), grants: { [extensionGrant]: clientGrant },
+          claims: { accessToken: ({ client }) => client?.referenceId ? { "https://example.com/org": client.referenceId } : {} } }],
       })], { rateLimit: { enabled: false } }) : await goFixture(t, ["oauth-provider", "jwt"], {
         CONFORMANCE_CLIENT_REGISTRATION: "protected", CONFORMANCE_OAUTH_EXTENSIONS: "1",
       });
@@ -59,9 +60,9 @@ export async function compareExtensionGrant(t, { reference, goFixture }) {
       if (!server.database) t.after(() => db.close());
       const raw = "local-grant-secret", secret = "fixture_" + raw;
       const stored = createHash("sha256").update(raw).digest("base64url");
-      for (const [id, grants] of [["granted", [extensionGrant]], ["machine", ["client_credentials"]]]) {
-        db.prepare("INSERT INTO oauthClient(id,clientId,clientSecret,tokenEndpointAuthMethod,grantTypes,redirectUris) VALUES (?,?,?,?,?,?)")
-          .run(randomUUID(), id, stored, "client_secret_post", JSON.stringify(grants), "[]");
+      for (const [id, grants, owner] of [["granted", [extensionGrant], "org-1"], ["machine", ["client_credentials"], null]]) {
+        db.prepare("INSERT INTO oauthClient(id,clientId,clientSecret,tokenEndpointAuthMethod,grantTypes,redirectUris,referenceId) VALUES (?,?,?,?,?,?,?)")
+          .run(randomUUID(), id, stored, "client_secret_post", JSON.stringify(grants), "[]", owner);
       }
       const mount = server.baseURL + "/api/auth";
       const post = (route, fields) => server.send(new Request(mount + "/oauth2/" + route, {
@@ -82,6 +83,8 @@ export async function compareExtensionGrant(t, { reference, goFixture }) {
       assert.equal(info.client_id, "granted");
       assert.equal(info.scope, "extra");
       assert.equal(info.sub, undefined);
+      // An access token claim contributor reads the client's owner.
+      assert.equal(info["https://example.com/org"], "org-1", "the contributor did not see the client record");
       for (const [fields, error, description] of [
         [{ client_id: "granted", client_secret: "fixture_wrong" }, "invalid_client", "invalid client_secret"],
         [{ client_id: "machine", client_secret: secret }, "unauthorized_client", "client is not authorized to use grant type " + extensionGrant],
