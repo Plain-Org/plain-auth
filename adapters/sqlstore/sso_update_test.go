@@ -191,6 +191,16 @@ func TestEnterpriseProviderUpdate(t *testing.T) {
 			if w := update(owner, map[string]any{"issuer": "https://other-idp.example.test"}); w.Code != 409 {
 				t.Fatal("an issuer change was accepted while accounts are linked", w.Code, w.Body.String())
 			}
+			// Every endpoint is an identity field too.
+			_, unchanged := stored()
+			for _, field := range []string{"authorizationEndpoint", "tokenEndpoint", "userInfoEndpoint", "jwksEndpoint", "discoveryEndpoint"} {
+				if w := update(owner, map[string]any{"oidcConfig": map[string]any{field: idp.URL + "/moved/" + field}}); w.Code != 409 || code(w) != ":Cannot change SSO provider identity fields while linked accounts exist" {
+					t.Fatal("an endpoint change was accepted while accounts are linked:", field, w.Code, w.Body.String())
+				}
+				if _, after := stored(); !reflect.DeepEqual(after, unchanged) {
+					t.Fatal("a refused endpoint change was stored:", field)
+				}
+			}
 			if w := update(owner, map[string]any{"oidcConfig": map[string]any{"scopes": []string{"openid", "email"}, "mapping": map[string]any{"name": "display"}}}); w.Code != 200 {
 				t.Fatal("a scope and mapping update was refused while accounts are linked", w.Code, w.Body.String())
 			}

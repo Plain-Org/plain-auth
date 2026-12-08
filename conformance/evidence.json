@@ -47130,6 +47130,12 @@
       "label": "Replace the whole stored mapping with a supplied one",
       "test": "adapters/sqlstore/sso_update_test.go",
       "marker": "t.Fatal(\"the supplied mapping did not replace the earlier one\", cfg.Mapping)"
+    },
+    {
+      "label": "While accounts are linked, changing the client ID, the issuer or any of the authorization, token, UserInfo, key set or discovery endpoints answers 409 \"Cannot change SSO provider identity fields while linked accounts exist\" and stores nothing, while scopes and mapping still update; domain proof reset, SAML identity fields and the IdP-initiated callback are covered by the same case",
+      "test": "adapters/sqlstore/sso_update_test.go",
+      "marker": "an endpoint change was accepted while accounts are linked:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/index.mdx#L284/Parameter `providerId`": [
