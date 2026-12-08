@@ -40,6 +40,23 @@ func TestDeviceAuthorizationOptionBounds(t *testing.T) {
 	if _, err := deviceauthorization.New(deviceauthorization.Options{DeviceCodeLength: 191, UserCodeLength: 191}); err != nil {
 		t.Fatal("191-character codes were refused:", err)
 	}
+	// A database without the device grant table is refused at startup.
+	ddl, err := schema.Generate("sqlite", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenWithSchema(t.Context(), "sqlite", organizationTestDSN(t, "sqlite"), ddl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	p, err := deviceauthorization.New(deviceauthorization.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := authn.New(authn.Options{BaseURL: "https://device-schema.example", Secret: strings.Repeat("o", 32), Plugins: []authn.Plugin{p}, Store: store}); err == nil || !strings.Contains(err.Error(), "deviceCode") {
+		t.Fatal("a database without the device grant table was accepted:", err)
+	}
 }
 
 // A configured lifetime, interval, device code length and absolute

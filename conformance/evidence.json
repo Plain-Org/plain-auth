@@ -41587,6 +41587,17 @@
       "label": "New refuses code lengths outside 1 to 191, a lifetime or interval under a second, and a verification URI with user information, a non-HTTP scheme or a host without a scheme, and accepts 191-character codes",
       "test": "adapters/sqlstore/deviceauthorization_options_test.go",
       "marker": "func TestDeviceAuthorizationOptionBounds(t *testing.T) {"
+    },
+    {
+      "label": "A database without the device grant table is refused when the plugin starts",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "a database without the device grant table was accepted:"
+    },
+    {
+      "label": "GET /device allows five lookups per configured lifetime: the sixth answers 429 with a retry time of about ten minutes",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "the sixth lookup answered %d with X-Retry-After %q",
+      "complete": true
     }
   ],
   "plugin-symbol/device-authorization/DeviceCode": [
