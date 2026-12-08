@@ -1404,11 +1404,12 @@
         - [x] Link an existing client once and recognize an existing grant across runtimes ([test](../../../conformance/resource-registry.mjs#L84))
       - [x] `adminUnlinkClientResource` ([test](../../../conformance/resource-registry.mjs#L89))
         - [x] Remove an existing client grant and permit a subsequent fresh link ([test](../../../conformance/resource-registry.mjs#L89))
-  - [ ] Lifetimes
+  - [x] Lifetimes ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
     - [x] Cap access and refresh lifetimes by the resources' lifetimes, restart the refresh window at each rotation, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
-    - [ ] `accessTokenExpiresIn`
+    - [x] `accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
       - [x] Give a code exchange the configured access token lifetime, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))
+      - [x] A configured access lifetime of one minute applies to a refreshed access token whose scopes have no lifetime of their own: expires_in is 60 and the stored token expires a minute after issue, on SQLite, PostgreSQL and MySQL; the one-hour default and the code exchange are covered by their own cases ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
     - [x] `m2mAccessTokenExpiresIn` ([test](../../../conformance/oauth-machine-tokens.mjs#L68))
       - [x] Apply the machine token lifetime and shortest applicable scope lifetime to the response and persisted expiry ([test](../../../conformance/oauth-machine-tokens.mjs#L68))
       - [x] Default to a one-hour machine lifetime and 20 token requests per minute ([test](../../../plugins/oauthprovider/machine_token_test.go#L32))
