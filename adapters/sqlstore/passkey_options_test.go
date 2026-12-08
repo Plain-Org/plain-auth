@@ -263,7 +263,8 @@ func TestPasskeyCeremonyOptionsAcrossEngines(t *testing.T) {
 			// The browser client sends no client extension outputs, so a
 			// required large blob is not checked against them.
 			row := register(key, map[string]any{})
-			if other := register(newSoftwareKey(t), map[string]any{"largeBlob": map[string]any{"supported": false}, "hmacCreateSecret": true}); row["userId"] != p.owner.User.ID || other["userId"] != p.owner.User.ID {
+			other := register(newSoftwareKey(t), map[string]any{"largeBlob": map[string]any{"supported": false}, "hmacCreateSecret": true})
+			if row["userId"] != p.owner.User.ID || other["userId"] != p.owner.User.ID {
 				t.Fatal("an extension output the server did not request refused the registration", row, other)
 			}
 
@@ -275,6 +276,26 @@ func TestPasskeyCeremonyOptionsAcrossEngines(t *testing.T) {
 					cookies = append(cookies, p.session)
 				}
 				options, set := p.call(t, p.first, "generate-authenticate-options", nil, 200, cookies...)
+				// The options name the relying party, prefer user verification,
+				// carry the other runtime's 60-second timeout and a fresh
+				// challenge in one five-minute cookie, and list the caller's
+				// keys only when signed in.
+				challengeCookie(t, set)
+				if options["rpId"] != "example.test" || options["userVerification"] != "preferred" || options["timeout"] != 60000.0 || len(options["challenge"].(string)) < 22 {
+					t.Fatalf("unexpected sign-in options: %v", options)
+				}
+				allowed, listed := options["allowCredentials"]
+				if signedIn {
+					wantAllowed := []any{
+						map[string]any{"type": "public-key", "id": row["credentialID"], "transports": []any{"internal"}},
+						map[string]any{"type": "public-key", "id": other["credentialID"], "transports": []any{"internal"}},
+					}
+					if !reflect.DeepEqual(allowed, wantAllowed) {
+						t.Fatalf("the signed-in caller's keys were not listed: %v", allowed)
+					}
+				} else if listed {
+					t.Fatalf("a signed-out caller was told about keys: %v", allowed)
+				}
 				var want any
 				if signedIn {
 					want = map[string]any{"largeBlob": map[string]any{"read": true}}
@@ -481,5 +502,78 @@ func TestPasskeyRefusesAnotherRPID(t *testing.T) {
 		if strings.HasSuffix(c.Name, "session_token") && c.MaxAge >= 0 {
 			t.Fatal("a sign-in for another relying party issued a session")
 		}
+	}
+}
+
+// challengeCookie checks that options set exactly one Secure, HttpOnly
+// challenge cookie that lives five minutes.
+func challengeCookie(t *testing.T, set []*http.Cookie) {
+	t.Helper()
+	if len(set) != 1 || !set[0].Secure || !set[0].HttpOnly || set[0].MaxAge != 300 {
+		t.Fatalf("expected one five-minute challenge cookie, got %v", set)
+	}
+}
+
+// Registration options carry the relying party, the signed-in user's email
+// as the WebAuthn name unless ?name overrides it, EdDSA, ES256 and RS256,
+// no attestation, a 60-second timeout and the default selection, as the
+// other runtime sends them.
+func TestPasskeyRegistrationOptions(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			p := newPasskeyPeers(t, dialect, pk.Options{}, auth.Options{})
+			options, set := p.call(t, p.first, "generate-register-options", nil, 200, p.session)
+			challengeCookie(t, set)
+			user := options["user"].(map[string]any)
+			if !reflect.DeepEqual(options["rp"], map[string]any{"id": "example.test", "name": "Test"}) || user["name"] != "owner@example.test" || user["displayName"] != "owner@example.test" || user["id"] == "" {
+				t.Fatalf("unexpected relying party or user: %v %v", options["rp"], user)
+			}
+			params := []any{map[string]any{"type": "public-key", "alg": -8.0}, map[string]any{"type": "public-key", "alg": -7.0}, map[string]any{"type": "public-key", "alg": -257.0}}
+			if !reflect.DeepEqual(options["pubKeyCredParams"], params) || options["timeout"] != 60000.0 || options["attestation"] != "none" {
+				t.Fatalf("unexpected algorithms, timeout or attestation: %v %v %v", options["pubKeyCredParams"], options["timeout"], options["attestation"])
+			}
+			selection := map[string]any{"residentKey": "preferred", "requireResidentKey": false, "userVerification": "preferred"}
+			if !reflect.DeepEqual(options["authenticatorSelection"], selection) || !reflect.DeepEqual(options["extensions"], map[string]any{"credProps": true}) {
+				t.Fatalf("unexpected selection or extensions: %v %v", options["authenticatorSelection"], options["extensions"])
+			}
+			if excluded, ok := options["excludeCredentials"].([]any); ok && len(excluded) != 0 {
+				t.Fatalf("a user without keys had keys excluded: %v", excluded)
+			}
+			named, _ := p.call(t, p.first, "generate-register-options?name=Laptop&authenticatorAttachment=platform", nil, 200, p.session)
+			if u := named["user"].(map[string]any); u["name"] != "Laptop" || u["displayName"] != "owner@example.test" || u["id"] != user["id"] ||
+				named["authenticatorSelection"].(map[string]any)["authenticatorAttachment"] != "platform" {
+				t.Fatalf("the name or attachment was not applied: %v %v", u, named["authenticatorSelection"])
+			}
+			if _, set := p.call(t, p.first, "generate-register-options", nil, 401); len(set) != 0 {
+				t.Fatal("a signed-out caller got a challenge")
+			}
+			if body, set := p.call(t, p.first, "generate-register-options?authenticatorAttachment=roaming", nil, 400, p.session); body["code"] != "VALIDATION_ERROR" || len(set) != 0 {
+				t.Fatal("an unknown attachment was accepted", body)
+			}
+			key := newSoftwareKey(t)
+			key.handle = user["id"].(string)
+			resp := key.response(t, options["challenge"].(string), passkeyPeerOrigin, "example.test", 0, true)
+			row, _ := p.call(t, p.second, "verify-registration", map[string]any{"response": resp}, 200, set[0], p.session)
+			if name, named := row["name"]; named && name != nil {
+				t.Fatalf("a key registered without a name was given one: %v", row)
+			}
+			again, set := p.call(t, p.first, "generate-register-options", nil, 200, p.session)
+			if want := []any{map[string]any{"type": "public-key", "id": row["credentialID"], "transports": []any{"internal"}}}; !reflect.DeepEqual(again["excludeCredentials"], want) {
+				t.Fatalf("the registered key was not excluded: %v", again["excludeCredentials"])
+			}
+			// The verification body's name is the stored passkey name.
+			second := newSoftwareKey(t)
+			second.handle = user["id"].(string)
+			resp = second.response(t, again["challenge"].(string), passkeyPeerOrigin, "example.test", 0, true)
+			laptop, _ := p.call(t, p.second, "verify-registration", map[string]any{"response": resp, "name": "Laptop"}, 200, set[0], p.session)
+			listed, _ := p.call(t, p.first, "list-user-passkeys", nil, 200, p.session)
+			names := map[any]any{}
+			for _, item := range listed["items"].([]any) {
+				names[item.(map[string]any)["id"]] = item.(map[string]any)["name"]
+			}
+			if laptop["name"] != "Laptop" || names[laptop["id"]] != "Laptop" || names[row["id"]] != nil {
+				t.Fatalf("the passkey names were not stored: %v %v", laptop, names)
+			}
+		})
 	}
 }

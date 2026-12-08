@@ -253,7 +253,10 @@ func New(o Options) (authn.Plugin, error) {
 	if sel.ResidentKey == protocol.ResidentKeyRequirementRequired {
 		selection.RequireResidentKey = protocol.ResidentKeyRequired()
 	}
-	timeout := wa.TimeoutConfig{Enforce: true, Timeout: o.ChallengeLifetime, TimeoutUVD: o.ChallengeLifetime}
+	// The options carry the 60-second timeout another runtime's WebAuthn
+	// library sends; the stored challenge's ChallengeLifetime is what
+	// bounds the ceremony.
+	timeout := wa.TimeoutConfig{Timeout: time.Minute, TimeoutUVD: time.Minute}
 	// Client extension outputs the server did not request are ignored, as on
 	// the other runtime: the browser client may add extensions of its own,
 	// and the server acts on none of their outputs.
@@ -467,9 +470,15 @@ func (s service) beginRegistration(c authn.EndpointContext) (any, error) {
 		}
 	}
 	// As on the other runtime, whose WebAuthn library always asks for
-	// credProps at registration.
+	// credProps at registration, offers EdDSA, ES256 and RS256 in that
+	// order, and asks for no attestation.
 	inputs.CredProps = true
-	opts = append(opts, wa.WithExtensions(wa.WithExtensionInputs(inputs)))
+	opts = append(opts, wa.WithExtensions(wa.WithExtensionInputs(inputs)), wa.WithConveyancePreference(protocol.PreferNoAttestation),
+		wa.WithCredentialParameters([]protocol.CredentialParameter{
+			{Type: protocol.PublicKeyCredentialType, Algorithm: webauthncose.AlgEdDSA},
+			{Type: protocol.PublicKeyCredentialType, Algorithm: webauthncose.AlgES256},
+			{Type: protocol.PublicKeyCredentialType, Algorithm: webauthncose.AlgRS256},
+		}))
 	creation, data, err := s.web.BeginRegistration(user, opts...)
 	if err != nil {
 		return nil, err
@@ -725,30 +734,43 @@ func (s service) list(c authn.EndpointContext) (any, error) {
 }
 func (s service) rename(c authn.EndpointContext) (any, error) { return s.manage(c, true) }
 func (s service) remove(c authn.EndpointContext) (any, error) { return s.manage(c, false) }
+
+// manage checks the body before the session, as another runtime validates
+// it first, with that runtime's messages.
 func (s service) manage(c authn.EndpointContext, rename bool) (any, error) {
-	ss, err := session(c)
-	if err != nil {
-		return nil, err
+	received := func(key string) string {
+		if v, present := c.Body[key]; present {
+			return jsjson.TypeName(v)
+		}
+		return "undefined"
 	}
+	var issues []string
 	id, ok := c.Body["id"].(string)
 	if !ok {
-		received := "undefined"
-		if v, present := c.Body["id"]; present {
-			received = jsjson.TypeName(v)
-		}
-		return nil, problem(400, "VALIDATION_ERROR", "[body.id] Invalid input: expected string, received "+received)
-	}
-	if id == "" {
-		return nil, errNotOwned
+		issues = append(issues, "[body.id] Invalid input: expected string, received "+received("id"))
 	}
 	var name *string
 	if rename {
 		value, ok := c.Body["name"].(string)
 		value = strings.TrimSpace(value)
-		if !ok || value == "" {
-			return nil, problem(400, "VALIDATION_ERROR", "Invalid passkey name")
+		switch {
+		case !ok:
+			issues = append(issues, "[body.name] Invalid input: expected string, received "+received("name"))
+		case value == "":
+			issues = append(issues, "[body.name] Too small: expected string to have >=1 characters")
+		default:
+			name = &value
 		}
-		name = &value
+	}
+	if len(issues) > 0 {
+		return nil, problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
+	}
+	ss, err := session(c)
+	if err != nil {
+		return nil, err
+	}
+	if id == "" {
+		return nil, problem(400, "", "Missing required parameter: id")
 	}
 	r, err := c.Store().(Store).ManagePasskey(c.Request.Context(), ss.User.ID, ss.Session.Token, id, name, time.Now())
 	if errors.Is(err, ErrMissing) {

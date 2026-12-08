@@ -3,6 +3,7 @@ package sqlstore
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -270,19 +271,56 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 					passkeyError(t, attempt.c.Do(ctx, "POST", path, map[string]any{"id": attempt.id, "name": "Renamed"}, nil), 404, "PASSKEY_NOT_FOUND", "Passkey not found")
 				}
 			}
+			// The body is checked first, as the other runtime validates it
+			// before the session.
 			for _, path := range []string{"/passkey/update-passkey", "/passkey/delete-passkey"} {
 				passkeyError(t, c.Do(ctx, "POST", path, map[string]any{"name": "Renamed"}, nil), 400, "VALIDATION_ERROR", "[body.id] Invalid input: expected string, received undefined")
 				passkeyError(t, c.Do(ctx, "POST", path, map[string]any{"id": 5, "name": "Renamed"}, nil), 400, "VALIDATION_ERROR", "[body.id] Invalid input: expected string, received number")
-				passkeyError(t, c.Do(ctx, "POST", path, map[string]any{"id": "", "name": "Renamed"}, nil), 404, "PASSKEY_NOT_FOUND", "Passkey not found")
+				passkeyError(t, signedOut.Do(ctx, "POST", path, map[string]any{"id": 5, "name": "Renamed"}, nil), 400, "VALIDATION_ERROR", "[body.id] Invalid input: expected string, received number")
+				passkeyError(t, c.Do(ctx, "POST", path, map[string]any{"id": "", "name": "Renamed"}, nil), 400, "", "Missing required parameter: id")
+				passkeyError(t, signedOut.Do(ctx, "POST", path, map[string]any{"id": "", "name": "Renamed"}, nil), 401, "UNAUTHORIZED", "Unauthorized")
 			}
-			if rows("owner") != 1 {
+			storedName := func() sql.NullString {
+				t.Helper()
+				var name sql.NullString
+				must(store.db.QueryRowContext(ctx, store.bind(`SELECT "name" FROM "passkey" WHERE "id"=?`), enrolled.ID).Scan(&name))
+				return name
+			}
+			original := storedName()
+			for _, bad := range []struct {
+				body    map[string]any
+				message string
+			}{
+				{map[string]any{"id": enrolled.ID}, "[body.name] Invalid input: expected string, received undefined"},
+				{map[string]any{"id": enrolled.ID, "name": 5}, "[body.name] Invalid input: expected string, received number"},
+				{map[string]any{"id": enrolled.ID, "name": ""}, "[body.name] Too small: expected string to have >=1 characters"},
+				{map[string]any{"id": enrolled.ID, "name": "   "}, "[body.name] Too small: expected string to have >=1 characters"},
+				{map[string]any{}, "[body.id] Invalid input: expected string, received undefined; [body.name] Invalid input: expected string, received undefined"},
+			} {
+				passkeyError(t, c.Do(ctx, "POST", "/passkey/update-passkey", bad.body, nil), 400, "VALIDATION_ERROR", bad.message)
+			}
+			if rows("owner") != 1 || storedName() != original {
 				t.Fatal("a refused update or delete changed the owner's passkey")
+			}
+			// A name is trimmed before it is stored.
+			var renamed map[string]map[string]any
+			must(c.Do(ctx, "POST", "/passkey/update-passkey", map[string]any{"id": enrolled.ID, "name": "  Work  "}, &renamed))
+			if renamed["passkey"]["id"] != enrolled.ID || renamed["passkey"]["name"] != "Work" || storedName().String != "Work" {
+				t.Fatal("the rename was not trimmed and stored", renamed, storedName())
 			}
 			// A stored key that does not parse is refused like any other assertion.
 			_, err = store.db.ExecContext(ctx, store.bind(`UPDATE "passkey" SET "publicKey"=? WHERE "userId"=?`), base64.StdEncoding.EncodeToString([]byte("not a key")), "owner")
 			must(err)
 			_, err = login(key, origin, 2)
 			passkeyError(t, err, 400, "AUTHENTICATION_FAILED", "Authentication failed")
+			// Deleting answers {status:true}, removes the key and leaves
+			// nothing to delete again.
+			var removed map[string]any
+			must(c.Do(ctx, "POST", "/passkey/delete-passkey", map[string]any{"id": enrolled.ID}, &removed))
+			if len(removed) != 1 || removed["status"] != true || rows("owner") != 0 {
+				t.Fatal("the delete answer or effect was wrong", removed, rows("owner"))
+			}
+			passkeyError(t, c.Do(ctx, "POST", "/passkey/delete-passkey", map[string]any{"id": enrolled.ID}, nil), 404, "PASSKEY_NOT_FOUND", "Passkey not found")
 
 			plain, stopPlain := serve(pk.Options{Registration: pk.RegistrationOptions{AllowWithoutSession: true}}, auth.DatabaseHooks{})
 			defer stopPlain()

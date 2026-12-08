@@ -3039,6 +3039,12 @@
       "label": "Ask for credProps in registration options when no extension resolver is configured",
       "test": "adapters/sqlstore/passkey_options_test.go",
       "marker": "registration options without a resolver asked for %v, want credProps"
+    },
+    {
+      "label": "Registration options name the relying party and the signed-in user by email or ?name, offer EdDSA, ES256 and RS256, ask for no attestation, carry a 60-second timeout, the default selection with any requested attachment and credProps, exclude registered keys, set one five-minute challenge cookie, and refuse a signed-out caller or an unknown attachment, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "func TestPasskeyRegistrationOptions(",
+      "complete": true
     }
   ],
   "plugin/passkey/GET /passkey/generate-authenticate-options": [
@@ -3056,6 +3062,12 @@
       "label": "Return a challenge of at least 22 characters in sign-in options requested through the published client, on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.ok(login.data.challenge.length >= 22);"
+    },
+    {
+      "label": "Sign-in options name the relying party, prefer user verification, carry a 60-second timeout, a fresh challenge in one five-minute cookie and the resolved extensions, and list the caller's keys with their transports only when signed in, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "t.Fatalf(\"the signed-in caller's keys were not listed: %v\", allowed)",
+      "complete": true
     }
   ],
   "plugin/passkey/POST /passkey/verify-registration": [
@@ -3205,12 +3217,18 @@
     {
       "label": "Answer 404 PASSKEY_NOT_FOUND alike for an unknown ID and another account's, and 401 UNAUTHORIZED without a session",
       "test": "adapters/sqlstore/passkey_errors_test.go",
-      "marker": "if rows(\"owner\") != 1 {"
+      "marker": "if rows(\"owner\") != 1 || storedName() != original {"
     },
     {
-      "label": "Answer VALIDATION_ERROR to an update or delete whose id is missing or not a string, and 404 PASSKEY_NOT_FOUND to an empty one",
+      "label": "Answer VALIDATION_ERROR to an update or delete whose id is missing or not a string, before the session is read, and 400 Missing required parameter: id to a signed-in empty one",
       "test": "adapters/sqlstore/passkey_errors_test.go",
-      "marker": "\"[body.id] Invalid input: expected string, received number\""
+      "marker": "passkeyError(t, signedOut.Do(ctx, \"POST\", path, map[string]any{\"id\": 5, \"name\": \"Renamed\"}, nil), 400, \"VALIDATION_ERROR\", \"[body.id] Invalid input: expected string, received number\")"
+    },
+    {
+      "label": "Rename checks the body before the session with the other runtime's messages for the id and a missing, non-string or blank name, needs a session, answers 404 for an unknown or another account's key, and trims and stores the name, leaving it unchanged on any refusal, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "t.Fatal(\"the rename was not trimmed and stored\", renamed, storedName())",
+      "complete": true
     }
   ],
   "plugin/passkey/POST /passkey/delete-passkey": [
@@ -3223,6 +3241,12 @@
       "label": "Refuse to delete another account's passkey",
       "test": "adapters/sqlstore/passkey_test.go",
       "marker": "request(first, \"delete-passkey\", mutation, 404, foreign)"
+    },
+    {
+      "label": "Delete checks the body before the session, answers 400 for a missing or non-string id and an empty one, 401 without a session, 404 for an unknown or another account's key, and {status:true} once, removing the key, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "t.Fatal(\"the delete answer or effect was wrong\", removed, rows(\"owner\"))",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/passkey.mdx#L134": [
@@ -39501,6 +39525,12 @@
       "label": "Keep the client-supplied passkey name instead of the label the server callback returns",
       "test": "adapters/sqlstore/passkey_first_test.go",
       "marker": "*quiet.Name != \"Client label\""
+    },
+    {
+      "label": "The WebAuthn user name is ?name or else the signed-in user's email, which stays the display name, and a name sent with the verification is the stored passkey name, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_options_test.go",
+      "marker": "t.Fatalf(\"the passkey names were not stored: %v %v\", laptop, names)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/passkey.mdx#L156/Parameter `returnWebAuthnResponse` (optional)": [
@@ -39556,6 +39586,12 @@
       "label": "Delete the owner's passkey through another instance, after which the same credential can be registered again",
       "test": "adapters/sqlstore/passkey_test.go",
       "marker": "request(second, \"delete-passkey\", mutation, 200, session)"
+    },
+    {
+      "label": "Deleting by the stored ID needs a session and answers {status:true}, after which the key is gone and a second delete answers 404, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "passkeyError(t, c.Do(ctx, \"POST\", \"/passkey/delete-passkey\", map[string]any{\"id\": enrolled.ID}, nil), 404, \"PASSKEY_NOT_FOUND\", \"Passkey not found\")",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/passkey.mdx#L305/Parameter `id`": [
@@ -39591,6 +39627,12 @@
       "label": "Return the passkey with the requested new name",
       "test": "adapters/sqlstore/passkey_test.go",
       "marker": "if updated[\"passkey\"].(map[string]any)[\"name\"] != \"Renamed\" {"
+    },
+    {
+      "label": "The new name must be a string that is not blank once trimmed, refused with the other runtime's messages, and is stored trimmed, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "{map[string]any{\"id\": enrolled.ID, \"name\": \"   \"}, \"[body.name] Too small: expected string to have >=1 characters\"},",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/passkey.mdx#L377": [
