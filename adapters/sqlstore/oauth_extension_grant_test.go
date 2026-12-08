@@ -907,3 +907,154 @@ func TestExtensionGrantSecretIDTokens(t *testing.T) {
 		})
 	}
 }
+
+// One extension may set every field together: a grant, a client
+// authentication method, discovery fields, access token, ID token and
+// UserInfo claims, and a client discovery. The provider accepts it, serves
+// each part, keeps its own claims and fields, and refuses a second
+// extension that repeats a grant, a method, an assertion type or a
+// discovery ID; a later extension's discovery field loses to the first.
+func TestProviderExtensionSurface(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			write := func(q string, args ...any) {
+				t.Helper()
+				_, err := s.db.ExecContext(ctx, s.bind(q), args...)
+				must(err)
+			}
+			now := time.Now().UTC().Truncate(time.Second)
+			write(`INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt") VALUES ('owner','Owner','owner@example.test',?,?,?)`, true, s.date(now), s.date(now))
+			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','a',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
+			const grant, assertionType = "urn:test:surface", "urn:test:attest"
+			write(`INSERT INTO "oauthClient" ("id","clientId","tokenEndpointAuthMethod","redirectUris","grantTypes","scopes") VALUES ('app','app','attest','[]',?,?)`, `["`+grant+`"]`, `["openid","email"]`)
+			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('api','urn:api','API')`)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:api','app')`)
+			strategy := op.ClientAuthenticationStrategy{AssertionTypes: []string{assertionType}, Authenticate: func(_ context.Context, in op.ClientAuthenticationInput) (op.ClientAuthenticationResult, error) {
+				if in.ClientID == "" || in.Assertion != "assertion:"+in.ClientID {
+					return op.ClientAuthenticationResult{}, &auth.OAuthError{Status: 401, Code: "invalid_client", Description: "bad assertion"}
+				}
+				return op.ClientAuthenticationResult{ClientID: in.ClientID}, nil
+			}}
+			handler := func(in op.GrantInput) (op.TokenResponse, error) {
+				client, err := in.Provider.AuthenticateClient(op.ClientAuthenticationRequest{})
+				if err != nil {
+					return op.TokenResponse{}, err
+				}
+				return in.Provider.IssueTokens(op.TokenIssueParams{ClientID: client.ClientID, UserID: "owner", SessionID: "sid", Scopes: []string{"openid", "email"}, Resources: []string{"urn:api"}})
+			}
+			ext := op.Extension{
+				Grants:               map[string]op.GrantHandler{grant: handler},
+				ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"attest": strategy},
+				Metadata: func(op.MetadataInput) map[string]any {
+					return map[string]any{"credential_issuer": "https://vc.example.test", "issuer": "forged"}
+				},
+				AccessTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"ext_access": "yes", "client_id": "forged"}, nil
+				},
+				IDTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"ext_id": "yes", "sub": "forged"}, nil
+				},
+				UserInfoClaims: func(context.Context, op.UserInfoInput) (map[string]any, error) {
+					return map[string]any{"ext_userinfo": "yes", "sub": "forged"}, nil
+				},
+				ClientDiscoveries: []op.ClientDiscovery{{ID: "never", Matches: func(string) bool { return false },
+					Resolve:  func(context.Context, op.DiscoveryRequest) (*op.DiscoveredClient, error) { return nil, nil },
+					Metadata: map[string]any{"client_id_metadata_document_supported": true, "issuer": "forged"}}},
+			}
+			const origin = "https://surface.example.test"
+			host := func(extensions ...op.Extension) (*auth.Auth, error) {
+				p, err := op.New(op.Options{Scopes: []string{"openid", "email"}, Extensions: extensions})
+				if err != nil {
+					return nil, err
+				}
+				signing, err := auth.NewJWT(auth.JWTOptions{})
+				must(err)
+				off := false
+				return auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("e", 40), Store: s, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
+			}
+			h, err := host(ext)
+			must(err)
+			document := func(h *auth.Auth) map[string]any {
+				t.Helper()
+				raw, ok := h.WellKnownJSON("/.well-known/oauth-authorization-server/api/auth")
+				var doc map[string]any
+				if !ok || json.Unmarshal(raw, &doc) != nil {
+					t.Fatal("no discovery document", string(raw))
+				}
+				return doc
+			}
+			doc := document(h)
+			grants, _ := doc["grant_types_supported"].([]any)
+			if doc["issuer"] != origin+"/api/auth" || doc["credential_issuer"] != "https://vc.example.test" || doc["client_id_metadata_document_supported"] != true || !slices.Contains(grants, any(grant)) {
+				t.Fatal("the discovery document lacks the extension's fields or lost its own", doc)
+			}
+			for _, field := range []string{"token_endpoint_auth_methods_supported", "introspection_endpoint_auth_methods_supported", "revocation_endpoint_auth_methods_supported"} {
+				if methods, _ := doc[field].([]any); !slices.Contains(methods, any("attest")) {
+					t.Fatal("discovery did not list the extension method", field, doc[field])
+				}
+			}
+			mint := func(assertion string) (int, map[string]any) {
+				t.Helper()
+				form := url.Values{"grant_type": {grant}, "client_id": {"app"}, "client_assertion_type": {assertionType}, "client_assertion": {assertion}}
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var body map[string]any
+				_ = json.Unmarshal(out.Body.Bytes(), &body)
+				return out.Code, body
+			}
+			if status, body := mint("forged"); status != 401 || body["error"] != "invalid_client" {
+				t.Fatal("a refused assertion reached the grant", status, body)
+			}
+			status, body := mint("assertion:app")
+			if status != 200 {
+				t.Fatal("the extension grant failed", status, body)
+			}
+			access, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:api", Subject: "owner"})
+			must(err)
+			if access["ext_access"] != "yes" || access["client_id"] != "app" {
+				t.Fatal("the access token lacks the extension's claim or lost the issuer's", access)
+			}
+			id, err := h.VerifyJWT(ctx, body["id_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
+			must(err)
+			if id["ext_id"] != "yes" || id["sub"] != "owner" {
+				t.Fatal("the ID token lacks the extension's claim or lost the issuer's", id)
+			}
+			req := httptest.NewRequest("GET", origin+"/api/auth/oauth2/userinfo", nil)
+			req.Header.Set("Authorization", "Bearer "+body["access_token"].(string))
+			out := httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			var info map[string]any
+			if out.Code != 200 || json.Unmarshal(out.Body.Bytes(), &info) != nil || info["ext_userinfo"] != "yes" || info["sub"] != "owner" {
+				t.Fatal("UserInfo lacks the extension's claim or lost the issuer's", out.Code, out.Body.String())
+			}
+			// A second extension may not repeat a dispatched kind.
+			for refusal, other := range map[string]op.Extension{
+				"extension grant type is defined twice":                     {Grants: map[string]op.GrantHandler{grant: handler}},
+				`extension authentication method "attest" is defined twice`: {ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"attest": strategy}},
+				`client assertion type "urn:test:attest" is defined twice`:  {ClientAuthentication: map[string]op.ClientAuthenticationStrategy{"other": strategy}},
+				`client discovery "never" is registered more than once`:     {ClientDiscoveries: []op.ClientDiscovery{{ID: "never", Matches: func(string) bool { return false }, Resolve: ext.ClientDiscoveries[0].Resolve}}},
+			} {
+				if _, err := host(ext, other); err == nil || !strings.Contains(err.Error(), refusal) {
+					t.Fatal("a second extension's repetition was not refused", refusal, err)
+				}
+			}
+			second, err := host(ext, op.Extension{Metadata: func(op.MetadataInput) map[string]any { return map[string]any{"credential_issuer": "second"} }})
+			must(err)
+			if doc := document(second); doc["credential_issuer"] != "https://vc.example.test" {
+				t.Fatal("a later extension replaced an earlier one's discovery field", doc["credential_issuer"])
+			}
+		})
+	}
+}

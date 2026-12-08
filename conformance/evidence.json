@@ -54927,6 +54927,12 @@
       "label": "Carry client discoveries on a provider extension, consulted in extension order with the first match winning, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_discovery_test.go",
       "marker": "func TestClientDiscoveryLookups("
+    },
+    {
+      "label": "One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery works as a whole, keeps the issuer's claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_extension_grant_test.go",
+      "marker": "func TestProviderExtensionSurface(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/extensions": [
