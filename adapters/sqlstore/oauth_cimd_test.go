@@ -300,3 +300,114 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 		})
 	}
 }
+
+// limitedDocuments serves documents with chosen statuses, types and
+// declared lengths.
+type limitedDocuments map[string]func() *http.Response
+
+func (d limitedDocuments) RoundTrip(r *http.Request) (*http.Response, error) {
+	if respond, ok := d[r.URL.String()]; ok {
+		return respond(), nil
+	}
+	return &http.Response{StatusCode: 404, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(""))}, nil
+}
+
+// A metadata document over 5 KB, one served as HTML and one behind a
+// redirect are refused at authorize, and a jwks_uri key set over 64 KiB,
+// declared or streamed, fails the client assertion.
+func TestCIMDFetchLimits(t *testing.T) {
+	ctx := t.Context()
+	s, err := OpenWithOptions(ctx, "sqlite", ":memory:", []string{"oauth-provider", "jwt"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, _ := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: pub, Algorithm: "EdDSA", Use: "sig", KeyID: "k"}}})
+	padded := strings.TrimSuffix(string(set), "}") + `,"padding":"` + strings.Repeat("x", 70*1024) + `"}`
+	respond := func(status int, contentType, body string, length int64, location string) func() *http.Response {
+		return func() *http.Response {
+			h := http.Header{"Content-Type": {contentType}}
+			if location != "" {
+				h.Set("Location", location)
+			}
+			return &http.Response{StatusCode: status, Header: h, Body: io.NopCloser(strings.NewReader(body)), ContentLength: length}
+		}
+	}
+	doc := func(id string, extra string) string {
+		return `{"client_id":"` + id + `","redirect_uris":["http://127.0.0.1:41234/cb"]` + extra + `}`
+	}
+	const big, page, moved = "https://big.example.test/client.json", "https://page.example.test/client.json", "https://moved.example.test/client.json"
+	const streamed, declared = "https://streamed.example.test/client.json", "https://declared.example.test/client.json"
+	keyed := func(id, jwks string) string {
+		return `{"client_id":"` + id + `","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"` + jwks + `"}`
+	}
+	docs := limitedDocuments{
+		big:   respond(200, "application/json", doc(big, `,"client_name":"`+strings.Repeat("n", 6000)+`"`), -1, ""),
+		page:  respond(200, "text/html", doc(page, ""), -1, ""),
+		moved: respond(302, "application/json", "", 0, "https://elsewhere.example.test/client.json"),
+		"https://elsewhere.example.test/client.json": respond(200, "application/json", doc(moved, ""), -1, ""),
+		streamed:                                 respond(200, "application/json", keyed(streamed, "https://streamed.example.test/jwks"), -1, ""),
+		"https://streamed.example.test/jwks":     respond(200, "application/json", padded, -1, ""),
+		declared:                                 respond(200, "application/json", keyed(declared, "https://declared.example.test/jwks"), -1, ""),
+		"https://declared.example.test/jwks":     respond(200, "application/json", string(set), 70*1024, ""),
+		"https://fine.example.test/client.json":  respond(200, "application/json", doc("https://fine.example.test/client.json", ""), -1, ""),
+		"https://small.example.test/client.json": respond(200, "application/json", keyed("https://small.example.test/client.json", "https://small.example.test/jwks"), -1, ""),
+		"https://small.example.test/jwks":        respond(200, "application/json", string(set), -1, ""),
+	}
+	discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := op.New(op.Options{Scopes: []string{"openid", "read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}},
+		Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	signing, err := auth.NewJWT(auth.JWTOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const base = "https://issuer.example.test"
+	h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A usable document sends the signed-out browser to the login page; an
+	// unusable one never does.
+	reachesLogin := func(client string) bool {
+		q := url.Values{"client_id": {client}, "response_type": {"code"}, "redirect_uri": {"http://127.0.0.1:41234/cb"}, "scope": {"openid"}, "state": {"s"},
+			"code_challenge": {strings.Repeat("c", 43)}, "code_challenge_method": {"S256"}}
+		out := httptest.NewRecorder()
+		h.ServeHTTP(out, httptest.NewRequest("GET", base+"/api/auth/oauth2/authorize?"+q.Encode(), nil))
+		return strings.Contains(out.Header().Get("Location"), "/login")
+	}
+	if !reachesLogin("https://fine.example.test/client.json") {
+		t.Fatal("a usable document did not reach the login page")
+	}
+	for _, client := range []string{big, page, moved} {
+		if reachesLogin(client) {
+			t.Fatal("an unusable document was accepted:", client)
+		}
+	}
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: priv}, (&jose.SignerOptions{}).WithHeader("kid", "k"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, client := range []string{"https://small.example.test/client.json", streamed, declared} {
+		claims, _ := json.Marshal(map[string]any{"iss": client, "sub": client, "aud": base + "/api/auth", "exp": time.Now().Unix() + 60, "jti": "limit-" + strconv.Itoa(i)})
+		signed, _ := signer.Sign(claims)
+		assertion, _ := signed.CompactSerialize()
+		form := url.Values{"client_assertion": {assertion}, "client_assertion_type": {op.ClientAssertionType}, "token": {"unknown"}}
+		req := httptest.NewRequest("POST", base+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		out := httptest.NewRecorder()
+		h.ServeHTTP(out, req)
+		if small := i == 0; (out.Code == 200) != small {
+			t.Fatal("the key set of", client, "answered", out.Code, out.Body.String())
+		}
+	}
+}

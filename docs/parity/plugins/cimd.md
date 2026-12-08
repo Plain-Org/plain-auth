@@ -111,7 +111,8 @@
     - [x] Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L155))
     - [ ] Transient refresh failures
       - [x] Serve stored clients through transient failures with a warning, refetch at most once a minute, and stop after terminal failures, with a watermark on evicted records ([test](../../../plugins/cimd/stale_test.go#L161))
-  - [ ] Security boundary
+  - [x] Security boundary ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L318))
     - [x] Fetch a document within five seconds, at most 5 KB of JSON or application/*+json, refusing redirects and classifying each failure ([test](../../../plugins/cimd/fetch_test.go#L42))
+    - [x] A metadata document over 5 KB, one served as HTML and one behind a redirect never reach the login page while a usable one does, and a jwks_uri key set over 64 KiB, declared or streamed, fails the client assertion while a small one authenticates; timeouts and the other limits are covered by the fetch cases ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L318))
   - [x] Explicit discovery composition ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
     - [x] Install the discovery on the provider through an extension, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))

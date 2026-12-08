@@ -54471,6 +54471,12 @@
       "label": "Fetch a document within five seconds, at most 5 KB of JSON or application/*+json, refusing redirects and classifying each failure",
       "test": "plugins/cimd/fetch_test.go",
       "marker": "func TestFetchDocument("
+    },
+    {
+      "label": "A metadata document over 5 KB, one served as HTML and one behind a redirect never reach the login page while a usable one does, and a jwks_uri key set over 64 KiB, declared or streamed, fails the client assertion while a small one authenticates; timeouts and the other limits are covered by the fetch cases",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "func TestCIMDFetchLimits(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/cimd/createCimdClientDiscovery": [
