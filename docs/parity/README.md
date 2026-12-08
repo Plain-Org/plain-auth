@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,819 of 6,312 inventory entries are fully verified (60.5%).**
+**3,820 of 6,312 inventory entries are fully verified (60.5%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,819 |
-| Partially verified | 1,223 |
+| Fully verified | 3,820 |
+| Partially verified | 1,222 |
 | No linked test evidence | 1,270 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,403 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,404 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -89,7 +89,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 
 | Checklist | Checked | Open | Not applicable |
 | --- | ---: | ---: | ---: |
-| [Two-factor authentication](plugins/2fa.md) | 354 | 56 | 6 |
+| [Two-factor authentication](plugins/2fa.md) | 356 | 55 | 6 |
 | [Access](plugins/access.md) | 26 | 1 | 4 |
 | [Additional fields](plugins/additional-fields.md) | 0 | 0 | 2 |
 | [Admin](plugins/admin.md) | 358 | 41 | 6 |

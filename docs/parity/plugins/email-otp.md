@@ -5,9 +5,9 @@
 ## Interfaces
 
 - [ ] Email otp endpoints, types and options
-  - [x] Send, check and redeem sign-in, password-reset and two-way address-change codes with the released client against Go and another runtime sharing one SQLite database, refusing replayed sign-in and reset codes ([test](../../../conformance/core.test.mjs#L532))
+  - [x] Send, check and redeem sign-in, password-reset and two-way address-change codes with the released client against Go and another runtime sharing one SQLite database, refusing replayed sign-in and reset codes ([test](../../../conformance/core.test.mjs#L563))
   - [ ] `emailOTPClient`
-    - [x] Use the pinned browser client with hashed proofs in either runtime, including two-address confirmation ([test](../../../conformance/core.test.mjs#L532))
+    - [x] Use the pinned browser client with hashed proofs in either runtime, including two-address confirmation ([test](../../../conformance/core.test.mjs#L563))
   - [x] `EMAIL_OTP_ERROR_CODES` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L240))
     - [x] Answer wrong sign-in codes with 400 INVALID_OTP, a code past its attempts with 403 TOO_MANY_ATTEMPTS and an expired code with 400 OTP_EXPIRED over HTTP ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L242))
     - [x] Each email OTP error answers with its status, code and message on sign-in, check-verification-otp, verify-email and reset-password: a wrong code 400 INVALID_OTP "Invalid OTP" and the right code after the attempt budget 403 TOO_MANY_ATTEMPTS "Too many attempts" on memory, SQLite, PostgreSQL and MySQL, and an expired code 400 OTP_EXPIRED "OTP expired" on the SQL stores ([test](../../../adapters/sqlstore/emailotp_options_test.go#L240))
@@ -43,7 +43,7 @@
     - [x] Sign in an unverified password account with a mailed code, mark it verified and remove its password ([test](../../../adapters/sqlstore/emailotp_test.go#L316))
     - [x] Register a new mailbox with its name and image, sign in existing and previously unverified owners while removing unproven credentials and sessions, refuse unknown mailboxes when registration is closed, and set the session cookie over HTTP ([test](../../../adapters/sqlstore/emailotp_test.go#L267))
   - [x] `POST /email-otp/request-password-reset` ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
-    - [x] Deliver recovery mail to an existing owner and accept the stored proof in a second runtime ([test](../../../conformance/core.test.mjs#L552))
+    - [x] Deliver recovery mail to an existing owner and accept the stored proof in a second runtime ([test](../../../conformance/core.test.mjs#L583))
     - [x] Mail a forget-password code to a registered address from the request route ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
     - [x] Answer success without mailing when an unknown address requests recovery ([test](../../../adapters/sqlstore/emailotp_test.go#L101))
   - [x] `POST /forget-password/email-otp` ([test](../../../adapters/sqlstore/emailotp_test.go#L173))

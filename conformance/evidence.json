@@ -6240,6 +6240,12 @@
       "label": "Read the provisioning URI through the pinned browser client after an imported authenticator signs in, on both servers",
       "test": "conformance/core.test.mjs",
       "marker": "const { totpURI } = ok(await client.twoFactor.getTotpUri({ password }));"
+    },
+    {
+      "label": "The released client's redirect hook receives the totp method after a password sign-in, generateBackupCodes returns ten new codes that replace the old ones, and disable turns the factor off so the next sign-in completes at once, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "test(\"the two-factor client reports the methods, replaces backup codes and turns the factor off on both runtimes\"",
+      "complete": true
     }
   ],
   "plugin-symbol/2fa/OTPOptions/period": [

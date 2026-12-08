@@ -313,6 +313,37 @@ test("authenticator enrollment and backup challenges work through the public cli
   }
 });
 
+test("the two-factor client reports the methods, replaces backup codes and turns the factor off on both runtimes", async (t) => {
+  function ok(response) { assert.equal(response.error, null, JSON.stringify(response.error)); return response.data; }
+  for (const target of [await reference(t, [twoFactor()]), await goFixture(t, ["two-factor"])]) {
+    const redirects = [];
+    const { client } = instrument(target, [twoFactorClient({ onTwoFactorRedirect: (context) => { redirects.push(context.twoFactorMethods); } })]);
+    ok(await client.signUp.email({ email, name, password }));
+    const enrollment = ok(await client.twoFactor.enable({ password }));
+    const generator = createOTP(base32.decode(new URL(enrollment.totpURI).searchParams.get("secret")));
+    ok(await client.twoFactor.verifyTotp({ code: await generator.totp() }));
+    ok(await client.signOut());
+    ok(await client.signIn.email({ email, password }));
+    assert.deepEqual(redirects, [["totp"]]);
+    ok(await client.twoFactor.verifyBackupCode({ code: enrollment.backupCodes[0] }));
+    // New backup codes replace the old ones.
+    const renewed = ok(await client.twoFactor.generateBackupCodes({ password }));
+    assert.equal(renewed.status, true);
+    assert.equal(renewed.backupCodes.length, 10);
+    ok(await client.signOut());
+    ok(await client.signIn.email({ email, password }));
+    assert.ok((await client.twoFactor.verifyBackupCode({ code: enrollment.backupCodes[1] })).error);
+    ok(await client.twoFactor.verifyBackupCode({ code: renewed.backupCodes[0] }));
+    // With the factor off, a password sign-in completes at once.
+    assert.equal(ok(await client.twoFactor.disable({ password })).status, true);
+    ok(await client.signOut());
+    const direct = ok(await client.signIn.email({ email, password }));
+    assert.equal(direct.twoFactorRedirect, undefined);
+    assert.equal(typeof direct.token, "string");
+    assert.equal(redirects.length, 2);
+  }
+});
+
 test("the official client enforces the password range policy on credential writes", async (t) => {
   const blocked = "local breached fixture with a synthetic range";
   const safe = "local clean fixture with a different synthetic range";

@@ -14,7 +14,7 @@
   - `getPasskeyActions` — *not applicable: JavaScript only*
   - [ ] `passkeyClient`
     - [x] Use the published client to register a discoverable credential and authenticate in a local Chrome virtual authenticator on both servers ([test](../../../conformance/passkey-first-browser.mjs#L70))
-    - [x] Fetch registration options through the published client from both servers after an email sign-up ([test](../../../conformance/core.test.mjs#L418))
+    - [x] Fetch registration options through the published client from both servers after an email sign-up ([test](../../../conformance/core.test.mjs#L449))
   - [x] `PASSKEY_ERROR_CODES` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Answer every server passkey error with its status, code and message from the passkey endpoints, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Refuse a configuration without browser origins when the plugin is built, so no request finds its origin unconfigured ([test](../../../plugins/passkey/passkey_test.go#L21))
@@ -22,7 +22,7 @@
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L97))
   - [ ] `GET /passkey/generate-register-options`
     - [x] Bind registration to a fresh account session and a secure one-use challenge ([test](../../../adapters/sqlstore/passkey_test.go#L184))
-    - [x] Use the public client to request options with the configured relying-party name, ID and public-key algorithms ([test](../../../conformance/core.test.mjs#L408))
+    - [x] Use the public client to request options with the configured relying-party name, ID and public-key algorithms ([test](../../../conformance/core.test.mjs#L439))
     - [x] Resolve a provisional enrollment identity and bind its display name and context to the ceremony ([test](../../../adapters/sqlstore/passkey_first_test.go#L93))
     - [x] Run the challenge's verification create hooks; a declined challenge is never stored and its options redeem nothing ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L264))
     - [x] Exclude the account's enrolled credential, with its transports, from later registration options on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L264))
@@ -31,7 +31,7 @@
   - [ ] `GET /passkey/generate-authenticate-options`
     - [x] Generate discoverable options and allow the current account’s enrolled credentials ([test](../../../adapters/sqlstore/passkey_test.go#L349))
     - [x] Run the challenge's verification create hooks for a signed-out caller, naming no owner ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L314))
-    - [x] Return a challenge of at least 22 characters in sign-in options requested through the published client, on both servers ([test](../../../conformance/core.test.mjs#L416))
+    - [x] Return a challenge of at least 22 characters in sign-in options requested through the published client, on both servers ([test](../../../conformance/core.test.mjs#L447))
   - [x] `POST /passkey/verify-registration` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L162))
     - [x] Verify the attested key and preserve distinct credential and record IDs ([test](../../../adapters/sqlstore/passkey_test.go#L204))
     - [x] Commit the passwordless user, unique credential and optional browser session together on three SQL backends ([test](../../../adapters/sqlstore/passkey_first_test.go#L106))
@@ -73,16 +73,16 @@
     - [x] A registered passkey's record holds the attested COSE public key, a zero counter, deviceType singleDevice, backedUp false, the transports, a creation time and the all-zero AAGUID, and the owner's list shows the same values, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/passkey_test.go#L232))
   - [ ] `PasskeyOptions`
     - [x] `rpID` ([test](../../../adapters/sqlstore/passkey_options_test.go#L478))
-      - [x] Return the configured relying-party ID in sign-in options, on both servers ([test](../../../conformance/core.test.mjs#L414))
+      - [x] Return the configured relying-party ID in sign-in options, on both servers ([test](../../../conformance/core.test.mjs#L445))
       - [x] Require the relying-party ID, a documented deviation, and refuse a registration or sign-in whose authenticator data names another relying party ([test](../../../adapters/sqlstore/passkey_options_test.go#L478))
     - [x] `rpName` ([test](../../../adapters/sqlstore/passkey_options_test.go#L454))
-      - [x] Return the configured relying-party name and ID in registration options, on both servers ([test](../../../conformance/core.test.mjs#L420))
+      - [x] Return the configured relying-party name and ID in registration options, on both servers ([test](../../../conformance/core.test.mjs#L451))
       - [x] Require the relying-party name rather than defaulting to the app name, a documented deviation ([test](../../../adapters/sqlstore/passkey_options_test.go#L454))
     - [ ] `origin`
       - [x] Require explicitly configured secure origins within the relying-party ID ([test](../../../plugins/passkey/passkey_test.go#L14))
       - [x] Refuse a signed assertion whose client data names an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L317))
     - [x] `authenticatorSelection` ([test](../../../adapters/sqlstore/passkey_options_test.go#L409))
-      - [x] Require user verification in sign-in options when configured, on both servers ([test](../../../conformance/core.test.mjs#L415))
+      - [x] Require user verification in sign-in options when configured, on both servers ([test](../../../conformance/core.test.mjs#L446))
       - [x] Advertise the configured authenticator attachment and resident-key requirement in registration options ([test](../../../adapters/sqlstore/passkey_options_test.go#L112))
       - [x] AuthenticatorSelection.UserVerification asks registration and sign-in options for discouraged, preferred or required user verification, and New refuses another value or a conflict with RequireUserVerification ([test](../../../adapters/sqlstore/passkey_options_test.go#L159))
       - [x] Advertise attachment, resident key and user verification, and enforce required verification on registration and sign-in ([test](../../../adapters/sqlstore/passkey_options_test.go#L409))
@@ -163,7 +163,7 @@
       - [x] Keep another user’s keys out of the results ([test](../../../adapters/sqlstore/passkey_test.go#L327))
       - [x] List the signed-in owner's passkey with its stored counter, while another account lists none ([test](../../../adapters/sqlstore/passkey_test.go#L336))
       - [ ] `GET /passkey/list-user-passkeys`
-        - [x] List no passkeys through the published client for a newly signed-up account on both servers ([test](../../../conformance/core.test.mjs#L423))
+        - [x] List no passkeys through the published client for a newly signed-up account on both servers ([test](../../../conformance/core.test.mjs#L454))
         - [x] Keep another account's passkeys out of the signed-in caller's list ([test](../../../adapters/sqlstore/passkey_test.go#L327))
         - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L261))
     - [x] Naming passkeys by authenticator ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
@@ -216,10 +216,10 @@
       - [x] Generate the nullable passkey aaguid column with the same SQL as the other runtime's migration on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
   - [ ] Options
     - [x] rpID ([test](../../../adapters/sqlstore/passkey_test.go#L255))
-      - [x] Return the configured relying-party ID in the sign-in options from both servers ([test](../../../conformance/core.test.mjs#L414))
+      - [x] Return the configured relying-party ID in the sign-in options from both servers ([test](../../../conformance/core.test.mjs#L445))
       - [x] Authenticator data hashed for another RP ID is refused: registration with 400 FAILED_TO_VERIFY_REGISTRATION and sign-in with 400 AUTHENTICATION_FAILED; RPID is required with no default, localhost and origins outside the RP ID are covered by their own cases ([test](../../../adapters/sqlstore/passkey_test.go#L255))
-    - [x] rpName ([test](../../../conformance/core.test.mjs#L420))
-      - [x] Return the configured relying-party ID and name in the registration options from both servers ([test](../../../conformance/core.test.mjs#L420))
+    - [x] rpName ([test](../../../conformance/core.test.mjs#L451))
+      - [x] Return the configured relying-party ID and name in the registration options from both servers ([test](../../../conformance/core.test.mjs#L451))
     - [ ] origin
       - [x] Refuse an assertion whose client data reports an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L317))
       - [x] Refuse wildcard, foreign, insecure, path-bearing and credential-bearing origins when the plugin is built ([test](../../../plugins/passkey/passkey_test.go#L14))
@@ -244,7 +244,7 @@
     - [x] `discouraged` ([test](../../../adapters/sqlstore/passkey_options_test.go#L136))
       - [x] Advertise residentKey discouraged with requireResidentKey false when it is configured ([test](../../../adapters/sqlstore/passkey_options_test.go#L136))
     - [x] `userVerification` ([test](../../../adapters/sqlstore/passkey_options_test.go#L159))
-      - [x] Ask for required user verification in the sign-in options when it is configured, on both servers ([test](../../../conformance/core.test.mjs#L415))
+      - [x] Ask for required user verification in the sign-in options when it is configured, on both servers ([test](../../../conformance/core.test.mjs#L446))
       - [x] UserVerification asks registration and sign-in for discouraged, preferred or required user verification ([test](../../../adapters/sqlstore/passkey_options_test.go#L159))
       - [x] Refuse a registration or sign-in without user verification when it is required, and accept it when preferred or discouraged ([test](../../../adapters/sqlstore/passkey_options_test.go#L433))
     - [x] advanced ([test](../../../adapters/sqlstore/passkey_options_test.go#L368))
