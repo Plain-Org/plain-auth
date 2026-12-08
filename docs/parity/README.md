@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,733 of 6,312 inventory entries are fully verified (59.1%).**
+**3,735 of 6,312 inventory entries are fully verified (59.2%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,733 |
-| Partially verified | 1,287 |
+| Fully verified | 3,735 |
+| Partially verified | 1,285 |
 | No linked test evidence | 1,292 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,284 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,286 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -109,7 +109,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [JSON Web Tokens](plugins/jwt.md) | 166 | 29 | 2 |
 | [Last login method](plugins/last-login-method.md) | 104 | 16 | 2 |
 | [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
-| [Model Context Protocol](plugins/mcp.md) | 214 | 25 | 0 |
+| [Model Context Protocol](plugins/mcp.md) | 218 | 23 | 0 |
 | [Multi session](plugins/multi-session.md) | 67 | 0 | 0 |
 | [OAuth popup](plugins/oauth-popup.md) | 61 | 3 | 0 |
 | [OAuth provider](plugins/oauth-provider.md) | 1204 | 162 | 20 |

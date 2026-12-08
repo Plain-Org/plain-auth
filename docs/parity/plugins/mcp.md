@@ -64,8 +64,9 @@
     - [ ] `cachedTrustedClients`
       - [x] Forward the operator-managed client list, ImmutableClientIDs, to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Refuse deletion, secret rotation and a client credentials scope change of an operator-managed client with 400 invalid_client and leave its row unchanged, on SQLite, PostgreSQL and MySQL; no in-memory client cache is kept, a documented deviation ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L67))
-    - [ ] `accessTokenExpiresIn`
+    - [x] `accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L244))
       - [x] Forward accessTokenExpiresIn to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
+      - [x] A configured access lifetime of one minute applies to an access token from the refresh grant when no scope has its own lifetime: expires_in is 60 and the stored token expires a minute after issue, on SQLite, PostgreSQL and MySQL; the default and the code exchange are covered by their own cases ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L244))
     - [x] `m2mAccessTokenExpiresIn` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward m2mAccessTokenExpiresIn to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `idTokenExpiresIn` ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -228,9 +229,10 @@
       - [x] Advertise the four default scopes when none are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [ ] `mcpOauthOptionsType.resources`
       - [x] Pass the host's resources to the provider with the MCP resource appended once after them, keeping a host declaration of it with its policy ([test](../../../plugins/mcp/forward_test.go#L176))
-    - [ ] `mcpOauthOptionsType.accessTokenExpiresIn`
+    - [x] `mcpOauthOptionsType.accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
       - [x] Give a code exchange the configured access token lifetime, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))
+      - [x] The configured access lifetime applies on the refresh grant too: expires_in 60 and a stored expiry a minute after issue; the one-hour default and the code exchange are covered by their own cases ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
     - [x] `mcpOauthOptionsType.idTokenExpiresIn` ([test](../../../conformance/oauth-id-tokens.mjs#L77))
       - [x] Apply the ten-hour default or configured whole-second lifetime to signed ID tokens on code and refresh exchanges ([test](../../../conformance/oauth-id-tokens.mjs#L77))
     - [ ] `mcpOauthOptionsType.refreshTokenExpiresIn`

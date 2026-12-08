@@ -236,6 +236,18 @@ func TestRefreshGrantExchange(t *testing.T) {
 			if count(`SELECT COUNT(*) FROM "oauthRefreshToken" WHERE "id" IN ('other-client','other-user')`) != 2 {
 				t.Fatal("replay affected another client or user")
 			}
+			// Without a scope lifetime, a refreshed access token lives for
+			// the configured AccessLifetime.
+			beforeEncode = nil
+			write(`INSERT INTO "oauthRefreshToken" ("id","token","clientId","userId","sessionId","authorizationCodeId","referenceId","requestedUserInfoClaims","scopes","createdAt","expiresAt","authTime") VALUES ('plain','db/plain','app','app','browser','code/plain','tenant',?,?,?,?,?)`, claims, `["offline_access"]`, s.date(now), s.date(now.Add(time.Hour)), s.date(now.Add(-time.Hour)))
+			if fresh := expect("app", "rt_browser.plain", 200, ""); fresh.ExpiresIn != 60 {
+				t.Fatal("a refreshed access token ignored the configured lifetime", fresh.ExpiresIn)
+			}
+			var accessIssued, accessEnd time.Time
+			must(peer.db.QueryRowContext(ctx, peer.bind(`SELECT a."createdAt",a."expiresAt" FROM "oauthAccessToken" a JOIN "oauthRefreshToken" r ON a."refreshId"=r."id" WHERE r."authorizationCodeId"='code/plain' AND r."revoked" IS NULL`)).Scan(&accessIssued, &accessEnd))
+			if d := accessEnd.Sub(accessIssued); d < 59*time.Second || d > 61*time.Second {
+				t.Fatal("the stored refreshed access token lives", d)
+			}
 		})
 	}
 }
