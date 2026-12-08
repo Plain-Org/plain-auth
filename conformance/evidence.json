@@ -53788,9 +53788,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L118": [
     {
-      "label": "Cap access and refresh lifetimes by the resources' lifetimes, defaulting to the provider's, on SQLite, PostgreSQL and MySQL",
+      "label": "Cap access and refresh lifetimes by the resources' lifetimes, restart the refresh window at each rotation, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
-      "marker": "func TestAuthorizationCodeResources("
+      "marker": "func TestAuthorizationCodeResources(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L25/Access tokens": [

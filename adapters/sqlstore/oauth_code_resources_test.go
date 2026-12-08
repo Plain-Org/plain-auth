@@ -145,6 +145,29 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			if !introspected.Active || len(audiences) != 2 || audiences[0] != "urn:reports" || audiences[1] != userInfo {
 				t.Fatal("introspection did not name the resource and UserInfo", out.Body.String())
 			}
+			// Deleting the user's consent ends no issued token: the access
+			// token stays active and the refresh token rotates below.
+			write(`INSERT INTO "oauthConsent" ("id","clientId","userId","scopes","createdAt","updatedAt") VALUES ('approval','app','owner',?,?,?)`, `["openid","reports","offline_access"]`, s.date(now), s.date(now))
+			req = httptest.NewRequest("POST", origin+"/api/auth/oauth2/delete-consent", strings.NewReader(`{"id":"approval"}`))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Origin", origin)
+			req.AddCookie(h.SessionCookie("browser", true))
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			var consents int
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthConsent" WHERE "id"='approval'`)).Scan(&consents))
+			if out.Code != 200 || consents != 0 {
+				t.Fatal("the consent was not deleted", out.Code, out.Body.String(), consents)
+			}
+			req = httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			introspected.Active = false
+			must(json.Unmarshal(out.Body.Bytes(), &introspected))
+			if !introspected.Active {
+				t.Fatal("deleting the consent ended an issued access token", out.Body.String())
+			}
 			// A requested subset becomes the token's resources; the refresh
 			// token keeps those the code authorized.
 			status, body = exchange(code("reports offline_access", map[string]any{"resource": []string{"urn:reports", "urn:audit"}}), "urn:audit")
@@ -165,6 +188,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 				must(json.Unmarshal(out.Body.Bytes(), &reply))
 				return out.Code, reply
 			}
+			// The refresh token rotates after its consent was deleted.
 			status, body = rotate(refresh)
 			if status != 200 || body["scope"] != "openid reports offline_access" || body["expires_in"] != float64(120) ||
 				!sameJSON(stored("oauthAccessToken", "resources", body["access_token"].(string)), `["urn:reports"]`) ||
