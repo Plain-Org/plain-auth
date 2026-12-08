@@ -55549,6 +55549,12 @@
       "label": "Run the creation, cancellation, update and deletion hooks for signed subscription events before the general event callback, without repeating creation or cancellation on redelivery, on both runtimes",
       "test": "conformance/stripe-lifecycle-fixture.mjs",
       "marker": "export async function subscriptionLifecycleCallbacks("
+    },
+    {
+      "label": "The completion hook runs for a signed completed Checkout with the event, the Stripe subscription, the committed row and the plan, before the general event callback, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/stripe_checkout_completion_test.go",
+      "marker": "t.Fatalf(\"delivery %s: got %s, want %s\", id, got, want)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/stripe.mdx#L674": [

@@ -417,8 +417,9 @@
       - [x] `customer.subscription.deleted` ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
         - [x] Mark a signed deletion canceled and keep it canceled after a later update on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L310))
         - [x] Record a signed deletion's distinct cancellation and end times, flags and trial dates, clear its schedule, and pass the committed row to the deletion callback, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L381))
-    - [ ] Subscription Lifecycle Hooks
+    - [x] Subscription Lifecycle Hooks ([test](../../../adapters/sqlstore/stripe_checkout_completion_test.go#L90))
       - [x] Run the creation, cancellation, update and deletion hooks for signed subscription events before the general event callback, without repeating creation or cancellation on redelivery, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L550))
+      - [x] The completion hook runs for a signed completed Checkout with the event, the Stripe subscription, the committed row and the plan, before the general event callback, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/stripe_checkout_completion_test.go#L90))
     - [x] Trial Periods ([test](../../../adapters/sqlstore/stripe_trial_callbacks_test.go#L21))
       - [x] Offer the configured trial only for a new personal or organization billing reference with no trial history across plans ([test](../../../conformance/stripe-organization-fixture.mjs#L427))
       - [x] Record the signed trial and expose its start, end and status through the public billing client ([test](../../../conformance/stripe-organization-fixture.mjs#L438))
