@@ -7,8 +7,10 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -24,6 +26,7 @@ import (
 	"github.com/Plain-Org/plain-auth/schema"
 	jose "github.com/go-jose/go-jose/v4"
 	libjwt "github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/chacha20poly1305"
 )
 
 func TestJWTIssuanceAndKeyRotation(t *testing.T) {
@@ -1138,6 +1141,178 @@ func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
 			must(err)
 			if _, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{KeyID: kid(first)}); err == nil {
 				t.Fatal("an expired pinned key signed")
+			}
+		})
+	}
+}
+
+// Unpinned and algorithm-pinned tokens are signed with a key that records
+// that algorithm: a pinned first key on an empty table leaves unpinned
+// tokens on the primary algorithm, a newer row without an algorithm is
+// never chosen unless pinned by ID, and a key of an algorithm no longer
+// configured is not reused. A row another runtime encrypted cannot sign;
+// once expired it stays published and its tokens verify.
+func TestJWTSigningKeySelection(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			ddl, err := schema.Generate(dialect, []string{"jwt"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			store, err := OpenWithSchema(ctx, dialect, organizationTestDSN(t, dialect), ddl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			const origin = "https://key-selection.auth.test"
+			secret := strings.Repeat("s", 32)
+			build := func(opts jwtplugin.Options) *auth.Auth {
+				t.Helper()
+				p, err := jwtplugin.New(opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				a, err := auth.New(auth.Options{BaseURL: origin, Secret: secret, Store: store, EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return a
+			}
+			exec := func(q string, args ...any) {
+				t.Helper()
+				if _, err := store.db.ExecContext(ctx, store.bind(q), args...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			header := func(token string) (alg, kid string) {
+				t.Helper()
+				var h struct{ Alg, Kid string }
+				if err := json.Unmarshal(mustHeader(t, token), &h); err != nil {
+					t.Fatal(err)
+				}
+				return h.Alg, h.Kid
+			}
+			sign := func(a *auth.Auth, opts auth.JWTSignOptions) (alg, kid string) {
+				t.Helper()
+				raw, err := a.SignJWT(ctx, "service", opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return header(raw)
+			}
+			published := func(a *auth.Auth) map[string]bool {
+				t.Helper()
+				set, err := a.PublicJWKS(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				kids := map[string]bool{}
+				for _, key := range set.Keys {
+					kids[key.KeyID] = true
+				}
+				return kids
+			}
+			multi := build(jwtplugin.Options{AdditionalAlgorithms: []string{"ES256"}})
+			account, err := multi.SignUpEmail(ctx, auth.SignUpInput{Name: "Keys", Email: "keys@selection.test", Password: "key-selection-password"}, auth.RequestMeta{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			tokenRoute := func(a *auth.Auth) *httptest.ResponseRecorder {
+				r := httptest.NewRequest("GET", origin+"/api/auth/token", nil)
+				r.AddCookie(a.SessionCookie(account.Token, true))
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				return w
+			}
+			// A pinned first key does not become the primary key.
+			alg, pinnedKid := sign(multi, auth.JWTSignOptions{Algorithm: "ES256"})
+			if alg != "ES256" {
+				t.Fatal("the pinned token was signed with", alg)
+			}
+			if alg, kid := sign(multi, auth.JWTSignOptions{}); alg != "EdDSA" || kid == pinnedKid {
+				t.Fatal("an unpinned token used the pinned algorithm's key", alg, kid)
+			}
+			w := tokenRoute(multi)
+			var body struct{ Token string }
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &body) != nil {
+				t.Fatal("/token failed", w.Code, w.Body)
+			}
+			if alg, kid := header(body.Token); alg != "EdDSA" || kid == pinnedKid {
+				t.Fatal("/token used the pinned algorithm's key", alg, kid)
+			}
+			if kids := published(multi); len(kids) != 2 || !kids[pinnedKid] {
+				t.Fatal("the key set did not list both keys", kids)
+			}
+			// A newer row without an algorithm signs only when pinned by ID.
+			exec(`DELETE FROM "jwks"`)
+			plain := build(jwtplugin.Options{DisablePrivateKeyEncryption: true})
+			_, live := sign(plain, auth.JWTSignOptions{})
+			public, private, err := ed25519.GenerateKey(rand.Reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			publicJWK, _ := json.Marshal(jose.JSONWebKey{Key: public})
+			privateJWK, _ := json.Marshal(jose.JSONWebKey{Key: private})
+			exec(`INSERT INTO "jwks" ("id","publicKey","privateKey","createdAt") VALUES (?,?,?,?)`, "legacy-newest", string(publicJWK), string(privateJWK), store.date(time.Now().Add(time.Minute)))
+			for _, opts := range []auth.JWTSignOptions{{}, {Algorithm: "EdDSA"}} {
+				if _, kid := sign(plain, opts); kid != live {
+					t.Fatal("a newer row without an algorithm signed an unpinned token", kid)
+				}
+			}
+			if _, kid := sign(plain, auth.JWTSignOptions{KeyID: "legacy-newest"}); kid != "legacy-newest" {
+				t.Fatal("pinning the row without an algorithm by ID failed", kid)
+			}
+			// A key of an algorithm no longer configured is not reused.
+			exec(`DELETE FROM "jwks"`)
+			if alg, _ := sign(build(jwtplugin.Options{Algorithm: "RS256"}), auth.JWTSignOptions{}); alg != "RS256" {
+				t.Fatal("the RS256 instance signed with", alg)
+			}
+			if alg, _ := sign(plain, auth.JWTSignOptions{}); alg != "EdDSA" {
+				t.Fatal("an EdDSA instance reused another algorithm's key", alg)
+			}
+			var rows int
+			if err := store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM "jwks"`)).Scan(&rows); err != nil || rows != 2 {
+				t.Fatal("an EdDSA key was not created beside the RS256 key", rows, err)
+			}
+			// A row another runtime sealed under its own envelope cannot sign;
+			// once it expires it stays published and its tokens verify.
+			exec(`DELETE FROM "jwks"`)
+			sealed := build(jwtplugin.Options{})
+			_, current := sign(sealed, auth.JWTSignOptions{})
+			key := sha256.Sum256([]byte(secret))
+			aead, err := chacha20poly1305.NewX(key[:])
+			if err != nil {
+				t.Fatal(err)
+			}
+			nonce := make([]byte, aead.NonceSize())
+			if _, err := rand.Read(nonce); err != nil {
+				t.Fatal(err)
+			}
+			envelope, _ := json.Marshal(hex.EncodeToString(aead.Seal(nonce, nonce, privateJWK, nil)))
+			exec(`INSERT INTO "jwks" ("id","publicKey","privateKey","createdAt","alg","crv") VALUES (?,?,?,?,?,?)`, "migrated", string(publicJWK), string(envelope), store.date(time.Now().Add(time.Minute)), "EdDSA", "Ed25519")
+			if _, err := sealed.SignJWT(ctx, "service", auth.JWTSignOptions{}); err == nil || err.Error() != "jwt: cannot decrypt the signing key" {
+				t.Fatal("a row sealed by another runtime signed", err)
+			}
+			if w := tokenRoute(sealed); w.Code != 500 {
+				t.Fatal("/token did not fail on a row sealed by another runtime", w.Code, w.Body)
+			}
+			exec(`UPDATE "jwks" SET "expiresAt"=? WHERE "id"='migrated'`, store.date(time.Now().Add(-time.Minute)))
+			if _, kid := sign(sealed, auth.JWTSignOptions{}); kid != current {
+				t.Fatal("an expired migrated row still signed", kid)
+			}
+			if !published(sealed)["migrated"] {
+				t.Fatal("an expired migrated key left the key set within the grace period")
+			}
+			now := time.Now()
+			migratedToken := libjwt.NewWithClaims(libjwt.SigningMethodEdDSA, libjwt.MapClaims{"sub": "migrated-subject", "iss": origin, "aud": origin, "iat": now.Unix(), "exp": now.Add(time.Minute).Unix()})
+			migratedToken.Header["kid"] = "migrated"
+			raw, err := migratedToken.SignedString(private)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if claims, err := sealed.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); err != nil || claims["sub"] != "migrated-subject" {
+				t.Fatal("a token signed by the migrated key did not verify", err)
 			}
 		})
 	}

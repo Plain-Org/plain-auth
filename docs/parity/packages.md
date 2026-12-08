@@ -134,7 +134,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Plugin interface for generic oauth (`./plugins/generic-oauth`)
     - [x] Sign in through a hand-configured OAuth provider with its own endpoints, PKCE and a nonce through the social sign-in and callback routes ([test](../../conformance/goapi/oauth_test.go#L21))
   - [ ] Plugin interface for jwt (`./plugins/jwt`)
-    - [x] Issue and independently verify signed tokens, publish keys at a configured path, rotate keys, honor the header switch and custom payloads, and stop issuing once the session is revoked on three SQL engines ([test](../../adapters/sqlstore/jwt_test.go#L29))
+    - [x] Issue and independently verify signed tokens, publish keys at a configured path, rotate keys, honor the header switch and custom payloads, and stop issuing once the session is revoked on three SQL engines ([test](../../adapters/sqlstore/jwt_test.go#L32))
   - [ ] Plugin interface for haveibeenpwned (`./plugins/haveibeenpwned`)
     - [x] Refuse breached passwords at registration, password change, recovery and administration with the default range checks on both runtimes ([test](../../conformance/password-screening.mjs#L24))
   - [ ] Plugin interface for magic link (`./plugins/magic-link`)

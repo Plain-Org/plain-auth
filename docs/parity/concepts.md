@@ -144,7 +144,7 @@
     - [x] The Go and reference servers each issue and consume the other's base64url+HMAC session_data cookies on shared SQLite ([test](../../conformance/session-cache-compact.mjs#L29))
   - [ ] `jwt`
     - [x] Both runtimes issue and consume each other's HS256 session_data JWTs signed with the shared secret ([test](../../conformance/session-cache-compact.mjs#L42))
-    - [x] With the JWT plugin's SessionCookieCache set, jwt-strategy session_data cookies are signed with the plugin's published key and verify against the key set, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/jwt_test.go#L586))
+    - [x] With the JWT plugin's SessionCookieCache set, jwt-strategy session_data cookies are signed with the plugin's published key and verify against the key set, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/jwt_test.go#L589))
   - [x] `jwe` ([test](../../session_cache_jose_test.go#L189))
     - [x] The JWE subtest of TestJOSESessionCookieValidityAndRotation encrypts snapshots with a key derived from the configured secrets ([test](../../session_cache_jose_test.go#L189))
   - [x] Cookie Prefix ([test](../../cookies_test.go#L26))
@@ -1016,7 +1016,7 @@
         - [ ] Comparison:
         - [ ] When to use each:
     - [ ] JWKS-backed cookie-cache JWTs
-      - [x] With the JWT plugin's SessionCookieCache and the jwt strategy, the session_data snapshot verifies against the published key set and binds the user and session token; snapshots signed with the secret or another key, with the wrong type, audience, subject, session or issuer, or by a key past its grace period are refused, and New refuses the option with another strategy, the JWT response header on or a custom signer ([test](../../adapters/sqlstore/jwt_test.go#L496))
+      - [x] With the JWT plugin's SessionCookieCache and the jwt strategy, the session_data snapshot verifies against the published key set and binds the user and session token; snapshots signed with the secret or another key, with the wrong type, audience, subject, session or issuer, or by a key past its grace period are refused, and New refuses the option with another strategy, the JWT response header on or a custom signer ([test](../../adapters/sqlstore/jwt_test.go#L499))
   - [x] Sessions in Secondary Storage ([test](../../adapters/sqlstore/secondary_sessions_test.go#L102))
     - [x] SecondaryStorage holds a copy of each session; unlike the reference's default, the session also stays in the database, which StoreSessionInDatabase must confirm ([test](../../adapters/sqlstore/secondary_sessions_test.go#L266))
     - [x] On SQLite, PostgreSQL and MySQL each issued session is copied into SecondaryStorage with its remaining lifetime and served from there by another replica, the database answers after a flush, and every revocation and user change deletes the copy ([test](../../adapters/sqlstore/secondary_sessions_test.go#L102))

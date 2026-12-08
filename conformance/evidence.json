@@ -43285,6 +43285,17 @@
       "label": "Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "missing key generated replacement"
+    },
+    {
+      "label": "Sign unpinned and algorithm-pinned tokens with a live key recording that algorithm, never a newer row without one or another algorithm's key, keep a pinned first key off unpinned tokens, refuse a row another runtime encrypted and keep it published once expired, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTSigningKeySelection(",
+      "complete": true
+    },
+    {
+      "label": "A pinned key past its expiry does not sign",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "an expired pinned key signed"
     }
   ],
   "plugin-symbol/jwt/signJWT": [

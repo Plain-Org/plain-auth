@@ -40,6 +40,11 @@ func (s *Store) PublicJWTKeys(ctx context.Context, cutoff time.Time) ([]auth.Pub
 	}
 	return out, rows.Err()
 }
+
+// readSigningKey returns the newest live key that records alg. A row without
+// an algorithm, which another runtime counts as its primary algorithm, and a
+// key of another algorithm are never chosen here (safety: tokens carry the
+// algorithm discovery advertises).
 func (s *Store) readSigningKey(ctx context.Context, db rowQuerier, alg string, now time.Time) (auth.StoredJWTKey, error) {
 	var row auth.StoredJWTKey
 	var curve sql.NullString
