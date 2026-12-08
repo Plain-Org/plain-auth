@@ -59865,5 +59865,13 @@
       "marker": "t.Fatal(\"a public client was given a secret\", public.ClientSecret, publicSecret)",
       "complete": true
     }
+  ],
+  "plugin-symbol/oauth-provider/searchParamsToQuery": [
+    {
+      "label": "A signed consent query keeps a repeated resource parameter, so the accepted code and the recorded consent carry both resources, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_browser_resources_test.go",
+      "marker": "page := authorize(\"\", \"urn:audit\", \"urn:reports\")",
+      "complete": true
+    }
   ]
 }

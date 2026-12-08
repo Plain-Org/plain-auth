@@ -148,8 +148,9 @@ func TestBrowserAuthorizationResources(t *testing.T) {
 			// Without a covering consent the consent page opens, signed with
 			// the resources, and accepting records them.
 			write(`DELETE FROM "verification"`)
-			page := authorize("", "urn:audit")
-			if page.Path != "/consent" || !slices.Equal(page.Query()["resource"], []string{"urn:audit"}) {
+			// The signed query keeps a repeated resource parameter.
+			page := authorize("", "urn:audit", "urn:reports")
+			if page.Path != "/consent" || !slices.Equal(page.Query()["resource"], []string{"urn:audit", "urn:reports"}) {
 				t.Fatal("the consent page did not carry the resource", page)
 			}
 			body, _ := json.Marshal(map[string]any{"accept": true, "oauth_query": page.RawQuery})
@@ -165,12 +166,12 @@ func TestBrowserAuthorizationResources(t *testing.T) {
 			must(json.Unmarshal(out.Body.Bytes(), &accepted))
 			done, err := url.Parse(accepted.URL)
 			must(err)
-			if got := codeValue(done); !slices.Equal(got, []string{"urn:audit"}) {
-				t.Fatal("the consented code did not carry the resource", got, out.Body.String())
+			if got := codeValue(done); !slices.Equal(got, []string{"urn:audit", "urn:reports"}) {
+				t.Fatal("the consented code did not carry the resources", got, out.Body.String())
 			}
 			var resources string
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "resources" FROM "oauthConsent" WHERE "id"='approval'`)).Scan(&resources))
-			if !sameJSON(resources, `["urn:audit"]`) {
+			if !sameJSON(resources, `["urn:audit","urn:reports"]`) {
 				t.Fatal("accepted consent did not record the resources", resources)
 			}
 			// Consent that narrows the scopes is checked against the policy
@@ -204,7 +205,7 @@ func TestBrowserAuthorizationResources(t *testing.T) {
 			// The refusal records no approval and spends the prompt.
 			var scopes string
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "scopes", "resources" FROM "oauthConsent" WHERE "id"='approval'`)).Scan(&scopes, &resources))
-			if !sameJSON(scopes, `["reports"]`) || !sameJSON(resources, `["urn:audit"]`) {
+			if !sameJSON(scopes, `["reports"]`) || !sameJSON(resources, `["urn:audit","urn:reports"]`) {
 				t.Fatal("a refused consent changed the approval", scopes, resources)
 			}
 			body, _ = json.Marshal(map[string]any{"accept": true, "scope": "reports", "oauth_query": narrowPage.RawQuery})
