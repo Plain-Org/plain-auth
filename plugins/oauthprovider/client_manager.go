@@ -225,7 +225,9 @@ func (m *ClientManager) UpdateClient(ctx context.Context, headers http.Header, i
 		if err != nil {
 			return AdministrativeClient{}, scopeManagementError(err)
 		}
-		return AdministrativeClient{RegisteredClient: registeredView(current), SkipConsent: current.SkipConsent, EnableEndSession: current.EnableEndSession, ClientCredentialsScopes: scopes, Metadata: current.Extensions}, nil
+		view := administrativeView(current)
+		view.ClientCredentialsScopes = scopes
+		return view, nil
 	}
 	session, err := m.auth.GetSession(ctx, headers)
 	if err != nil {
@@ -261,6 +263,11 @@ func (m *ClientManager) UpdateClient(ctx context.Context, headers http.Header, i
 	}
 	if !owned {
 		return AdministrativeClient{}, auth.StatusOnlyError(http.StatusUnauthorized)
+	}
+	// An update naming nothing answers with the stored client, unvalidated
+	// and unwritten, as another runtime's does.
+	if in.settingsOnly() && in.ClientCredentialsScopes == nil {
+		return administrativeView(current), nil
 	}
 	patch := map[string]any{}
 	for _, name := range ownerUpdateFields {
@@ -304,8 +311,14 @@ func (m *ClientManager) UpdateClient(ctx context.Context, headers http.Header, i
 	if err != nil {
 		return AdministrativeClient{}, err
 	}
-	return AdministrativeClient{RegisteredClient: registeredView(updated), SkipConsent: updated.SkipConsent, EnableEndSession: updated.EnableEndSession,
-		ClientCredentialsScopes: updated.ClientCredentialsScopes, Metadata: updated.Extensions}, nil
+	return administrativeView(updated), nil
+}
+
+// administrativeView presents a stored client as an administrative
+// response.
+func administrativeView(c ClientDetails) AdministrativeClient {
+	return AdministrativeClient{RegisteredClient: registeredView(c), SkipConsent: c.SkipConsent, EnableEndSession: c.EnableEndSession,
+		ClientCredentialsScopes: c.ClientCredentialsScopes, Metadata: c.Extensions}
 }
 
 // registeredView presents stored client details in the registration
@@ -314,5 +327,8 @@ func registeredView(c ClientDetails) RegisteredClient {
 	raw, _ := json.Marshal(c) // ClientDetails always encodes.
 	var r RegisteredClient
 	_ = json.Unmarshal(raw, &r)
+	// A stored client without a scope list leaves scope out, as another
+	// runtime's stored-client view does.
+	r.managed = c.Scope == nil
 	return r
 }

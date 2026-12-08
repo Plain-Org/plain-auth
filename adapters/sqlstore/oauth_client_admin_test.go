@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/client"
@@ -165,7 +166,7 @@ func TestAdminClientCreation(t *testing.T) {
 			if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Disabled: &no}); err != nil || token() != 200 {
 				t.Fatal("an enabled client got no token", err)
 			}
-			updated, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"client_name": "Admin named"},
+			updated, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"client_name": "Admin named", "token_endpoint_auth_method": "none"},
 				SkipConsent: &no, Metadata: map[string]json.RawMessage{"tier": json.RawMessage(`"silver"`), "userId": json.RawMessage(`"x"`)}})
 			must(err)
 			var name, meta sql.NullString
@@ -173,8 +174,34 @@ func TestAdminClientCreation(t *testing.T) {
 			if name.String != "Admin named" || !sameJSON(meta.String, `{"tier":"silver"}`) || skip.Bool || updated.SkipConsent == nil || *updated.SkipConsent {
 				t.Fatal("the administrator update was not stored", name, meta, skip)
 			}
-			if raw, err := json.Marshal(updated); err != nil || !strings.Contains(string(raw), `"tier":"silver"`) || strings.Contains(string(raw), `"client_secret":`) {
-				t.Fatal("the update response lost the metadata or carried a secret", string(raw), err)
+			if raw, err := json.Marshal(updated); err != nil || !strings.Contains(string(raw), `"tier":"silver"`) || strings.Contains(string(raw), `"client_secret":`) || strings.Contains(string(raw), `"scope"`) {
+				t.Fatal("the update response lost the metadata, carried a secret or named an empty scope", string(raw), err)
+			}
+			var method string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "tokenEndpointAuthMethod" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&method))
+			if method != "client_secret_basic" {
+				t.Fatal("an administrator update changed the authentication method", method)
+			}
+			if scoped, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"scope": "reports"}}); err != nil {
+				t.Fatal(err)
+			} else if raw, _ := json.Marshal(scoped); !strings.Contains(string(raw), `"scope":"reports"`) {
+				t.Fatal("an update response did not name the stored scope", string(raw))
+			}
+			// An update naming nothing answers with the stored client and
+			// writes nothing, even for a row the creation rules now refuse.
+			past := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthClient" ("id","clientId","userId","redirectUris","grantTypes","tokenEndpointAuthMethod","createdAt","updatedAt") VALUES ('legacy','legacy',?,?,?,'none',?,?)`),
+				signed.User.ID, `[]`, `["authorization_code"]`, s.date(past), s.date(past))
+			must(err)
+			unchanged, err := manager.UpdateClient(ctx, headers, "legacy", op.ClientAdminUpdate{})
+			var touched time.Time
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId"='legacy'`)).Scan(&touched))
+			if raw, _ := json.Marshal(unchanged); err != nil || !strings.Contains(string(raw), `"client_credentials_scopes":[]`) || !touched.Equal(past) {
+				t.Fatal("an empty update wrote the client or failed", err, string(raw), touched)
+			}
+			var invalid *auth.OAuthError
+			if _, err := manager.UpdateClient(ctx, headers, "legacy", op.ClientAdminUpdate{Disabled: &yes}); !errors.As(err, &invalid) || invalid.Code != "invalid_redirect_uri" {
+				t.Fatal("a real change to an invalid client was not checked", err)
 			}
 			// A client without machine scopes still lists them, empty, beside
 			// its registration fields.
@@ -261,6 +288,8 @@ func TestAdminClientCreation(t *testing.T) {
 			// A scopes-only update goes through SetClientCredentialsScopes.
 			if scoped, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{}}); err != nil || len(scoped.ClientCredentialsScopes) != 0 {
 				t.Fatal("a scopes-only update did not clear the machine scopes", scoped.ClientCredentialsScopes, err)
+			} else if raw, _ := json.Marshal(scoped); strings.Contains(string(raw), `"scope"`) || !strings.Contains(string(raw), `"client_credentials_scopes":[]`) {
+				t.Fatal("a scopes-only response named an empty scope or lost the machine scopes", string(raw))
 			}
 		})
 	}

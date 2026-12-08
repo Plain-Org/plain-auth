@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -138,6 +139,31 @@ func TestOAuthClientCredentialsScopes(t *testing.T) {
 			denied(manager, operator, "absent", read, 404, "not_found")
 			denied(manager, operator, "public", read, 400, "invalid_client_metadata")
 			denied(manager, operator, "interactive", read, 400, "invalid_client_metadata")
+			// An update that changes more than machine scopes has the same
+			// guards, and nothing changes when one refuses.
+			deniedUpdate := func(headers http.Header, id string, in op.ClientAdminUpdate, wantStatus int, wantCode string) {
+				t.Helper()
+				_, err := manager.UpdateClient(ctx, headers, id, in)
+				var problem *auth.OAuthError
+				var api *auth.APIError
+				if errors.As(err, &problem) && problem.Status == wantStatus && problem.Code == wantCode || errors.As(err, &api) && api.Status == wantStatus && api.Code == wantCode {
+					return
+				}
+				t.Fatalf("expected %d %q updating %s, got %v", wantStatus, wantCode, id, err)
+			}
+			yes, no := true, false
+			ownerBlock := owner.Clone()
+			ownerBlock.Set("X-Deny", "update")
+			deniedUpdate(ownerBlock, "machine", op.ClientAdminUpdate{Disabled: &yes}, 401, "")
+			deniedUpdate(operator, "operator-managed", op.ClientAdminUpdate{Disabled: &yes}, 400, "invalid_client")
+			deniedUpdate(operator, "absent", op.ClientAdminUpdate{Disabled: &yes}, 404, "not_found")
+			deniedUpdate(owner, "machine", op.ClientAdminUpdate{Disabled: &no, ClientCredentialsScopes: read}, 401, "")
+			var disabled sql.NullBool
+			var machineScopes string
+			must(peer.db.QueryRowContext(ctx, peer.bind(`SELECT "disabled","clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"='machine'`)).Scan(&disabled, &machineScopes))
+			if disabled.Bool || !sameJSON(machineScopes, `[]`) {
+				t.Fatal("a refused update changed the client", disabled, machineScopes)
+			}
 			denied(manager, operator, "machine", []string{"read", ""}, 400, "VALIDATION_ERROR")
 			denied(manager, operator, "machine", []string{"read", " "}, 400, "VALIDATION_ERROR")
 			set(manager, operator, "machine", []string{"\uFEFFwrite ", "read", "write"}, []string{"write", "read"})

@@ -18895,6 +18895,16 @@
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"a DPoP-bound client did not get a token with a proof:\", provedOut.Code, provedOut.Body.String())",
       "complete": true
+    },
+    {
+      "label": "An empty update answers with the stored client and writes nothing, a real change to an invalid stored client is still checked, the owner's authentication method is not changed by Fields, and the field path refuses a denied update (401), a trusted client (400), an absent client (404) and machine scopes without their privilege, changing nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"an empty update wrote the client or failed\", err, string(raw), touched)"
+    },
+    {
+      "label": "The field path of an administrative update has the scopes path's guards and changes nothing when one refuses, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_scopes_test.go",
+      "marker": "t.Fatal(\"a refused update changed the client\", disabled, machineScopes)"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L63/`adminUpdateOAuthClient`": [
@@ -53589,6 +53599,11 @@
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"the administrative response of a browser client is\", string(raw), err)",
       "complete": true
+    },
+    {
+      "label": "An administrative update or scopes-only response for a client stored without a scope list leaves scope out, names a stored scope, and always lists the machine scopes, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a scopes-only response named an empty scope or lost the machine scopes\", string(raw))"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L79/`require_pkce`": [
