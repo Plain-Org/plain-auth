@@ -252,6 +252,24 @@ test("a refused One Tap callback does not navigate, and a sign-in without a call
   assert.deepEqual(navigations, []);
 });
 
+test("a sign-in button renders with the host's button configuration, or as an icon without one", async (t) => {
+  const rendered = [];
+  globalThis.window = { location: { href: "https://app.test/", origin: "https://app.test" } };
+  globalThis.google = { accounts: { id: { initialize() {}, renderButton(element, style) { rendered.push([element, style]); }, prompt() { assert.fail("a button start prompted"); }, cancel() {} } } };
+  t.after(() => { delete globalThis.window; delete globalThis.google; });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ nonce: "n", clientId: "id" }));
+  const element = {};
+  const config = { type: "standard", theme: "filled_black", size: "small", text: "continue_with", shape: "pill", logo_alignment: "center", width: 320, locale: "zh_CN", click_listener: () => {}, state: "b1" };
+  const { startOneTap } = await import(moduleURL.href + "?button-config");
+  (await startOneTap({ button: { element, config } })).cancel();
+  const { startOneTap: startIcon } = await import(moduleURL.href + "?button-icon");
+  (await startIcon({ button: { element } })).cancel();
+  assert.equal(rendered.length, 2);
+  assert.equal(rendered[0][0], element);
+  assert.strictEqual(rendered[0][1], config);
+  assert.deepEqual(rendered[1][1], { type: "icon" });
+});
+
 test("a slow onSuccess after Google returns a credential still completes once the browser challenge deadline passes", async (t) => {
   const { startOneTap } = await import(moduleURL.href + "?slow-success");
   let config;

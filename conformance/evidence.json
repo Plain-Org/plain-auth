@@ -37730,6 +37730,12 @@
       "label": "Forward the button theme option unchanged to Google's button renderer",
       "test": "conformance/one-tap-browser.test.mjs",
       "marker": "assert.deepEqual(button,{el:element,style:{theme:\"outline\"}});"
+    },
+    {
+      "label": "A button-only start passes the host's whole button configuration object to renderButton unchanged, and a button without one renders as an icon",
+      "test": "conformance/one-tap-browser.test.mjs",
+      "marker": "assert.strictEqual(rendered[0][1], config);",
+      "complete": true
     }
   ],
   "plugin-symbol/username/USERNAME_ERROR_CODES": [

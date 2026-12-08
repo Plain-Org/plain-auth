@@ -6,9 +6,10 @@
 
 - [ ] One tap endpoints, types and options
   - [x] The pinned One Tap client signs in to the Go server with a host-issued nonce and a locally signed Google credential, and the server refuses the replayed credential ([test](../../../conformance/core.test.mjs#L734))
-  - [ ] `GsiButtonConfiguration`
+  - [x] `GsiButtonConfiguration` ([test](../../../conformance/one-tap-browser.test.mjs#L269))
     - [x] Forward the button size option unchanged to Google's button renderer ([test](../../../conformance/one-tap-browser.test.mjs#L37))
     - [x] Forward the button theme option unchanged to Google's button renderer ([test](../../../conformance/one-tap-browser.test.mjs#L152))
+    - [x] A button-only start passes the host's whole button configuration object to renderButton unchanged, and a button without one renders as an icon ([test](../../../conformance/one-tap-browser.test.mjs#L269))
   - [ ] `GoogleOneTapOptions`
     - [x] `clientId` ([test](../../../conformance/core.test.mjs#L705))
       - [x] Validate the configured browser audience against the host-issued challenge ([test](../../../conformance/core.test.mjs#L705))
@@ -25,18 +26,18 @@
       - [x] Forward the button's FedCM and automatic-selection settings in redirect mode with a pinned same-origin receiver ([test](../../../conformance/one-tap-browser.test.mjs#L137))
       - [x] Pass other Google initialize options through unchanged, let them override the prompt settings, and refuse overrides of the audience, nonce, credential callback, redirect receiver or delivery mode (deviation: those five keys are refused) ([test](../../../conformance/one-tap-browser.test.mjs#L178))
       - [x] Turn on Google's ITP support when the caller leaves it unset ([test](../../../conformance/one-tap-browser.test.mjs#L42))
-    - [x] `promptOptions` ([test](../../../conformance/one-tap-browser.test.mjs#L292))
+    - [x] `promptOptions` ([test](../../../conformance/one-tap-browser.test.mjs#L310))
       - [x] Retry eligible dismissals with a bounded backoff and stop on FedCM skips ([test](../../../conformance/one-tap-browser.test.mjs#L118))
       - [x] Clear supported browser selection state after successful sign-out ([test](../../../conformance/one-tap-browser.test.mjs#L156))
-      - [x] Wait 1, 2, 4, 8 and 16 seconds between retries by default, honour a caller's delay and retry count, and notify once when the last retry is dismissed ([test](../../../conformance/one-tap-browser.test.mjs#L292))
-      - [x] Refuse retry delays and counts that are not whole numbers from 0 to 60000 ms and 0 to 10 retries before contacting the server ([test](../../../conformance/one-tap-browser.test.mjs#L302))
+      - [x] Wait 1, 2, 4, 8 and 16 seconds between retries by default, honour a caller's delay and retry count, and notify once when the last retry is dismissed ([test](../../../conformance/one-tap-browser.test.mjs#L310))
+      - [x] Refuse retry delays and counts that are not whole numbers from 0 to 60000 ms and 0 to 10 retries before contacting the server ([test](../../../conformance/one-tap-browser.test.mjs#L320))
   - [ ] `GoogleOneTapActionOptions`
-    - [x] `fetchOptions` ([test](../../../conformance/one-tap-browser.test.mjs#L270))
+    - [x] `fetchOptions` ([test](../../../conformance/one-tap-browser.test.mjs#L288))
       - [x] Keep authentication fetches on the configured origin ([test](../../../conformance/one-tap-browser.test.mjs#L13))
       - [x] Send caller headers on the challenge and credential requests while keeping the JSON content type and same-origin mode and credentials ([test](../../../conformance/one-tap-browser.test.mjs#L199))
       - [x] Run the success callback with the account and response before navigating to the callback URL ([test](../../../conformance/one-tap-browser.test.mjs#L229))
       - [x] Refuse to start with an already-aborted signal without contacting the server ([test](../../../conformance/one-tap-browser.test.mjs#L210))
-      - [x] Cancel the prompt and pending requests when the caller's signal aborts and ignore a later credential (deviation: only headers, signal and onSuccess are read) ([test](../../../conformance/one-tap-browser.test.mjs#L270))
+      - [x] Cancel the prompt and pending requests when the caller's signal aborts and ignore a later credential (deviation: only headers, signal and onSuccess are read) ([test](../../../conformance/one-tap-browser.test.mjs#L288))
     - [x] `callbackURL` ([test](../../../conformance/one-tap-browser.test.mjs#L233))
       - [x] Navigate to the validated same-origin URL after a successful callback ([test](../../../conformance/one-tap-browser.test.mjs#L13))
       - [x] Refuse an untrusted callbackURL on the One Tap callback with 403 ([test](../../../adapters/sqlstore/onetap_test.go#L158))
