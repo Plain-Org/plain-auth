@@ -434,8 +434,8 @@
     - [ ] Organization Hooks
       - [ ] Legacy organizationCreation hooks
       - [ ] Modern organizationHooks
-      - [ ] Organization Creation and Management Hooks
-        - [x] Run profile callbacks in released-client order with supplied fields, selective overrides, committed data and distinct failure outcomes ([test](../../../conformance/organization-profile-hooks.mjs#L7))
+      - [x] Organization Creation and Management Hooks ([test](../../../conformance/organization-profile-hooks.mjs#L7))
+        - [x] Run creation and update callbacks in released-client order with supplied fields, overrides, committed data and distinct failure outcomes at both runtimes, with the documented selection after a failed after-create hook ([test](../../../conformance/organization-profile-hooks.mjs#L7))
         - [x] Recheck the original tenant, member, active selection and session across unlocked host callbacks on three database engines ([test](../../../adapters/sqlstore/organization_profile_hooks_test.go#L16))
         - [x] Require transactional reauthorization from custom stores only when profile hooks are enabled ([test](../../../adapters/sqlstore/organization_profile_hooks_test.go#L176))
         - [x] Give the creation hook the proposed organization and creator, and save the name, slug and metadata it returns ([test](../../../adapters/sqlstore/organization_creation_hooks_test.go#L90))

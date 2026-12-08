@@ -16335,9 +16335,10 @@
   ],
   "docs/content/docs/plugins/organization.mdx#L161": [
     {
-      "label": "Run profile callbacks in released-client order with supplied fields, selective overrides, committed data and distinct failure outcomes",
+      "label": "Run creation and update callbacks in released-client order with supplied fields, overrides, committed data and distinct failure outcomes at both runtimes, with the documented selection after a failed after-create hook",
       "test": "conformance/organization-profile-hooks.mjs",
-      "marker": "export async function compareOrganizationProfileHooks("
+      "marker": "export async function compareOrganizationProfileHooks(",
+      "complete": true
     },
     {
       "label": "Recheck the original tenant, member, active selection and session across unlocked host callbacks on three database engines",

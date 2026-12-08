@@ -86,3 +86,38 @@ func recordInvitationEmail(path string) func(context.Context, org.InvitationDeli
 		return err
 	}
 }
+
+// configureOrganizationCreationHooks records the creation hooks: a
+// create-normalize slug gets new metadata, and the failure slugs fail
+// before or after the organization is stored.
+func configureOrganizationCreationHooks(o *org.Options, path string) {
+	record := func(entry map[string]any) error {
+		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		return json.NewEncoder(file).Encode(entry)
+	}
+	o.BeforeCreateOrganization = func(_ context.Context, event org.BeforeOrganizationCreation) (*org.ProfileUpdate, error) {
+		if err := record(map[string]any{"stage": "before-create", "organization": event.Organization, "user": event.User}); err != nil {
+			return nil, err
+		}
+		switch event.Organization.Slug {
+		case "create-before-failure":
+			return nil, errors.New("private organization fixture")
+		case "create-normalize":
+			return &org.ProfileUpdate{Metadata: map[string]any{"customField": "value"}}, nil
+		}
+		return nil, nil
+	}
+	o.AfterCreateOrganization = func(_ context.Context, event org.AfterOrganizationCreation) error {
+		if err := record(map[string]any{"stage": "after-create", "organization": event.Organization, "user": event.User, "member": event.Member}); err != nil {
+			return err
+		}
+		if event.Organization.Slug == "create-after-failure" {
+			return errors.New("private organization fixture")
+		}
+		return nil
+	}
+}

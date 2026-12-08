@@ -5,8 +5,17 @@ import { organization } from "better-auth/plugins";
 import { organizationClient } from "better-auth/client/plugins";
 
 export async function compareOrganizationProfileHooks(t, { reference, goFixture, instrument }) {
-  const events = [];
+  const events = [], created = [];
   const plugin = organization({ organizationHooks: {
+    async beforeCreateOrganization(event) {
+      created.push({ stage: "before-create", ...structuredClone(event) });
+      if (event.organization.slug === "create-before-failure") throw new Error("private organization fixture");
+      if (event.organization.slug === "create-normalize") return { data: { ...event.organization, metadata: { customField: "value" } } };
+    },
+    async afterCreateOrganization(event) {
+      created.push({ stage: "after-create", ...structuredClone(event) });
+      if (event.organization.slug === "create-after-failure") throw new Error("private organization fixture");
+    },
     async beforeUpdateOrganization(event) {
       events.push({ stage: "before", ...structuredClone(event) });
       if (event.organization.name === "before-failure") throw new Error("private organization fixture");
@@ -23,6 +32,16 @@ export async function compareOrganizationProfileHooks(t, { reference, goFixture,
     if (server === referenceServer) return events;
     try {
       const data = await readFile(go.databasePath + ".org-profile-events", "utf8");
+      return data.trim().split("\n").map(line => JSON.parse(line));
+    } catch (err) {
+      if (err.code === "ENOENT") return [];
+      throw err;
+    }
+  };
+  const readCreated = async server => {
+    if (server === referenceServer) return created;
+    try {
+      const data = await readFile(go.databasePath + ".org-create-events", "utf8");
       return data.trim().split("\n").map(line => JSON.parse(line));
     } catch (err) {
       if (err.code === "ENOENT") return [];
@@ -71,6 +90,44 @@ export async function compareOrganizationProfileHooks(t, { reference, goFixture,
     assert.doesNotMatch(JSON.stringify(committed.error), /private organization fixture/);
     assert.equal((await get()).name, "after-failure");
     assert.deepEqual((await readEvents(server)).map(e => e.stage), ["before", "after", "before", "before", "after"]);
+    // Creation hooks see the proposal and creator, may replace the
+    // metadata, and run after-create with the creator's membership.
+    const bySlug = async slug => (await readCreated(server)).filter(e => e.organization.slug === slug);
+    const proposal = { name: "Created", slug: "create-normalize", logo: "/created", metadata: { seed: "input" } };
+    const made = ok(await owner.organization.create(proposal));
+    assert.deepEqual(made.metadata, { customField: "value" });
+    const [beforeCreate, afterCreate, ...extra] = await bySlug(proposal.slug);
+    assert.equal(extra.length, 0);
+    assert.deepEqual([beforeCreate.stage, afterCreate.stage], ["before-create", "after-create"]);
+    for (const key of ["name", "slug", "logo"]) assert.equal(beforeCreate.organization[key], proposal[key]);
+    assert.deepEqual(beforeCreate.organization.metadata, proposal.metadata);
+    assert.equal(beforeCreate.user.id, account.id);
+    assert.equal(beforeCreate.user.email, account.email);
+    assert.equal(afterCreate.organization.id, made.id);
+    assert.deepEqual(afterCreate.organization.metadata, { customField: "value" });
+    assert.equal(afterCreate.user.id, account.id);
+    assert.equal(afterCreate.member.userId, account.id);
+    assert.equal(afterCreate.member.role, "owner");
+    assert.equal(afterCreate.member.organizationId, made.id);
+    const listed = async () => ok(await owner.organization.list()).map(o => o.slug);
+    const refusedCreate = await owner.organization.create({ name: "Refused", slug: "create-before-failure" });
+    assert.equal(refusedCreate.error?.status, 500);
+    assert.doesNotMatch(JSON.stringify(refusedCreate.error), /private organization fixture/);
+    assert.equal(ok(await owner.organization.checkSlug({ slug: "create-before-failure" })).status, true);
+    assert.equal((await listed()).includes("create-before-failure"), false);
+    assert.deepEqual((await bySlug("create-before-failure")).map(e => e.stage), ["before-create"]);
+    const activeBefore = (await owner.getSession()).data.session.activeOrganizationId;
+    const failedAfter = await owner.organization.create({ name: "Failed after", slug: "create-after-failure" });
+    assert.equal(failedAfter.error?.status, 500);
+    assert.doesNotMatch(JSON.stringify(failedAfter.error), /private organization fixture/);
+    assert.equal((await owner.organization.checkSlug({ slug: "create-after-failure" })).error?.code, "ORGANIZATION_SLUG_ALREADY_TAKEN");
+    assert.equal((await listed()).includes("create-after-failure"), true, "an organization whose after hook failed was not kept");
+    const failedID = (await bySlug("create-after-failure")).at(-1).organization.id;
+    const activeAfter = (await owner.getSession()).data.session.activeOrganizationId;
+    // Go selects the new organization in the creation transaction; another
+    // runtime selects it only after its after hook succeeds.
+    if (server === go) assert.equal(activeAfter, failedID);
+    else assert.equal(activeAfter, activeBefore);
   }
 
   const sharedDB = new DatabaseSync(go.databasePath);

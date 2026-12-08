@@ -338,6 +338,7 @@ func main() {
 			}
 			if os.Getenv("CONFORMANCE_ORG_PROFILE_HOOKS") == "1" {
 				configureOrganizationProfileHooks(&options, os.Args[1]+".org-profile-events")
+				configureOrganizationCreationHooks(&options, os.Args[1]+".org-create-events")
 			}
 			if err := fixtureOrganizationHooks(&options, store); err != nil {
 				log.Fatal(err)
