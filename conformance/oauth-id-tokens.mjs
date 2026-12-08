@@ -9,6 +9,8 @@ import {issuerBrowser} from "./oauth-social-authorization.mjs";
 export async function compareIDTokens(t, reference, goFixture, customClaims = false) {
   const scopes = ["openid", "email", "profile", "offline_access"];
   for (const alg of customClaims ? ["RS256"] : ["EdDSA", "RS256", "ES256", "ES512", "PS256"]) {
+    // Each runtime's discovery document, with its base URL replaced.
+    const documents = {};
     for (const runtime of ["reference", "Go"]) await t.test(runtime + " " + alg, async t => {
       const pairwise = alg === "RS256";
       const server = runtime === "Go"
@@ -42,6 +44,16 @@ export async function compareIDTokens(t, reference, goFixture, customClaims = fa
       assert.equal(metadata.claims_parameter_supported, true);
       assert.equal(metadata.request_parameter_supported, false);
       assert.equal(metadata.request_uri_parameter_supported, false);
+      documents[runtime] = JSON.parse(JSON.stringify(metadata).replaceAll(base, "BASE"));
+      if (runtime === "Go") {
+        // Go lists select_account only with a configured chooser page; the
+        // other runtime always lists every prompt.
+        const {prompt_values_supported: goPrompts, ...goDocument} = documents.Go;
+        const {prompt_values_supported: prompts, ...referenceDocument} = documents.reference;
+        assert.deepEqual(goDocument, referenceDocument);
+        assert.deepEqual(prompts, ["login", "consent", "create", "select_account", "none"]);
+        assert.deepEqual(goPrompts, ["login", "consent", "create", "none"]);
+      }
       for (const alias of ["/.well-known/oauth-authorization-server/api/auth", "/api/auth/.well-known/oauth-authorization-server"]) {
         assert.deepEqual(await json(await discover(alias)), metadata);
       }

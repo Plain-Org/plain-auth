@@ -59,6 +59,9 @@ func (opts Options) openIDMetadata(a *auth.Auth, server AuthorizationServerMetad
 	if opts.PairwiseSecret != "" {
 		doc.SubjectTypesSupported = append(doc.SubjectTypesSupported, "pairwise")
 	}
+	// Only prompts the issuer can serve are listed: another runtime always
+	// lists all five, including select_account without a chooser page,
+	// which it then refuses.
 	pages := opts.Authorization
 	if pages.LoginPage != "" {
 		doc.PromptValuesSupported = append(doc.PromptValuesSupported, "login")

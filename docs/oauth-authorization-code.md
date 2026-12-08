@@ -112,7 +112,7 @@ The Go client accepts the same field as `client.SSOSignInRequest.OAuthQuery`. Or
 
 ## Choose a remembered account
 
-Set `Authorization.SelectAccount.Page` to the account chooser served by your application. An application requesting `prompt=select_account` opens this page for a signed-in browser. Combine it with `consent` to ask for approval again after selection. A signed-out browser goes through login first. Without a configured chooser page, an explicit selection prompt returns `unsupported_prompt_select_account` on the issuer's error page.
+Set `Authorization.SelectAccount.Page` to the account chooser served by your application. An application requesting `prompt=select_account` opens this page for a signed-in browser. Combine it with `consent` to ask for approval again after selection. A signed-out browser goes through login first. Without a configured chooser page, an explicit selection prompt returns `unsupported_prompt_select_account` on the issuer's error page. Discovery's `prompt_values_supported` lists only the prompts the issuer can serve: `login` with a login page, `consent` with a consent page, `create` with a login or sign-up page, `select_account` with a chooser page, and always `none`. Another runtime always lists all five.
 
 An optional host policy can prompt for selection even when the client omits the prompt. It receives the active user, session, request headers and requested scopes. For example, an issuer can ask users to confirm the account for billing access.
 

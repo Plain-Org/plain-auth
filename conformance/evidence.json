@@ -21128,6 +21128,12 @@
       "label": "Publish end_session_endpoint and the back-channel logout flags, the fields the OpenID document lacked, and leave the endpoint out for a store that cannot read the hinted session (a documented deviation), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_end_session_test.go",
       "marker": "doc.EndSessionEndpoint != mount"
+    },
+    {
+      "label": "The OpenID discovery document, its endpoints, claims and capabilities, matches the other runtime's after mapping base URLs, and prompt_values_supported lists the prompts whose pages are configured",
+      "test": "conformance/oauth-id-tokens.mjs",
+      "marker": "assert.deepEqual(goPrompts, [\"login\", \"consent\", \"create\", \"none\"]);",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/oauthProviderOpenIdConfigMetadata": [
@@ -21153,6 +21159,12 @@
       "label": "Publish end_session_endpoint and the back-channel logout flags, the fields the OpenID document lacked, and leave the endpoint out for a store that cannot read the hinted session (a documented deviation), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_end_session_test.go",
       "marker": "doc.EndSessionEndpoint != mount"
+    },
+    {
+      "label": "The whole OpenID discovery document matches the other runtime's after mapping base URLs, for five signing algorithms, except prompt_values_supported, which lists select_account only with a chooser page (documented difference)",
+      "test": "conformance/oauth-id-tokens.mjs",
+      "marker": "assert.deepEqual(goDocument, referenceDocument);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/openid-connect.mdx#L20": [
