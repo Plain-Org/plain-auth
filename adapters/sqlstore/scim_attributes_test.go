@@ -95,7 +95,11 @@ func TestSCIMUserAttributesOverHTTP(t *testing.T) {
 			if got := call("GET", "Users/"+id, nil, 200, "GET failed"); got["active"] != true {
 				t.Fatal("PUT accepted a null active value", got["active"])
 			}
-			call("POST", "Users", user(map[string]any{"userName": nil}), 400, "a null userName was accepted")
+			// A required attribute sent as null counts as missing.
+			nullName := call("POST", "Users", user(map[string]any{"userName": nil}), 400, "a null userName was accepted")
+			if missing := call("POST", "Users", user(nil), 400, "a User without userName was accepted"); !jsonEqual(nullName, missing) {
+				t.Fatal("a null userName answered", nullName, "where a missing one answers", missing)
+			}
 			call("POST", "Users", user(map[string]any{"userName": "nulls@example.test", "emails": []any{nil}}), 400, "a null email entry was accepted")
 
 			// Classic name parts.

@@ -49098,6 +49098,12 @@
       "label": "Null Group attributes count as omitted on create and PUT, a null displayName is refused, and a PATCH that sets displayName to null, with or without a path, is refused with the same scimType as its removal while the name stays, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/scim_attributes_test.go",
       "marker": "a null displayName answered"
+    },
+    {
+      "label": "A required userName sent as null in a POST answers exactly as a POST without it, and a null entry in emails is refused",
+      "test": "adapters/sqlstore/scim_attributes_test.go",
+      "marker": "a null userName answered",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/scim/reference.mdx#L212": [
