@@ -220,6 +220,9 @@ func configurePostLoginFixture(opts *op.Options, store organization.Store) {
 		}
 		return *a.Session.ActiveOrganizationID, nil
 	}
+	opts.Tokens.CustomAccessTokenClaims = func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
+		return map[string]any{"https://example.com/org": in.ReferenceID}, nil
+	}
 }
 
 // receiverTransport sends every request to one local receiver, keeping the

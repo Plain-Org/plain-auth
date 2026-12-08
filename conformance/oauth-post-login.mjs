@@ -20,6 +20,7 @@ export async function comparePostLogin(t, reference, goFixture) {
           return session.activeOrganizationId ?? "";
         },
       },
+      customAccessTokenClaims: ({ referenceId }) => ({ "https://example.com/org": referenceId }),
     });
     const server = runtime === "Go" ? await goFixture(t, ["organization", "oauth-provider", "jwt"], { CONFORMANCE_CLIENT_REGISTRATION: "post-login" })
       : await reference(t, [organization(), jwt(), plugin], { rateLimit: { enabled: false } });
@@ -51,7 +52,10 @@ export async function comparePostLogin(t, reference, goFixture) {
     }))).id);
     const callback = "https://organization.example.test/return";
     const app = await result(await post("/oauth2/register", { redirect_uris: [callback], grant_types: ["authorization_code"],
-      scope: "reports email", token_endpoint_auth_method: "none" }), 201);
+      scope: "reports email", token_endpoint_auth_method: "client_secret_post" }), 201);
+    const introspect = async token => result(await server.send(new Request(base + "/oauth2/introspect", { method: "POST",
+      body: new URLSearchParams({ token, client_id: app.client_id, client_secret: app.client_secret }) })));
+    const issued = {};
     const verifier = randomUUID() + randomUUID();
     const params = { response_type: "code", client_id: app.client_id, redirect_uri: callback, scope: "reports email", state: randomUUID(),
       code_challenge_method: "S256", code_challenge: createHash("sha256").update(verifier).digest("base64url") };
@@ -72,9 +76,16 @@ export async function comparePostLogin(t, reference, goFixture) {
       const code = page.searchParams.get("code");
       assert.ok(code);
       const response = await server.send(new Request(base + "/oauth2/token", { method: "POST", body: new URLSearchParams({
-        grant_type: "authorization_code", code, client_id: app.client_id, redirect_uri: callback, code_verifier: verifier,
+        grant_type: "authorization_code", code, client_id: app.client_id, client_secret: app.client_secret, redirect_uri: callback, code_verifier: verifier,
       }) }));
-      assert.equal((await result(response)).scope, scope);
+      const tokens = await result(response);
+      assert.equal(tokens.scope, scope);
+      // The host's access token claim names the organization the consent
+      // was given for.
+      const info = await introspect(tokens.access_token);
+      assert.equal(info.active, true);
+      assert.equal(info["https://example.com/org"], organizationId, "the access token did not carry its organization");
+      issued[organizationId] = tokens.access_token;
       const digest = createHash("sha256").update(code).digest("base64url");
       assert.equal(db.prepare("SELECT referenceId FROM oauthAccessToken WHERE authorizationCodeId=?").get(digest).referenceId, organizationId);
     }
@@ -136,5 +147,15 @@ export async function comparePostLogin(t, reference, goFixture) {
     if (runtime === "Go") {
       assert.equal(db.prepare("SELECT COUNT(*) AS n FROM oauthConsent WHERE clientId=? AND (referenceId IS NULL OR referenceId='')").get(app.client_id).n, 0);
     }
+    // Deleting one organization's consent keeps the other's and ends no
+    // token issued under it.
+    const first = db.prepare("SELECT id FROM oauthConsent WHERE userId=? AND clientId=? AND referenceId=?").get(owner, app.client_id, groups[0]).id;
+    assert.equal((await post("/oauth2/delete-consent", { id: first })).status, 200);
+    const remaining = db.prepare("SELECT referenceId FROM oauthConsent WHERE userId=? AND clientId=?").all(owner, app.client_id).map(g => g.referenceId);
+    assert.equal(remaining.includes(groups[0]), false);
+    assert.equal(remaining.includes(groups[1]), true);
+    const kept = await introspect(issued[groups[0]]);
+    assert.equal(kept.active, true, "deleting a consent ended a token issued under it");
+    assert.equal(kept["https://example.com/org"], groups[0]);
   });
 }

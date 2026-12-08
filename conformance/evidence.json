@@ -59563,6 +59563,17 @@
       "label": "Give CustomAccessTokenClaims the consent tenant at opaque introspection",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "introspection gave the callback %+v"
+    },
+    {
+      "label": "An access token issued under an organization's consent carries the host's organization claim, and deleting that consent keeps the other organization's and ends no issued token, at both issuers",
+      "test": "conformance/oauth-post-login.mjs",
+      "marker": "deleting a consent ended a token issued under it",
+      "complete": true
+    },
+    {
+      "label": "Introspection reports the organization the consent was given for in the host's access token claim at both issuers",
+      "test": "conformance/oauth-post-login.mjs",
+      "marker": "the access token did not carry its organization"
     }
   ],
   "plugin-symbol/organization/OrganizationOptions/ac": [
