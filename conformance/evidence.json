@@ -3759,6 +3759,16 @@
       "label": "Take sub from the configured Subject function and default to the user ID",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "default /token sub = %q, want the user ID"
+    },
+    {
+      "label": "A payload function cannot set sub, iss, aud, iat, exp or nbf, while its other claims such as jti are kept (documented difference), on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"the payload function set a reserved claim\", esClaims)"
+    },
+    {
+      "label": "A custom signer signs every token with the claims and headers the server sets",
+      "test": "conformance/goapi/jwt_signer_test.go",
+      "marker": "func TestJWTCustomSigner("
     }
   ],
   "plugin-symbol/jwt/JwtOptions/jwks": [

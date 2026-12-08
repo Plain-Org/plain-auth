@@ -186,7 +186,8 @@ func TestJWTIssuanceAndKeyRotation(t *testing.T) {
 				t.Fatal("expired key remained published")
 			}
 			customOpts := jwtplugin.Options{Algorithm: "ES256", DefinePayload: func(_ context.Context, s auth.SessionResult) (map[string]any, error) {
-				return map[string]any{"employee": s.User.ID, "sub": "overridden"}, nil
+				return map[string]any{"employee": s.User.ID, "sub": "overridden", "iss": "https://forged.example", "aud": "forged", "iat": 1, "exp": 1,
+					"nbf": time.Now().Add(time.Hour).Unix(), "jti": "payload-jti"}, nil
 			}}
 			custom := makeAuth(two, customOpts)
 			var es struct{ Token string }
@@ -225,6 +226,13 @@ func TestJWTIssuanceAndKeyRotation(t *testing.T) {
 			esClaims := esToken.Claims.(libjwt.MapClaims)
 			if esClaims["sub"] != account.User.ID || esClaims["employee"] != account.User.ID || esClaims["email"] != nil {
 				t.Fatal("custom payload or subject binding changed")
+			}
+			// The payload function cannot change whom the token is for or how
+			// long it lives; other claims are kept.
+			iat, _ := esClaims["iat"].(float64)
+			exp, _ := esClaims["exp"].(float64)
+			if _, nbf := esClaims["nbf"]; esClaims["iss"] != origin || esClaims["aud"] != origin || exp-iat != 900 || nbf || esClaims["jti"] != "payload-jti" {
+				t.Fatal("the payload function set a reserved claim", esClaims)
 			}
 			if err = one.DeleteSession(ctx, account.Token); err != nil {
 				t.Fatal(err)
