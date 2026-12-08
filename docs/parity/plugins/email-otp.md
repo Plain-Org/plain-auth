@@ -227,10 +227,11 @@
         - [x] Parameter `otp` ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L305))
           - [x] Mark the address verified when the mailed code is submitted ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L305))
           - [x] Refuse a verification code that was already spent with INVALID_OTP ([test](../../../adapters/sqlstore/emailotp_test.go#L250))
-    - [ ] Reset Password with OTP
+    - [x] Reset Password with OTP ([test](../../../adapters/sqlstore/emailotp_options_test.go#L313))
       - [x] Keep the code usable after the password policy refuses the new password, then reset with it ([test](../../../adapters/sqlstore/emailotp_test.go#L275))
       - [x] Count a wrong reset code as an attempt without hashing the new password ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L339))
       - [x] Mail a forget-password code through the older recovery route ([test](../../../adapters/sqlstore/emailotp_test.go#L173))
+      - [x] A code reset whose session revocation fails inside the store transaction changes nothing: the old password still signs in and the same code then resets the password; refused passwords and wrong guesses are covered by their own cases ([test](../../../adapters/sqlstore/emailotp_options_test.go#L313))
       - [x] `POST /email-otp/request-password-reset` ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
         - [x] Mail a forget-password code to a registered address from the request route ([test](../../../adapters/sqlstore/emailotp_test.go#L271))
         - [x] Parameter `email` ([test](../../../adapters/sqlstore/emailotp_test.go#L271))

@@ -39876,6 +39876,12 @@
       "label": "Mail a forget-password code through the older recovery route",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "recovery alias failed to deliver to the current owner"
+    },
+    {
+      "label": "A code reset whose session revocation fails inside the store transaction changes nothing: the old password still signs in and the same code then resets the password; refused passwords and wrong guesses are covered by their own cases",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPResetFailureKeepsPassword(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L192/`POST /email-otp/request-password-reset`": [

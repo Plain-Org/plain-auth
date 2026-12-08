@@ -306,3 +306,51 @@ func TestEmailOTPReuseResends(t *testing.T) {
 		}
 	}
 }
+
+// A code reset whose session revocation fails inside the store transaction
+// changes nothing: the old password still signs in and the same code then
+// resets it.
+func TestEmailOTPResetFailureKeepsPassword(t *testing.T) {
+	ctx := t.Context()
+	s, err := Open(ctx, "sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var sent []emailotp.Message
+	p, err := emailotp.New(emailotp.Options{Send: func(_ context.Context, m emailotp.Message) error { sent = append(sent, m); return nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := auth.New(auth.Options{Store: s, Secret: strings.Repeat("o", 40), BaseURL: emailOTPOrigin, RateLimit: new(bool), EmailAndPassword: true, RevokeSessionsOnPasswordReset: true, Plugins: []auth.Plugin{p}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &emailOTPHarness{t: t, auth: a, store: s}
+	const email = "reset-fail@example.test"
+	if got := h.post("/sign-up/email", map[string]any{"name": "Reset", "email": email, "password": "the old password"}, ""); got.Status != 200 {
+		t.Fatal("sign-up answered", got)
+	}
+	if got := h.post("/email-otp/send-verification-otp", map[string]any{"email": email, "type": "forget-password"}, ""); got.Status != 200 || len(sent) != 1 {
+		t.Fatal("no reset code was sent", got)
+	}
+	code := sent[0].OTP
+	if _, err := s.db.ExecContext(ctx, `CREATE TRIGGER block_revocation BEFORE DELETE ON "session" BEGIN SELECT RAISE(ABORT, 'blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.post("/email-otp/reset-password", map[string]any{"email": email, "otp": code, "password": "the new password"}, ""); got.Status < 500 {
+		t.Fatal("a reset whose revocation failed answered", got)
+	}
+	if got := h.post("/sign-in/email", map[string]any{"email": email, "password": "the old password"}, ""); got.Status != 200 {
+		t.Fatal("a failed reset changed the password", got)
+	}
+	if _, err := s.db.ExecContext(ctx, `DROP TRIGGER block_revocation`); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.post("/email-otp/reset-password", map[string]any{"email": email, "otp": code, "password": "the new password"}, ""); got.Status != 200 {
+		t.Fatal("the code did not reset after the failure", got)
+	}
+	if got := h.post("/sign-in/email", map[string]any{"email": email, "password": "the new password"}, ""); got.Status != 200 {
+		t.Fatal("the new password did not sign in", got)
+	}
+}
