@@ -55380,6 +55380,27 @@
       "label": "Serve stored clients through transient failures with a warning, refetch at most once a minute, and stop after terminal failures, with a watermark on evicted records",
       "test": "plugins/cimd/stale_test.go",
       "marker": "func TestStaleWatermark("
+    },
+    {
+      "label": "Serve a stored client through 500, 502, 503, 504, a reset connection or a timeout without saving it, stop after other answers, redirects, invalid documents or a refusing policy, keep serving after a failed lookup, save once on the next success, and serve exactly up to the bound",
+      "test": "plugins/cimd/stale_test.go",
+      "marker": "func TestStaleServingClasses(",
+      "complete": true
+    },
+    {
+      "label": "Serve the stored client through a transient failure with a warning, refetch at most once a minute, refuse past the bound, and stop after a terminal failure until a success",
+      "test": "plugins/cimd/stale_test.go",
+      "marker": "func TestStaleServing("
+    },
+    {
+      "label": "A fetch limit's refusal is served stale only within five minutes of a transient failure",
+      "test": "plugins/cimd/stale_test.go",
+      "marker": "func TestStaleRefusals("
+    },
+    {
+      "label": "Classify each fetch answer as transient, terminal or a transport failure",
+      "test": "plugins/cimd/fetch_test.go",
+      "marker": "func TestFetchDocument("
     }
   ],
   "docs/content/docs/plugins/cimd.mdx#L86": [

@@ -96,6 +96,11 @@ func TestFetchDocument(t *testing.T) {
 		"304 bare":  {func(*http.Request) (*http.Response, error) { return answer(304, "", ""), nil }, "", terminalFailure, 400, "Metadata document returned 304 without a conditional validator"},
 		"503":       {func(*http.Request) (*http.Response, error) { return answer(503, "application/json", ""), nil }, "", transientFailure, 400, "Metadata document fetch returned HTTP 503"},
 		"404":       {func(*http.Request) (*http.Response, error) { return answer(404, "application/json", ""), nil }, "", terminalFailure, 400, "Metadata document fetch returned HTTP 404"},
+		"500":       {func(*http.Request) (*http.Response, error) { return answer(500, "application/json", ""), nil }, "", transientFailure, 400, "Metadata document fetch returned HTTP 500"},
+		"502":       {func(*http.Request) (*http.Response, error) { return answer(502, "application/json", ""), nil }, "", transientFailure, 400, "Metadata document fetch returned HTTP 502"},
+		"504":       {func(*http.Request) (*http.Response, error) { return answer(504, "application/json", ""), nil }, "", transientFailure, 400, "Metadata document fetch returned HTTP 504"},
+		"501":       {func(*http.Request) (*http.Response, error) { return answer(501, "application/json", ""), nil }, "", terminalFailure, 400, "Metadata document fetch returned HTTP 501"},
+		"429":       {func(*http.Request) (*http.Response, error) { return answer(429, "application/json", ""), nil }, "", terminalFailure, 400, "Metadata document fetch returned HTTP 429"},
 		"302":       {func(*http.Request) (*http.Response, error) { return answer(302, "", ""), nil }, "", terminalFailure, 400, "Metadata document fetch returned HTTP 302"},
 		"text/json": {func(*http.Request) (*http.Response, error) { return answer(200, "text/json", valid), nil }, "", terminalFailure, 400, `Metadata document must be JSON (got Content-Type "text/json")`},
 		"quoted media": {func(*http.Request) (*http.Response, error) {

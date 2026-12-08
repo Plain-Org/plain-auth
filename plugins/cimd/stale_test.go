@@ -3,8 +3,11 @@ package cimd
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -228,4 +231,151 @@ func TestStaleCapacityAndPolicy(t *testing.T) {
 	if _, paced := policy.r.governor.paced[id]; !paced {
 		t.Fatal("a policy error did not pace the client")
 	}
+}
+
+// Each transient failure, 500, 502, 503, 504, a reset connection or a
+// timeout after the host was reached, serves the stored client without
+// saving it, so its updatedAt does not move. Other answers and a refusing
+// fetch policy are terminal and stop stale serving; a failed lookup is
+// neither, so a later transient failure is still served stale. A success
+// after a stale answer saves once and clears the record, and a client
+// exactly one bound old is served while one a second older is not.
+func TestStaleServingClasses(t *testing.T) {
+	timeout := func(t *testing.T, failure func(error) error) func(*http.Request) (*http.Response, error) {
+		saved := fetchTimeout
+		fetchTimeout = 20 * time.Millisecond
+		t.Cleanup(func() { fetchTimeout = saved })
+		return func(r *http.Request) (*http.Response, error) {
+			<-r.Context().Done()
+			return nil, failure(r.Context().Err())
+		}
+	}
+	reset := &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}
+	for name, tc := range map[string]struct {
+		respond func(t *testing.T) func(*http.Request) (*http.Response, error)
+		reason  string
+	}{
+		"500":   {func(*testing.T) func(*http.Request) (*http.Response, error) { return status(500) }, "Metadata document fetch returned HTTP 500"},
+		"502":   {func(*testing.T) func(*http.Request) (*http.Response, error) { return status(502) }, "Metadata document fetch returned HTTP 502"},
+		"504":   {func(*testing.T) func(*http.Request) (*http.Response, error) { return status(504) }, "Metadata document fetch returned HTTP 504"},
+		"reset": {func(*testing.T) func(*http.Request) (*http.Response, error) { return failing(reset) }, networkFailure},
+		"timeout": {func(t *testing.T) func(*http.Request) (*http.Response, error) {
+			return timeout(t, func(err error) error { return err })
+		}, timeoutFailure},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, clock, stored, _ := staleHarness(t, time.Hour, 100)
+			h.respond = tc.respond(t)
+			*clock = clock.Add(10 * time.Minute)
+			got, err := h.resolve(t.Context(), stored)
+			if err != nil || got != stored || !strings.Contains(h.logs.String(), id) || !strings.Contains(h.logs.String(), tc.reason) || h.register.Load() != 0 {
+				t.Fatal("a transient failure was not served stale without a save", err, h.register.Load(), h.logs.String())
+			}
+		})
+	}
+	terminal := map[string]func(h *harness){
+		"501": func(h *harness) { h.respond = status(501) }, "505": func(h *harness) { h.respond = status(505) },
+		"507": func(h *harness) { h.respond = status(507) }, "429": func(h *harness) { h.respond = status(429) },
+		"redirect": func(h *harness) {
+			h.respond = func(*http.Request) (*http.Response, error) {
+				res := answer(302, "application/json", "")
+				res.Header.Set("Location", "https://elsewhere.example.test/client.json")
+				return res, nil
+			}
+		},
+		"html": func(h *harness) {
+			h.respond = func(*http.Request) (*http.Response, error) { return answer(200, "text/html", "<p>hi</p>"), nil }
+		},
+		"invalid JSON": func(h *harness) {
+			h.respond = func(*http.Request) (*http.Response, error) { return answer(200, "application/json", "{"), nil }
+		},
+		"another client": func(h *harness) {
+			h.respond = func(*http.Request) (*http.Response, error) {
+				return answer(200, "application/json", `{"client_id":"https://other.example.test/client.json"}`), nil
+			}
+		},
+		"policy": func(h *harness) {
+			h.r.opts.AllowMetadataURL = func(context.Context, string) (bool, error) { return false, nil }
+		},
+	}
+	for name, setup := range terminal {
+		t.Run(name, func(t *testing.T) {
+			h, _, stored, current := staleHarness(t, time.Hour, 100)
+			setup(h)
+			if _, err := h.resolve(t.Context(), stored); err == nil {
+				t.Fatal("a terminal failure was served stale")
+			}
+			if _, recorded := h.r.terminals[id]; !recorded {
+				t.Fatal("a terminal failure was not recorded")
+			}
+			h.r.opts.AllowMetadataURL = nil
+			*current = 503
+			h.respond = status(503)
+			if _, err := h.resolve(t.Context(), stored); err == nil {
+				t.Fatal("a transient failure after a terminal one was served stale")
+			}
+		})
+	}
+	for name, failure := range map[string]func(t *testing.T) func(*http.Request) (*http.Response, error){
+		"host not found": func(*testing.T) func(*http.Request) (*http.Response, error) {
+			return failing(&net.DNSError{Err: "no such host", Name: "app.example.test", IsNotFound: true})
+		},
+		"lookup aborted": func(t *testing.T) func(*http.Request) (*http.Response, error) {
+			return timeout(t, func(err error) error { return lookupAborted{err} })
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, _, stored, _ := staleHarness(t, time.Hour, 100)
+			h.respond = failure(t)
+			if _, err := h.resolve(t.Context(), stored); err == nil {
+				t.Fatal("a failed lookup was served stale")
+			}
+			_, terminal := h.r.terminals[id]
+			_, transient := h.r.transients[id]
+			if terminal || transient {
+				t.Fatal("a failed lookup left a record", terminal, transient)
+			}
+			h.respond = status(503)
+			if got, err := h.resolve(t.Context(), stored); err != nil || got != stored {
+				t.Fatal("a transient failure after a failed lookup was not served stale", err)
+			}
+		})
+	}
+	t.Run("refresh after stale", func(t *testing.T) {
+		h, clock, stored, current := staleHarness(t, time.Hour, 100)
+		*clock = clock.Add(10 * time.Minute)
+		if got, err := h.resolve(t.Context(), stored); err != nil || got != stored {
+			t.Fatal(err)
+		}
+		*clock = clock.Add(2 * time.Minute)
+		*current = 200
+		got, err := h.resolve(t.Context(), stored)
+		if _, transient := h.r.transients[id]; err != nil || got == stored || h.register.Load() != 1 || transient {
+			t.Fatal("a success after a stale answer did not save once and clear the record", err, h.register.Load(), transient)
+		}
+		*current = 503
+		if got, err := h.resolve(t.Context(), stored); err != nil || got != stored {
+			t.Fatal("a no-store success stopped stale serving", err)
+		}
+	})
+	t.Run("bound", func(t *testing.T) {
+		h, clock, stored, _ := staleHarness(t, time.Hour, 100)
+		*clock = clock.Add(time.Hour)
+		if got, err := h.resolve(t.Context(), stored); err != nil || got != stored {
+			t.Fatal("a client exactly one bound old was not served", err)
+		}
+		h, clock, stored, _ = staleHarness(t, time.Hour, 100)
+		*clock = clock.Add(time.Hour + time.Second)
+		if _, err := h.resolve(t.Context(), stored); err == nil {
+			t.Fatal("a client past the bound was served")
+		}
+	})
+}
+
+func status(code int) func(*http.Request) (*http.Response, error) {
+	return func(*http.Request) (*http.Response, error) { return answer(code, "application/json", ""), nil }
+}
+
+func failing(err error) func(*http.Request) (*http.Response, error) {
+	return func(*http.Request) (*http.Response, error) { return nil, err }
 }
