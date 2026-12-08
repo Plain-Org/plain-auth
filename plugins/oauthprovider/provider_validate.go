@@ -14,8 +14,8 @@ import (
 // introspection endpoint, the issuer or a client linked to one of its
 // resources, without authenticating it, and an unregistered one sees it
 // inactive; an empty one sees it as the issuer does. A refresh token is
-// never active here, and an unknown token is inactive, where another
-// runtime refuses it (simplicity).
+// never active here, and an unknown token, or one a claims callback
+// refuses, is inactive, where another runtime refuses it (simplicity).
 func (p *ProviderAPI) ValidateAccessToken(token, clientID string) (map[string]any, error) {
 	if clientID == "" {
 		return p.issuerView(token)

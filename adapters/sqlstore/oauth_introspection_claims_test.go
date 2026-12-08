@@ -142,9 +142,19 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			}
 			access := tokens["access_token"].(string)
 			for _, caller := range []string{"app", ""} {
+				mu.Lock()
+				before := len(inputs)
+				mu.Unlock()
 				if payload := validate(access, caller); payload["active"] != true || payload["tier"] != `"gold"` || payload["user_email"] != "owner@example.test" ||
 					payload["plan"] != "resource" || payload["client_id"] != "app" {
 					t.Fatalf("ValidateAccessToken for %q did not carry the contributed claims: %v", caller, payload)
+				}
+				mu.Lock()
+				ran := inputs[before:]
+				mu.Unlock()
+				if len(ran) != 1 || ran[0].GrantType != "" || ran[0].SessionID != "" || ran[0].ReferenceID != "tenant-a" || ran[0].User == nil || ran[0].User.ID != "owner" ||
+					!slices.Equal(ran[0].Resources, []string{"urn:reports"}) || !slices.Contains(ran[0].Scopes, "reports") {
+					t.Fatalf("ValidateAccessToken for %q gave the callback %+v", caller, ran)
 				}
 			}
 			mu.Lock()

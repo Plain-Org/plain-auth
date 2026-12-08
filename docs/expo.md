@@ -55,6 +55,7 @@ The released client reads `cookie` only from the browser session it opened itsel
 3. `oauthState` must name an unexpired app sign-in for the URL's state, started without a session, a guest's included (safety: login CSRF, state fixation and guest linking).
 4. The authorization URL must be on a provider's authorization endpoint path, not just its origin (safety: open redirect).
 5. The browser that finishes a forwarded sign-in keeps no session (safety, and needed for a second sign-in in the same browser), and a browser that already holds a session on the auth server cannot finish one (safety: the state stays bound to the browser's session).
-6. Deep links match exact route templates, never the OAuth proxy's or SSO's callbacks, and never forward to browser-extension pages.
+6. Deep links match exact route templates, never the OAuth proxy's completion, and never forward to browser-extension pages.
+9. The deep link keeps the callback URL's query byte for byte and appends `cookie`, where another runtime re-encodes the query, so the client's prefix match on Android also finds a callback URL whose query the form encoding would change, such as `?next=/home`.
 7. Origins compare in canonical form; user information and non-ASCII hosts are refused.
 8. The proxy sets `Referrer-Policy: no-referrer` and is listed in OpenAPI.

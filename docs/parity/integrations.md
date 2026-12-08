@@ -126,7 +126,7 @@
 ## Expo Integration
 
 - [x] Expo Integration ([test](../../plugins/expo/expo_test.go#L415))
-  - [x] A server with the Expo plugin and the app's scheme trusted serves a native app's email sign-up and sign-in and its social sign-in; ID token sign-in has its own cases, and the client halves are JavaScript only ([test](../../plugins/expo/expo_test.go#L415))
+  - [x] A server with the Expo plugin and the app's scheme trusted serves a native app's email sign-up and sign-in without browser headers; social and ID token sign-in have their own cases, and the client halves are JavaScript only ([test](../../plugins/expo/expo_test.go#L415))
   - Configure A authentication Backend — *not applicable: JavaScript only*
   - [x] Add the Expo Plugin on Your Server ([test](../../plugins/expo/expo_test.go#L415))
     - [x] A server with the Expo plugin and email and password sign-in lets a native app sign up, sign in and read its session without browser headers ([test](../../plugins/expo/expo_test.go#L415))

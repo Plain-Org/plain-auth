@@ -22,8 +22,8 @@ type Options struct {
 }
 
 // deepLinkRoutes are the routes whose redirect to the app carries the
-// sign-in's cookies. Exact templates keep the OAuth proxy's completion and
-// the SSO callbacks out, where another runtime matches route prefixes.
+// sign-in's cookies. Exact templates keep the OAuth proxy's completion out,
+// where another runtime matches route prefixes.
 var deepLinkRoutes = map[string]bool{"/callback/:id": true, "/magic-link/verify": true, "/verify-email": true}
 
 // New returns the plugin. List it after the other plugins, so its after
@@ -85,10 +85,12 @@ func forwardCookies(c *auth.HookContext) error {
 }
 
 // withCookieParam appends the cookie parameter to an app URL and keeps the
-// rest of it as it is, so the deep link starts with the callback URL the
-// app asked for: the released client matches it by prefix on Android.
-// Another runtime sets the parameter in place, keeping the others in
-// order, too. A cookie parameter already there is dropped.
+// rest of it byte for byte, so the deep link starts with the callback URL
+// the app asked for: the released client matches it by prefix on Android.
+// Another runtime re-encodes the whole query in form encoding and replaces
+// a cookie parameter in place, which loses that prefix for a query the
+// encoding changes, such as one holding a "/"; here a cookie parameter
+// already there is dropped.
 func withCookieParam(target, text string) string {
 	rest, fragment, hasFragment := strings.Cut(target, "#")
 	base, query, _ := strings.Cut(rest, "?")

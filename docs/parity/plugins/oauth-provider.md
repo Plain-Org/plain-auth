@@ -1388,7 +1388,7 @@
     - [x] Bind delegated tokens for a dpop_jkt code, a DPoP-required client or resource, and a proof on the exchange, keeping the family's key on refresh, on SQLite, PostgreSQL and MySQL; reserving the proof before the code is spent is a documented deviation ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
   - [ ] Custom claims
     - [x] Run CustomAccessTokenClaims at opaque introspection with the consent tenant and the user ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L131))
-    - [x] A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500 ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L154))
+    - [x] A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500 ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L164))
     - [ ] Client-specific access token claims
       - [x] Run extension AccessTokenClaims at opaque introspection with the client's metadata ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L29))
     - [ ] Custom token response fields
