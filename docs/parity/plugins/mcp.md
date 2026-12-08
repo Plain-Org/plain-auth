@@ -140,7 +140,7 @@
     - [x] `customTokenResponseFields` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customTokenResponseFields to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `advertisedMetadata` ([test](../../../plugins/mcp/plugin_test.go#L184))
-      - [x] Advertise exactly the configured scopes and client authentication methods, in order, in both discovery documents, and the configured claims in the OpenID document ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L282))
+      - [x] Advertise exactly the configured scopes and client authentication methods, in order, in both discovery documents, and the configured claims in the OpenID document ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L323))
       - [x] Publish the advertised scopes, without the authorization server's own, in both protected resource documents ([test](../../../plugins/mcp/plugin_test.go#L184))
     - [x] `prefix` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward prefix to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
@@ -227,7 +227,7 @@
     - [x] `mcpPluginOptionsType.resource` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L32))
       - [x] Seed and publish the configured resource and bind code-flow access tokens to it as their audience, which the guard for that resource accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L32))
     - [ ] `mcpOauthOptionsType.scopes`
-      - [x] Advertise the four default scopes when none are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
+      - [x] Advertise the four default scopes when none are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L240))
     - [ ] `mcpOauthOptionsType.resources`
       - [x] Pass the host's resources to the provider with the MCP resource appended once after them, keeping a host declaration of it with its policy ([test](../../../plugins/mcp/forward_test.go#L176))
     - [x] `mcpOauthOptionsType.accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))

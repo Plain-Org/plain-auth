@@ -1,12 +1,16 @@
 package oauthprovider_test
 
 import (
+	"crypto/sha256"
+	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -205,7 +209,8 @@ func TestOpenIDMetadataCapabilities(t *testing.T) {
 // configured UserInfo claims are advertised exactly; and option sets that
 // cannot work are refused at construction, as another runtime refuses them.
 func TestProviderOptionDefaultsAndRefusals(t *testing.T) {
-	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"jwt", "oauth-provider"}, schema.Options{})
+	path := filepath.Join(t.TempDir(), "provider.db")
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", path, []string{"jwt", "oauth-provider"}, schema.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,16 +235,52 @@ func TestProviderOptionDefaultsAndRefusals(t *testing.T) {
 		}
 		return doc
 	}
-	if doc := config(op.Options{}); !slices.Equal(doc.ScopesSupported, []string{"openid", "profile", "email", "offline_access"}) {
-		t.Fatal("the default scopes were not advertised", doc.ScopesSupported)
+	if doc := config(op.Options{}); !slices.Equal(doc.ScopesSupported, []string{"openid", "profile", "email", "offline_access"}) ||
+		!slices.Equal(doc.GrantTypesSupported, []string{"authorization_code", "client_credentials", "refresh_token"}) {
+		t.Fatal("the default scopes or grants were not advertised", doc.ScopesSupported, doc.GrantTypesSupported)
 	}
 	if doc := config(op.Options{UserInfo: op.UserInfoOptions{SupportedClaims: []string{"sub", "locale"}}}); !slices.Equal(doc.ClaimsSupported, []string{"sub", "locale"}) {
 		t.Fatal("the configured UserInfo claims were not advertised exactly", doc.ClaimsSupported)
 	}
+	// A machine token lives an hour unless configured otherwise.
+	p, err := op.New(op.Options{Scopes: []string{"openid", "reports"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	api, err := auth.New(auth.Options{BaseURL: "https://auth.example.test", Secret: strings.Repeat("s", 40), Store: store, Plugins: []auth.Plugin{p, sign}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256([]byte("machine-secret"))
+	raw, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	if _, err := raw.ExecContext(t.Context(), `INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","grantTypes","clientCredentialsScopes") VALUES ('machine','machine',?,'client_secret_post','[]',?,?)`,
+		base64.RawURLEncoding.EncodeToString(digest[:]), `["client_credentials"]`, `["reports"]`); err != nil {
+		t.Fatal(err)
+	}
+	form := url.Values{"grant_type": {"client_credentials"}, "client_id": {"machine"}, "client_secret": {"machine-secret"}, "scope": {"reports"}}
+	req := httptest.NewRequest("POST", "https://auth.example.test/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	out := httptest.NewRecorder()
+	api.ServeHTTP(out, req)
+	if out.Code != 200 || !strings.Contains(out.Body.String(), `"expires_in":3600`) {
+		t.Fatal("a default machine token did not live an hour", out.Code, out.Body.String())
+	}
 	for name, opts := range map[string]op.Options{
-		"registration scope outside the scopes":   {Scopes: []string{"read"}, Registration: op.RegistrationOptions{AllowedScopes: []string{"write"}}},
-		"refresh_token without a delegated grant": {GrantTypes: []string{"refresh_token"}},
-		"short pairwise secret":                   {PairwiseSecret: strings.Repeat("p", 31)},
+		"registration scope outside the scopes":    {Scopes: []string{"read"}, Registration: op.RegistrationOptions{AllowedScopes: []string{"write"}}},
+		"refresh_token without a delegated grant":  {GrantTypes: []string{"refresh_token"}},
+		"short pairwise secret":                    {PairwiseSecret: strings.Repeat("p", 31)},
+		"RequireOpenID without openid":             {Scopes: []string{"read"}, Authorization: op.BrowserAuthorizationOptions{RequireOpenID: true}},
+		"a default resource that is not defined":   {Registration: op.RegistrationOptions{DefaultResources: []string{"urn:missing"}}},
+		"an allowed resource that is not defined":  {Registration: op.RegistrationOptions{AllowedResources: []string{"urn:missing"}}},
+		"an advertised scope outside the scopes":   {Scopes: []string{"read"}, Metadata: op.IssuerMetadataOptions{Scopes: []string{"write"}}},
+		"no advertised authentication methods":     {Metadata: op.IssuerMetadataOptions{TokenAuthMethods: []string{}}},
+		"hashed secrets with DisableJWTPlugin":     {DisableJWTPlugin: true, Registration: op.RegistrationOptions{SecretStorage: "hashed"}},
+		"encrypted secrets with the jwt plugin":    {Registration: op.RegistrationOptions{SecretStorage: "encrypted"}},
+		"a grant type that is not an absolute URI": {Extensions: []op.Extension{{Grants: map[string]op.GrantHandler{"custom": func(op.GrantInput) (op.TokenResponse, error) { return op.TokenResponse{}, nil }}}}},
 	} {
 		if _, err := op.New(opts); err == nil {
 			t.Fatal("an unusable provider configuration was accepted", name)

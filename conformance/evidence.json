@@ -19970,7 +19970,7 @@
     {
       "label": "A pairwise secret shorter than 32 characters is refused",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "\"short pairwise secret\":                   {PairwiseSecret: strings.Repeat(\"p\", 31)},"
+      "marker": "\"short pairwise secret\":                    {PairwiseSecret: strings.Repeat(\"p\", 31)},"
     },
     {
       "label": "Discovery lists public and pairwise subject types when a pairwise secret is set, on both runtimes",
@@ -20517,7 +20517,7 @@
     {
       "label": "Advertise openid, profile, email and offline_access when no scopes are configured",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"the default scopes were not advertised\", doc.ScopesSupported)"
+      "marker": "t.Fatal(\"the default scopes or grants were not advertised\", doc.ScopesSupported, doc.GrantTypesSupported)"
     }
   ],
   "plugin/oauth-provider/GET / POST /oauth2/authorize": [
@@ -52874,7 +52874,7 @@
     {
       "label": "Advertise openid, profile, email and offline_access when no scopes are configured",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"the default scopes were not advertised\", doc.ScopesSupported)",
+      "marker": "t.Fatal(\"the default scopes or grants were not advertised\", doc.ScopesSupported, doc.GrantTypesSupported)",
       "complete": true
     }
   ],
@@ -52882,7 +52882,7 @@
     {
       "label": "Default the scopes to openid, profile, email and offline_access and refuse registration scopes outside them",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"the default scopes were not advertised\", doc.ScopesSupported)",
+      "marker": "t.Fatal(\"the default scopes or grants were not advertised\", doc.ScopesSupported, doc.GrantTypesSupported)",
       "complete": true
     }
   ],
@@ -52890,7 +52890,7 @@
     {
       "label": "Advertise the four default scopes when none are configured",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"the default scopes were not advertised\", doc.ScopesSupported)"
+      "marker": "t.Fatal(\"the default scopes or grants were not advertised\", doc.ScopesSupported, doc.GrantTypesSupported)"
     }
   ],
   "plugin-symbol/oauth-provider/parsePrompt": [
@@ -59106,7 +59106,13 @@
     {
       "label": "Advertise the four default scopes without options, and refuse at construction registration scopes outside the scopes, refresh_token without a delegated grant and a short pairwise secret",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "\"refresh_token without a delegated grant\": {GrantTypes: []string{\"refresh_token\"}},"
+      "marker": "\"refresh_token without a delegated grant\":  {GrantTypes: []string{\"refresh_token\"}},"
+    },
+    {
+      "label": "The provider defaults to the four OpenID scopes and the code, client-credentials and refresh grants, issues hour-long machine tokens, and refuses at construction an unusable configuration: scopes, resources and advertised lists outside the configured ones, RequireOpenID without openid, a refresh grant alone, a short pairwise secret, secret storage that does not fit the jwt plugin setting, and a grant type that is not an absolute URI",
+      "test": "plugins/oauthprovider/openid_metadata_test.go",
+      "marker": "t.Fatal(\"a default machine token did not live an hour\", out.Code, out.Body.String())",
+      "complete": true
     }
   ],
   "plugin/oauth-provider/POST /admin/oauth2/create-client": [
