@@ -603,8 +603,19 @@ func TestEnterpriseSAMLResponsePolicy(t *testing.T) {
 			t.Run("certificates and request signing", func(t *testing.T) {
 				p := newSAMLPolicy(t, dialect)
 				_, _, oldPEM := samlTestCertificate(t)
-				_, _, otherPEM := samlTestCertificate(t)
+				_, otherCert, otherPEM := samlTestCertificate(t)
 				p.directory("overlap", func(c *sso.SAMLConfig) { c.Certificates = sso.Certificates{oldPEM, p.idpPEM} })
+				// Metadata XML names the signing certificate; cert and
+				// idpMetadata.cert are then ignored.
+				p.directory("metadata", func(c *sso.SAMLConfig) {
+					c.Certificates = sso.Certificates{otherPEM}
+					c.IDPMetadata.Certificates = sso.Certificates{otherPEM}
+					c.IDPMetadata.Metadata = idpDocument(t, samlPolicyIdP+"/metadata", samlPolicyIdP+"/sso", p.idpCert)
+				})
+				p.directory("stale-metadata", func(c *sso.SAMLConfig) {
+					c.IDPMetadata.Certificates = sso.Certificates{p.idpPEM}
+					c.IDPMetadata.Metadata = idpDocument(t, samlPolicyIdP+"/metadata", samlPolicyIdP+"/sso", otherCert)
+				})
 				p.directory("override", func(c *sso.SAMLConfig) {
 					c.Certificates = sso.Certificates{p.idpPEM}
 					c.IDPMetadata.Certificates = sso.Certificates{otherPEM}
@@ -618,6 +629,12 @@ func TestEnterpriseSAMLResponsePolicy(t *testing.T) {
 				}
 				if location, session := run("overlap"); location.String() != "https://service.test/home" || !session {
 					t.Fatal("a certificate list did not accept its current certificate", location)
+				}
+				if location, session := run("metadata"); location.String() != "https://service.test/home" || !session {
+					t.Fatal("the metadata XML's certificate was not used", location)
+				}
+				if location, session := run("stale-metadata"); location.Query().Get("error") != "invalid_saml_response" || session {
+					t.Fatal("cert or idpMetadata.cert was used beside metadata XML", location)
 				}
 				if location, session := run("override"); location.Query().Get("error") != "invalid_saml_response" || session {
 					t.Fatal("idpMetadata.cert did not take precedence over cert", location)

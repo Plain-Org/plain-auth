@@ -48508,6 +48508,12 @@
       "label": "Rotate a directory's signing certificate through the released client and keep the existing user on both runtimes",
       "test": "conformance/sso-saml.mjs",
       "marker": "const updated=ok(await change(inlineIdP([cert,rotating.cert])))"
+    },
+    {
+      "label": "With metadata XML set, the certificate it lists verifies responses and cert and idpMetadata.cert are ignored, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/sso_saml_policy_test.go",
+      "marker": "t.Fatal(\"cert or idpMetadata.cert was used beside metadata XML\", location)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/saml.mdx#L150": [
