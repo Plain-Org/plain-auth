@@ -70,7 +70,9 @@ type ClientAuthenticationStrategy struct {
 	Authenticate func(context.Context, ClientAuthenticationInput) (ClientAuthenticationResult, error)
 }
 
-// ClientAuthenticationInput is one assertion presented to a strategy.
+// ClientAuthenticationInput is one assertion presented to a strategy. The
+// context.Context argument stands in for another runtime's request context;
+// provider options are not passed.
 type ClientAuthenticationInput struct {
 	Assertion, AssertionType string
 	// ClientID is the form's client_id, which may be empty.

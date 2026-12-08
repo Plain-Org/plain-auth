@@ -60119,5 +60119,21 @@
       "marker": "func TestLoginContinuationFreshness(t *testing.T) {",
       "complete": true
     }
+  ],
+  "plugin-symbol/oauth-provider/OAuthClientAuthenticationInput": [
+    {
+      "label": "A client authentication strategy receives the assertion, its type, the form's client_id or empty, the endpoint as the audience and the request headers, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_extension_auth_test.go",
+      "marker": "t.Fatal(\"the strategy did not receive the request's client_id, assertion type and headers\", ids, types, requestIDs)",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/oauth-provider/OAuthUserInfoExtensionInput": [
+    {
+      "label": "A UserInfo contributor, from the host's list or a provider extension, receives the user, the token's scopes and payload, the client and the requested claims, and the first value wins, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_userinfo_test.go",
+      "marker": "return nil, errors.New(\"unexpected provider extension context\")",
+      "complete": true
+    }
   ]
 }

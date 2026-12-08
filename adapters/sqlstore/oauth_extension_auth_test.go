@@ -42,10 +42,11 @@ func TestExtensionClientAuthentication(t *testing.T) {
 			t.Cleanup(func() { s.Close() })
 			const assertionType = "urn:test:assertion"
 			var mu sync.Mutex
-			var audiences []string
+			var audiences, ids, types, requestIDs []string
 			strategy := op.ClientAuthenticationStrategy{AssertionTypes: []string{assertionType}, Authenticate: func(ctx context.Context, in op.ClientAuthenticationInput) (op.ClientAuthenticationResult, error) {
 				mu.Lock()
 				audiences = append(audiences, in.ExpectedAudience)
+				ids, types, requestIDs = append(ids, in.ClientID), append(types, in.AssertionType), append(requestIDs, in.Header.Get("X-Request-ID"))
 				mu.Unlock()
 				id, ok := strings.CutPrefix(in.Assertion, "assertion:")
 				if !ok {
@@ -94,7 +95,7 @@ func TestExtensionClientAuthentication(t *testing.T) {
 				form.Set("client_assertion", value)
 				return form
 			}
-			status, body, _ := post("/oauth2/token", assertion(url.Values{"grant_type": {"client_credentials"}}, "assertion:"+id), http.Header{})
+			status, body, _ := post("/oauth2/token", assertion(url.Values{"grant_type": {"client_credentials"}}, "assertion:"+id), http.Header{"X-Request-Id": {"req-1"}})
 			if status != 200 || body["scope"] != "reports" {
 				t.Fatal("the extension assertion did not authenticate the client", status, body)
 			}
@@ -118,6 +119,17 @@ func TestExtensionClientAuthentication(t *testing.T) {
 			if status, body, _ := post("/oauth2/token", assertion(url.Values{"grant_type": {"client_credentials"}, "client_id": {"other"}}, "assertion:"+id), http.Header{}); status != 400 || body["error"] != "invalid_client" {
 				t.Fatal("a mismatched client_id was accepted", status, body)
 			}
+			if status, body, _ := post("/oauth2/token", assertion(url.Values{"grant_type": {"client_credentials"}, "client_id": {id}}, "assertion:"+id), http.Header{}); status != 200 {
+				t.Fatal("a matching client_id was refused", status, body)
+			}
+			// The strategy sees the form's client_id, empty when absent, the
+			// assertion type sent and a copy of the request headers.
+			mu.Lock()
+			if !slices.Equal(ids, []string{"", "", "", "", "other", id}) || slices.ContainsFunc(types, func(v string) bool { return v != assertionType }) ||
+				!slices.Equal(requestIDs, []string{"req-1", "", "", "", "", ""}) {
+				t.Fatal("the strategy did not receive the request's client_id, assertion type and headers", ids, types, requestIDs)
+			}
+			mu.Unlock()
 			// The pairing, repetition and one-method rules apply before the strategy runs.
 			mu.Lock()
 			calls := len(audiences)

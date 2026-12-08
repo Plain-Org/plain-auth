@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,7 +51,8 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 			opts := op.Options{PairwiseSecret: strings.Repeat("p", 32), UserInfo: op.UserInfoOptions{
 				Extensions: []op.UserInfoClaimsFunc{
 					func(ctx context.Context, in op.UserInfoInput) (map[string]any, error) {
-						if in.Client == nil || in.Client.ClientID != "app" || string(in.Client.Extensions["theme"]) != `"blue"` || in.User.ID != "user" || in.Token["sub"] != "user" || in.Token["azp"] != "app" || len(in.RequestedClaims) != 1 || in.RequestedClaims[0] != "email_verified" {
+						if in.Client == nil || in.Client.ClientID != "app" || string(in.Client.Extensions["theme"]) != `"blue"` || in.User.ID != "user" || in.Token["sub"] != "user" || in.Token["azp"] != "app" || len(in.RequestedClaims) != 1 || in.RequestedClaims[0] != "email_verified" ||
+							!slices.Equal(in.Scopes, []string{"openid", "profile"}) {
 							return nil, errors.New("unexpected extension context")
 						}
 						called++
@@ -67,6 +69,15 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 					return map[string]any{"name": in.User.Name + "!", "sub": "wrong", "extra": "operator"}, nil
 				},
 			}}
+			// A provider extension's UserInfo contributor gets the same input
+			// and runs after the host's list, so the first value still wins.
+			opts.Extensions = []op.Extension{{UserInfoClaims: func(_ context.Context, in op.UserInfoInput) (map[string]any, error) {
+				if in.Client == nil || in.Client.ClientID != "app" || in.User.ID != "user" || in.Token["sub"] != "user" || in.Token["azp"] != "app" ||
+					!slices.Equal(in.RequestedClaims, []string{"email_verified"}) || !slices.Equal(in.Scopes, []string{"openid", "profile"}) {
+					return nil, errors.New("unexpected provider extension context")
+				}
+				return map[string]any{"from_extension": "yes", "first": "C"}, nil
+			}}}
 			var observed error
 			host := func(options op.Options) *auth.Auth {
 				t.Helper()
@@ -120,7 +131,8 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 				t.Fatal("missing SDK challenge", err, headers)
 			}
 			result := get(enriched, 200, bearer)
-			if len(result) != 6 || result["name"] != "Sol!" || result["first"] != "A" || result["extra"] != "operator" || result["sub"] != baseline["sub"] || result["email_verified"] != false || called != 1 {
+			if len(result) != 7 || result["name"] != "Sol!" || result["first"] != "A" || result["extra"] != "operator" || result["sub"] != baseline["sub"] || result["email_verified"] != false || called != 1 ||
+				result["from_extension"] != "yes" {
 				t.Fatal("claim authority", result, called)
 			}
 			if v, ok := result["nilExtension"]; !ok || v != nil {
