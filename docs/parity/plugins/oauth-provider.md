@@ -846,8 +846,9 @@
     - [ ] An organization uses the client
       - [x] Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L118))
       - [x] Give CustomAccessTokenClaims the consent tenant at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L137))
-    - [ ] An organization owns the client
+    - [x] An organization owns the client ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
+      - [x] Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
 
 ## OAuth 2.1 Provider
 

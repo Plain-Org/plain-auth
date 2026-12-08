@@ -53497,6 +53497,12 @@
       "label": "Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_privileges_test.go",
       "marker": "t.Fatal(\"an ownerless client was listed\", list)"
+    },
+    {
+      "label": "Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_privileges_test.go",
+      "marker": "t.Fatal(\"approved machine scopes were not set on an ownerless client\", scopes, err)",
+      "complete": true
     }
   ],
   "plugin/oauth-provider/GET / POST /oauth2/end-session": [
