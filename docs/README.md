@@ -31,6 +31,7 @@ Each guide explains one capability and links to the tests that prove it. New to 
 | Configure tenant-specific sign-in with Auth0, Keycloak, Okta or Entra ID | [Provider setup](social.md#auth0-keycloak-and-okta) |
 | Sign in through an OAuth popup from a top-level page or a cross-site iframe | [OAuth popup sign-in](oauth-popup.md) |
 | Sign in from a native app built with the Expo client | [Expo apps](expo.md) |
+| Sign in from a desktop app built with the Electron client | [Electron apps](electron.md) |
 | Share a registered OAuth callback across trusted preview deployments | [OAuth proxy](oauth-proxy.md) |
 | Integrate the Google One Tap prompt or sign-in button | [Google One Tap](one-tap.md) |
 | Sign in with an Ethereum wallet | [Wallet sign-in](siwe.md) |

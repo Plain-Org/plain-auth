@@ -395,7 +395,8 @@ Return a `*plainauth.APIError` to choose the status, code and message. Any other
 - `c.Auth` is the instance, with `Logger`, `RunInBackground`, `RunInBackgroundOrAwait` and the typed account and session methods. Its `PublicURL` and `CallbackURL` use the static configuration, which is the fallback with `DynamicBaseURL`.
 - `c.Store()` is the configured store.
 - On `"/callback/:id"`, and in after hooks on the start paths, `plainauth.OAuthStateFrom(c.Request.Context())` returns the [flow's state](social.md#read-the-flows-state-in-hooks); `plainauth.OAuthAdditionalData` returns just the [`additionalData`](social.md#pass-application-data-through-the-flow) the browser sent.
-- In before hooks on `/sign-in/social`, `/link-social` and `/oauth-popup/start`, `c.AddOAuthServerContext` keeps [server values](social.md#carry-server-data-through-the-flow) with the flow.
+- In before hooks on `/sign-in/social`, `/link-social` and `/oauth-popup/start`, or on a plugin endpoint that starts a sign-in with `EndpointContext.BeginSocialSignIn`, `c.AddOAuthServerContext` keeps [server values](social.md#carry-server-data-through-the-flow) with the flow.
+- In after hooks, `c.AddResultField` adds a field to a JSON object result, keeping its other fields; it reports false and changes nothing for a redirect, a page, an empty answer or a result that is not an object.
 - `c.RequestMetadata()` is a body-free copy of the request for background work. Bind it to the task's context with `WithContext`, since the request's own context ends with the response.
 
 Hooks run only for HTTP requests. Direct Go calls such as `Auth.SignUpEmail` run no endpoint hooks; wrap those call sites in your own code.

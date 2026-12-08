@@ -26,6 +26,37 @@ func withEnterpriseIssuerLogin(r *http.Request, a *Auth, query string, resume OA
 	return r.WithContext(context.WithValue(r.Context(), enterpriseIssuerLoginKey{a}, enterpriseIssuerLogin{query, resume}))
 }
 
+// BeginSocialSignIn starts a browser sign-in with a configured social
+// provider for a plugin endpoint, as POST /sign-in/social does for a body
+// that names only the provider and, when set, a callback URL, which must be
+// trusted: the flow returns there, or to the base URL's origin, and its
+// errors to the error page. It adds the oauth_state cookie to ResponseHeader
+// and returns the provider's authorization URL, for the endpoint to answer
+// with Redirect. A disabled /sign-in/social answers 404, an untrusted
+// callback URL 403 INVALID_CALLBACK_URL and an unknown provider 404
+// PROVIDER_NOT_FOUND. The endpoint hooks of /sign-in/social do not run;
+// values a before hook on the calling endpoint adds with
+// HookContext.AddOAuthServerContext are kept with the flow.
+func (c EndpointContext) BeginSocialSignIn(provider, callbackURL string) (string, error) {
+	a, r := c.Auth, c.Request
+	if _, disabled := a.disabledPaths["/sign-in/social"]; disabled {
+		return "", StatusOnlyError(http.StatusNotFound)
+	}
+	body := wireBody{}
+	if callbackURL != "" {
+		if !a.trustedURL(r.Context(), callbackURL, true) {
+			return "", &APIError{Status: http.StatusForbidden, Code: "INVALID_CALLBACK_URL", Message: "Invalid callbackURL"}
+		}
+		body["callbackURL"] = callbackURL
+	}
+	p, err := a.providerConfig(r.Context(), provider)
+	if err != nil {
+		return "", err
+	}
+	target, _, err := a.beginBrowserOAuth(c.ResponseHeader, r, p, body, OAuthFlow{Provider: provider}, nil)
+	return target, err
+}
+
 // BeginEnterpriseFlow keeps the provider reference and browser return
 // destinations for the callback. The database strategy stores them and puts
 // only a random browser binding in the cookie; OAuthStateCookie seals the

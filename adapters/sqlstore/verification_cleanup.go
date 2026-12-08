@@ -40,9 +40,9 @@ func (s *Store) KeepExpiredVerifications(keep bool) error {
 }
 
 // codeKinds are the identifier prefixes of verification rows whose writes
-// replace only their own key: password reset and deletion links, and email
-// and phone codes with their owner bindings.
-var codeKinds = []string{"reset-password:", "delete-account-", "email-verification-otp-", "sign-in-otp-", "forget-password-otp-", "change-email-otp-", "email-otp-owner:", "phone-number-otp-", "phone-number-reset-", "phone-proof-sha256-", "phone-proof-owner:"}
+// replace only their own key: password reset and deletion links, email and
+// phone codes with their owner bindings, and desktop app codes.
+var codeKinds = []string{"reset-password:", "delete-account-", "email-verification-otp-", "sign-in-otp-", "forget-password-otp-", "change-email-otp-", "email-otp-owner:", "phone-number-otp-", "phone-number-reset-", "phone-proof-sha256-", "phone-proof-owner:", "electron:"}
 
 var sweepCodesQuery = func() string {
 	kinds := make([]string, len(codeKinds))

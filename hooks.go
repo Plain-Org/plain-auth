@@ -1,7 +1,9 @@
 package plainauth
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -69,7 +71,8 @@ func (c *HookContext) addRequestValue(key, value any) {
 // AddOAuthServerContext keeps values with the browser OAuth flow this request
 // starts. OAuthState.ServerContext returns them to the start's after hooks
 // and to the callback. Call it from a before hook on /sign-in/social,
-// /link-social or /oauth-popup/start. The browser cannot read, set or change
+// /link-social or /oauth-popup/start, or on a plugin endpoint that calls
+// EndpointContext.BeginSocialSignIn. The browser cannot read, set or change
 // the values, but the database strategy stores them as plain JSON, so keep
 // secrets out. Calls merge, and a later value for a key replaces an earlier
 // one. The values are kept as JSON, so numbers come back as float64, and a
@@ -81,6 +84,44 @@ func (c *HookContext) AddOAuthServerContext(values map[string]any) {
 		c.oauthServerContext = make(map[string]any, len(values))
 	}
 	maps.Copy(c.oauthServerContext, values)
+}
+
+// AddResultField adds name, with value, to the JSON object an after hook's
+// Result is written as, after its other fields, which keep their order and
+// values; Result becomes a json.RawMessage. It reports false and leaves
+// Result as it is when Result is not written as a JSON object (nil, a
+// Redirect, HTMLPage, XMLDocument, EmptyResponse, or a dispatch to another
+// endpoint such as an OAuth login continuation), when the object already has
+// the field, or when value cannot be encoded.
+func (c *HookContext) AddResultField(name string, value any) bool {
+	switch c.Result.(type) {
+	case nil, Redirect, HTMLPage, XMLDocument, EmptyResponse, oauthAuthorizationDispatch, enterpriseIssuerLogin:
+		return false
+	}
+	raw, err := json.Marshal(c.Result)
+	if err != nil {
+		return false
+	}
+	raw = bytes.TrimSpace(raw)
+	var fields map[string]json.RawMessage
+	if len(raw) < 2 || raw[0] != '{' || json.Unmarshal(raw, &fields) != nil {
+		return false
+	}
+	if _, taken := fields[name]; taken {
+		return false
+	}
+	key, _ := json.Marshal(name)
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return false
+	}
+	out := append([]byte{}, raw[:len(raw)-1]...)
+	if len(fields) > 0 {
+		out = append(out, ',')
+	}
+	out = append(append(append(append(out, key...), ':'), encoded...), '}')
+	c.Result = json.RawMessage(out)
+	return true
 }
 
 // Respond answers the request with result from a before hook. The remaining

@@ -59135,5 +59135,203 @@
       "marker": "an or filter was not refused with invalidFilter",
       "complete": true
     }
+  ],
+  "plugin/electron": [
+    {
+      "label": "The Electron plugin hands a browser sign-in carrying the app's client_id, state and PKCE challenge to the app: the sign-in answers with a code, also in a short-lived redirect cookie, which the app exchanges once for a session of its own; social, magic-link and transfer-user hand-offs are covered by their own cases",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSignInHandsCodeToApp(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "A sign-in that finishes on a later route, a magic link, carries the app's request in the signed transfer cookie, mints the code where it finishes and clears the cookie",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestTransferCookieCompletesLaterSignIn(t *testing.T) {"
+    },
+    {
+      "label": "A pending transfer cookie is spent only by the sign-in it began: a direct sign-in or a start without the app's request mints nothing and clears it",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestPendingTransferStaysWithItsSignIn(t *testing.T) {"
+    }
+  ],
+  "plugin/electron/POST /electron/token": [
+    {
+      "label": "POST /electron/token exchanges a code with its state and verifier for a session cookie and the user, with no-store, and a spent code answers 404 INVALID_TOKEN",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSignInHandsCodeToApp(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "A wrong state (400 STATE_MISMATCH) or verifier (400 INVALID_CODE_VERIFIER) spends the code, a malformed body answers one VALIDATION_ERROR, and an unknown code or one whose browser session ended answers 404 INVALID_TOKEN",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestExchangeRefusals(t *testing.T) {"
+    },
+    {
+      "label": "A code is taken once even under concurrent takes, an expired one is refused, and the session is stored only while the issuing browser session is live, not impersonated, and the account not banned, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/electron_test.go",
+      "marker": "func TestElectronCodesAndLogin(t *testing.T) {"
+    }
+  ],
+  "plugin/electron/GET /electron/init-oauth-proxy": [
+    {
+      "label": "GET /electron/init-oauth-proxy starts the provider sign-in in process, keeps the app's request in the transfer cookie and follows a trusted callbackURL; the callback hands the code over in the redirect cookie, under both state strategies",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSocialSignIn(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "The proxy route refuses, with no cookie, another site's navigation, a missing or unknown provider, an untrusted or repeated callbackURL, another client and a missing or plain challenge",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestProxyRefusals(t *testing.T) {"
+    },
+    {
+      "label": "With /sign-in/social disabled the proxy route answers 404 and sets no cookie",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestProxyHonorsDisabledSocialSignIn(t *testing.T) {"
+    }
+  ],
+  "plugin/electron/POST /electron/transfer-user": [
+    {
+      "label": "POST /electron/transfer-user mints a code for the signed-in browser and answers {url, redirect, electron_authorization_code} with no-store; a signed-out request answers 401, and a missing or empty state and a non-string callbackURL answer 400",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestTransferUser(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/electron": [
+    {
+      "label": "electron.New returns the server plugin that hands a browser sign-in to the desktop app",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSignInHandsCodeToApp(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronSharedOptions": [
+    {
+      "label": "electron.Options holds the shared ClientID, which the app's requests must carry",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronSharedOptions/clientID": [
+    {
+      "label": "A custom ClientID is required in the app's requests, names the redirect cookie, and the default client ID is then refused with INVALID_CLIENT_ID",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronOptions": [
+    {
+      "label": "electron.Options applies the defaults and New refuses an invalid or prefixed redirect cookie name and durations under a second",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronOptions/codeExpiresIn": [
+    {
+      "label": "CodeExpiresIn sets how long a code lasts in the store and how long the transfer cookie keeps the app's request",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronOptions/redirectCookieExpiresIn": [
+    {
+      "label": "RedirectCookieExpiresIn sets the redirect cookie's Max-Age",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronOptions/cookiePrefix": [
+    {
+      "label": "CookiePrefix starts the redirect cookie's name, and a name with __Secure- or __Host- is refused",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "plugin-symbol/electron/ElectronOptions/clientID": [
+    {
+      "label": "ClientID selects the app's requests and ends the redirect cookie's name",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx": [
+    {
+      "label": "A server with the Electron plugin and the app's scheme trusted hands browser sign-ins to the desktop app with a single-use PKCE-bound code; the client halves are JavaScript only",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSignInHandsCodeToApp(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L278": [
+    {
+      "label": "A sign-in carrying the app's request answers with a code the app exchanges for its own session",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSignInHandsCodeToApp(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L280": [
+    {
+      "label": "Sign-ins in the browser, social through the proxy route and later-finishing ones through the transfer cookie, hand a code to the app; a signed-in browser uses transfer-user",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestSocialSignIn(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L555": [
+    {
+      "label": "The server plugin's options take effect; the client options are JavaScript only",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L557": [
+    {
+      "label": "The server plugin's ClientID, lifetimes and cookie prefix take effect",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L559": [
+    {
+      "label": "codeExpiresIn sets the code's and the transfer cookie's lifetime",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L571": [
+    {
+      "label": "redirectCookieExpiresIn sets the redirect cookie's lifetime",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L583": [
+    {
+      "label": "cookiePrefix starts the redirect cookie's name",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/integrations/electron.mdx#L593": [
+    {
+      "label": "clientID is required in the app's requests and names the redirect cookie",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
   ]
 }

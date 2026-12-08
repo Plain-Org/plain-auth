@@ -66,8 +66,8 @@ type VerificationRecord struct {
 	// "trust-device", a passkey challenge's "passkey-registration" or
 	// "passkey-authentication", a wallet nonce's "siwe", a SAML logout
 	// binding's "saml-logout-session" or request's "saml-logout-request", an
-	// SSO domain token's "sso-domain-verification", or an OAuth
-	// authorization code's "authorization-code".
+	// SSO domain token's "sso-domain-verification", an OAuth authorization
+	// code's "authorization-code", or a desktop app's code's "electron".
 	Identifier string
 	// UserID is the record's owner. An OAuth flow has one only when it
 	// links an account to a signed-in user. A one-time token names the user
@@ -81,7 +81,8 @@ type VerificationRecord struct {
 	// names none. An enterprise sign-in's flow names none. A SAML logout
 	// binding names its session's user, while a logout request, bound to a
 	// browser, and an SSO domain token, which proves a domain, name none. An
-	// authorization code names the user who approved it.
+	// authorization code names the user who approved it, and a desktop
+	// app's code the user whose sign-in it hands to the app.
 	UserID    string
 	ExpiresAt time.Time
 }

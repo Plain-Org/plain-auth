@@ -207,7 +207,7 @@ An asterisk matches zero or more hostname characters, including dots. A question
 
 ### Trust app deep links and extensions
 
-A native app or browser extension receives its callbacks on a custom scheme. List it with that scheme. An Expo app also needs the [Expo plugin](expo.md):
+A native app or browser extension receives its callbacks on a custom scheme. List it with that scheme. An Expo app also needs the [Expo plugin](expo.md), and an Electron app the [Electron plugin](electron.md):
 
 | Rule | Admitted URLs |
 | --- | --- |
