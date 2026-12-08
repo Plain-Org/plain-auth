@@ -134,6 +134,11 @@ func (m *ClientManager) SetClientCredentialsScopes(ctx context.Context, headers 
 			return nil, err
 		}
 	}
+	// A discovered client's jwks_uri is checked again, as another runtime
+	// checks the client before an administrator's update.
+	if err := m.opts.checkDiscoveredJWKSURI(ctx, m.auth, c); err != nil {
+		return nil, err
+	}
 	if err := m.store.SetOAuthClientCredentialsScopes(ctx, change); err != nil {
 		return nil, scopeManagementError(err)
 	}

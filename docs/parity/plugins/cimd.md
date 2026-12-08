@@ -104,9 +104,10 @@
   - [x] Draft-02 validation ([test](../../../plugins/cimd/validate_test.go#L128))
     - [x] Require client_id to equal the URL exactly, refuse unsafe client ID URLs with warnings for a root path and a query, and leave client_name and redirect_uris optional outside the MCP profile ([test](../../../plugins/cimd/validate_test.go#L68))
     - [x] Refuse an explicit default port in client_id, a bare-array jwks, keys on unsupported curves and a key whose alg does not match, strip client credentials scopes, and accept a client credentials document without redirect URIs ([test](../../../plugins/cimd/validate_test.go#L128))
-  - [ ] Key set origin
+  - [x] Key set origin ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L295))
     - [x] Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L252))
-    - [x] A jwks_uri on a trusted origin authenticates without the hook, and a cross-origin one is refused unless AllowCrossOriginJWKSURI allows it ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L295))
+    - [x] A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh and each assertion; a refused refresh keeps the row, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L295))
+    - [x] Setting a discovered client's machine scopes asks the cross-origin key hook again; a refusal answers invalid_client_metadata and changes nothing, and a same-origin client asks nothing, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
   - [ ] Persistence and refresh
     - [x] Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L156))
     - [x] A refetched document clears fields it no longer states, applies the defaults again, keeps the server's settings and pairwise subject, advances updatedAt, retires a key it no longer names and leaves the row unchanged when refused, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L242))
@@ -118,8 +119,8 @@
       - [x] Serve the stored client through a transient failure with a warning, refetch at most once a minute, refuse past the bound, and stop after a terminal failure until a success ([test](../../../plugins/cimd/stale_test.go#L41))
       - [x] A fetch limit's refusal is served stale only within five minutes of a transient failure ([test](../../../plugins/cimd/stale_test.go#L117))
       - [x] Classify each fetch answer as transient, terminal or a transport failure ([test](../../../plugins/cimd/fetch_test.go#L42))
-  - [x] Security boundary ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L404))
+  - [x] Security boundary ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L445))
     - [x] Fetch a document within five seconds, at most 5 KB of JSON or application/*+json, refusing redirects and classifying each failure ([test](../../../plugins/cimd/fetch_test.go#L42))
-    - [x] A metadata document over 5 KB, one served as HTML and one behind a redirect never reach the login page while a usable one does, and a jwks_uri key set over 64 KiB, declared or streamed, fails the client assertion while a small one authenticates; timeouts and the other limits are covered by the fetch cases ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L404))
+    - [x] A metadata document over 5 KB, one served as HTML and one behind a redirect never reach the login page while a usable one does, and a jwks_uri key set over 64 KiB, declared or streamed, fails the client assertion while a small one authenticates; timeouts and the other limits are covered by the fetch cases ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L445))
   - [x] Explicit discovery composition ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L68))
     - [x] Install the discovery on the provider through an extension, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L68))

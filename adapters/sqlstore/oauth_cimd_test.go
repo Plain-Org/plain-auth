@@ -319,9 +319,10 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			must(err)
 			const base = "https://issuer.example.test"
 			n := 0
-			introspect := func(hook func(context.Context, string, string) (bool, error), client string) (int, map[string]any) {
+			introspectWith := func(opts cimd.Options, client string) (int, map[string]any) {
 				t.Helper()
-				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: hook})
+				opts.Transport = docs
+				discovery, err := cimd.NewClientDiscovery(opts)
 				must(err)
 				p, err := op.New(op.Options{Scopes: []string{"read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}}})
 				must(err)
@@ -343,6 +344,10 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				var body map[string]any
 				json.Unmarshal(out.Body.Bytes(), &body)
 				return out.Code, body
+			}
+			introspect := func(hook func(context.Context, string, string) (bool, error), client string) (int, map[string]any) {
+				t.Helper()
+				return introspectWith(cimd.Options{AllowCrossOriginJWKSURI: hook}, client)
 			}
 			refused := func(status int, body map[string]any) bool {
 				return status >= 400 && strings.Contains(fmt.Sprint(body), "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin")
@@ -366,13 +371,49 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			if status, body := introspect(hook(true, errors.New("policy down")), cross); !refused(status, body) {
 				t.Fatal("a failing hook let a cross-origin key set through", status, body)
 			}
+			mu.Lock()
+			asked = nil
+			mu.Unlock()
 			if status, body := introspect(hook(true, nil), cross); status != 200 {
 				t.Fatal("an allowed cross-origin key set did not authenticate", status, body)
 			}
+			// The hook is asked at registration and again at the assertion.
 			mu.Lock()
-			if len(asked) == 0 || asked[len(asked)-1] != cross+" https://keyhost.example.test/jwks" {
+			if len(asked) != 2 || asked[1] != cross+" https://keyhost.example.test/jwks" {
 				t.Fatal("the hook saw", asked)
 			}
+			asked = nil
+			mu.Unlock()
+			// A hook that allows the registration and refuses the assertion
+			// keeps the keys unfetched.
+			const late, lateKeys = "https://late.example.test/client.json", "https://keyhost2.example.test/jwks"
+			docs.set(late, `{"client_id":"`+late+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"`+lateKeys+`"}`)
+			docs.set(lateKeys, string(set))
+			answers := 0
+			status, body := introspect(func(context.Context, string, string) (bool, error) { answers++; return answers == 1, nil }, late)
+			if status != 400 || body["error"] != "invalid_client" || body["error_description"] != "client jwks_uri is not trusted" || docs.count(lateKeys) != 0 {
+				t.Fatal("a key set the assertion's check refused was used", status, body, docs.count(lateKeys))
+			}
+			// A refresh the hook now refuses is refused and leaves the row.
+			if status, body := introspect(hook(false, nil), cross); !refused(status, body) {
+				t.Fatal("a refresh the hook refused was accepted", status, body)
+			}
+			var keyURI string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "jwksUri" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&keyURI))
+			if keyURI != "https://keyhost.example.test/jwks" {
+				t.Fatal("a refused refresh changed the stored client", keyURI)
+			}
+			// Key fetches bypass the document URL check and the fetch budget.
+			const own, ownKeys = "https://own.example.test/client.json", "https://own.example.test/jwks"
+			docs.set(own, `{"client_id":"`+own+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"`+ownKeys+`"}`)
+			docs.set(ownKeys, string(set))
+			var checked []string
+			budget := cimd.Options{AllowMetadataURL: func(_ context.Context, u string) (bool, error) { checked = append(checked, u); return u == own, nil },
+				FetchPolicy: cimd.FetchPolicy{MaxFetchesPerMinute: 1, MaxFetchesPerOriginPerMinute: 1, MaxConcurrentFetches: 1, MaxConcurrentFetchesPerOrigin: 1}}
+			if status, body := introspectWith(budget, own); status != 200 || docs.count(ownKeys) != 1 || len(checked) != 1 || checked[0] != own {
+				t.Fatal("a key fetch went through the document checks", status, body, docs.count(ownKeys), checked)
+			}
+			mu.Lock()
 			asked = nil
 			mu.Unlock()
 			if status, body := introspect(hook(false, nil), trusted); status != 200 {

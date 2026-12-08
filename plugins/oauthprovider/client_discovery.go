@@ -105,6 +105,31 @@ func (opts Options) registerMetadataDocument(ctx context.Context, a *auth.Auth, 
 	return ClientRegistrationResult{Client: client, Resources: m.Resources, Created: created}, nil
 }
 
+// checkDiscoveredJWKSURI applies the jwks_uri rule a discovered client
+// registered under: HTTPS on a public host, and an explicitly trusted
+// origin, the client ID's origin, or one its discovery's
+// AllowCrossOriginJWKSURI allows. A client no discovery resolved, or one
+// without a jwks_uri, passes.
+func (opts Options) checkDiscoveredJWKSURI(ctx context.Context, a *auth.Auth, c ClientDetails) error {
+	id := ResolvedDiscovery(ctx, c.ClientID)
+	if id == "" || c.JWKSURI == nil {
+		return nil
+	}
+	uri := *c.JWKSURI
+	if err := publicServerURI("jwks_uri", uri, a); err != nil {
+		return err
+	}
+	if a.ExplicitlyTrustedOrigin(uri) || sameOrigin(c.ClientID, uri) {
+		return nil
+	}
+	for _, d := range opts.discoveries {
+		if d.ID == id && d.allowsJWKSURI(ctx, a, c.ClientID, uri) {
+			return nil
+		}
+	}
+	return jwksURIOriginProblem()
+}
+
 // allowsJWKSURI asks the discovery's hook about a cross-origin jwks_uri.
 func (d *ClientDiscovery) allowsJWKSURI(ctx context.Context, a *auth.Auth, clientID, jwksURI string) bool {
 	if d.AllowCrossOriginJWKSURI == nil {

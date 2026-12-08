@@ -55421,9 +55421,15 @@
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
     },
     {
-      "label": "A jwks_uri on a trusted origin authenticates without the hook, and a cross-origin one is refused unless AllowCrossOriginJWKSURI allows it",
+      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh and each assertion; a refused refresh keeps the row, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
-      "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {"
+      "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "Setting a discovered client's machine scopes asks the cross-origin key hook again; a refusal answers invalid_client_metadata and changes nothing, and a same-origin client asks nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_discovery_test.go",
+      "marker": "t.Fatal(\"a refused cross-origin client's machine scopes were changed\", err)"
     }
   ],
   "docs/content/docs/plugins/cimd.mdx#L246": [

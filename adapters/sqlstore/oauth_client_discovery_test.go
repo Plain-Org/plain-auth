@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -33,6 +35,16 @@ type stubDiscovery struct {
 	// remote.example.test, through its jwks_uri.
 	keys    string
 	fetches atomic.Int32
+	// cross answers AllowCrossOriginJWKSURI, which records each question.
+	cross   atomic.Bool
+	askedMu sync.Mutex
+	asked   []string
+}
+
+func (d *stubDiscovery) questions() []string {
+	d.askedMu.Lock()
+	defer d.askedMu.Unlock()
+	return slices.Clone(d.asked)
 }
 
 func (d *stubDiscovery) discovery(id string) op.ClientDiscovery {
@@ -54,6 +66,9 @@ func (d *stubDiscovery) discovery(id string) op.ClientDiscovery {
 			if strings.Contains(req.ClientID, "remote.example.test") {
 				raw = `{"client_id":"` + req.ClientID + `","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://remote.example.test/jwks"}`
 			}
+			if strings.Contains(req.ClientID, "cross.example.test") {
+				raw = `{"client_id":"` + req.ClientID + `","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keyhost.example.test/jwks"}`
+			}
 			doc, err := op.ParseClientMetadataDocument([]byte(raw))
 			if err != nil {
 				return nil, err
@@ -64,6 +79,12 @@ func (d *stubDiscovery) discovery(id string) op.ClientDiscovery {
 			}
 			return &result.Client, nil
 		}, Metadata: map[string]any{"client_id_metadata_document_supported": true},
+		AllowCrossOriginJWKSURI: func(_ context.Context, clientID, jwksURI string) (bool, error) {
+			d.askedMu.Lock()
+			d.asked = append(d.asked, clientID+" "+jwksURI)
+			d.askedMu.Unlock()
+			return d.cross.Load(), nil
+		},
 		// The transport serves the keys of the clients' jwks_uri.
 		Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
 			d.fetches.Add(1)
@@ -399,6 +420,34 @@ func TestClientDiscoveryLookups(t *testing.T) {
 			must(json.Unmarshal(stored, &registered))
 			if strings.Join(registered, " ") != "openid offline_access read" {
 				t.Fatal("the manager registered a discovered client with other scopes", registered)
+			}
+			// Setting machine scopes asks the cross-origin key hook again, and
+			// a refusal changes nothing; a same-origin client asks nothing.
+			const cross = "https://cross.example.test/client.json"
+			first.cross.Store(true)
+			if granted, err := manager.SetClientCredentialsScopes(ctx, header, cross, []string{"read"}); err != nil || len(granted) != 1 {
+				t.Fatal("an allowed cross-origin client's machine scopes were not set", granted, err)
+			}
+			if asked := first.questions(); len(asked) == 0 || asked[len(asked)-1] != cross+" https://keyhost.example.test/jwks" {
+				t.Fatal("the hook was not asked about the cross-origin keys", asked)
+			}
+			first.mode.Store("stored")
+			first.cross.Store(false)
+			questions := len(first.questions())
+			var originProblem *auth.OAuthError
+			if _, err := manager.SetClientCredentialsScopes(ctx, header, cross, []string{}); !errors.As(err, &originProblem) || originProblem.Status != 400 || originProblem.Code != "invalid_client_metadata" ||
+				originProblem.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" || len(first.questions()) != questions+1 {
+				t.Fatal("a refused cross-origin client's machine scopes were changed", err)
+			}
+			var kept []byte
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&kept))
+			if !sameJSON(string(kept), `["read"]`) {
+				t.Fatal("a refused update changed the machine scopes", string(kept))
+			}
+			first.mode.Store("")
+			questions = len(first.questions())
+			if _, err := manager.SetClientCredentialsScopes(ctx, header, "https://remote.example.test/same.json", []string{"read"}); err != nil || len(first.questions()) != questions {
+				t.Fatal("a same-origin client's machine scopes asked the hook or failed", err)
 			}
 			// Discovery waits for the caller's checks.
 			calls = first.calls.Load()
