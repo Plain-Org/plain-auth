@@ -145,8 +145,10 @@ export async function compareClientRegistration(t, reference, goFixture) {
               .map((v) => v.resourceId),
             ["urn:billing", "urn:reports"],
           );
-          for (const id of ["urn:missing", "urn:disabled", "urn:outside"]) {
-            await problem({ ...standard, resources: ["urn:billing", id] }, token, 400, "invalid_target");
+          const reasons = { "urn:missing": "does not exist", "urn:disabled": "is disabled", "urn:outside": "is not allowed for client registration" };
+          for (const [id, reason] of Object.entries(reasons)) {
+            const body = await problem({ ...standard, resources: ["urn:billing", id] }, token, 400, "invalid_target");
+            assert.equal(body.error_description, `requested resource ${id} ${reason}`);
           }
           assert.equal(db.prepare("SELECT count(*) AS count FROM oauthClient").get().count, 1);
           return;

@@ -127,11 +127,15 @@ func TestDynamicOAuthRegistration(t *testing.T) {
 			notAllowed.JWKSURI = &badURI
 			_, err = token.RegisterOAuthClient(ctx, notAllowed)
 			expect(err, 400, "invalid_client_metadata")
-			for _, id := range []string{"urn:outside", "urn:disabled", "urn:missing"} {
+			for id, reason := range map[string]string{"urn:outside": "is not allowed for client registration", "urn:disabled": "is disabled", "urn:missing": "does not exist"} {
 				bad := m
 				bad.Resources = []string{"urn:billing", id}
 				_, err = owner.RegisterOAuthClient(ctx, bad)
 				expect(err, 400, "invalid_target")
+				var target *auth.APIError
+				if !errors.As(err, &target) || target.Message != "requested resource "+id+" "+reason {
+					t.Fatal("a refused resource was described as", err)
+				}
 			}
 			// Without registration resources, a registration may name none.
 			unlisted := configured

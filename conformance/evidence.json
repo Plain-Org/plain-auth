@@ -18473,6 +18473,12 @@
       "label": "Link allowed resources in the same transaction as the new dynamic client",
       "test": "adapters/sqlstore/oauth_registration_test.go",
       "marker": "incorrect number of resource links"
+    },
+    {
+      "label": "A registration naming a resource outside the allowed list, a disabled one or a missing one answers 400 invalid_target with a description naming the resource and the reason, on both runtimes",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "assert.equal(body.error_description, `requested resource ${id} ${reason}`);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L183": [
