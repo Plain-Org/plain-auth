@@ -186,7 +186,9 @@ func (a *Auth) SignJWT(ctx context.Context, subject string, settings JWTSignOpti
 
 // VerifyJWT verifies a compact assertion using the configured algorithms and
 // published keys. The caller receives claims only after signature, identity,
-// audience, expiry and activation checks have succeeded.
+// audience, expiry and activation checks have succeeded. A key past the
+// grace period verifies nothing, where another runtime accepts any stored
+// key with the token's ID (safety).
 func (a *Auth) VerifyJWT(ctx context.Context, token string, settings JWTVerifyOptions) (map[string]any, error) {
 	now := a.now().UTC()
 	var claims jwt.Claims

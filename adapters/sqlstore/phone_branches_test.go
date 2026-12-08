@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/plugins/phonenumber"
@@ -143,6 +144,26 @@ func TestPhoneResetAndSignInBranches(t *testing.T) {
 			if got := h.post("/sign-in/phone-number", map[string]any{"phoneNumber": number, "password": "a brand new password"}); got.Status != 200 || len(got.Cookies) == 0 {
 				t.Fatal("the reset password did not sign in", got)
 			}
+			// A reset code whose wrong guesses are spent refuses even the
+			// right code; an expired one is refused as expired.
+			if got := h.post("/phone-number/request-password-reset", map[string]any{"phoneNumber": number}); got.Status != 200 {
+				t.Fatal("request-password-reset answered", got)
+			}
+			spent := h.sms().Code
+			for range 3 {
+				expectPhone(t, "a wrong reset code", h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": "wrong", "newPassword": "another new password"}), 400, "INVALID_OTP", "Invalid OTP")
+			}
+			expectPhone(t, "the right reset code after the wrong guesses", h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": spent, "newPassword": "another new password"}), 403, "TOO_MANY_ATTEMPTS", "Too many attempts")
+			if sql, ok := store.(*Store); ok {
+				if got := h.post("/phone-number/request-password-reset", map[string]any{"phoneNumber": number}); got.Status != 200 {
+					t.Fatal("request-password-reset answered", got)
+				}
+				late := h.sms().Code
+				if _, err := sql.db.ExecContext(ctx, sql.bind(`UPDATE "verification" SET "expiresAt"=? WHERE "identifier"=?`), sql.date(time.Now().Add(-time.Minute)), "phone-number-reset-"+number); err != nil {
+					t.Fatal(err)
+				}
+				expectPhone(t, "an expired reset code", h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": late, "newPassword": "another new password"}), 400, "OTP_EXPIRED", "OTP expired")
+			}
 
 			// An imported number that was never verified cannot reset the
 			// account's password, which keeps working.
@@ -174,8 +195,8 @@ func TestPhoneResetAndSignInBranches(t *testing.T) {
 			freshCode := plain.sms().Code
 			expectPhone(t, "verify without sign-up on verification", plain.post("/phone-number/verify", map[string]any{"phoneNumber": fresh, "code": freshCode}), 500, "FAILED_TO_UPDATE_USER", "Failed to update user")
 			expectPhone(t, "the spent code", plain.post("/phone-number/verify", map[string]any{"phoneNumber": fresh, "code": freshCode}), 400, "OTP_NOT_FOUND", "OTP not found")
-			if _, err := store.(auth.AccountStore).FindAccountUser(ctx, fresh[1:]+"@phone.test"); !errors.Is(err, auth.ErrNotFound) {
-				t.Fatal("verify without sign-up created an account", err)
+			if _, _, err := store.(auth.PhoneAccountStore).PhoneCredential(ctx, fresh); !errors.Is(err, auth.ErrNotFound) {
+				t.Fatal("verify without sign-up created an account for the number", err)
 			}
 		})
 	}

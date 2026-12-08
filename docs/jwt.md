@@ -36,7 +36,7 @@ Configure the receiving service with the auth server's public JWKS address, expe
 | `Issuer`, `Audience` | Each defaults to the configured auth origin. Give each receiving service the expected values. |
 | `Expiration` | Defaults to fifteen minutes. |
 | `RotationInterval` | Positive duration schedules key rotation. A token request after the signing key's expiry generates a replacement under a database lock. The default key has no scheduled expiry. Each new key expires one interval after its creation. |
-| `GracePeriod` | An expired signing key remains published for thirty days by default. Set a duration pointer to change that window. |
+| `GracePeriod` | An expired signing key remains published for thirty days by default. Set a duration pointer to change that window. `VerifyJWT` accepts tokens only from keys inside that window, where another runtime's `verifyJWT` accepts any stored key with the token's ID (safety: a retired key stops vouching for tokens once it leaves the published set). |
 | `JWKSPath` | Sets the public verification endpoint relative to the auth mount. Defaults to `/jwks`. |
 | `DefinePayload` | Receives the authenticated session. The default payload includes the public user profile. A callback can select individual application claims. The server supplies the subject, issuer, audience and timestamps. |
 | `Subject` | Returns the `sub` claim of the session tokens from `/token` and the `Set-Auth-Jwt` header, for example the user's email. Defaults to the user ID. An empty subject is refused, where another runtime signs a token with an empty `sub`. [Subject test](../adapters/sqlstore/jwt_test.go) |

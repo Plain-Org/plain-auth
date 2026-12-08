@@ -91,21 +91,24 @@ func TestAPIKeyPermissionsAndUpdatedAt(t *testing.T) {
 			// The server replaces the map; the browser cannot.
 			narrow, err := keys.Create(ctx, uid, ak.CreateInput{Policy: ak.Policy{Permissions: ak.Permissions{"files": {"read"}}}})
 			must(err)
-			wider := ak.Permissions{"files": {"read", "write", "delete"}, "users": {"read", "write"}}
-			if valid(narrow.Secret, ak.Permissions{"files": {"delete"}, "users": {"write"}}) {
-				t.Fatal("the narrow key already held the wider grants")
+			replacement := ak.Permissions{"users": {"read", "write"}, "projects": {"delete"}}
+			if valid(narrow.Secret, ak.Permissions{"users": {"write"}}) {
+				t.Fatal("the narrow key already held the new grants")
 			}
-			updated, err := keys.Update(ctx, uid, narrow.ID, ak.UpdateInput{Policy: ak.Policy{Permissions: wider}})
+			updated, err := keys.Update(ctx, uid, narrow.ID, ak.UpdateInput{Policy: ak.Policy{Permissions: replacement}})
 			must(err)
-			if k, err := keys.Get(ctx, uid, narrow.ID); err != nil || !same(updated.Permissions, wider) || !same(k.Permissions, wider) {
+			if k, err := keys.Get(ctx, uid, narrow.ID); err != nil || !same(updated.Permissions, replacement) || !same(k.Permissions, replacement) || !same(stored(narrow.ID), replacement) {
 				t.Fatal("the server update did not replace the permissions:", updated.Permissions, err)
 			}
-			if !valid(narrow.Secret, ak.Permissions{"files": {"delete"}, "users": {"write"}}) {
+			if !valid(narrow.Secret, ak.Permissions{"users": {"write"}, "projects": {"delete"}}) {
 				t.Fatal("the replaced permissions did not verify")
+			}
+			if valid(narrow.Secret, ak.Permissions{"files": {"read"}}) {
+				t.Fatal("a grant missing from the new map survived the update")
 			}
 			err = member.Do(ctx, http.MethodPost, "/api-key/update", map[string]any{"keyId": narrow.ID, "permissions": map[string][]string{"admin": {"all"}}}, nil)
 			var api *plainauth.APIError
-			if !errors.As(err, &api) || api.Status != 400 || api.Code != "SERVER_ONLY_PROPERTY" || !same(stored(narrow.ID), wider) {
+			if !errors.As(err, &api) || api.Status != 400 || api.Code != "SERVER_ONLY_PROPERTY" || !same(stored(narrow.ID), replacement) {
 				t.Fatal("the browser update of permissions answered", err)
 			}
 

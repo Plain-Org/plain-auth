@@ -122,6 +122,9 @@ func NewPhoneNumber(o PhoneNumberOptions) (Plugin, error) {
 	if o.ExpiresIn == 0 {
 		o.ExpiresIn = 5 * time.Minute
 	}
+	// A code length must be 1 to 128 digits, where another runtime accepts
+	// any length (safety: a code of any other length cannot be checked or
+	// sent sensibly).
 	if o.OTPLength < 1 || o.OTPLength > 128 || attempts < 0 || o.ExpiresIn <= 0 {
 		return Plugin{}, errors.New("phone-number: invalid OTP length, lifetime or attempts")
 	}

@@ -502,6 +502,8 @@ func (p *factorRequest) verify(state FactorState) (FactorChange, error) {
 		return ch, &APIError{429, "ACCOUNT_TEMPORARILY_LOCKED", "Too many failed verification attempts. Your account is temporarily locked. Please try again later."}
 	}
 	record := *state.Record
+	// A stored lock is cleared once any proof gets here, even with the
+	// lockout disabled, where another runtime leaves it untouched.
 	if record.LockedUntil != nil {
 		record.Failures = 0
 		record.LockedUntil = nil
@@ -583,8 +585,10 @@ func (p *factorRequest) verify(state FactorState) (FactorChange, error) {
 		}
 	}
 	if !valid {
-		// With the lockout disabled the failure counter stays as it is, as
-		// in another runtime.
+		// With the lockout disabled a failed proof adds nothing to the
+		// count, as in another runtime. A successful proof still resets the
+		// count and any proof clears a stored lock, where another runtime
+		// leaves both untouched.
 		if lockout := p.auth.factorOptions.Lockout; !lockout.Disabled {
 			record.Failures++
 			if record.Failures >= lockout.MaxFailedAttempts {
@@ -751,6 +755,8 @@ func (p *factorRequest) manage(state FactorState) (FactorChange, error) {
 		if state.Enabled && !o.SkipVerificationOnEnable && (state.Record == nil || state.Record.Secret == "" || state.Record.hasPendingAuthenticator()) {
 			ch.SaveRecord.Secret = pendingAuthenticatorPrefix + encrypted
 		}
+		// Enabling at once ends every session of the account and issues a
+		// new one, where another runtime ends only the current session.
 		if o.SkipVerificationOnEnable {
 			enabled := true
 			ch.Enabled = &enabled

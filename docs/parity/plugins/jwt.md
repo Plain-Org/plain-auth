@@ -195,7 +195,7 @@
         - [x] Leave keys without an expiry when no rotation interval is set ([test](../../../adapters/sqlstore/jwt_test.go#L210))
       - [x] `gracePeriod` ([test](../../../adapters/sqlstore/jwt_test.go#L1001))
         - [x] Keep an expired key published within the default 30-day grace period, and drop it once that period has passed ([test](../../../adapters/sqlstore/jwt_test.go#L178))
-        - [x] With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail; the default thirty days is covered by its own case ([test](../../../adapters/sqlstore/jwt_test.go#L1001))
+        - [x] With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail (deviation: another runtime's verifyJWT still accepts any stored key); the default thirty days is covered by its own case ([test](../../../adapters/sqlstore/jwt_test.go#L1001))
     - [ ] Modify JWT payload
       - [x] Put the user's email in the default payload, and use only a host payload function's claims when one is configured ([test](../../../adapters/sqlstore/jwt_test.go#L219))
     - [x] Modify Issuer, Audience, Subject or Expiration time ([test](../../../adapters/sqlstore/jwt_test.go#L791))

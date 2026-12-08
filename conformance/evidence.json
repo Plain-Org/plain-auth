@@ -5250,7 +5250,7 @@
       "marker": "hashed resend failed to rotate"
     },
     {
-      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "label": "A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
       "complete": true
@@ -10985,7 +10985,7 @@
       "marker": "t.Fatal(\"six concurrent verifications signed up\", signedUp, \"times with\", spends, \"spends\")"
     },
     {
-      "label": "Without sign-up on verification, a new number's code is spent, the route answers 500 FAILED_TO_UPDATE_USER without a cookie, and no account is created; the other branches are covered by the phone account cases",
+      "label": "Without sign-up on verification, a new number's code is spent, the route answers 500 FAILED_TO_UPDATE_USER without a cookie, and no account holds the number; the other branches are covered by the phone account cases",
       "test": "adapters/sqlstore/phone_branches_test.go",
       "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
       "complete": true
@@ -11021,7 +11021,7 @@
       "marker": "phoneError(t, browser.ResetPhonePassword(ctx, number, code, \"correct-phrase-129\"), 400, \"OTP_NOT_FOUND\")"
     },
     {
-      "label": "An unverified number's code answers 400 PHONE_NUMBER_PENDING_VERIFICATION and leaves the password, a code for a number no account holds answers 400 UNEXPECTED_ERROR, and a too short or too long new password answers before the code is judged, leaving it unspent for the reset that follows; wrong and spent codes are covered by their own cases",
+      "label": "An unverified number's code answers 400 PHONE_NUMBER_PENDING_VERIFICATION and leaves the password, a code for a number no account holds answers 400 UNEXPECTED_ERROR, a too short or too long new password answers before the code is judged and leaves it unspent, a code whose wrong guesses are spent answers 403 TOO_MANY_ATTEMPTS, and an expired one 400 OTP_EXPIRED on the SQL stores; wrong and spent codes are covered by their own cases",
       "test": "adapters/sqlstore/phone_branches_test.go",
       "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {",
       "complete": true
@@ -39260,7 +39260,7 @@
       "marker": "h.call(\"/sign-in/email-otp\", signInBody(\"stale@example.test\", \"stale-code\"), \"\", 400, \"OTP_EXPIRED\")"
     },
     {
-      "label": "Each email OTP error answers with its status, code and message on sign-in, check-verification-otp, verify-email and reset-password: a wrong code 400 INVALID_OTP \"Invalid OTP\", the right code after the attempt budget 403 TOO_MANY_ATTEMPTS \"Too many attempts\", an expired code 400 OTP_EXPIRED \"OTP expired\", on memory, SQLite, PostgreSQL and MySQL",
+      "label": "Each email OTP error answers with its status, code and message on sign-in, check-verification-otp, verify-email and reset-password: a wrong code 400 INVALID_OTP \"Invalid OTP\" and the right code after the attempt budget 403 TOO_MANY_ATTEMPTS \"Too many attempts\" on memory, SQLite, PostgreSQL and MySQL, and an expired code 400 OTP_EXPIRED \"OTP expired\" on the SQL stores",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {",
       "complete": true
@@ -39422,7 +39422,7 @@
       "marker": "// A reuse resend stores the code again under a new ID, keeping its attempts."
     },
     {
-      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "label": "A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
       "complete": true
@@ -40369,7 +40369,7 @@
       "marker": "delivery.OTP != firstCode || strings.Contains(state, firstCode)"
     },
     {
-      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "label": "A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
       "complete": true
@@ -40387,7 +40387,7 @@
       "marker": "if prior == delivery.OTP {"
     },
     {
-      "label": "A reuse resend mails the same code and extends its expiry to a full lifetime; once its wrong guesses are spent, or it has expired, a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; the rotate default is covered by its own case",
+      "label": "A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPReuseResends(t *testing.T) {",
       "complete": true
@@ -40445,7 +40445,7 @@
       "marker": "assert.match(m.code ?? m.Code, /^[0-9]{6}$/);"
     },
     {
-      "label": "OTPLength 8 sends eight-digit verification and reset codes that verify and reset, zero keeps six digits, and -1 and 129 are refused",
+      "label": "OTPLength 8 sends eight-digit verification and reset codes that verify and reset, and zero keeps six digits (deviation: New refuses a length below 1 or above 128, where another runtime accepts any)",
       "test": "adapters/sqlstore/phone_branches_test.go",
       "marker": "func TestPhoneOTPLength(t *testing.T) {",
       "complete": true
@@ -43110,7 +43110,7 @@
       "marker": "expired key remained published"
     },
     {
-      "label": "With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail; the default thirty days is covered by its own case",
+      "label": "With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail (deviation: another runtime's verifyJWT still accepts any stored key); the default thirty days is covered by its own case",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "a key past the grace period was kept:",
       "complete": true
