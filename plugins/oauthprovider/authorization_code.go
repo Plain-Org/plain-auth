@@ -485,8 +485,13 @@ func (code storedAuthorizationCode) scopesForExchange(client AuthorizationCodeCl
 			return nil, registrationProblem(400, "invalid_scope", "client does not allow scope "+scope)
 		}
 	}
-	if verifier == "" && (client.PKCERequirement(scopes, q.Nonce) != "" || q.Challenge != "" || q.ChallengeMethod != "") {
-		return nil, registrationProblem(400, "invalid_request", "code_verifier is required")
+	// A missing verifier is described as another runtime describes it: a
+	// client that must use PKCE first, then a code issued with a challenge.
+	if verifier == "" && client.PKCERequirement(scopes, q.Nonce) != "" {
+		return nil, registrationProblem(400, "invalid_request", "PKCE is required for this client")
+	}
+	if verifier == "" && (q.Challenge != "" || q.ChallengeMethod != "") {
+		return nil, registrationProblem(400, "invalid_request", "code_verifier required because PKCE was used in authorization")
 	}
 	if verifier != "" {
 		if q.Challenge == "" {

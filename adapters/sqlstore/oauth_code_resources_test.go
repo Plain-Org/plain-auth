@@ -1,9 +1,11 @@
 package sqlstore
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/sha512"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -47,8 +49,8 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','browser',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
 			secret := "code-resource-secret"
 			secretDigest := sha256.Sum256([]byte(secret))
-			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes") VALUES ('app','app',?,'client_secret_post','[]',?,?)`,
-				base64.RawURLEncoding.EncodeToString(secretDigest[:]), `["openid","reports","billing","offline_access"]`, `["authorization_code","refresh_token"]`)
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","grantTypes","clientCredentialsScopes") VALUES ('app','app',?,'client_secret_post','[]',?,?,?)`,
+				base64.RawURLEncoding.EncodeToString(secretDigest[:]), `["openid","reports","billing","offline_access"]`, `["authorization_code","refresh_token","client_credentials"]`, `["reports"]`)
 			for _, r := range []struct {
 				id              string
 				allowed         any
@@ -328,12 +330,212 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			if status != 200 || len(strings.Split(body["access_token"].(string), ".")) != 3 || !introspect(body["access_token"].(string)) {
 				t.Fatal("a signed refresh did not give an active at+jwt", status, body)
 			}
+			// Revoking a refresh token marks it revoked and deletes the opaque
+			// access tokens issued from it, while a signed one stays active.
+			var refreshID string
+			refreshDigest := sha256.Sum256([]byte(body["refresh_token"].(string)))
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "id" FROM "oauthRefreshToken" WHERE "token"=?`), base64.RawURLEncoding.EncodeToString(refreshDigest[:])).Scan(&refreshID))
+			linkedDigest := sha256.Sum256([]byte("linked-opaque-token"))
+			write(`INSERT INTO "oauthAccessToken" ("id","token","clientId","sessionId","userId","refreshId","scopes","createdAt","expiresAt") VALUES ('linked-opaque',?,'app','sid','owner',?,?,?,?)`,
+				base64.RawURLEncoding.EncodeToString(linkedDigest[:]), refreshID, `["reports"]`, s.date(now), s.date(now.Add(time.Hour)))
+			if !introspect("linked-opaque-token") {
+				t.Fatal("the linked opaque token was not active before the revocation")
+			}
 			revokeForm := url.Values{"token": {body["refresh_token"].(string)}, "client_id": {"app"}, "client_secret": {secret}}
 			revokeReq := httptest.NewRequest("POST", origin+"/api/auth/oauth2/revoke", strings.NewReader(revokeForm.Encode()))
 			revokeReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			if status, reply := call(revokeReq); status != 200 || !introspect(body["access_token"].(string)) {
 				t.Fatal("revoking the refresh token deactivated its signed access token", status, reply)
 			}
+			var revokedAt sql.NullTime
+			var linked int
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "revoked" FROM "oauthRefreshToken" WHERE "id"=?`), refreshID).Scan(&revokedAt))
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthAccessToken" WHERE "id"='linked-opaque'`)).Scan(&linked))
+			if !revokedAt.Valid || linked != 0 || introspect("linked-opaque-token") {
+				t.Fatal("revoking the refresh token did not mark it and delete its opaque access tokens", revokedAt, linked)
+			}
+			// Without a named or bound resource the access token is opaque and
+			// stored, with no audience, for a code and for client credentials;
+			// one resource gives an at+jwt whose aud is that identifier.
+			post := func(path string, form url.Values, basic bool) (int, map[string]any) {
+				t.Helper()
+				if basic {
+					form.Del("client_secret")
+				}
+				req := httptest.NewRequest("POST", origin+"/api/auth"+path, strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				if basic {
+					req.SetBasicAuth("app", secret)
+				}
+				return call(req)
+			}
+			inspect := func(token string) map[string]any {
+				t.Helper()
+				_, reply := post("/oauth2/introspect", url.Values{"token": {token}, "client_id": {"app"}, "client_secret": {secret}}, false)
+				return reply
+			}
+			status, body = exchange(code("reports", map[string]any{"resource": []string{}}))
+			if bare := body["access_token"].(string); status != 200 || strings.Count(bare, ".") == 2 || stored("oauthAccessToken", "scopes", bare) == "" || inspect(bare)["active"] != true || inspect(bare)["aud"] != nil {
+				t.Fatal("a code without a resource did not get an opaque token without an audience", status, body)
+			}
+			machine := url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}}
+			status, body = post("/oauth2/token", machine, false)
+			if bare := body["access_token"].(string); status != 200 || strings.Count(bare, ".") == 2 || inspect(bare)["aud"] != nil {
+				t.Fatal("client credentials without a resource did not get an opaque token", status, body)
+			}
+			machine.Set("resource", "urn:audit")
+			status, body = post("/oauth2/token", machine, false)
+			if status != 200 {
+				t.Fatal("client credentials for a resource failed", status, body)
+			}
+			audited, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:audit"})
+			if err != nil || audited["aud"] != "urn:audit" {
+				t.Fatal("client credentials for one resource did not get an at+jwt for it", err, audited)
+			}
+			// The secret is accepted only the way the client registered it.
+			basicCode := code("reports", map[string]any{"resource": []string{"urn:reports"}})
+			if status, reply := post("/oauth2/token", url.Values{"grant_type": {"authorization_code"}, "client_id": {"app"}, "code": {basicCode}, "code_verifier": {verifier}}, true); status != 401 || reply["error"] != "invalid_client" {
+				t.Fatal("a client_secret_post client authenticated with Basic", status, reply)
+			}
+			if status, reply := exchange(basicCode); status != 200 {
+				t.Fatal("a refused authentication spent the code", status, reply)
+			}
+			// A host without the jwt plugin issues opaque tokens for a resource.
+			plain, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}})
+			must(err)
+			signed := h
+			h, err = auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, Plugins: []auth.Plugin{plain}, RateLimit: new(bool)})
+			must(err)
+			status, body = exchange(code("reports", map[string]any{"resource": []string{"urn:reports"}}))
+			if status != 200 || strings.Count(body["access_token"].(string), ".") == 2 || !sameJSON(stored("oauthAccessToken", "resources", body["access_token"].(string)), `["urn:reports"]`) {
+				t.Fatal("a host without the jwt plugin signed a resource token", status, body)
+			}
+			h = signed
+			// Authorization refuses a resource the client is not linked to,
+			// until the resource manager links it.
+			const redirect = "https://app.example.test/cb"
+			write(`UPDATE "oauthClient" SET "redirectUris"=? WHERE "clientId"='app'`, `["`+redirect+`"]`)
+			authorizeLoose := func() *url.URL {
+				t.Helper()
+				q := url.Values{"client_id": {"app"}, "response_type": {"code"}, "redirect_uri": {redirect}, "scope": {"reports"}, "state": {"s"},
+					"resource": {"urn:loose"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
+				req := httptest.NewRequest("GET", origin+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
+				req.AddCookie(h.SessionCookie("browser", true))
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				u, err := url.Parse(out.Header().Get("Location"))
+				must(err)
+				return u
+			}
+			if u := authorizeLoose(); u.Host != "app.example.test" || u.Query().Get("error") != "invalid_target" || u.Query().Get("state") != "s" || u.Query().Get("iss") != h.OAuthIssuer() {
+				t.Fatal("authorization accepted an unlinked resource", u)
+			}
+			resources, err := op.NewResourceManager(h, s, op.ResourceManagerOptions{})
+			must(err)
+			_, err = resources.Link(ctx, http.Header{"Cookie": {h.SessionCookie("browser", true).String()}}, "urn:loose", "app")
+			must(err)
+			// The request now passes the resource check and asks for consent.
+			if u := authorizeLoose(); u.Query().Get("error") != "consent_required" {
+				t.Fatal("a linked resource was refused at authorization", u)
+			}
+			write(`DELETE FROM "oauthClientResource" WHERE "resourceId"='urn:loose'`)
+			write(`UPDATE "oauthClient" SET "redirectUris"=? WHERE "clientId"='app'`, `[]`)
+			// Scopes narrow to what every requested resource allows; one
+			// without allowedScopes does not restrict.
+			for _, pair := range [][]string{{"urn:reports", "urn:narrow"}, {"urn:audit", "urn:narrow"}} {
+				if status, body := exchange(code("reports offline_access", map[string]any{"resource": pair})); status != 200 || body["scope"] != "reports" {
+					t.Fatal("the scopes were not the resources' intersection", pair, status, body)
+				}
+			}
+			// Resources that pin different signing algorithms cannot share a token.
+			write(`UPDATE "oauthResource" SET "signingAlgorithm"='RS256' WHERE "id"='urn:reports'`)
+			write(`UPDATE "oauthResource" SET "signingAlgorithm"='EdDSA' WHERE "id"='urn:audit'`)
+			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 400 || body["error"] != "invalid_request" ||
+				body["error_description"] != "requested resources require conflicting signing algorithms" {
+				t.Fatal("conflicting signing algorithms were accepted", status, body)
+			}
+			write(`UPDATE "oauthResource" SET "signingAlgorithm"=NULL WHERE "id" IN ('urn:reports','urn:audit')`)
+			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 200 {
+				t.Fatal("resources without conflicting pins were refused", status, body)
+			}
+			// A deleted resource's opaque tokens become inactive, while a signed
+			// token still verifies by the key set and introspects inactive.
+			signedStatus, signedBody := exchange(code("reports", map[string]any{"resource": []string{"urn:audit"}}))
+			h = newHost(true)
+			opaqueStatus, opaqueBody := exchange(code("reports", map[string]any{"resource": []string{"urn:audit"}}))
+			h = signed
+			if signedStatus != 200 || opaqueStatus != 200 {
+				t.Fatal("the urn:audit tokens were not issued", signedBody, opaqueBody)
+			}
+			write(`DELETE FROM "oauthClientResource" WHERE "resourceId"='urn:audit'`)
+			write(`DELETE FROM "oauthResource" WHERE "id"='urn:audit'`)
+			if inspect(opaqueBody["access_token"].(string))["active"] != false || inspect(signedBody["access_token"].(string))["active"] != false {
+				t.Fatal("a deleted resource's tokens stayed active at introspection")
+			}
+			if _, err := h.VerifyJWT(ctx, signedBody["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:audit"}); err != nil {
+				t.Fatal("a deleted resource's signed token no longer verified by the key set", err)
+			}
+			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('urn:audit','urn:audit','urn:audit')`)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link-urn:audit','urn:audit','app')`)
+			// A resource's customClaims reach every token for it, above the
+			// host's claims and below the issuer's; an edit shows on an opaque
+			// token at introspection while a signed one keeps its value.
+			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"reports","sub":"forged","client_id":"forged","scope":"forged"}`)
+			claimsHost := func(opaque bool) *auth.Auth {
+				t.Helper()
+				p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}, Tokens: op.TokenOptions{OpaqueResourceTokens: opaque,
+					CustomAccessTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
+						return map[string]any{"tier": "host", "hostonly": 1}, nil
+					}}})
+				must(err)
+				signing, err := auth.NewJWT(auth.JWTOptions{})
+				must(err)
+				h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, Plugins: []auth.Plugin{p, signing}, RateLimit: new(bool)})
+				must(err)
+				return h
+			}
+			type minted struct {
+				opaque      bool
+				token, kind string
+			}
+			var tokens []minted
+			for _, opaque := range []bool{true, false} {
+				h = claimsHost(opaque)
+				status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports"}}))
+				machineStatus, machineBody := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}, "resource": {"urn:reports"}}, false)
+				if status != 200 || machineStatus != 200 {
+					t.Fatal("the claim tokens were not issued", body, machineBody)
+				}
+				tokens = append(tokens, minted{opaque, body["access_token"].(string), "code"}, minted{opaque, machineBody["access_token"].(string), "client_credentials"})
+			}
+			claimsOf := func(m minted) map[string]any {
+				t.Helper()
+				h = claimsHost(m.opaque)
+				if m.opaque {
+					return inspect(m.token)
+				}
+				claims, err := h.VerifyJWT(ctx, m.token, auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:reports"})
+				must(err)
+				return claims
+			}
+			for _, m := range tokens {
+				c := claimsOf(m)
+				if c["tier"] != "reports" || c["hostonly"] != float64(1) || c["sub"] == "forged" || c["client_id"] != "app" || c["scope"] != "reports" {
+					t.Fatal("the resource's claims were not merged above the host's and below the issuer's", m.kind, m.opaque, c)
+				}
+			}
+			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"edited"}`)
+			for _, m := range tokens {
+				want := "reports"
+				if m.opaque {
+					want = "edited"
+				}
+				if c := claimsOf(m); c["tier"] != want {
+					t.Fatal("an edited claim did not show as expected", m.kind, m.opaque, c["tier"])
+				}
+			}
+			write(`UPDATE "oauthResource" SET "customClaims"=NULL WHERE "id"='urn:reports'`)
+			h = signed
 			// A pairwise client's signed access token keeps the account ID as
 			// sub, so resource servers can find the user; its ID token
 			// carries the pairwise subject.

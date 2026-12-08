@@ -17966,6 +17966,12 @@
       "label": "Add the targeted resources' custom claims to signed and opaque machine tokens in another runtime's order, show edited claims only for opaque tokens, and keep reserved protocol claims the issuer's, on both runtimes",
       "test": "conformance/oauth-resource-machine-tokens.mjs",
       "marker": "assert.equal((await inspect(reverse.access_token)).tier, \"reports\");"
+    },
+    {
+      "label": "A resource's customClaims reach code and client-credentials tokens, opaque and signed, above the host's claims, with reserved claims kept as the issuer's; an edit shows on opaque tokens at introspection while signed ones keep their value, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "t.Fatal(\"the resource's claims were not merged above the host's and below the issuer's\", m.kind, m.opaque, c)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L74/`dpopBoundAccessTokensRequired`": [
@@ -19168,6 +19174,11 @@
       "label": "A failed verification delete after hook removes the tokens the exchange stored",
       "test": "adapters/sqlstore/oauth_code_hooks_test.go",
       "marker": "// A failed delete after hook removes the tokens the exchange stored."
+    },
+    {
+      "label": "The code exchange describes a missing or repeated code, a missing verifier for a client that must use PKCE or for a code issued with a challenge, and a verifier for a code issued without one, as another runtime does, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_authorization_code_test.go",
+      "marker": "\"code_verifier provided but PKCE was not used in authorization\")"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L321/`POST /oauth2/token`": [
@@ -20357,6 +20368,12 @@
       "label": "Sign an unstored at+jwt for the code's resource and, with openid, UserInfo, take the code's or the refresh family's resources when the request names none, and keep the signed token active after a refresh, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"a signed refresh did not give an active at+jwt\", status, body)"
+    },
+    {
+      "label": "The token endpoint gives an at+jwt for a named resource, with UserInfo in aud under openid, an opaque stored token without an audience when no resource is named or bound for a code or client credentials, opaque tokens on a host without the jwt plugin, and refuses a secret sent the way the client did not register it without spending the code, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "t.Fatal(\"a code without a resource did not get an opaque token without an audience\", status, body)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L20/PKCE": [
@@ -20550,6 +20567,11 @@
       "label": "Accept resource indicators checked against the registry and a dpop_jkt at authorize, carried into the code, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_browser_resources_test.go",
       "marker": "func TestBrowserAuthorizationResources("
+    },
+    {
+      "label": "An unknown, disabled or code-less client and a repeated redirect_uri go to the error page with their descriptions and store nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_browser_authorization_test.go",
+      "marker": "t.Fatal(\"a refused authorization stored a record\")"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L318/`GET / POST /oauth2/authorize`": [
@@ -54035,6 +54057,12 @@
       "label": "Refuse an unlinked resource with invalid_target, conflicting signing pins with invalid_request and a resource allowing none of the requested scopes with invalid_scope, narrow a multi-resource grant to the shared allowed scopes, stop issuing for a disabled resource while its tokens still verify, and report a deleted resource's tokens inactive, on both runtimes",
       "test": "conformance/oauth-resource-machine-tokens.mjs",
       "marker": "await expect(issue([a, b]), 400, \"invalid_target\");"
+    },
+    {
+      "label": "Authorization refuses a resource the client is not linked to until the resource manager links it; scopes narrow to the requested resources' intersection, a resource without allowedScopes not restricting; conflicting signing algorithms are refused; and a deleted resource's tokens are inactive at introspection while a signed one still verifies by the key set, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "t.Fatal(\"conflicting signing algorithms were accepted\", status, body)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L118": [
@@ -54076,6 +54104,12 @@
       "label": "Revoke a refresh token and leave the signed access tokens it issued active, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"revoking the refresh token deactivated its signed access token\", status, reply)"
+    },
+    {
+      "label": "Revoking a refresh token marks it revoked and deletes the opaque access tokens issued from it, while a signed access token it issued stays active, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "t.Fatal(\"revoking the refresh token did not mark it and delete its opaque access tokens\", revokedAt, linked)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthAuthorizationQuery": [

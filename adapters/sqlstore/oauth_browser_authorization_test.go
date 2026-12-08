@@ -183,6 +183,38 @@ func TestBrowserAuthorization(t *testing.T) {
 			// reaches the validator, so it fails the match.
 			check(callWithURI(h1, "app", "https://user@example.test/cb"), "invalid_redirect", true)
 			redirectCheck = nil
+			// An unknown, disabled or code-less client and a repeated
+			// redirect_uri go to the error page with their description, and
+			// nothing is stored.
+			describe := func(out *httptest.ResponseRecorder, code, description string) {
+				t.Helper()
+				check(out, code, true)
+				u, _ := url.Parse(out.Header().Get("Location"))
+				if got := u.Query().Get("error_description"); got != description {
+					t.Fatalf("%s described as %q, want %q", code, got, description)
+				}
+			}
+			stored := func() int {
+				var n int
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "verification"`)).Scan(&n))
+				return n
+			}
+			before := stored()
+			describe(callWithURI(h1, "absent", callback), "invalid_client", "client not found")
+			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "clientId"='other'`, true)
+			describe(call(h1, "other"), "client_disabled", "client is disabled")
+			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "clientId"='other'`, false)
+			write(`UPDATE "oauthClient" SET "grantTypes"=? WHERE "clientId"='other'`, `["client_credentials"]`)
+			describe(call(h1, "other"), "unauthorized_client", "client is not authorized to use the authorization_code grant")
+			write(`UPDATE "oauthClient" SET "grantTypes"=NULL WHERE "clientId"='other'`)
+			repeated := httptest.NewRequest("GET", base+"/api/auth/oauth2/authorize?client_id=other&response_type=code&redirect_uri="+url.QueryEscape(callback)+"&redirect_uri="+url.QueryEscape(callback), nil)
+			repeated.AddCookie(h1.SessionCookie("browser", true))
+			twice := httptest.NewRecorder()
+			h1.ServeHTTP(twice, repeated)
+			describe(twice, "invalid_request", "redirect_uri must not appear more than once")
+			if stored() != before {
+				t.Fatal("a refused authorization stored a record")
+			}
 			// Operator-approved clients still need a browser session and valid PKCE.
 			write(`UPDATE "oauthClient" SET "skipConsent"=? WHERE "clientId"='other'`, true)
 			check(call(h2, "other"), "", false)

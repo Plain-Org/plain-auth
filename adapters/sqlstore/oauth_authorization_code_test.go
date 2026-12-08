@@ -115,9 +115,66 @@ func TestAuthorizationCodeRedemption(t *testing.T) {
 					t.Fatalf("status=%d body=%s", out.Code, out.Body.String())
 				}
 			}
+			describe := func(out *httptest.ResponseRecorder, description string) {
+				t.Helper()
+				var reply struct {
+					Error       string
+					Description string `json:"error_description"`
+				}
+				must(json.Unmarshal(out.Body.Bytes(), &reply))
+				if out.Code != 400 || reply.Error != "invalid_request" || reply.Description != description {
+					t.Fatalf("got %d %s, want invalid_request %q", out.Code, out.Body.String(), description)
+				}
+			}
 			valid := value("u", "sid")
 			seed("fresh", valid, now, until)
-			check(call(first, "fresh", "client", "", ""), 400, "invalid_request")
+			// A public client must send its verifier.
+			describe(call(first, "fresh", "client", "", ""), "Either code_verifier or client_secret is required")
+			// A confidential client that may skip PKCE must still send the
+			// verifier for a code issued with a challenge, and none for one
+			// issued without.
+			const relaxedSecret = "relaxed-client-secret"
+			write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","scopes","requirePKCE") VALUES ('relaxed','relaxed',?,'client_secret_post','[]',?,?)`,
+				hash(relaxedSecret), `["reports"]`, false)
+			relaxedCode := func(raw string, challenge bool) {
+				t.Helper()
+				q := map[string]any{"client_id": "relaxed", "scope": "reports"}
+				if challenge {
+					q["code_challenge"], q["code_challenge_method"] = hash(verifier), "S256"
+				}
+				b, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": "u", "sessionId": "sid", "query": q})
+				must(err)
+				seed(raw, string(b), now, until)
+			}
+			exchange := func(form url.Values) *httptest.ResponseRecorder {
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				first.ServeHTTP(out, req)
+				return out
+			}
+			relaxedCode("with-challenge", true)
+			relaxedCode("without-challenge", false)
+			relaxed := url.Values{"grant_type": {"authorization_code"}, "client_id": {"relaxed"}, "client_secret": {relaxedSecret}}
+			form := func(extra ...string) url.Values {
+				f := url.Values{}
+				for k, v := range relaxed {
+					f[k] = v
+				}
+				for i := 0; i+1 < len(extra); i += 2 {
+					f.Add(extra[i], extra[i+1])
+				}
+				return f
+			}
+			describe(exchange(form()), "code is required")
+			describe(exchange(form("code", "with-challenge", "code", "with-challenge")), "code must not be repeated")
+			describe(exchange(form("code", "with-challenge")), "code_verifier required because PKCE was used in authorization")
+			describe(exchange(form("code", "without-challenge", "code_verifier", verifier)), "code_verifier provided but PKCE was not used in authorization")
+			// A confidential client that must use PKCE cannot redeem with its
+			// secret alone.
+			write(`UPDATE "oauthClient" SET "requirePKCE"=NULL WHERE "id"='relaxed'`)
+			describe(exchange(form("code", "with-challenge")), "PKCE is required for this client")
+			write(`UPDATE "oauthClient" SET "requirePKCE"=? WHERE "id"='relaxed'`, false)
 			check(call(first, "fresh", "other", "", verifier), 400, "invalid_grant")
 			check(call(first, "fresh", "client", "https://example.test/cb", verifier), 400, "invalid_grant")
 			check(call(first, "fresh", "client", "", "wrong"), 400, "invalid_grant")
