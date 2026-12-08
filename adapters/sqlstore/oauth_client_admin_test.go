@@ -33,14 +33,15 @@ func TestAdminClientCreation(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "admin"}, schema.Options{})
 			must(err)
 			t.Cleanup(func() { s.Close() })
-			var denyScopes bool
+			var denyScopes, denyCreate, denyUpdate bool
 			opts := op.Options{Scopes: []string{"openid", "reports"}, Registration: op.RegistrationOptions{DefaultResources: []string{"urn:reports"}},
+				ImmutableClientIDs: []string{"operator-managed"}, PairwiseSecret: strings.Repeat("p", 32),
 				Resources: []op.ResourceDefinition{{Identifier: "urn:reports"}, {Identifier: "urn:billing"}, {Identifier: "urn:extra"}},
 				ClientPrivileges: func(_ context.Context, a op.ClientAccess) (bool, error) {
-					return a.Action != "configure-client-credentials-scopes" || !denyScopes, nil
+					return !(a.Action == "configure-client-credentials-scopes" && denyScopes) && !(a.Action == "create" && denyCreate) && !(a.Action == "update" && denyUpdate), nil
 				}}
 			p, err := op.New(opts)
 			must(err)
@@ -337,6 +338,141 @@ func TestAdminClientCreation(t *testing.T) {
 				t.Fatal("a scopes-only update did not clear the machine scopes", scoped.ClientCredentialsScopes, err)
 			} else if raw, _ := json.Marshal(scoped); strings.Contains(string(raw), `"scope"`) || !strings.Contains(string(raw), `"client_credentials_scopes":[]`) {
 				t.Fatal("a scopes-only response named an empty scope or lost the machine scopes", string(raw))
+			}
+
+			// The administrative routes are server-only: their HTTP paths are
+			// not routes.
+			clientsNow, _ := rows()
+			for _, r := range []struct{ method, path string }{{"POST", "/api/auth/admin/oauth2/create-client"}, {"PATCH", "/api/auth/admin/oauth2/update-client"}} {
+				req := httptest.NewRequest(r.method, origin+r.path, strings.NewReader(`{"client_id":"`+app.ClientID+`","update":{"client_name":"x"},"redirect_uris":["https://app.example.test/cb"]}`))
+				req.Header.Set("Content-Type", "application/json")
+				req.Header.Set("Origin", origin)
+				req.Header.Set("Cookie", headers.Get("Cookie"))
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				if out.Code != 404 {
+					t.Fatal("a server-only route answered over HTTP", r.path, out.Code)
+				}
+			}
+			if c, _ := rows(); c != clientsNow {
+				t.Fatal("an HTTP request created a client")
+			}
+			statusOf := func(err error) (int, string) {
+				var api *auth.APIError
+				if errors.As(err, &api) {
+					return api.Status, api.Code
+				}
+				var oauth *auth.OAuthError
+				if errors.As(err, &oauth) {
+					return oauth.Status, oauth.Code
+				}
+				return 0, ""
+			}
+			storedName := func() string {
+				t.Helper()
+				var n sql.NullString
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "name" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&n))
+				return n.String
+			}
+			// Without a session, as another account, without the update
+			// privilege or from an impersonated session nothing changes.
+			otherClient, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
+			must(err)
+			otherSigned, err := otherClient.SignUpEmail(ctx, client.SignUpRequest{Name: "Other", Email: "other@admin.test", Password: "local admin test password"})
+			must(err)
+			otherHeaders := http.Header{"Cookie": {h.SessionCookie(*otherSigned.Token, true).String()}}
+			named := map[string]any{"client_name": "Stolen"}
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, nil, app.ClientID, op.ClientAdminUpdate{SkipConsent: &yes})
+				return err
+			}()); status != 401 {
+				t.Fatal("an update without a session was not refused", status)
+			}
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, otherHeaders, app.ClientID, op.ClientAdminUpdate{Fields: named})
+				return err
+			}()); status != 401 {
+				t.Fatal("another account updated the client", status)
+			}
+			denyUpdate = true
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{Fields: named})
+				return err
+			}()); status != 401 {
+				t.Fatal("an update without the privilege was not refused", status)
+			}
+			denyUpdate = false
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "impersonatedBy"='someone' WHERE "token"=?`), *signed.Token)
+			must(err)
+			if status, code := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{Fields: named})
+				return err
+			}()); status != 403 || code != "OWNER_SESSION_REQUIRED" {
+				t.Fatal("an impersonated session updated the client", status, code)
+			}
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "impersonatedBy"=NULL WHERE "token"=?`), *signed.Token)
+			must(err)
+			var skipped sql.NullBool
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "skipConsent" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&skipped))
+			if storedName() != "Admin named" || skipped.Bool {
+				t.Fatal("a refused update changed the client", storedName(), skipped)
+			}
+			// Another account may still set machine scopes when both
+			// privileges approve, as another runtime allows.
+			if granted, err := manager.UpdateClient(ctx, otherHeaders, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports"}}); err != nil || !slices.Equal(granted.ClientCredentialsScopes, []string{"reports"}) {
+				t.Fatal("a scopes-only update by an approved account failed", err)
+			}
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthClient" ("id","clientId","redirectUris","tokenEndpointAuthMethod") VALUES ('operator-managed','operator-managed',?,'none')`), `["https://ops.example.test/cb"]`)
+			must(err)
+			var trusted *auth.OAuthError
+			if _, err := manager.UpdateClient(ctx, headers, "operator-managed", op.ClientAdminUpdate{Fields: named}); !errors.As(err, &trusted) || trusted.Status != 400 || trusted.Code != "invalid_client" || trusted.Description != "trusted clients must be updated manually" {
+				t.Fatal("a trusted client was updated", err)
+			}
+			if status, code := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, headers, "absent", op.ClientAdminUpdate{Fields: named})
+				return err
+			}()); status != 404 || code != "not_found" {
+				t.Fatal("an absent client was not reported", status, code)
+			}
+			// Creating needs the create privilege; a client reference owns the
+			// client; the admin-only DPoP and subject settings are taken.
+			denyCreate = true
+			before, _ := rows()
+			if status, _ := statusOf(func() error { _, err := manager.CreateClient(ctx, headers, linked); return err }()); status != 401 {
+				t.Fatal("a creation without the privilege was not refused", status)
+			}
+			if c, _ := rows(); c != before {
+				t.Fatal("a refused creation stored a client")
+			}
+			denyCreate = false
+			var referenceErr error
+			teamOpts := opts
+			teamOpts.ClientReference = func(context.Context, op.RegistrationAccess) (string, error) { return "team", referenceErr }
+			teamManager, err := op.NewClientManager(h, s, teamOpts)
+			must(err)
+			teamClient, err := teamManager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}}})
+			must(err)
+			var teamUser sql.NullString
+			var teamReference string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "userId","referenceId" FROM "oauthClient" WHERE "clientId"=?`), teamClient.ClientID).Scan(&teamUser, &teamReference))
+			if raw, _ := json.Marshal(teamClient); !strings.Contains(string(raw), `"reference_id":"team"`) || strings.Contains(string(raw), `"user_id"`) || teamUser.Valid || teamReference != "team" {
+				t.Fatal("a referenced client was not owned by the team", string(raw), teamUser, teamReference)
+			}
+			referenceErr = errors.New("the directory is unavailable")
+			before, _ = rows()
+			if _, err := teamManager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}}}); err == nil {
+				t.Fatal("a failing client reference created a client")
+			}
+			if c, _ := rows(); c != before {
+				t.Fatal("a failing client reference stored a client")
+			}
+			settled, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, SubjectType: "pairwise", DPoPBoundAccessTokens: &yes}})
+			must(err)
+			var storedBound sql.NullBool
+			var storedSubject sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "dpopBoundAccessTokens","subjectType" FROM "oauthClient" WHERE "clientId"=?`), settled.ClientID).Scan(&storedBound, &storedSubject))
+			if raw, _ := json.Marshal(settled); !strings.Contains(string(raw), `"dpop_bound_access_tokens":true`) || !strings.Contains(string(raw), `"subject_type":"pairwise"`) || !storedBound.Bool || storedSubject.String != "pairwise" {
+				t.Fatal("the admin-only creation settings were not taken", string(raw), storedBound, storedSubject)
 			}
 		})
 	}

@@ -18960,6 +18960,12 @@
       "label": "Reject an ownership or authentication-method change during authorization without overwriting the existing grant",
       "test": "adapters/sqlstore/oauth_client_scopes_test.go",
       "marker": "a rejected grant change modified the stored ceiling"
+    },
+    {
+      "label": "ClientManager.UpdateClient, the Go form of this server-only route, needs the owner's direct session and the update privilege, refuses another account, a trusted client and an absent one, lets an approved account set machine scopes, stores admin settings and metadata, keeps the authentication method, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"an impersonated session updated the client\", status, code)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/adminUpdateOAuthClient": [
@@ -19005,6 +19011,12 @@
       "label": "Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"the administrator update was not stored\", name, meta, skip)"
+    },
+    {
+      "label": "An administrative update needs a session, changes nothing when refused, stores the admin settings and has no HTTP route, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"an update without a session was not refused\", status)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L80/`client_credentials_scopes`": [
@@ -19082,6 +19094,12 @@
       "label": "Keep the administrative client update off the HTTP router and, for a scopes-only change, require a session and the update and machine-scope privileges, reach another owner's client, and refuse trusted, unknown, public and grantless clients and impersonation sessions, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_scopes_test.go",
       "marker": "t.Fatalf(\"server-only operation reachable over HTTP: %d\", result.Code)"
+    },
+    {
+      "label": "The administrative update is a Go call with no HTTP route, needing a session and the update privilege, and a refusal changes nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a refused update changed the client\", storedName(), skipped)",
+      "complete": true
     }
   ],
   "plugin/oauth-provider/POST /oauth2/token": [
@@ -53768,6 +53786,12 @@
       "label": "Store consent skipping, end session and an explicit PKCE choice for a browser client created from server code and link its default resource, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"the administrator settings were not stored\", skip, end, pkce)"
+    },
+    {
+      "label": "Server-side client creation needs the create privilege, stores nothing when refused or when the client reference fails, makes a referenced client the team's, and takes the admin-only DPoP and pairwise settings, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a failing client reference stored a client\")",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthClientAdministrativeResponse": [
@@ -59090,6 +59114,12 @@
       "label": "Create a client through ClientManager.CreateClient, the Go form of this server-only route: refuse a caller without a session or the machine-scope privilege, store trimmed machine scopes and metadata without reserved names, and return them, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"the administrative response lost the machine scopes\", string(raw))"
+    },
+    {
+      "label": "ClientManager.CreateClient, the Go form of this server-only route, needs a session and the create privilege, lets a client reference own the client, takes the admin-only DPoP and pairwise settings, machine scopes with their privilege and linked resources, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"the admin-only creation settings were not taken\", string(raw), storedBound, storedSubject)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/Prompt": [
@@ -59350,6 +59380,12 @@
       "label": "Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, refuse a caller without a session, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "func TestAdminClientCreation("
+    },
+    {
+      "label": "Server-side client creation is a Go call with no HTTP route, needing a session and the create privilege, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a server-only route answered over HTTP\", r.path, out.Code)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L375/`invalid_request`": [
