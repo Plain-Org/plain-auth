@@ -14,6 +14,8 @@ import (
 	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/plugins/emailotp"
+	"github.com/Plain-Org/plain-auth/plugins/magiclink"
 	"github.com/Plain-Org/plain-auth/plugins/twofactor"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
@@ -609,5 +611,62 @@ func TestTwoFactorLockoutOptions(t *testing.T) {
 			t.Fatal(err)
 		}
 		h.request(off, "two-factor/verify-totp", map[string]any{"code": code}, 200, h.challenge(off, free))
+	})
+}
+
+// An enrolled account's password sign-in is challenged, while a magic link
+// and an email code sign it in without a challenge, as their proofs are
+// one-time codes of their own.
+func TestTwoFactorChallengesCredentialSignIns(t *testing.T) {
+	withFactorDatabases(t, twofactor.Options{}, func(h *factorHarness) {
+		t := h.t
+		owner := h.enroll()
+		var mu sync.Mutex
+		var links, codes []string
+		links2, err := magiclink.New(magiclink.Options{Send: func(_ context.Context, m auth.MagicLinkMessage) error {
+			mu.Lock()
+			defer mu.Unlock()
+			links = append(links, m.URL)
+			return nil
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		otp, err := emailotp.New(emailotp.Options{Send: func(_ context.Context, m emailotp.Message) error {
+			mu.Lock()
+			defer mu.Unlock()
+			codes = append(codes, m.OTP)
+			return nil
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := auth.New(auth.Options{Store: h.store, BaseURL: "https://factor.example", Secret: "synthetic-factor-secret-0001-0123456789", EmailAndPassword: true, RateLimit: new(bool),
+			Plugins: []auth.Plugin{twofactor.New(twofactor.Options{}), links2, otp}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		password := h.request(a, "sign-in/email", map[string]string{"email": owner.input.Email, "password": owner.input.Password}, 200)
+		if !strings.Contains(password.Body.String(), `"twoFactorRedirect":true`) || strings.Contains(password.Body.String(), `"token"`) {
+			t.Fatal("a password sign-in was not challenged:", password.Body)
+		}
+		h.request(a, "sign-in/magic-link", map[string]string{"email": owner.input.Email}, 200)
+		mu.Lock()
+		link := links[len(links)-1]
+		mu.Unlock()
+		r := httptest.NewRequest("GET", link, nil)
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		if w.Code != 302 || strings.Contains(w.Header().Get("Location"), "two-factor") || h.cookie(w, "session_token") == nil {
+			t.Fatal("a magic link sign-in was challenged or issued no session:", w.Code, w.Header())
+		}
+		h.request(a, "email-otp/send-verification-otp", map[string]string{"email": owner.input.Email, "type": "sign-in"}, 200)
+		mu.Lock()
+		code := codes[len(codes)-1]
+		mu.Unlock()
+		signed := h.request(a, "sign-in/email-otp", map[string]string{"email": owner.input.Email, "otp": code}, 200)
+		if strings.Contains(signed.Body.String(), "twoFactorRedirect") || h.cookie(signed, "session_token") == nil {
+			t.Fatal("an email code sign-in was challenged or issued no session:", signed.Body)
+		}
 	})
 }

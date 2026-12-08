@@ -40871,6 +40871,12 @@
       "label": "Challenge a phone-number password sign-in for an enrolled account",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "phone password sign-in bypassed MFA"
+    },
+    {
+      "label": "An enrolled account's password sign-in answers twoFactorRedirect without a token, while a magic link and an email code sign it in without a challenge, on SQLite, PostgreSQL and MySQL; phone-code sign-ins are challenged too, which another runtime does not do, covered by the phone account policy case",
+      "test": "adapters/sqlstore/twofactor_options_test.go",
+      "marker": "func TestTwoFactorChallengesCredentialSignIns(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/2fa.mdx#L254/`POST /two-factor/get-totp-uri`": [

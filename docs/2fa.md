@@ -26,6 +26,8 @@ An authenticated browser sends JSON to these endpoints. All paths are relative t
 2. POST `/two-factor/verify-totp` with the six-digit `code` as a string, preserving leading zeroes. On success the account becomes enrolled. The server replaces its sessions and sets a fresh cookie for the current browser.
 3. The next successful password check at `/sign-in/email` returns `{"twoFactorRedirect":true,"twoFactorMethods":["totp"]}`. The browser receives a signed challenge cookie. Submit the authenticator code to `/two-factor/verify-totp`, or submit one backup code to `/two-factor/verify-backup-code`. Success consumes the challenge and creates the authenticated session in one transaction.
 
+Password sign-ins at `/sign-in/email`, `/sign-in/username` and `/sign-in/phone-number`, and a phone-code sign-in at `/phone-number/verify`, are challenged; magic links, email codes and other one-time-code sign-ins are not. Another runtime does not challenge `/phone-number/verify`. [Challenge scope test](../adapters/sqlstore/twofactor_options_test.go)
+
 For direct Go calls, inspect `SignInEmail`'s `AuthResult.Challenge`. If present, return `Auth.TwoFactorChallengeCookie(*result.Challenge)` to the browser and complete the verification step there. A pending challenge carries no authenticated token. A Go HTTP client can inspect its sign-in result's `TwoFactorRedirect` and call the verification endpoint with the same cookie jar.
 
 A host can also enable authenticator enrollment from a personal application key. This flow verifies the current password, binds the pending enrollment to that exact key and confirms it with an authenticator code. [Application key guide](api-keys.md#authenticate-an-auth-request-with-a-key)
