@@ -9210,6 +9210,12 @@
       "label": "Deny an invitation after the server update call replaces the key's grants",
       "test": "adapters/sqlstore/apikey_session_test.go",
       "marker": "expectHTTP(req(\"organization/invite-member\", profile.Secret, \"X-Api-Key\", inv), 403, \"INSUFFICIENT_API_KEY_PERMISSIONS\")"
+    },
+    {
+      "label": "The server's Update replaces a key's permissions, which Get returns and verification then honours, while the browser's /api-key/update answers 400 SERVER_ONLY_PROPERTY for permissions and leaves them unchanged, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/apikey_policy_test.go",
+      "marker": "the browser update of permissions answered",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/i18n.mdx#L57/`ar`": [
@@ -44260,6 +44266,12 @@
       "label": "Accept a Go request with a key whose resource-to-actions grant the other runtime wrote to the shared database",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(application.status, 200);"
+    },
+    {
+      "label": "A key granting several actions on several resources verifies a request needing a subset, is refused with KEY_NOT_FOUND when one action or one resource is missing, and stores and returns the same resource-to-actions map",
+      "test": "adapters/sqlstore/apikey_policy_test.go",
+      "marker": "a key missing one required action was accepted",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/reference.mdx#L409/`apiKeyTableFields.id`": [
@@ -44529,6 +44541,12 @@
       "label": "Generate the apikey.updatedAt column (not-null date) exactly as the pinned schema on SQLite, PostgreSQL and MySQL",
       "test": "conformance/schema.test.mjs",
       "marker": "(await freshSchema(type, profiles)).trim()"
+    },
+    {
+      "label": "A saved update and a successful verification stamp updatedAt, and an update refused with EXPIRES_IN_IS_TOO_SMALL leaves it unchanged",
+      "test": "adapters/sqlstore/apikey_policy_test.go",
+      "marker": "a refused update moved updatedAt from",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/reference.mdx#L531/`apiKeyTableFields.permissions`": [

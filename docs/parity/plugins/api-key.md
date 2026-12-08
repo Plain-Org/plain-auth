@@ -587,12 +587,14 @@
       - [x] Require every requested scope before committing a use ([test](../../../adapters/sqlstore/apikey_test.go#L88))
       - [x] Report a key as invalid for an action it lacks and valid for the action it holds ([test](../../../adapters/sqlstore/apikey_test.go#L83))
       - [x] Keep a missing action invalid even when the host validator accepts the key ([test](../../../adapters/sqlstore/apikey_validator_test.go#L107))
-    - [ ] Updating API Key Permissions
+    - [x] Updating API Key Permissions ([test](../../../adapters/sqlstore/apikey_policy_test.go#L109))
       - [x] Recheck the current grants before committing an authorized mutation ([test](../../../adapters/sqlstore/apikey_session_test.go#L245))
       - [x] Deny an invitation after the server update call replaces the key's grants ([test](../../../adapters/sqlstore/apikey_session_test.go#L242))
-    - [ ] Permissions Structure
+      - [x] The server's Update replaces a key's permissions, which Get returns and verification then honours, while the browser's /api-key/update answers 400 SERVER_ONLY_PROPERTY for permissions and leaves them unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/apikey_policy_test.go#L109))
+    - [x] Permissions Structure ([test](../../../adapters/sqlstore/apikey_policy_test.go#L79))
       - [x] Accept a Go request with a key whose resource-to-actions grant the other runtime wrote to the shared database ([test](../../../conformance/core.test.mjs#L920))
-  - [ ] Schema
+      - [x] A key granting several actions on several resources verifies a request needing a subset, is refused with KEY_NOT_FOUND when one action or one resource is missing, and stores and returns the same resource-to-actions map ([test](../../../adapters/sqlstore/apikey_policy_test.go#L79))
+  - [x] Schema ([test](../../../conformance/schema.test.mjs#L116))
     - [x] Compare API key columns, constraints and indexes on PostgreSQL and MySQL to the canonical DDL ([test](../../../adapters/sqlstore/profiles_test.go#L14))
     - [x] Generate the apikey table, its 22 columns and its configId, referenceId and key indexes exactly as the pinned schema on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L116))
     - [x] `apiKeyTableFields.id` ([test](../../../conformance/schema.test.mjs#L116))
@@ -655,8 +657,9 @@
       - [x] Reject a key once its stored expiration time has passed ([test](../../../adapters/sqlstore/apikey_test.go#L188))
     - [x] `apiKeyTableFields.createdAt` ([test](../../../conformance/schema.test.mjs#L116))
       - [x] Generate the apikey.createdAt column (not-null date) exactly as the pinned schema on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L116))
-    - [ ] `apiKeyTableFields.updatedAt`
+    - [x] `apiKeyTableFields.updatedAt` ([test](../../../adapters/sqlstore/apikey_policy_test.go#L145))
       - [x] Generate the apikey.updatedAt column (not-null date) exactly as the pinned schema on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L116))
+      - [x] A saved update and a successful verification stamp updatedAt, and an update refused with EXPIRES_IN_IS_TOO_SMALL leaves it unchanged ([test](../../../adapters/sqlstore/apikey_policy_test.go#L145))
     - [x] `apiKeyTableFields.permissions` ([test](../../../conformance/schema.test.mjs#L116))
       - [x] Generate the apikey.permissions column (nullable text) exactly as the pinned schema on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L116))
       - [x] Enforce a permissions value the other runtime stored when Go middleware checks the key ([test](../../../conformance/core.test.mjs#L920))
