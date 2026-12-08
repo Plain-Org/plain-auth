@@ -1244,6 +1244,20 @@ func TestJWTSigningKeySelection(t *testing.T) {
 			if kids := published(multi); len(kids) != 2 || !kids[pinnedKid] {
 				t.Fatal("the key set did not list both keys", kids)
 			}
+			// A pinned key must exist and match a pinned algorithm, and only a
+			// configured algorithm is signed.
+			for _, tc := range []struct {
+				opts auth.JWTSignOptions
+				want string
+			}{
+				{auth.JWTSignOptions{KeyID: "missing"}, ""},
+				{auth.JWTSignOptions{KeyID: pinnedKid, Algorithm: "EdDSA"}, "jwt: requested key is ineligible for signing"},
+				{auth.JWTSignOptions{Algorithm: "RS256"}, "jwt: algorithm is not configured"},
+			} {
+				if _, err := multi.SignJWT(ctx, "service", tc.opts); err == nil || tc.want != "" && err.Error() != tc.want {
+					t.Fatal("an ineligible key or algorithm signed", tc.opts, err)
+				}
+			}
 			// A newer row without an algorithm signs only when pinned by ID.
 			exec(`DELETE FROM "jwks"`)
 			plain := build(jwtplugin.Options{DisablePrivateKeyEncryption: true})
@@ -1313,6 +1327,37 @@ func TestJWTSigningKeySelection(t *testing.T) {
 			}
 			if claims, err := sealed.VerifyJWT(ctx, raw, auth.JWTVerifyOptions{}); err != nil || claims["sub"] != "migrated-subject" {
 				t.Fatal("a token signed by the migrated key did not verify", err)
+			}
+			// When every key has expired, an unpinned token creates a new key,
+			// while a token pinned to an expired key is refused.
+			exec(`UPDATE "jwks" SET "expiresAt"=? WHERE "id"=?`, store.date(time.Now().Add(-time.Minute)), current)
+			if _, kid := sign(sealed, auth.JWTSignOptions{}); kid == current || kid == "migrated" {
+				t.Fatal("an unpinned token used an expired key", kid)
+			}
+			if _, err := sealed.SignJWT(ctx, "service", auth.JWTSignOptions{KeyID: current}); err == nil {
+				t.Fatal("a token pinned to an expired key signed")
+			}
+			// A custom signer replaces key selection entirely.
+			var before int
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM "jwks"`)).Scan(&before))
+			delegated := build(jwtplugin.Options{Algorithm: "EdDSA", RemoteJWKSURL: "https://keys.example.test/jwks.json", Sign: func(_ context.Context, in auth.JWTSigningRequest) (string, error) {
+				token := libjwt.NewWithClaims(libjwt.SigningMethodEdDSA, libjwt.MapClaims(in.Claims))
+				token.Header["kid"] = "remote"
+				return token.SignedString(private)
+			}})
+			if token, err := delegated.SignJWT(ctx, "service", auth.JWTSignOptions{}); err != nil || !strings.Contains(string(mustHeader(t, token)), `"kid":"remote"`) {
+				t.Fatal("the custom signer was not used", token, err)
+			}
+			var after int
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT COUNT(*) FROM "jwks"`)).Scan(&after))
+			if after != before {
+				t.Fatal("a custom signer created a key", before, after)
 			}
 		})
 	}

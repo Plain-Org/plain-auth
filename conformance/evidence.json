@@ -43315,9 +43315,10 @@
       "marker": "missing key generated replacement"
     },
     {
-      "label": "Sign unpinned and algorithm-pinned tokens with a live key recording that algorithm, never a newer row without one or another algorithm's key, keep a pinned first key off unpinned tokens, refuse a row another runtime encrypted and keep it published once expired, on SQLite, PostgreSQL and MySQL",
+      "label": "Resolve the signing key: unpinned and algorithm-pinned tokens use a live key recording that algorithm, created when none is live, never a newer row without one or another algorithm's key; a missing, mismatched or expired pinned key and an unconfigured algorithm are refused; a custom signer replaces key selection; a row another runtime encrypted is refused and stays published once expired, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
-      "marker": "func TestJWTSigningKeySelection("
+      "marker": "func TestJWTSigningKeySelection(",
+      "complete": true
     },
     {
       "label": "A pinned key past its expiry does not sign",

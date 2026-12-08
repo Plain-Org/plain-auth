@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,872 of 6,312 inventory entries are fully verified (61.3%).**
+**3,873 of 6,312 inventory entries are fully verified (61.4%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,872 |
-| Partially verified | 1,176 |
+| Fully verified | 3,873 |
+| Partially verified | 1,175 |
 | No linked test evidence | 1,264 |
 | Not applicable to a Go server | 713 |
 
@@ -106,7 +106,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Generic OAuth](plugins/generic-oauth.md) | 622 | 68 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
 | [Internationalization](plugins/i18n.md) | 191 | 3 | 0 |
-| [JSON Web Tokens](plugins/jwt.md) | 187 | 24 | 2 |
+| [JSON Web Tokens](plugins/jwt.md) | 188 | 23 | 2 |
 | [Last login method](plugins/last-login-method.md) | 108 | 14 | 2 |
 | [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
 | [Model Context Protocol](plugins/mcp.md) | 220 | 22 | 0 |
