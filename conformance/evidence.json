@@ -17884,7 +17884,7 @@
       "marker": "t.Fatal(\"a refresh subset was not applied\", status, body)"
     },
     {
-      "label": "Give a delegated access token the earliest of the scope or default lifetime and every requested resource's accessTokenTtl, the default for a resource without one, and the same at refresh, on SQLite, PostgreSQL and MySQL",
+      "label": "Give a delegated access token the earliest of the scope or configured access lifetime and every requested resource's accessTokenTtl, the configured access lifetime, default or longer than an hour, for a resource without one, and the same at refresh, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_token_lifetimes_test.go",
       "marker": "{exchange(\"read:payments\", \"urn:short\"), 120, \"a resource lifetime earlier than the scope's\"},",
       "complete": true
@@ -53613,7 +53613,7 @@
       "marker": "createHash(\"sha256\").update(app.client_secret.slice(\"fixture_\".length))"
     },
     {
-      "label": "Store a client secret by every mode: the default SHA-256 digest of the unprefixed secret, a host hash, a host hash with VerifySecret, with DisableJWTPlugin the default envelope sealed with the auth secret, and a host encrypt and decrypt pair; authenticate only the exact prefixed secret in each; and refuse an unknown mode at startup, on SQLite, PostgreSQL and MySQL",
+      "label": "Store a client secret by every mode: the default SHA-256 digest of the unprefixed secret, a host hash, a host hash with VerifySecret, with DisableJWTPlugin the default sealed envelope that does not contain the secret, and a host encrypt and decrypt pair; authenticate only the exact prefixed secret in each; and refuse an unknown mode at startup, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_secret_storage_test.go",
       "marker": "{\"encrypted\", true, op.RegistrationOptions{}, func(raw, stored string) bool {",
       "complete": true
@@ -54212,10 +54212,9 @@
   ],
   "plugin-symbol/oauth-provider/OAuthOpaqueAccessToken": [
     {
-      "label": "Store a delegated opaque token's resources and DPoP confirmation, which introspection names as aud and cnf, on SQLite, PostgreSQL and MySQL",
+      "label": "Store a delegated opaque token's DPoP confirmation, which introspection names as cnf, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_dpop_grants_test.go",
-      "marker": "t.Fatal(\"introspection did not name the DPoP key\")",
-      "complete": true
+      "marker": "t.Fatal(\"introspection did not name the DPoP key\")"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L26/Sender-constrained tokens": [

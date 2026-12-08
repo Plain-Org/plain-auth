@@ -136,6 +136,23 @@ func TestTokenLifetimeLimits(t *testing.T) {
 					t.Fatal(tc.what, "gave", tc.body["expires_in"], "want", tc.want)
 				}
 			}
+			// A resource without its own lifetime takes the configured access
+			// lifetime, here longer than an hour, and a shorter resource still
+			// wins.
+			wide, err := op.New(op.Options{Scopes: []string{"read:payments", "write:payments", "offline_access"}, Tokens: op.TokenOptions{AccessLifetime: 3 * time.Hour}})
+			must(err)
+			wideSigning, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			narrow := h
+			h, err = auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("l", 40), Store: s, Plugins: []auth.Plugin{wide, wideSigning}, RateLimit: new(bool)})
+			must(err)
+			if body := exchange("offline_access", "urn:plain"); body["expires_in"] != float64(3*3600) {
+				t.Fatal("a resource without a lifetime did not take the configured access lifetime", body["expires_in"])
+			}
+			if body := exchange("offline_access", "urn:plain", "urn:short"); body["expires_in"] != float64(120) {
+				t.Fatal("a shorter resource lifetime did not win over the configured one", body["expires_in"])
+			}
+			h = narrow
 			// A refresh restarts the window: a token near its end is replaced by
 			// one with a whole new lifetime.
 			write(`UPDATE "oauthRefreshToken" SET "expiresAt"=? WHERE "token"=?`, s.date(time.Now().Add(100*time.Second)), digest(long["refresh_token"].(string)))

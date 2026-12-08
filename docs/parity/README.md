@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,928 of 6,312 inventory entries are fully verified (62.2%).**
+**3,927 of 6,312 inventory entries are fully verified (62.2%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,928 |
-| Partially verified | 1,122 |
+| Fully verified | 3,927 |
+| Partially verified | 1,123 |
 | No linked test evidence | 1,262 |
 | Not applicable to a Go server | 713 |
 
@@ -112,7 +112,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Model Context Protocol](plugins/mcp.md) | 220 | 22 | 0 |
 | [Multi session](plugins/multi-session.md) | 67 | 0 | 0 |
 | [OAuth popup](plugins/oauth-popup.md) | 61 | 3 | 0 |
-| [OAuth provider](plugins/oauth-provider.md) | 1376 | 95 | 20 |
+| [OAuth provider](plugins/oauth-provider.md) | 1375 | 96 | 20 |
 | [OAuth proxy](plugins/oauth-proxy.md) | 31 | 4 | 1 |
 | [One tap](plugins/one-tap.md) | 88 | 6 | 0 |
 | [One time token](plugins/one-time-token.md) | 76 | 0 | 0 |

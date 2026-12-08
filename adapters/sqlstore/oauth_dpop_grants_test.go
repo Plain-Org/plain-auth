@@ -220,16 +220,20 @@ func TestDPoPBoundDelegatedGrants(t *testing.T) {
 			raw = code("app", nil, map[string]any{"resource": []string{"urn:bound", "urn:later"}})
 			status, body = exchange("app", raw, "")
 			refused(status, body, "DPoP proof header is required")
-			if status, body := exchange("app", raw, key.proof(t, tokenURL)); status != 200 || body["token_type"] != "DPoP" ||
-				!sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {
+			status, body = exchange("app", raw, key.proof(t, tokenURL))
+			if status != 200 || body["token_type"] != "DPoP" || !sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {
 				t.Fatal("a mixed resource request did not bind", status, body)
 			}
+			status, body = refresh("app", body["refresh_token"].(string), "")
+			refused(status, body, "DPoP proof header is required")
 			// A machine token for that resource needs a proof too; without a
 			// resource it stays a Bearer token.
 			machine := func(proof string, resources ...string) (int, map[string]any) {
 				return post(url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}, "resource": resources}, proof)
 			}
 			status, body = machine("", "urn:bound")
+			refused(status, body, "DPoP proof header is required")
+			status, body = machine("", "urn:bound", "urn:later")
 			refused(status, body, "DPoP proof header is required")
 			if status, body := machine(key.proof(t, tokenURL), "urn:bound"); status != 200 || body["token_type"] != "DPoP" ||
 				!sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {

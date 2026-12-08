@@ -101,6 +101,14 @@ func TestEncryptedClientSecrets(t *testing.T) {
 			if !authenticates(h, first.ClientID, first.ClientSecret) || !unauthenticated(h, first.ClientID, first.ClientSecret+"x") {
 				t.Fatal("the encrypted secret did not authenticate exactly")
 			}
+			// Only the auth secret that sealed the envelope opens it.
+			resealing, err := op.New(op.Options{Scopes: []string{"openid", "reports"}, DisableJWTPlugin: true, Registration: op.RegistrationOptions{Enabled: true, SecretStorage: "encrypted"}})
+			must(err)
+			rekeyed, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("f", 40), Store: s, EmailAndPassword: true, Plugins: []auth.Plugin{resealing}, RateLimit: &off})
+			must(err)
+			if !unauthenticated(rekeyed, first.ClientID, first.ClientSecret) {
+				t.Fatal("an envelope opened under another auth secret")
+			}
 			own := stored(second.ClientID)
 			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthClient" SET "clientSecret"=? WHERE "clientId"=?`), envelope, second.ClientID)
 			must(err)
