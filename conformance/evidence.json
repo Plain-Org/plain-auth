@@ -11043,6 +11043,11 @@
       "label": "Consume a phone code from Go with only the code's delete hooks running, creating no user or session",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "if err := h.auth.ConsumePhoneNumberOTP(ctx, \"+15550000008\", code); err != nil {"
+    },
+    {
+      "label": "Consuming a code creates no account or session and never calls OnVerification, on every store",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneConsumeChangesNoAccount(t *testing.T) {"
     }
   ],
   "plugin-symbol/phone-number/phoneNumberClient": [
@@ -11253,6 +11258,12 @@
       "label": "Consume a phone code through the Go API with only the code's delete hooks running and no user or session created",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "// A direct Go call's hooks see no endpoint."
+    },
+    {
+      "label": "ConsumePhoneNumberOTP spends a code under verify's rules but creates no account, issues no session and never calls OnVerification, even with sign-up on verification, after which the code is gone; attempts, expiry and purpose isolation are covered by the proof case",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneConsumeChangesNoAccount(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L141": [

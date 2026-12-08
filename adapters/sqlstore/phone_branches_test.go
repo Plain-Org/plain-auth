@@ -295,3 +295,41 @@ func TestPhoneVerifierOnPasswordReset(t *testing.T) {
 		})
 	}
 }
+
+// ConsumePhoneNumberOTP spends a code as verify judges it, but creates no
+// account, issues no session and never calls OnVerification, even with sign
+// up on verification.
+func TestPhoneConsumeChangesNoAccount(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			store, _ := phoneStores(t, dialect)
+			calls := 0
+			h := newPhoneHarness(t, store, phonenumber.Options{
+				SignUpOnVerification: &phonenumber.SignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.test" }},
+				OnVerification: func(context.Context, string, auth.User) error {
+					calls++
+					return nil
+				}})
+			const number = "+12025550141"
+			if got := h.post("/phone-number/send-otp", map[string]any{"phoneNumber": number}); got.Status != 200 {
+				t.Fatal("send-otp answered", got)
+			}
+			if err := h.auth.ConsumePhoneNumberOTP(ctx, number, h.sms().Code); err != nil {
+				t.Fatal("the code was not consumed:", err)
+			}
+			if _, _, err := store.(auth.PhoneAccountStore).PhoneCredential(ctx, number); !errors.Is(err, auth.ErrNotFound) {
+				t.Fatal("consuming the code created an account:", err)
+			}
+			if _, err := store.(auth.AccountStore).FindAccountUser(ctx, number[1:]+"@phone.test"); !errors.Is(err, auth.ErrNotFound) {
+				t.Fatal("consuming the code signed someone up:", err)
+			}
+			if calls != 0 {
+				t.Fatal("OnVerification ran", calls, "times")
+			}
+			if got := h.post("/phone-number/verify", map[string]any{"phoneNumber": number, "code": "000000"}); got.Status != 400 || got.Code != "OTP_NOT_FOUND" {
+				t.Fatal("the consumed code was still pending:", got)
+			}
+		})
+	}
+}

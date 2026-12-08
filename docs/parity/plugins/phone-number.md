@@ -18,6 +18,7 @@
   - [ ] `consumePhoneNumberOTP (server API only)`
     - [x] Spend a code exactly once across competing processes and keep the operation off HTTP ([test](../../../adapters/sqlstore/phone_test.go#L150))
     - [x] Consume a phone code from Go with only the code's delete hooks running, creating no user or session ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L917))
+    - [x] Consuming a code creates no account or session and never calls OnVerification, on every store ([test](../../../adapters/sqlstore/phone_branches_test.go#L302))
   - [x] `POST /sign-in/phone-number` ([test](../../../adapters/sqlstore/phone_branches_test.go#L103))
     - [x] Return a session after a valid password and challenge an enrolled account ([test](../../../adapters/sqlstore/phone_accounts_test.go#L300))
     - [x] Refuse a wrong password for a registered number with 401 INVALID_PHONE_NUMBER_OR_PASSWORD ([test](../../../adapters/sqlstore/phone_accounts_test.go#L106))
@@ -106,9 +107,10 @@
           - [x] Return status true with a null token when disableSession is set, then issue a session when it is omitted ([test](../../../adapters/sqlstore/phone_accounts_test.go#L76))
         - [x] Parameter `updatePhoneNumber` (optional) ([test](../../../adapters/sqlstore/phone_accounts_test.go#L66))
           - [x] Refuse updatePhoneNumber without a session with 401 USER_NOT_FOUND, and attach the number to the signed-in account when one is present ([test](../../../adapters/sqlstore/phone_accounts_test.go#L66))
-    - [ ] Consume an OTP on the Server
+    - [x] Consume an OTP on the Server ([test](../../../adapters/sqlstore/phone_branches_test.go#L302))
       - [x] Expose single-use verification to server applications without account actions ([test](../../../adapters/sqlstore/phone_test.go#L126))
       - [x] Consume a phone code through the Go API with only the code's delete hooks running and no user or session created ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L914))
+      - [x] ConsumePhoneNumberOTP spends a code under verify's rules but creates no account, issues no session and never calls OnVerification, even with sign-up on verification, after which the code is gone; attempts, expiry and purpose isolation are covered by the proof case ([test](../../../adapters/sqlstore/phone_branches_test.go#L302))
     - [x] Allow Sign-Up with Phone Number ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L17))
       - [x] Create a first-use account with configured email and name ([test](../../../adapters/sqlstore/phone_accounts_test.go#L77))
       - [x] Create a first-use phone account with the configured temporary email and name, and store extra profile fields sent with the code ([test](../../../adapters/sqlstore/phone_registration_fields_test.go#L100))
