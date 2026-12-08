@@ -104,7 +104,7 @@ func TestRegistrationSecretStorageOptions(t *testing.T) {
 		ok    bool
 	}{
 		{false, RegistrationOptions{}, true}, {false, RegistrationOptions{SecretStorage: "hashed"}, true},
-		{false, RegistrationOptions{StoreSecret: store, VerifySecret: verify}, true},
+		{false, RegistrationOptions{StoreSecret: store, VerifySecret: verify}, true}, {false, RegistrationOptions{StoreSecret: store}, true},
 		{false, RegistrationOptions{SecretStorage: "encrypted"}, false}, {false, RegistrationOptions{StoreSecret: store, DecryptSecret: decrypt}, false},
 		{false, RegistrationOptions{SecretStorage: "plain"}, false},
 		{true, RegistrationOptions{}, true}, {true, RegistrationOptions{SecretStorage: "encrypted"}, true},

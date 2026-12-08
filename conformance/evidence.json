@@ -52975,6 +52975,12 @@
       "label": "Refuse an unknown storage mode and mismatched custom storage functions",
       "test": "plugins/oauthprovider/registration_test.go",
       "marker": "func TestRegistrationSecretStorageOptions("
+    },
+    {
+      "label": "With the JWT plugin, hashed storage or a hash function with or without verify is accepted; without it, encrypted storage or an encrypt and decrypt pair; every other combination is refused at startup",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "func TestRegistrationSecretStorageOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L283": [

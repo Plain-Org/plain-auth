@@ -1409,9 +1409,10 @@
   - [ ] Without the JWT plugin
     - [x] Sign ID tokens with the client secret, give a public client no ID token and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L27))
   - [ ] Storage
-    - [ ] `storeClientSecret`
+    - [x] `storeClientSecret` ([test](../../../plugins/oauthprovider/registration_test.go#L97))
       - [x] Seal client secrets for their client in encrypted mode, authenticate them exactly, refuse a value copied to another client, reseal on rotation and use a host encrypt and decrypt pair, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_storage_test.go#L21))
       - [x] Refuse an unknown storage mode and mismatched custom storage functions ([test](../../../plugins/oauthprovider/registration_test.go#L97))
+      - [x] With the JWT plugin, hashed storage or a hash function with or without verify is accepted; without it, encrypted storage or an encrypt and decrypt pair; every other combination is refused at startup ([test](../../../plugins/oauthprovider/registration_test.go#L97))
     - [x] `storeTokens` ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
       - [x] Store tokens as their SHA-256 base64url digest by default and through configured hash functions ([test](../../../plugins/oauthprovider/machine_token_test.go#L165))
   - [ ] Device code grant
