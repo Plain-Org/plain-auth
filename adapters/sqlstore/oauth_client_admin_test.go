@@ -55,10 +55,14 @@ func TestAdminClientCreation(t *testing.T) {
 			headers := http.Header{"Cookie": {h.SessionCookie(*signed.Token, true).String()}}
 			manager, err := op.NewClientManager(h, s, opts)
 			must(err)
-			var denyLink bool
+			var denyLink string
+			var askedLinks []string
 			resources, err := op.NewResourceManager(h, s, op.ResourceManagerOptions{Resources: opts.Resources,
 				Privileges: func(_ context.Context, a op.ResourceAccess) (bool, error) {
-					return a.Action != "link" || !denyLink, nil
+					if a.Action == "link" {
+						askedLinks = append(askedLinks, a.Identifier)
+					}
+					return a.Action != "link" || a.Identifier != denyLink, nil
 				}})
 			must(err)
 			yes, no := true, false
@@ -162,13 +166,22 @@ func TestAdminClientCreation(t *testing.T) {
 			refusedResource([]string{"urn:billing"}, 400, "invalid_target", "requested resource urn:billing is disabled")
 			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthResource" SET "disabled"=? WHERE "identifier"='urn:billing'`), false)
 			must(err)
-			denyLink = true
-			refusedResource([]string{"urn:billing"}, 401, "unauthorized", "Unauthorized")
-			denyLink = false
+			// Each requested resource needs the link privilege.
+			denyLink, askedLinks = "urn:billing", nil
+			refusedResource([]string{"urn:reports", "urn:billing"}, 401, "unauthorized", "Unauthorized")
+			if !slices.Contains(askedLinks, "urn:reports") || !slices.Contains(askedLinks, "urn:billing") {
+				t.Fatal("the link privilege was not asked for each resource", askedLinks)
+			}
+			denyLink = ""
 			withLinks, err := manager.WithResources(resources).CreateClient(ctx, headers, linked)
 			must(err)
 			if links(withLinks.ClientID) != 2 {
 				t.Fatal("the requested and default resources were not both linked", links(withLinks.ClientID))
+			}
+			// Resources are set only at creation.
+			_, err = manager.WithResources(resources).UpdateClient(ctx, headers, withLinks.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"resources": []string{"urn:reports"}, "client_name": "Linked"}})
+			if c, l := rows(); links(withLinks.ClientID) != 2 || l != linksBefore+2 || c != clientsBefore+1 {
+				t.Fatal("an update changed the client's resources", err, links(withLinks.ClientID), c, l)
 			}
 			// A public client created from server code gets no secret.
 			public, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "none"}})
@@ -224,7 +237,8 @@ func TestAdminClientCreation(t *testing.T) {
 			unchanged, err := manager.UpdateClient(ctx, headers, "legacy", op.ClientAdminUpdate{})
 			var touched time.Time
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "updatedAt" FROM "oauthClient" WHERE "clientId"='legacy'`)).Scan(&touched))
-			if raw, _ := json.Marshal(unchanged); err != nil || !strings.Contains(string(raw), `"client_credentials_scopes":[]`) || !touched.Equal(past) {
+			if raw, _ := json.Marshal(unchanged); err != nil || !strings.Contains(string(raw), `"client_id":"legacy"`) || !strings.Contains(string(raw), `"grant_types":["authorization_code"]`) ||
+				!strings.Contains(string(raw), `"client_credentials_scopes":[]`) || !touched.Equal(past) {
 				t.Fatal("an empty update wrote the client or failed", err, string(raw), touched)
 			}
 			var invalid *auth.OAuthError

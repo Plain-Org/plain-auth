@@ -653,7 +653,7 @@
       - [x] getUserInfo ([test](../../../providers/oidc_test.go#L463))
         - [x] Sign in with the profile a hand-configured provider's own profile function reads from its user-info endpoint ([test](../../../conformance/goapi/oauth_test.go#L177))
         - [x] Sign in and link with a discovered provider's signed ID token, and refuse a reused token or a nonce mismatch ([test](../../../providers/oidc_test.go#L27))
-        - [x] A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo runs after verification and binds to the verified subject in the browser flow, and receives only the ID token for a directly submitted one ([test](../../../providers/oidc_test.go#L463))
+        - [x] A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo replaces that read, runs only after verification and binds to the verified subject, receiving the token response in the browser flow and only the ID token when one is submitted to sign in or link; a submitted ID token without an email answers USER_EMAIL_NOT_FOUND ([test](../../../providers/oidc_test.go#L463))
       - [ ] mapProfileToUser
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L112))
         - [x] Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields ([test](../../../adapters/sqlstore/oauth_user_fields_test.go#L206))

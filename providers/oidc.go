@@ -18,7 +18,9 @@ import (
 
 // OpenIDConnect discovers an operator-configured issuer and its rotating
 // signing keys. Register the result under a stable SocialProviders name.
-// Its ID tokens must contain a subject, an email address and a matching nonce.
+// Its ID tokens must contain a subject and a matching nonce. A token without
+// an email is completed from the discovered UserInfo endpoint when the
+// subjects match.
 func OpenIDConnect(ctx context.Context, issuer, clientID, clientSecret string) (authn.OAuthProvider, error) {
 	return OpenIDConnectWithOptions(ctx, OpenIDConnectOptions{Issuer: issuer, ClientID: clientID, ClientSecret: clientSecret})
 }
@@ -35,8 +37,9 @@ type OpenIDConnectOptions struct {
 	// removes ID token replay protection from browser sign-in; a directly
 	// submitted ID token still needs its nonce.
 	DisableNonceBinding bool
-	// GetUserInfo replaces the profile after the ID token is verified, as
-	// another runtime's getUserInfo does for a discovered provider. In the
+	// GetUserInfo replaces the profile after the ID token is verified, and
+	// the built-in UserInfo read, as another runtime's getUserInfo does for
+	// a discovered provider. In the
 	// browser flow it receives the token response; for a directly submitted
 	// ID token, a token holding only the id_token extra. A returned Subject
 	// other than the verified one fails the sign-in, and an empty Subject
@@ -98,18 +101,16 @@ func OpenIDConnectWithOptions(ctx context.Context, o OpenIDConnectOptions) (auth
 		if err != nil {
 			return profile, err
 		}
+		if o.GetUserInfo != nil {
+			return hostUserInfo(ctx, o.GetUserInfo, token, profile)
+		}
 		// A verified ID token without an email is completed from the
 		// discovered UserInfo endpoint, whose subject must match, as
 		// another runtime does. A token response without an ID token has
 		// already failed, where another runtime reads UserInfo instead
 		// (safety: identity comes from a verified ID token).
 		if profile.Email == "" && userInfo != "" && token != nil && token.AccessToken != "" {
-			if profile, err = withUserInfo(ctx, fetch, userInfo, token.AccessToken, profile); err != nil {
-				return profile, err
-			}
-		}
-		if o.GetUserInfo != nil {
-			return hostUserInfo(ctx, o.GetUserInfo, token, profile)
+			return withUserInfo(ctx, fetch, userInfo, token.AccessToken, profile)
 		}
 		return profile, nil
 	}

@@ -62,7 +62,7 @@
       - [x] Use custom application claims while binding the token subject to the authenticated user ([test](../../../adapters/sqlstore/jwt_test.go#L228))
       - [x] Sign with the configured issuer, audience and lifetime, and fail independent verification against another issuer or audience ([test](../../../adapters/sqlstore/jwt_test.go#L147))
       - [x] Take sub from the configured Subject function and default to the user ID ([test](../../../adapters/sqlstore/jwt_test.go#L813))
-      - [x] A payload function cannot set sub, iss, aud, iat, exp or nbf, while its other claims such as jti are kept (documented difference), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L235))
+      - [x] A payload function cannot set sub, as on another runtime, nor iss, aud, iat, exp or nbf (documented difference), while its other claims such as jti are kept, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L235))
       - [x] A custom signer signs every token with the claims and headers the server sets ([test](../../../conformance/goapi/jwt_signer_test.go#L71))
     - [x] `disableSettingJwtHeader` ([test](../../../adapters/sqlstore/jwt_test.go#L153))
       - [x] Suppress the assertion on session retrieval when requested ([test](../../../adapters/sqlstore/jwt_test.go#L158))

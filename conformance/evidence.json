@@ -3761,7 +3761,7 @@
       "marker": "default /token sub = %q, want the user ID"
     },
     {
-      "label": "A payload function cannot set sub, iss, aud, iat, exp or nbf, while its other claims such as jti are kept (documented difference), on SQLite, PostgreSQL and MySQL",
+      "label": "A payload function cannot set sub, as on another runtime, nor iss, aud, iat, exp or nbf (documented difference), while its other claims such as jti are kept, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "t.Fatal(\"the payload function set a reserved claim\", esClaims)"
     },
@@ -18933,12 +18933,12 @@
       "complete": true
     },
     {
-      "label": "An empty update answers with the stored client and writes nothing, a real change to an invalid stored client is still checked, the owner's authentication method is not changed by Fields, and the field path refuses a denied update (401), a trusted client (400), an absent client (404) and machine scopes without their privilege, changing nothing, on SQLite, PostgreSQL and MySQL",
+      "label": "An empty update answers with the stored client and writes nothing, a real change to an invalid stored client is still checked, and the owner's authentication method is not changed by Fields, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"an empty update wrote the client or failed\", err, string(raw), touched)"
     },
     {
-      "label": "The field path of an administrative update has the scopes path's guards and changes nothing when one refuses, on SQLite, PostgreSQL and MySQL",
+      "label": "The field path of an administrative update refuses a denied update (401), a trusted client (400), an absent client (404) and machine scopes without their privilege (401), and changes nothing when one refuses, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_scopes_test.go",
       "marker": "t.Fatal(\"a refused update changed the client\", disabled, machineScopes)"
     }
@@ -36602,7 +36602,7 @@
       "marker": "func TestDiscoveredOIDCDirectGrantAndExplicitLink("
     },
     {
-      "label": "A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo runs after verification and binds to the verified subject in the browser flow, and receives only the ID token for a directly submitted one",
+      "label": "A discovered provider completes an ID token without an email from UserInfo, whose subject must match; a custom GetUserInfo replaces that read, runs only after verification and binds to the verified subject, receiving the token response in the browser flow and only the ID token when one is submitted to sign in or link; a submitted ID token without an email answers USER_EMAIL_NOT_FOUND",
       "test": "providers/oidc_test.go",
       "marker": "func TestOpenIDConnectUserInfo(",
       "complete": true
@@ -53669,14 +53669,14 @@
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L81/`resources`": [
     {
-      "label": "Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL",
+      "label": "Link requested resources at server-side creation through the resource manager, asking the link privilege for each one, beside the default resources; an administrative update leaves them unchanged, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "func TestAdminClientCreation("
     },
     {
-      "label": "Link requested resources at server-side creation only through the resource manager with the link privilege, beside the default resources, on SQLite, PostgreSQL and MySQL",
+      "label": "Link requested resources at server-side creation through the resource manager, asking the link privilege for each one, beside the default resources; an administrative update leaves them unchanged, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
-      "marker": "refusedResource([]string{\"urn:billing\"}, 401, \"unauthorized\", \"Unauthorized\")",
+      "marker": "refusedResource([]string{\"urn:reports\", \"urn:billing\"}, 401, \"unauthorized\", \"Unauthorized\")",
       "complete": true
     }
   ],
@@ -55453,7 +55453,7 @@
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
     },
     {
-      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh and each assertion; a refused refresh keeps the row, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
+      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, and never about a key set the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
       "complete": true
@@ -59885,10 +59885,9 @@
       "marker": "func TestOpaqueIntrospectionClaims("
     },
     {
-      "label": "An access token contributor receives the full client record, whose owner differs from the consent tenant, with the user, scopes, resources and metadata; introspection re-runs it without grant type or session; and a disabled client's tokens are inactive to a resource server, on SQLite, PostgreSQL and MySQL",
+      "label": "An access token contributor receives the full client record, whose owner differs from the consent tenant, with the user, scopes, resources and metadata when introspection re-runs it for an opaque token without grant type or session, and a disabled client's tokens are inactive to a resource server, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
-      "marker": "t.Fatal(\"a disabled client's token was active\", body)",
-      "complete": true
+      "marker": "t.Fatal(\"a disabled client's token was active\", body)"
     },
     {
       "label": "Access and ID token contributors receive the client record naming its owner at every grant, distinct from the consent tenant, on SQLite, PostgreSQL and MySQL",

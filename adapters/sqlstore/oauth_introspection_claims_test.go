@@ -55,7 +55,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:reports','app')`)
 
 			var mu sync.Mutex
-			var inputs []op.TokenClaimsInput
+			var inputs, contributed []op.TokenClaimsInput
 			var refuse error
 			label := "first"
 			p, err := op.New(op.Options{Scopes: []string{"reports", "offline_access"},
@@ -69,6 +69,9 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test", "label": label}, nil
 				}},
 				Extensions: []op.Extension{{AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
+					mu.Lock()
+					contributed = append(contributed, in)
+					mu.Unlock()
 					out := map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}
 					if in.Client != nil && in.Client.ReferenceID != nil {
 						out["https://example.test/org"] = *in.Client.ReferenceID
@@ -140,6 +143,13 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			if in.GrantType != "" || in.SessionID != "" || in.ReferenceID != "tenant-a" || in.ClientID != "app" || in.User == nil || in.User.ID != "owner" ||
 				!slices.Equal(in.Resources, []string{"urn:reports"}) || !slices.Contains(in.Scopes, "reports") {
 				t.Fatalf("introspection gave the callback %+v", in)
+			}
+			mu.Lock()
+			ext := contributed[len(contributed)-1]
+			mu.Unlock()
+			if ext.GrantType != "" || ext.SessionID != "" || ext.User == nil || ext.User.ID != "owner" || !slices.Equal(ext.Resources, []string{"urn:reports"}) ||
+				!slices.Contains(ext.Scopes, "reports") || string(ext.Metadata["tier"]) != `"gold"` {
+				t.Fatalf("introspection gave the contributor %+v", ext)
 			}
 			refresh := post("/oauth2/introspect", url.Values{"token": {tokens["refresh_token"].(string)}, "token_type_hint": {"refresh_token"}})
 			if refresh["active"] != true || refresh["tier"] != nil || refresh["user_email"] != nil {

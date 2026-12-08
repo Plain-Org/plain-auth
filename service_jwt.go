@@ -30,9 +30,10 @@ type JWTOptions struct {
 	Expiration, RotationInterval time.Duration
 	GracePeriod                  *time.Duration
 	DisableHeader                bool
-	// DefinePayload returns the session token's claims. A returned sub,
-	// iss, aud, iat or exp is replaced and nbf is dropped, where another
-	// runtime lets the payload set them (safety).
+	// DefinePayload returns the session token's claims. A returned sub is
+	// replaced, as in another runtime. A returned iss, aud, iat or exp is
+	// replaced and nbf is dropped, where another runtime lets the payload
+	// set them (safety).
 	DefinePayload func(context.Context, SessionResult) (map[string]any, error)
 	// Subject returns the sub claim of the session tokens /token and the
 	// Set-Auth-Jwt header carry. nil uses the user ID. An empty subject is

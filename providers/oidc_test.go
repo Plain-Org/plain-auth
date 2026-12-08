@@ -468,7 +468,7 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 	keys := jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "test", Algorithm: "RS256", Use: "sig"}}}
 	var nonce, bearer string
 	var calls int
-	var withEmail, advertise bool
+	var withEmail, advertise, failUserInfo bool
 	userInfo := map[string]any{}
 	var issuer *httptest.Server
 	idToken := func(n string) string {
@@ -501,6 +501,10 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 		case "/userinfo":
 			calls++
 			bearer = r.Header.Get("Authorization")
+			if failUserInfo {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
 			_ = json.NewEncoder(w).Encode(userInfo)
 		default:
 			http.NotFound(w, r)
@@ -552,19 +556,42 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 		f := flow(custom(subject))
 		user := signedInUser(t, f)
 		accounts, err := f.store.ListUserAccounts(t.Context(), user.ID)
-		if err != nil || user.Email != "custom@example.org" || len(accounts) != 1 || accounts[0].AccountID != "subject" {
+		if err != nil || user.Email != "custom@example.org" || user.Name != "custom" || len(accounts) != 1 || accounts[0].AccountID != "subject" {
 			t.Fatal("a custom profile did not bind to the verified subject", subject, user, accounts, err)
 		}
 	}
+	// GetUserInfo replaces the UserInfo read, so a failing endpoint does not
+	// stop a token without an email.
+	withEmail, failUserInfo, calls = false, true, 0
+	if user := signedInUser(t, flow(custom(""))); user.Email != "custom@example.org" || calls != 0 {
+		t.Fatal("UserInfo was read beside GetUserInfo", user, calls)
+	}
+	// A directly submitted ID token without an email has no email to sign in.
+	failUserInfo = false
+	var refusal map[string]any
+	if code := flow(nil).call(t, "POST", "/sign-in/social", `{"provider":"oidc","idToken":{"token":"`+idToken("bare")+`","nonce":"bare"}}`, &refusal); code != 401 || refusal["code"] != "USER_EMAIL_NOT_FOUND" {
+		t.Fatal("a direct ID token without an email signed in", code, refusal)
+	}
+	withEmail = true
 	// A directly submitted ID token reaches GetUserInfo with only the token.
 	var seen *oauth2.Token
 	f = flow(func(_ context.Context, token *oauth2.Token, verified auth.OAuthProfile) (auth.OAuthProfile, error) {
 		seen = token
 		return verified, nil
 	})
+	// An ID token that fails verification never reaches GetUserInfo.
+	seen = nil
 	raw := idToken("direct-nonce")
 	var out map[string]any
+	if code := f.call(t, "POST", "/sign-in/social", `{"provider":"oidc","idToken":{"token":"`+raw+`","nonce":"other-nonce"}}`, &out); code == 200 || seen != nil {
+		t.Fatal("an ID token with another nonce reached GetUserInfo", code, out, seen)
+	}
 	if code := f.call(t, "POST", "/sign-in/social", `{"provider":"oidc","idToken":{"token":"`+raw+`","nonce":"direct-nonce"}}`, &out); code != 200 || seen == nil || seen.AccessToken != "" || seen.Extra("id_token") != raw {
 		t.Fatal("a direct ID token did not reach GetUserInfo with the token alone", code, out, seen)
+	}
+	// So does one submitted to link the signed-in account.
+	seen, raw = nil, idToken("link-nonce")
+	if code := f.call(t, "POST", "/link-social", `{"provider":"oidc","idToken":{"token":"`+raw+`","nonce":"link-nonce"}}`, &out); code != 200 || seen == nil || seen.AccessToken != "" || seen.Extra("id_token") != raw {
+		t.Fatal("a linking ID token did not reach GetUserInfo with the token alone", code, out, seen)
 	}
 }

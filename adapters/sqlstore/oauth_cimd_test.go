@@ -403,6 +403,78 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			if keyURI != "https://keyhost.example.test/jwks" {
 				t.Fatal("a refused refresh changed the stored client", keyURI)
 			}
+			// An allowed refresh asks the hook, and so does the assertion.
+			mu.Lock()
+			asked = nil
+			mu.Unlock()
+			fetches := docs.count(cross)
+			if status, body := introspect(hook(true, nil), cross); status != 200 || docs.count(cross) != fetches+1 {
+				t.Fatal("an allowed refresh did not authenticate", status, body, docs.count(cross)-fetches)
+			}
+			mu.Lock()
+			if len(asked) != 2 || asked[0] != cross+" https://keyhost.example.test/jwks" {
+				t.Fatal("the refresh did not ask the hook", asked)
+			}
+			mu.Unlock()
+			// The other jwks_uri checks run before the hook, which is never
+			// asked about a key set they refuse.
+			for i, keys := range []string{"http://keyhost.example.test/jwks", "https://user:pass@keyhost.example.test/jwks", "https://keyhost.example.test/jwks#k", "https://10.0.0.7/jwks"} {
+				id := "https://checked" + strconv.Itoa(i) + ".example.test/client.json"
+				docs.set(id, `{"client_id":"`+id+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"`+keys+`"}`)
+				mu.Lock()
+				asked = nil
+				mu.Unlock()
+				if status, body := introspect(hook(true, nil), id); status < 400 {
+					t.Fatal("a key set that fails the other checks was accepted", keys, status, body)
+				}
+				mu.Lock()
+				if len(asked) != 0 {
+					t.Fatal("the hook was asked about a key set the other checks refuse", keys, asked)
+				}
+				mu.Unlock()
+			}
+			// An administrator setting machine scopes asks the hook again, and
+			// a refusal changes nothing.
+			now := time.Now().UTC().Truncate(time.Millisecond)
+			admin := auth.StoredSession{Session: auth.Session{ID: "admin-s", Token: "admin-t", UserID: "admin", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
+			must(s.CreateUser(ctx, auth.User{ID: "admin", Name: "Admin", Email: "admin@example.test", CreatedAt: now, UpdatedAt: now}, "", &admin))
+			manage := func(answer bool) error {
+				t.Helper()
+				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: hook(answer, nil)})
+				must(err)
+				opts := op.Options{Scopes: []string{"read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}},
+					ClientPrivileges: func(context.Context, op.ClientAccess) (bool, error) { return true, nil }}
+				p, err := op.New(opts)
+				must(err)
+				signing, err := auth.NewJWT(auth.JWTOptions{})
+				must(err)
+				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool)})
+				must(err)
+				manager, err := op.NewClientManager(h, s, opts)
+				must(err)
+				_, err = manager.SetClientCredentialsScopes(ctx, http.Header{"Cookie": {h.SessionCookie(admin.Token, true).String()}}, cross, []string{"read"})
+				return err
+			}
+			mu.Lock()
+			asked = nil
+			mu.Unlock()
+			must(manage(true))
+			mu.Lock()
+			// The manager refreshes the document, which asks once, and the
+			// update asks again.
+			if len(asked) != 2 || asked[1] != cross+" https://keyhost.example.test/jwks" || docs.count(cross) != fetches+2 {
+				t.Fatal("setting machine scopes did not ask the hook", asked, docs.count(cross)-fetches)
+			}
+			mu.Unlock()
+			var problem *auth.OAuthError
+			if err := manage(false); !errors.As(err, &problem) || problem.Status != 400 || problem.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" {
+				t.Fatal("a refused hook let an administrator change machine scopes", err)
+			}
+			var machine []byte
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&machine))
+			if !sameJSON(string(machine), `["read"]`) {
+				t.Fatal("a refused update changed the machine scopes", string(machine))
+			}
 			// Key fetches bypass the document URL check and the fetch budget.
 			const own, ownKeys = "https://own.example.test/client.json", "https://own.example.test/jwks"
 			docs.set(own, `{"client_id":"`+own+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"`+ownKeys+`"}`)
