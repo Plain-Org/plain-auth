@@ -188,10 +188,12 @@ func TestOrganizationStripeHooks(t *testing.T) {
 				}
 				return n == 1
 			}
+			lastMessage := ""
 			remove := func(id string) (int, string) {
 				t.Helper()
 				status, out := call("/organization/delete", map[string]any{"organizationId": id})
 				code, _ := out["code"].(string)
+				lastMessage, _ = out["message"].(string)
 				return status, code
 			}
 			// Deletion without a customer calls no Stripe API.
@@ -202,7 +204,7 @@ func TestOrganizationStripeHooks(t *testing.T) {
 			// A subscription that still bills, on a later page, refuses it.
 			statuses = []string{"canceled", "past_due"}
 			billed := group("cus_billed")
-			if status, code := remove(billed); status != 400 || code != "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION" || !remains(billed) {
+			if status, code := remove(billed); status != 400 || code != "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION" || lastMessage != "Cannot delete organization with active subscription" || !remains(billed) {
 				t.Fatal("a billing subscription on a later page did not refuse the deletion", status, code)
 			}
 			// Ended subscriptions allow it.

@@ -216,7 +216,7 @@ func TestLoadedStripePlans(t *testing.T) {
 				"free trial": {[]billing.Plan{{Name: "pro", PriceID: "price_pro_v2", FreeTrial: &billing.FreeTrial{Days: 0}}}, nil, false},
 			} {
 				set(tc.plans, tc.err, tc.panic)
-				if status, out, _ := call(buyer, "POST", "/subscription/upgrade", map[string]any{"plan": "pro", "successUrl": "/done", "cancelUrl": "/cancel"}); status != 500 || out["code"] != "FAILED_TO_FETCH_PLANS" {
+				if status, out, _ := call(buyer, "POST", "/subscription/upgrade", map[string]any{"plan": "pro", "successUrl": "/done", "cancelUrl": "/cancel"}); status != 500 || out["code"] != "FAILED_TO_FETCH_PLANS" || out["message"] != "Failed to fetch plans" {
 					t.Error("a broken loader did not refuse the upgrade", name, status, out)
 				}
 				if status, out, _ := call(cookie, "GET", "/subscription/list", nil); status != 500 || out["code"] != "FAILED_TO_FETCH_PLANS" {

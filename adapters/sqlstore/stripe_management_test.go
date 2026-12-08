@@ -227,6 +227,9 @@ func TestOwnerSubscriptionManagement(t *testing.T) {
 			exec(`UPDATE "user" SET "emailVerified"=? WHERE "id"=?`, true, uid)
 			_, err = a.Upgrade(ctx, upgrade)
 			mustCode(err, 400, "ALREADY_SUBSCRIBED_PLAN")
+			if api := (*plainauth.APIError)(nil); !errors.As(err, &api) || api.Message != "You're already subscribed to this plan" {
+				t.Fatal("the repeated plan answered", err)
+			}
 			beforeForeign := p.calls
 			cancellation := stripeclient.Cancellation{SubscriptionID: "sub_fixture", ReturnURL: "/billing", DisableRedirect: true}
 			_, err = b.Cancel(ctx, cancellation)

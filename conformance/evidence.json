@@ -55372,6 +55372,22 @@
       "label": "Answer the billing routes' error codes with another runtime's statuses and messages, including UNABLE_TO_CREATE_CUSTOMER for a personal or organization customer Stripe fails to find or create, before any Checkout and retryably",
       "test": "adapters/sqlstore/stripe_errors_test.go",
       "marker": "func TestStripeErrorCodes("
+    },
+    {
+      "label": "Every Stripe error a Go route answers is asserted with its status, code and message: most in one table here, and ALREADY_SUBSCRIBED_PLAN, SUBSCRIPTION_NOT_PENDING_CHANGE, FAILED_TO_FETCH_PLANS and ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION in the management, cancel and restore, loaded-plan and organization-hook cases; ORGANIZATION_NOT_FOUND is unreachable, since a non-member is refused with 403 UNAUTHORIZED first",
+      "test": "adapters/sqlstore/stripe_errors_test.go",
+      "marker": "func TestStripeErrorCodes(t *testing.T) {",
+      "complete": true
+    },
+    {
+      "label": "Repeating the current plan answers 400 ALREADY_SUBSCRIBED_PLAN \"You're already subscribed to this plan\"",
+      "test": "adapters/sqlstore/stripe_management_test.go",
+      "marker": "the repeated plan answered"
+    },
+    {
+      "label": "Deleting an organization with a billing subscription answers 400 ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION \"Cannot delete organization with active subscription\"",
+      "test": "adapters/sqlstore/stripe_organization_hooks_test.go",
+      "marker": "a billing subscription on a later page did not refuse the deletion"
     }
   ],
   "docs/content/docs/plugins/stripe.mdx#L143": [

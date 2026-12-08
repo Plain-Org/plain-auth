@@ -7,8 +7,11 @@
 - [ ] Stripe endpoints, types and options
   - [x] `stripeClient` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L372))
     - [x] Send restore and billing-portal calls without arguments as POST through the published browser client on both runtimes, where a client without the plugin sends GET ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L372))
-  - [ ] `STRIPE_ERROR_CODES`
+  - [x] `STRIPE_ERROR_CODES` ([test](../../../adapters/sqlstore/stripe_errors_test.go#L28))
     - [x] Answer the billing routes' error codes with another runtime's statuses and messages, including UNABLE_TO_CREATE_CUSTOMER for a personal or organization customer Stripe fails to find or create, before any Checkout and retryably ([test](../../../adapters/sqlstore/stripe_errors_test.go#L28))
+    - [x] Every Stripe error a Go route answers is asserted with its status, code and message: most in one table here, and ALREADY_SUBSCRIBED_PLAN, SUBSCRIPTION_NOT_PENDING_CHANGE, FAILED_TO_FETCH_PLANS and ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION in the management, cancel and restore, loaded-plan and organization-hook cases; ORGANIZATION_NOT_FOUND is unreachable, since a non-member is refused with 403 UNAUTHORIZED first ([test](../../../adapters/sqlstore/stripe_errors_test.go#L28))
+    - [x] Repeating the current plan answers 400 ALREADY_SUBSCRIBED_PLAN "You're already subscribed to this plan" ([test](../../../adapters/sqlstore/stripe_management_test.go#L231))
+    - [x] Deleting an organization with a billing subscription answers 400 ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION "Cannot delete organization with active subscription" ([test](../../../adapters/sqlstore/stripe_organization_hooks_test.go#L208))
   - [ ] `stripe`
     - [x] Create a user's customer at sign-up and keep an organization's customer in step with renames and deletion through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
     - [x] Copy a user's changed email to their Stripe customer once stored with SyncEmail, change nothing when the email is kept, and leave the update intact for a deleted or unreachable customer, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L495))
@@ -49,7 +52,7 @@
     - [x] Answer the same Checkout Session plus redirect through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L157))
     - [x] Start checkout on the user's sign-up customer and on an organization's own customer, sync an organization rename to its customer and refuse deleting an organization with an active subscription, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
   - [ ] `POST /subscription/cancel`
-    - [x] Open a cancellation page scoped to the signed-in customer and selected subscription ([test](../../../adapters/sqlstore/stripe_management_test.go#L246))
+    - [x] Open a cancellation page scoped to the signed-in customer and selected subscription ([test](../../../adapters/sqlstore/stripe_management_test.go#L249))
     - [x] Match the browser client's session, customer-type and foreign-reference errors before contacting Stripe ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L232))
     - [x] Bind the cancellation portal to the selected Stripe subscription ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L350))
     - [x] Confirm an organization’s cancellation through Stripe and reconcile it with a signed update on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L485))
@@ -58,9 +61,9 @@
     - [x] Synchronize a cancellation Stripe already scheduled, keep subscriptions Stripe reports ended as history and leave ones it reports missing unchanged without opening a portal, and relay coded refusals while answering other Stripe failures with HTTP 502, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L209))
     - [x] Open Stripe's cancellation flow for the owner's selected subscription and customer with the trusted return page, answering its link and redirect preference, through the browser client on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L344))
   - [ ] `POST /subscription/restore`
-    - [x] Clear an end-of-period cancellation through the native client on all three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L259))
-    - [x] Clear an explicit cancellation date and synchronize the resulting provider state ([test](../../../adapters/sqlstore/stripe_management_test.go#L266))
-    - [x] Release the current customer’s active schedule and persist the new subscription state ([test](../../../adapters/sqlstore/stripe_management_test.go#L279))
+    - [x] Clear an end-of-period cancellation through the native client on all three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L262))
+    - [x] Clear an explicit cancellation date and synchronize the resulting provider state ([test](../../../adapters/sqlstore/stripe_management_test.go#L269))
+    - [x] Release the current customer’s active schedule and persist the new subscription state ([test](../../../adapters/sqlstore/stripe_management_test.go#L282))
     - [x] Match the browser client's session, customer-type and foreign-reference errors before contacting Stripe ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L232))
     - [x] Return the original provider JSON after cancellation restoration and schedule release ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L418))
     - [x] Restore an organization’s dated or period-end cancellation on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L156))
@@ -163,7 +166,7 @@
   - [ ] `StripeOptions`
     - [ ] `stripeClient`
       - [x] Send every portal, cancellation, restoration and schedule-release request through the caller-supplied Stripe SDK client on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L179))
-      - [x] Send portal, cancellation, restoration and schedule-release requests through the Stripe client given in the plugin options, with no other provider mutation, on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L285))
+      - [x] Send portal, cancellation, restoration and schedule-release requests through the Stripe client given in the plugin options, with no other provider mutation, on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L288))
     - [x] `stripeWebhookSecret` ([test](../../../plugins/stripe/stripe_test.go#L82))
       - [x] Refuse subscription billing without a signing secret at startup ([test](../../../plugins/stripe/stripe_test.go#L99))
       - [x] Answer a delivery with HTTP 500 when no signing secret is configured, and reject another secret's signature, before calling the application ([test](../../../plugins/stripe/stripe_test.go#L84))
@@ -299,7 +302,7 @@
           - [x] Parameter `customerType` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L486))
             - [x] List the active organization’s subscription when the browser client selects the organization customer type, while the personal list stays empty, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L486))
       - [ ] Canceling a Subscription
-        - [x] Open a cancellation page scoped to the signed-in customer and selected subscription ([test](../../../adapters/sqlstore/stripe_management_test.go#L246))
+        - [x] Open a cancellation page scoped to the signed-in customer and selected subscription ([test](../../../adapters/sqlstore/stripe_management_test.go#L249))
         - [x] Confirm an organization’s cancellation through Stripe and reconcile it with a signed update on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L485))
         - [x] Recheck organization membership before disclosing cancellation and plan confirmation links or changing a future phase ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L24))
         - [x] Open Stripe's billing portal cancellation flow for the owner's active subscription and answer a redirect, refusing a foreign, unknown or ended subscription before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L171))
@@ -334,9 +337,9 @@
         - [x] `status` ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L310))
           - [x] Keep a pending cancellation active, move the subscription to canceled on Stripe’s deletion event and refuse to reactivate it from a later update, on three SQL engines ([test](../../../adapters/sqlstore/stripe_lifecycle_test.go#L310))
       - [ ] Restoring a Subscription
-        - [x] Clear an end-of-period cancellation through the native client on all three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L259))
-        - [x] Clear an explicit cancellation date and synchronize the resulting provider state ([test](../../../adapters/sqlstore/stripe_management_test.go#L266))
-        - [x] Release the current customer’s active schedule and persist the new subscription state ([test](../../../adapters/sqlstore/stripe_management_test.go#L279))
+        - [x] Clear an end-of-period cancellation through the native client on all three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L262))
+        - [x] Clear an explicit cancellation date and synchronize the resulting provider state ([test](../../../adapters/sqlstore/stripe_management_test.go#L269))
+        - [x] Release the current customer’s active schedule and persist the new subscription state ([test](../../../adapters/sqlstore/stripe_management_test.go#L282))
         - [x] Restore an organization’s dated or period-end cancellation on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L156))
         - [x] Refuse to release an organization schedule when the caller loses restore permission during Stripe’s response ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L204))
         - [x] Restore a pending period-end cancellation on the active subscription and refuse one with no pending change or one already ended, on three SQL engines ([test](../../../adapters/sqlstore/stripe_cancel_restore_test.go#L293))
