@@ -5136,9 +5136,15 @@
   ],
   "plugin-symbol/email-otp/emailOTPClient": [
     {
-      "label": "Use the pinned browser client with hashed proofs in either runtime, including two-address confirmation",
+      "label": "Use the pinned browser client against Go for sign-in, forget-password, code checks that neither accept a wrong code nor spend the right one, password reset and email change with hashed proofs, toggling the session signal after Go's successful answers",
       "test": "conformance/core.test.mjs",
-      "marker": "test(\"shared SQLite accepts email OTP"
+      "marker": "test(\"shared SQLite accepts email OTP",
+      "complete": true
+    },
+    {
+      "label": "Verify an email with the pinned browser client's code against Go",
+      "test": "conformance/email-verification-observers.mjs",
+      "marker": "assert.equal((await browser.emailOtp.verifyEmail({email:next,otp:await currentProof(next)})).error,null);"
     }
   ],
   "plugin-symbol/email-otp/emailOTP": [

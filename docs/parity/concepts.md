@@ -531,8 +531,8 @@
       - [x] Deliver the committed profile on each explicit verification path and preserve verified state when the host callback fails ([test](../../conformance/email-verification-observers.mjs#L8))
       - [x] Run a single after callback for competing ordinary links without holding the owner lock during host code ([test](../../adapters/sqlstore/email_verification_observers_test.go#L217))
       - [x] Bind delayed session issuance to the exact proposed credential and redeem it only once across stores ([test](../../adapters/sqlstore/email_verification_observers_test.go#L287))
-    - [x] Callback on duplicate sign-up attempt ([test](../../conformance/core.test.mjs#L1621))
-      - [x] Deliver the stored owner to the host while preserving private responses across both modes and ordinary 422 behavior in the released client ([test](../../conformance/core.test.mjs#L1621))
+    - [x] Callback on duplicate sign-up attempt ([test](../../conformance/core.test.mjs#L1643))
+      - [x] Deliver the stored owner to the host while preserving private responses across both modes and ordinary 422 behavior in the released client ([test](../../conformance/core.test.mjs#L1643))
       - [x] Run the callback after storage releases the account, isolate errors and panics, and preserve owned request metadata ([test](../../adapters/sqlstore/existing_signup_test.go#L84))
       - [x] Use one committed owner for concurrent registrations across separate instances and storage connections ([test](../../adapters/sqlstore/existing_signup_test.go#L198))
   - [x] Password Reset Email ([test](../../conformance/goapi/mail_request_test.go#L56))
@@ -1007,10 +1007,10 @@
         - [x] Exchange HS256 JWT snapshots bidirectionally on shared SQLite and verify their headers, session binding, expiry, chunks and logout ([test](../../conformance/session-cache-compact.mjs#L33))
         - [x] Reject modified, incomplete, cross-strategy, expired, future and wrong-key envelopes ([test](../../session_cache_jose_test.go#L15))
         - [x] Runs the compact, jwt and jwe strategies through HTTP and the native client across two auth hosts: cache hits, version invalidation and a forced store read after revocation ([test](../../client/session_cache_version_test.go#L17))
-        - [x] `compact` ([test](../../conformance/core.test.mjs#L1451))
-          - [x] Both runtimes exchange base64url HMAC-signed compact snapshots in both directions on shared SQLite ([test](../../conformance/core.test.mjs#L1451))
-        - [x] `jwt` ([test](../../conformance/core.test.mjs#L1591))
-          - [x] Go-issued snapshots verify with jose as HS256 against the shared secret and are exchanged with the reference in both directions ([test](../../conformance/core.test.mjs#L1591))
+        - [x] `compact` ([test](../../conformance/core.test.mjs#L1473))
+          - [x] Both runtimes exchange base64url HMAC-signed compact snapshots in both directions on shared SQLite ([test](../../conformance/core.test.mjs#L1473))
+        - [x] `jwt` ([test](../../conformance/core.test.mjs#L1613))
+          - [x] Go-issued snapshots verify with jose as HS256 against the shared secret and are exchanged with the reference in both directions ([test](../../conformance/core.test.mjs#L1613))
         - [x] `jwe` ([test](../../session_cache_jose_test.go#L15))
           - [x] The JWE subtest accepts only dir/A256CBC-HS512 with an HKDF-derived key and rejects tampered, compressed, A256GCM and foreign-kid envelopes ([test](../../session_cache_jose_test.go#L15))
         - [ ] Comparison:
@@ -1044,8 +1044,8 @@
     - Infer on the Client — *not applicable: JavaScript only*
     - [x] Caveats on Customizing Session Response ([test](../../conformance/session-cache-compact.mjs#L103))
       - [x] Caveat 3: the cookie cache holds only the base session, and the projection runs on each fetch, so a cached read returns the projected view of the snapshot ([test](../../conformance/session-cache-compact.mjs#L103))
-      - [x] Mutating the list-device-sessions endpoint ([test](../../conformance/core.test.mjs#L636))
-        - [x] With the option on, listDeviceSessions returns only the projected viewer rows on both runtimes ([test](../../conformance/core.test.mjs#L636))
+      - [x] Mutating the list-device-sessions endpoint ([test](../../conformance/core.test.mjs#L658))
+        - [x] With the option on, listDeviceSessions returns only the projected viewer rows on both runtimes ([test](../../conformance/core.test.mjs#L658))
 
 ## TypeScript
 

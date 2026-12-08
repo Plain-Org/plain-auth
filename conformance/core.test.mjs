@@ -575,12 +575,31 @@ test("shared SQLite accepts email OTP codes and prevents replay across runtimes"
   const email = "otp-inbox@example.test";
   assert.equal((await official.emailOtp.sendVerificationOtp({ email, type: "sign-in" })).data.success, true);
   const firstCode = sent.otp;
+  // The client toggles its session signal after Go's successful answers.
+  let signals = 0;
+  browser.$store.listen("$sessionSignal", () => signals++);
+  const settle = () => new Promise(resolve => setTimeout(resolve, 30));
+  await settle();
+  const before = signals;
   const login = await browser.signIn.emailOtp({ email, otp: firstCode, name: "Mailbox" });
   assert.equal(login.data?.user.emailVerified, true);
+  await settle();
+  assert.equal(signals, before + 1, "the session signal did not toggle after an email code sign-in");
   assert.equal((await official.signIn.emailOtp({ email, otp: firstCode })).error?.code, "INVALID_OTP");
+  assert.equal((await browser.forgetPassword.emailOtp({ email })).data.success, true);
+  const forgotten = JSON.parse(await readFile(join(dirname(go.databasePath), "email-otp.json"), "utf8"));
+  assert.equal(forgotten.Type, "forget-password");
+  assert.equal(forgotten.Email, email);
   assert.equal((await browser.emailOtp.requestPasswordReset({ email })).data.success, true);
   const delivered = JSON.parse(await readFile(join(dirname(go.databasePath), "email-otp.json"), "utf8"));
   assert.equal(delivered.Type, "forget-password");
+  // Checking a code at Go neither accepts a wrong one nor spends the right one.
+  const wrong = delivered.OTP.slice(0, -1) + ((Number(delivered.OTP.at(-1)) + 1) % 10);
+  const signalsBeforeCheck = signals;
+  assert.equal((await browser.emailOtp.checkVerificationOtp({ email, otp: wrong, type: "forget-password" })).error?.code, "INVALID_OTP");
+  assert.equal((await browser.emailOtp.checkVerificationOtp({ email, otp: delivered.OTP, type: "forget-password" })).data.success, true, "the client's code check failed at Go");
+  await settle();
+  assert.equal(signals, signalsBeforeCheck);
   assert.equal((await official.emailOtp.checkVerificationOtp({ email, otp: delivered.OTP, type: "forget-password" })).data.success, true);
   assert.equal((await official.emailOtp.resetPassword({ email, otp: delivered.OTP, password })).data.success, true);
   assert.equal((await browser.emailOtp.resetPassword({ email, otp: delivered.OTP, password })).error?.code, "INVALID_OTP");
@@ -588,7 +607,10 @@ test("shared SQLite accepts email OTP codes and prevents replay across runtimes"
   assert.equal((await official.signIn.email({ email, password })).data?.user.id, login.data.user.id);
   const currentProof = await ref.api.createVerificationOTP({body: {email, type:"email-verification"}});
   const newEmail = "updated-otp@example.test";
+  const signalsBeforeChange = signals;
   assert.equal((await browser.emailOtp.requestEmailChange({newEmail, otp:currentProof})).data?.success, true);
+  await settle();
+  assert.equal(signals, signalsBeforeChange + 1, "the session signal did not toggle after an email change request");
   const change = JSON.parse(await readFile(join(dirname(go.databasePath),"email-otp.json"),"utf8"));
   assert.equal(change.Type,"change-email");
   assert.equal((await official.emailOtp.changeEmail({newEmail, otp:change.OTP})).data?.success,true);
