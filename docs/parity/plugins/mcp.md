@@ -133,9 +133,10 @@
       - [x] Forward customUserInfoClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `customIdTokenClaims` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customIdTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
-    - [ ] `customAccessTokenClaims`
+    - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L169))
       - [x] Forward customAccessTokenClaims to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L132))
+      - [x] A host claim configured through the MCP options reaches the signed MCP access token, with the token's resources as input, and the MCP guard's verified claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L169))
     - [x] `customTokenResponseFields` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward customTokenResponseFields to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [x] `advertisedMetadata` ([test](../../../plugins/mcp/plugin_test.go#L184))
@@ -166,10 +167,10 @@
     - [x] `requestUriResolver` ([test](../../../plugins/mcp/forward_test.go#L148))
       - [x] Forward requestUriResolver to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
     - [ ] `dpop`
-      - [x] Bind an MCP code-flow token to the client's DPoP key and require the DPoP scheme and a proof spent once across the database at the guard, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L207))
+      - [x] Bind an MCP code-flow token to the client's DPoP key and require the DPoP scheme and a proof spent once across the database at the guard, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L214))
       - [x] Forward dpop to the OAuth provider unchanged, as every provider option is, proven by a field-by-field reflection check ([test](../../../plugins/mcp/forward_test.go#L148))
   - [ ] `mcp`
-    - [x] Issue resource-bound tokens through the MCP plugin's code flow, step-up and refresh, and accept them with RequireAuth, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L193))
+    - [x] Issue resource-bound tokens through the MCP plugin's code flow, step-up and refresh, and accept them with RequireAuth, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L200))
   - [x] `RequireMcpAuthOptions` ([test](../../../plugins/mcp/require_auth_test.go#L71))
     - [x] Configure the guard's resource, issuer, JWKS URL, scopes and DPoP, each optional ([test](../../../plugins/mcp/require_auth_test.go#L71))
     - [x] Apply an explicit issuer, replay store and proof algorithms, and refuse an instance without a public URL unless the resource is given ([test](../../../plugins/mcp/require_auth_test.go#L159))
@@ -198,12 +199,12 @@
 ## MCP
 
 - [ ] MCP
-  - [x] Endpoints ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L69))
-    - [x] Serve the authorization and token endpoints under /oauth2 for the MCP resource, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L69))
-    - [x] Authorization ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L99))
-      - [x] Refuse unknown and unlinked resources at authorize and issue codes for the MCP resource, asking consent for a wider scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L99))
-    - [x] Token ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L154))
-      - [x] Exchange a code for an access token bound to the MCP resource and keep the resource on a refresh without one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L154))
+  - [x] Endpoints ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L73))
+    - [x] Serve the authorization and token endpoints under /oauth2 for the MCP resource, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L73))
+    - [x] Authorization ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L103))
+      - [x] Refuse unknown and unlinked resources at authorize and issue codes for the MCP resource, asking consent for a wider scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L103))
+    - [x] Token ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L158))
+      - [x] Exchange a code for an access token bound to the MCP resource and keep the resource on a refresh without one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L158))
     - [x] Dynamic registration (when explicitly enabled) ([test](../../../conformance/oauth-registration.mjs#L100))
       - [x] Reject dynamic registrations until the host enables them ([test](../../../conformance/oauth-registration.mjs#L100))
     - [x] UserInfo ([test](../../../conformance/oauth-userinfo.mjs#L40))
@@ -223,8 +224,8 @@
       - [x] Open the configured host login page for signed-out and forced login and return an error for silent requests, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L85))
     - [x] `mcpPluginOptionsType.consentPage` ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
       - [x] Redirect a signed-in user to the configured consent page with a signed query for a missing approval or an explicit consent prompt, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L57))
-    - [x] `mcpPluginOptionsType.resource` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L31))
-      - [x] Seed and publish the configured resource and bind code-flow access tokens to it as their audience, which the guard for that resource accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L31))
+    - [x] `mcpPluginOptionsType.resource` ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L32))
+      - [x] Seed and publish the configured resource and bind code-flow access tokens to it as their audience, which the guard for that resource accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_flow_test.go#L32))
     - [ ] `mcpOauthOptionsType.scopes`
       - [x] Advertise the four default scopes when none are configured ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L234))
     - [ ] `mcpOauthOptionsType.resources`

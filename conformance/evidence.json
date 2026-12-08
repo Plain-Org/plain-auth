@@ -54822,6 +54822,12 @@
       "label": "The provider runs the host's access-token claims at opaque-token introspection too, with the consent tenant",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "the host's callback ran %d times at introspection"
+    },
+    {
+      "label": "A host claim configured through the MCP options reaches the signed MCP access token, with the token's resources as input, and the MCP guard's verified claims, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_mcp_flow_test.go",
+      "marker": "t.Fatal(\"the MCP access token lacks the host's claims\", claims)",
+      "complete": true
     }
   ],
   "plugin-symbol/mcp/McpOptions/disableJwtPlugin": [

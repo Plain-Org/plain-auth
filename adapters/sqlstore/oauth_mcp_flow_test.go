@@ -1,6 +1,7 @@
 package sqlstore
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -58,7 +59,10 @@ func TestMCPResourceFlow(t *testing.T) {
 			write(`INSERT INTO "oauthConsent" ("id","clientId","userId","scopes","resources","createdAt","updatedAt") VALUES ('approval','app','owner',?,?,?,?)`,
 				`["openid","offline_access","mcp:read"]`, `["`+resource+`"]`, s.date(now), s.date(now))
 			provider, err := mcp.New(mcp.Options{Options: oauthprovider.Options{Scopes: []string{"openid", "offline_access", "mcp:read", "mcp:write"},
-				Authorization: oauthprovider.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}}, Resource: resource})
+				Authorization: oauthprovider.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"},
+				Tokens: oauthprovider.TokenOptions{CustomAccessTokenClaims: func(_ context.Context, in oauthprovider.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"https://mcp.example.test/plan": "pro", "https://mcp.example.test/resources": in.Resources}, nil
+				}}}, Resource: resource})
 			must(err)
 			signing, err := auth.NewJWT(auth.JWTOptions{})
 			must(err)
@@ -161,6 +165,9 @@ func TestMCPResourceFlow(t *testing.T) {
 			if !slices.Contains(audience(claims), any(resource)) || claims["azp"] != "app" || claims["scope"] != "openid offline_access mcp:read" {
 				t.Fatal("the access token was not bound to the MCP resource", claims)
 			}
+			if resources, _ := claims["https://mcp.example.test/resources"].([]any); claims["https://mcp.example.test/plan"] != "pro" || len(resources) != 1 || resources[0] != resource {
+				t.Fatal("the MCP access token lacks the host's claims", claims)
+			}
 			// The guard accepts it and asks for a missing scope.
 			var seen map[string]any
 			next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -184,7 +191,7 @@ func TestMCPResourceFlow(t *testing.T) {
 				g.ServeHTTP(w, r)
 				return w
 			}
-			if w := call(guard(mcp.AuthOptions{}), "Bearer "+body["access_token"].(string), ""); w.Code != 204 || seen["sub"] != "owner" {
+			if w := call(guard(mcp.AuthOptions{}), "Bearer "+body["access_token"].(string), ""); w.Code != 204 || seen["sub"] != "owner" || seen["https://mcp.example.test/plan"] != "pro" {
 				t.Fatal("the guard refused the MCP token", w.Code, w.Header())
 			}
 			if w := call(guard(mcp.AuthOptions{RequiredScopes: []string{"mcp:write"}}), "Bearer "+body["access_token"].(string), ""); w.Code != 403 || !strings.Contains(w.Header().Get("WWW-Authenticate"), `scope="mcp:write"`) {
