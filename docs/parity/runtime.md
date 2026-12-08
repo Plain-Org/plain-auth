@@ -124,7 +124,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `signOut` (`POST /sign-out`) ([test](../../conformance/goapi/session_endpoints_test.go#L215))
     - [x] Clear the client's session cookies and return an anonymous session ([test](../../conformance/core.test.mjs#L211))
     - [x] Revoke the owner session before returning an OIDC logout URL with trusted callback and optional state ([test](../../conformance/social-logout.mjs#L4))
-    - [x] Use an encrypted account ID token as a logout hint only for the signed-in owner and reject an untrusted return ([test](../../conformance/goapi/oauth_logout_test.go#L17))
+    - [x] Use an encrypted account ID token as a logout hint only for the signed-in owner and reject an untrusted return ([test](../../conformance/goapi/oauth_logout_test.go#L25))
     - [x] A provider logout sign-out sets Location to the logout URL, and sets none with disableRedirect ([test](../../conformance/goapi/session_endpoints_test.go#L215))
   - [x] `signUpEmail` (`POST /sign-up/email`) ([test](../../conformance/goapi/credential_contract_test.go#L100))
     - [x] Create a password account and return a usable session token on SQLite ([test](../../conformance/core.test.mjs#L198))

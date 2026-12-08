@@ -36266,6 +36266,12 @@
       "label": "Compare a hand-configured provider's end-session URL and local sign-out with the other runtime",
       "test": "conformance/social-logout.mjs",
       "marker": "export async function compareSocialLogout("
+    },
+    {
+      "label": "Sign-out ends the provider session of the most recently updated linked account, through a discovered provider's end-session endpoint or a configured one, and sets Location unless disableRedirect is sent",
+      "test": "conformance/goapi/oauth_logout_test.go",
+      "marker": "func TestProviderLogoutPicksLatestAccount(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L246/providerId": [

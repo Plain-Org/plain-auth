@@ -733,14 +733,14 @@
         - [x] A provider with DisableSignUp refuses to create a new account even when sign-up is explicitly requested, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L155))
       - [x] `overrideUserInfo` ([test](../../conformance/social-user-fields.mjs#L145))
         - [x] With profile override on, a returning sign-in through either runtime rewrites the same user's name, email, image and mapped input fields from the new provider profile. It keeps fields the provider left out and the verified status of an unchanged email, and takes the provider's verification when the email changes. A Go sign-in whose new email belongs to another user is refused with profile_conflict and changes nothing ([test](../../conformance/social-user-fields.mjs#L145))
-      - [x] `endSessionEndpoint` ([test](../../conformance/goapi/oauth_logout_test.go#L70))
-        - [x] Provider sign-out sends the browser to the provider's EndSessionEndpoint, keeping that endpoint's own query, with id_token_hint, client_id, state and post_logout_redirect_uri added ([test](../../conformance/goapi/oauth_logout_test.go#L70))
+      - [x] `endSessionEndpoint` ([test](../../conformance/goapi/oauth_logout_test.go#L78))
+        - [x] Provider sign-out sends the browser to the provider's EndSessionEndpoint, keeping that endpoint's own query, with id_token_hint, client_id, state and post_logout_redirect_uri added ([test](../../conformance/goapi/oauth_logout_test.go#L78))
         - [x] The Auth0, Keycloak and Okta helpers set EndSessionEndpoint from the issuer's discovered end_session_endpoint ([test](../../providers/enterprise_oidc_test.go#L103))
-      - [x] `postLogoutRedirectURI` ([test](../../conformance/goapi/oauth_logout_test.go#L70))
-        - [x] Provider sign-out sends the provider's PostLogoutRedirectURI, resolved against the base URL, as post_logout_redirect_uri, unless the request names its own callbackURL ([test](../../conformance/goapi/oauth_logout_test.go#L70))
-        - [x] A provider sign-out whose callbackURL is on a foreign origin is refused ([test](../../conformance/goapi/oauth_logout_test.go#L53))
-      - [x] `disableProviderLogout` ([test](../../conformance/goapi/oauth_logout_test.go#L87))
-        - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../conformance/goapi/oauth_logout_test.go#L87))
+      - [x] `postLogoutRedirectURI` ([test](../../conformance/goapi/oauth_logout_test.go#L78))
+        - [x] Provider sign-out sends the provider's PostLogoutRedirectURI, resolved against the base URL, as post_logout_redirect_uri, unless the request names its own callbackURL ([test](../../conformance/goapi/oauth_logout_test.go#L78))
+        - [x] A provider sign-out whose callbackURL is on a foreign origin is refused ([test](../../conformance/goapi/oauth_logout_test.go#L61))
+      - [x] `disableProviderLogout` ([test](../../conformance/goapi/oauth_logout_test.go#L95))
+        - [x] With DisableProviderLogout on the provider, which every preset returns as an OAuthProvider, sign-out ends the local session and returns no provider logout URL, also when another configured provider offers logout ([test](../../conformance/goapi/oauth_logout_test.go#L95))
     - [ ] Community Provider Helpers
       - AgentID — *not applicable: JavaScript only. It is a third-party npm package that returns a TypeScript GenericOAuthConfig. A Go host registers such an issuer with providers.OpenIDConnect or its own OAuthProvider.*
       - EVE Online — *not applicable: JavaScript only. It is a third-party npm package that returns a TypeScript GenericOAuthConfig. A Go host configures EVE SSO as its own OAuthProvider.*
