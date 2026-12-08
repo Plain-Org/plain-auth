@@ -18530,6 +18530,12 @@
       "label": "A registration naming a resource outside the allowed list, a disabled one or a missing one answers 400 invalid_target with a description naming the resource and the reason, on both runtimes",
       "test": "conformance/oauth-registration.mjs",
       "marker": "assert.equal(body.error_description, `requested resource ${id} ${reason}`);"
+    },
+    {
+      "label": "Without registration resources a registration names none; default resources link every new client, including server-created and metadata-document clients without a resource privilege; allowed resources extend them; a resource outside both, missing or disabled answers invalid_target naming it; the response lists the links, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_registration_test.go",
+      "marker": "t.Fatal(\"a server-created or metadata-document client did not get the default resource\", id)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L183": [

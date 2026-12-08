@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +18,7 @@ import (
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/client"
+	"github.com/Plain-Org/plain-auth/plugins/cimd"
 	op "github.com/Plain-Org/plain-auth/plugins/oauthprovider"
 	"github.com/Plain-Org/plain-auth/schema"
 )
@@ -59,25 +62,29 @@ func TestDynamicOAuthRegistration(t *testing.T) {
 				return h, c
 			}
 			allowed := []string{"openid", "reports", "other"}
+			docs := &documents{bodies: map[string]string{}, fetched: map[string]int{}}
+			discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs})
+			must(err)
 			// The issuer declares its resources and seeds them on the first
 			// request; urn:missing is deleted afterwards.
-			configured := op.Options{Scopes: allowed, Resources: []op.ResourceDefinition{{Identifier: "urn:reports"}, {Identifier: "urn:billing"},
-				{Identifier: "urn:disabled", Policy: op.ResourcePatch{Disabled: op.Set(true)}}, {Identifier: "urn:missing"}}, Registration: op.RegistrationOptions{
-				Enabled: true, DefaultScopes: []string{"openid"}, AllowedScopes: []string{"reports"},
-				DefaultResources: []string{"urn:reports"}, AllowedResources: []string{"urn:billing", "urn:missing", "urn:disabled"},
-				SecretPrefix: "app_", GenerateClientSecret: func() (string, error) { return "a-secret-from-generator", nil },
-				ClientReference: func(_ context.Context, a op.RegistrationAccess) (string, error) { return "tenant-" + a.User.ID, nil },
-				ValidateInitialToken: func(_ context.Context, token string, h http.Header, m op.RegistrationMetadata) (*op.InitialAuthorization, error) {
-					if token == "allow" && h.Get("Authorization") == "Bearer allow" && m.Scope == "reports" {
-						m.RedirectURIs[0] = "https://callback-snapshot.example.test/changed"
-						return &op.InitialAuthorization{ReferenceID: "integration"}, nil
-					}
-					return nil, nil
-				},
-			}}
-			_, owner := newHost(s, configured)
+			configured := op.Options{Scopes: allowed, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}},
+				Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}, Resources: []op.ResourceDefinition{{Identifier: "urn:reports"}, {Identifier: "urn:billing"},
+					{Identifier: "urn:disabled", Policy: op.ResourcePatch{Disabled: op.Set(true)}}, {Identifier: "urn:missing"}}, Registration: op.RegistrationOptions{
+					Enabled: true, DefaultScopes: []string{"openid"}, AllowedScopes: []string{"reports"},
+					DefaultResources: []string{"urn:reports"}, AllowedResources: []string{"urn:billing", "urn:missing", "urn:disabled"},
+					SecretPrefix: "app_", GenerateClientSecret: func() (string, error) { return "a-secret-from-generator", nil },
+					ClientReference: func(_ context.Context, a op.RegistrationAccess) (string, error) { return "tenant-" + a.User.ID, nil },
+					ValidateInitialToken: func(_ context.Context, token string, h http.Header, m op.RegistrationMetadata) (*op.InitialAuthorization, error) {
+						if token == "allow" && h.Get("Authorization") == "Bearer allow" && m.Scope == "reports" {
+							m.RedirectURIs[0] = "https://callback-snapshot.example.test/changed"
+							return &op.InitialAuthorization{ReferenceID: "integration"}, nil
+						}
+						return nil, nil
+					},
+				}}
+			registrar, owner := newHost(s, configured)
 			m := op.RegistrationMetadata{Scope: "reports", Resources: []string{"urn:billing", "urn:reports", "urn:billing"}, RedirectURIs: []string{"https://app.example.test/callback"}}
-			_, err := owner.RegisterOAuthClient(ctx, m)
+			_, err = owner.RegisterOAuthClient(ctx, m)
 			expect(err, 401, "")
 			var seeded, disabled int
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*), SUM(CASE WHEN "disabled"=? THEN 1 ELSE 0 END) FROM "oauthResource"`), true).Scan(&seeded, &disabled))
@@ -162,6 +169,27 @@ func TestDynamicOAuthRegistration(t *testing.T) {
 				t.Fatal("a registration without resources did not get the defaults", defaulted.Resources)
 			}
 			must(owner.DeleteOAuthClient(ctx, defaulted.ClientID))
+			// Server-created and metadata-document clients get the defaults
+			// too, without a resource privilege check.
+			session := http.Header{"Cookie": {registrar.SessionCookie(*signed.Token, true).String()}}
+			manager, err := op.NewClientManager(registrar, s, configured)
+			must(err)
+			created, err := manager.CreateClient(ctx, session, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/callback"}}})
+			must(err)
+			const document = "https://doc-resources.example.test/client.json"
+			docs.set(document, `{"client_id":"`+document+`","redirect_uris":["http://127.0.0.1:41234/cb"]}`)
+			authorize := httptest.NewRequest("GET", origin+"/api/auth/oauth2/authorize?"+url.Values{"client_id": {document}, "response_type": {"code"},
+				"redirect_uri": {"http://127.0.0.1:41234/cb"}, "scope": {"openid"}, "prompt": {"none"}, "code_challenge": {strings.Repeat("c", 43)}, "code_challenge_method": {"S256"}}.Encode(), nil)
+			authorize.Header.Set("Cookie", session.Get("Cookie"))
+			registrar.ServeHTTP(httptest.NewRecorder(), authorize)
+			for _, id := range []string{created.ClientID, document} {
+				if count(`SELECT COUNT(*) FROM "oauthClientResource" WHERE "clientId"=? AND "resourceId"='urn:reports'`, id) != 1 {
+					t.Fatal("a server-created or metadata-document client did not get the default resource", id)
+				}
+			}
+			must(owner.DeleteOAuthClient(ctx, created.ClientID))
+			_, err = s.db.ExecContext(ctx, s.bind(`DELETE FROM "oauthClient" WHERE "clientId"=?`), document)
+			must(err)
 
 			// A failure after the client and its first grant were inserted must roll back both.
 			record := op.ClientRegistrationRecord{ID: "rollback", ClientID: "rollback", CreatedAt: time.Now().UTC(), Metadata: op.RegistrationMetadata{RedirectURIs: []string{}, Resources: []string{"urn:billing", "urn:billing"}}}
