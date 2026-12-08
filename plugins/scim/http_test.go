@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"slices"
 	"strconv"
@@ -290,6 +291,14 @@ func TestSCIMDiscoveryDocumentsAndRefusedRoutes(t *testing.T) {
 	}
 	if w, body := call("GET", "Me", "Bearer one"); !refusedWith(w, body, 404) {
 		t.Fatal("a Me request was not refused with 404", w.Code, w.Body.String())
+	}
+	// An or filter is refused before the store is asked, and there is no
+	// built-in token endpoint.
+	if w, body := call("GET", "Users?filter="+url.QueryEscape(`userName eq "a" or userName eq "b"`), "Bearer one"); !refusedWith(w, body, 400) || body["scimType"] != "invalidFilter" {
+		t.Fatal("an or filter was not refused with invalidFilter", w.Code, w.Body.String())
+	}
+	if w, _ := call("POST", "token", "Bearer one"); w.Code != 404 {
+		t.Fatal("a token request was served", w.Code, w.Body.String())
 	}
 	if w, _ := call("POST", "Users/.search", "Bearer one"); w.Code != 405 || w.Header().Get("Allow") != "GET, PUT, PATCH, DELETE" {
 		t.Fatal("POST-based User search was not refused with 405", w.Code, w.Header().Get("Allow"))

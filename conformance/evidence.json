@@ -59058,5 +59058,13 @@
       "marker": "a provisioned account got a sign-in method:",
       "complete": true
     }
+  ],
+  "docs/content/docs/plugins/scim/reference.mdx#L515": [
+    {
+      "label": "Bulk, /Me and POST search are refused, Basic credentials get a Bearer challenge, an or filter answers 400 invalidFilter before the store is read, and there is no built-in token endpoint; each other limit is covered by the filter and managed-contract cases",
+      "test": "plugins/scim/http_test.go",
+      "marker": "an or filter was not refused with invalidFilter",
+      "complete": true
+    }
   ]
 }
