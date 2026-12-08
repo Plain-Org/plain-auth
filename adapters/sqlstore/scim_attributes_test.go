@@ -210,6 +210,32 @@ func TestSCIMGroupNullAttributesOverHTTP(t *testing.T) {
 	}
 }
 
+// Create and replace bodies need exactly one matching core schema, with
+// the Enterprise extension optional and kept when declared alone; a PATCH
+// needs the PatchOp schema; refusals use the SCIM Error schema.
+func TestSCIMRequestEnvelopeOverHTTP(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			_, call := attributeDirectory(t, dialect)
+			refused := func(body map[string]any) {
+				t.Helper()
+				if body["scimType"] != "invalidValue" || body["status"] != "400" || !slices.Contains(body["schemas"].([]any), "urn:ietf:params:scim:api:messages:2.0:Error") {
+					t.Fatal("the refusal is not a SCIM invalidValue error", body)
+				}
+			}
+			for _, schemas := range [][]string{{scim.UserSchema, scim.UserSchema}, {scim.EnterpriseUserSchema}, {scim.UserSchema, "urn:example:custom"}} {
+				refused(call("POST", "Users", map[string]any{"schemas": schemas, "userName": "envelope@example.test"}, 400, "a User with unsupported schemas was accepted"))
+			}
+			refused(call("POST", "Groups", map[string]any{"schemas": []string{scim.GroupSchema, scim.GroupSchema}, "displayName": "Twice"}, 400, "a Group with a repeated schema was accepted"))
+			declared := call("POST", "Users", map[string]any{"schemas": []string{scim.UserSchema, scim.EnterpriseUserSchema}, "userName": "declared@example.test"}, 201, "a declared Enterprise URI without its object was refused")
+			if !slices.Contains(declared["schemas"].([]any), scim.EnterpriseUserSchema) {
+				t.Fatal("the declared Enterprise URI was not kept", declared["schemas"])
+			}
+			refused(call("PATCH", "Users/"+declared["id"].(string), map[string]any{"schemas": []string{scim.UserSchema}, "Operations": []any{map[string]any{"op": "replace", "path": "displayName", "value": "Envelope"}}}, 400, "a PATCH without the PatchOp schema was accepted"))
+		})
+	}
+}
+
 func jsonEqual(a, b any) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)

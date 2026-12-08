@@ -51497,6 +51497,12 @@
       "label": "Refuse two spellings in a PATCH of an unknown Group with invalidSyntax, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/scim_attributes_test.go",
       "marker": "t.Fatal(\"a PATCH of an unknown Group with two spellings was not invalidSyntax\", body)"
+    },
+    {
+      "label": "A User with a repeated, Enterprise-only or unknown schema, a Group with a repeated schema and a PATCH without the PatchOp schema answer 400 invalidValue in the SCIM Error schema, and a declared Enterprise URI without its object is accepted and kept, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/scim_attributes_test.go",
+      "marker": "func TestSCIMRequestEnvelopeOverHTTP(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/scim/reference.mdx#L351": [
