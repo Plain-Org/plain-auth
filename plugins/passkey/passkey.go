@@ -447,6 +447,11 @@ func (s service) beginRegistration(c authn.EndpointContext) (any, error) {
 		user.credentials = append(user.credentials, cred)
 	}
 	opts := []wa.RegistrationOption{wa.WithExclusions(user.credentials.CredentialDescriptors())}
+	// The display name falls back to the resolved name, not to the name the
+	// request gives the credential, as in another runtime.
+	if user.display == "" {
+		user.display = user.Name
+	}
 	if name := q.Get("name"); name != "" {
 		user.Name = name
 	}

@@ -107,6 +107,9 @@ func NewDeviceAuthorization(o DeviceAuthorizationOptions) (Plugin, error) {
 	if o.VerificationURI == "" {
 		o.VerificationURI = "/device"
 	}
+	// Unlike another runtime, which shows users any URL, a verification URI
+	// with user information, a scheme other than HTTP(S) or a host without a
+	// scheme is refused (safety): users type or follow it.
 	uri, err := url.Parse(o.VerificationURI)
 	if err != nil || uri.User != nil || uri.Opaque != "" || uri.Host != "" && !uri.IsAbs() || uri.IsAbs() && (uri.Host == "" || uri.Scheme != "https" && uri.Scheme != "http") {
 		return Plugin{}, errors.New("authn: invalid device verification URI")
@@ -225,11 +228,14 @@ func (o DeviceAuthorizationOptions) createCode(c EndpointContext) (any, error) {
 			return nil, err
 		}
 	}
-	origin, err := c.Auth.origin(ctx)
+	// A relative verification URI resolves against the auth handler's
+	// public URL, so "/device" lands on the origin and "activate" beside
+	// the handler's path, as in another runtime.
+	base, err := c.Auth.publicURL(ctx)
 	if err != nil {
 		return nil, err
 	}
-	verification, err := url.Parse(origin)
+	verification, err := url.Parse(base)
 	if err != nil {
 		return nil, err
 	}

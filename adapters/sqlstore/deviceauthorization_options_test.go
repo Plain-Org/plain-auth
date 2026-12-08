@@ -59,6 +59,45 @@ func TestDeviceAuthorizationOptionBounds(t *testing.T) {
 	}
 }
 
+// A relative verification URI without a leading slash resolves beside the
+// handler's path, and one with a leading slash on the origin.
+func TestDeviceAuthorizationRelativeVerificationURI(t *testing.T) {
+	ddl, err := schema.Generate("sqlite", []string{"device-authorization"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const origin = "https://device-relative.example"
+	for uri, want := range map[string]string{"activate?from=tv": origin + "/api/activate?from=tv", "/activate": origin + "/activate"} {
+		store, err := OpenWithSchema(t.Context(), "sqlite", organizationTestDSN(t, "sqlite"), ddl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer store.Close()
+		p, err := deviceauthorization.New(deviceauthorization.Options{VerificationURI: uri})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := authn.New(authn.Options{BaseURL: origin, Secret: strings.Repeat("o", 32), Plugins: []authn.Plugin{p}, Store: store, RateLimit: new(bool)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", origin+"/api/auth/device/code", strings.NewReader("client_id=tv"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		var issued map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &issued)
+		user, _ := issued["user_code"].(string)
+		complete, _ := url.Parse(want)
+		query := complete.Query()
+		query.Set("user_code", user)
+		complete.RawQuery = query.Encode()
+		if w.Code != 200 || issued["verification_uri"] != want || issued["verification_uri_complete"] != complete.String() {
+			t.Fatalf("%s resolved to %d %v", uri, w.Code, issued)
+		}
+	}
+}
+
 // A configured lifetime, interval, device code length and absolute
 // verification URI reach the code response, the stored grant and polling;
 // GET /device is limited to five lookups per lifetime.

@@ -40238,6 +40238,11 @@
       "test": "adapters/sqlstore/passkey_errors_test.go",
       "marker": "the resolved user is not in the creation options:",
       "complete": true
+    },
+    {
+      "label": "A name in the request names the credential while the display name still falls back to the resolved user's name",
+      "test": "adapters/sqlstore/passkey_errors_test.go",
+      "marker": "a requested name changed the display name:"
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L244/Parameter `password`": [
@@ -41938,7 +41943,7 @@
       "marker": "r.data[\"verification_uri_complete\"] != origin+\"/activate?from=tv&user_code=\""
     },
     {
-      "label": "An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused",
+      "label": "An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused (deviation: a URI with user information, a scheme other than HTTP(S) or a host without a scheme is refused at startup)",
       "test": "adapters/sqlstore/deviceauthorization_options_test.go",
       "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {"
     },
@@ -41947,6 +41952,11 @@
       "test": "client/deviceauthorization_test.go",
       "marker": "grant.VerificationURI != origin+\"/device\"",
       "complete": true
+    },
+    {
+      "label": "A relative verification URI without a leading slash resolves beside the handler's path and one with a leading slash on the origin, with the user code appended for verification_uri_complete",
+      "test": "adapters/sqlstore/deviceauthorization_options_test.go",
+      "marker": "func TestDeviceAuthorizationRelativeVerificationURI(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L751/expiresIn": [

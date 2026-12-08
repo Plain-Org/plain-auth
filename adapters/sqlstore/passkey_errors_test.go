@@ -133,6 +133,13 @@ func TestPasskeyErrorCodesAcrossEngines(t *testing.T) {
 			if challenges() != before {
 				t.Fatal("a refused resolver stored a challenge")
 			}
+			// A name in the request names the credential; the display name
+			// still falls back to the resolved name.
+			labelled, err := c.BeginPasskeyRegistration(ctx, client.PasskeyRegistrationRequest{Context: named("plain"), Name: "Laptop"})
+			must(err)
+			if labelled.User.Name != "Laptop" || labelled.User.DisplayName != "plain@passkey.test" {
+				t.Fatal("a requested name changed the display name:", labelled.User)
+			}
 			// A resolved display name is offered as is.
 			shown, err := c.BeginPasskeyRegistration(ctx, client.PasskeyRegistrationRequest{Context: named("shown")})
 			must(err)
