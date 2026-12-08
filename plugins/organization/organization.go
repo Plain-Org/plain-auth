@@ -139,7 +139,8 @@ type Options struct {
 	// membership change passes its permission checks; an error cancels it. A
 	// team member limit is checked afterwards, when the membership is written.
 	// The After hooks run once the change commits; their error is returned
-	// and the change remains. Adding an existing team member runs no hooks.
+	// and the change remains. Adding an existing team member runs no hooks,
+	// where another runtime runs them again (simplicity).
 	BeforeAddTeamMember      func(context.Context, TeamMembershipChange) error
 	AfterAddTeamMember       func(context.Context, TeamMembershipChange) error
 	BeforeRemoveTeamMember   func(context.Context, TeamMembershipChange) error
