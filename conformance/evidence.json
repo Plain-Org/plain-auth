@@ -34449,9 +34449,15 @@
       "marker": "func TestEnterpriseOIDCPresets("
     },
     {
-      "label": "Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request",
+      "label": "Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request (deviation: another runtime keeps only the host)",
       "test": "providers/enterprise_oidc_test.go",
       "marker": "t.Errorf(\"accepted Auth0 domain %q\", domain)"
+    },
+    {
+      "label": "A tenant's HTTPS origin, in mixed case with a trailing slash, builds the same discovery URL on both runtimes, and Go discovers at the lower-cased host and completes a verified sign-in with each client authentication method",
+      "test": "conformance/enterprise-oidc.test.mjs",
+      "marker": "test(\"enterprise OIDC discovery and scopes match the configured provider presets\"",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/Auth0Options/clientId": [

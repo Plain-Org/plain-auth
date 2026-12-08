@@ -43,9 +43,10 @@
     - [x] A provider built from OAuthProvider with its own authorization, token and user-info endpoints signs in through /sign-in/social and the shared /callback route with PKCE and a nonce ([test](../../../conformance/goapi/oauth_test.go#L21))
     - [x] OpenIDConnect discovers an issuer's endpoints and signing keys, and the resulting provider accepts a direct ID-token sign-in and an explicit link ([test](../../../providers/oidc_test.go#L24))
   - [ ] `Auth0Options`
-    - [ ] `domain`
+    - [x] `domain` ([test](../../../conformance/enterprise-oidc.test.mjs#L6))
       - [x] Build the Auth0 preset from a bare mixed-case tenant domain, discover its endpoints at that host and complete a verified sign-in ([test](../../../providers/enterprise_oidc_test.go#L25))
-      - [x] Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request ([test](../../../providers/enterprise_oidc_test.go#L166))
+      - [x] Reject an empty, plain-HTTP, credentialed, path-bearing or query-bearing Auth0 domain before any discovery request (deviation: another runtime keeps only the host) ([test](../../../providers/enterprise_oidc_test.go#L166))
+      - [x] A tenant's HTTPS origin, in mixed case with a trailing slash, builds the same discovery URL on both runtimes, and Go discovers at the lower-cased host and completes a verified sign-in with each client authentication method ([test](../../../conformance/enterprise-oidc.test.mjs#L6))
     - [ ] `clientId`
       - [x] The Auth0, Keycloak and Okta presets send the configured client ID and secret by basic auth in the code exchange ([test](../../../providers/enterprise_oidc_test.go#L74))
       - [x] Authenticate an enterprise preset's code exchange, Auth0 included, with the configured client ID by HTTP Basic ([test](../../../providers/enterprise_oidc_test.go#L73))

@@ -14,6 +14,9 @@ func Auth0(ctx context.Context, domain, clientID, secret string) (plainauth.OAut
 	if !strings.Contains(domain, "://") {
 		domain = "https://" + domain
 	}
+	// Unlike another runtime, which keeps only the host of any http or
+	// https value, an http origin or one with more than a host is refused,
+	// so a mistyped domain fails at startup.
 	u, err := url.Parse(domain)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
 		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
