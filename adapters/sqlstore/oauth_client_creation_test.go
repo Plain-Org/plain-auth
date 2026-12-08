@@ -37,9 +37,12 @@ func TestOAuthClientCreation(t *testing.T) {
 			t.Cleanup(func() { s.Close() })
 			optional := false
 			var deny bool
+			var reference string
+			var referenceErr error
 			p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "extra"}, GrantTypes: []string{"authorization_code", "client_credentials"}, PairwiseSecret: strings.Repeat("p", 32),
 				Registration: op.RegistrationOptions{DefaultScopes: []string{"openid"}, AllowedScopes: []string{"openid"}, RequirePKCE: &optional, DefaultApplicationType: "native",
-					MayCreate: func(context.Context, op.RegistrationAccess) (bool, error) { return !deny, nil }}})
+					MayCreate:       func(context.Context, op.RegistrationAccess) (bool, error) { return !deny, nil },
+					ClientReference: func(context.Context, op.RegistrationAccess) (string, error) { return reference, referenceErr }}})
 			must(err)
 			const origin = "https://create.example.test"
 			off := false
@@ -124,6 +127,28 @@ func TestOAuthClientCreation(t *testing.T) {
 			if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || skip.Bool || subject.String == "pairwise" {
 				t.Fatal("owner-only fields were not dropped", w.Code, w.Body.String(), skip)
 			}
+			// A client reference makes the creator's team the owner.
+			reference = "team"
+			team, err := owner.CreateOAuthClient(ctx, m)
+			must(err)
+			var teamUser sql.NullString
+			var teamReference string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "userId","referenceId" FROM "oauthClient" WHERE "clientId"=?`), team.ClientID).Scan(&teamUser, &teamReference))
+			if team.ReferenceID != "team" || team.UserID != "" || teamUser.Valid || teamReference != "team" {
+				t.Fatal("a team client was not owned by the team", team.ReferenceID, team.UserID, teamUser, teamReference)
+			}
+			var clients int
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClient"`)).Scan(&clients))
+			referenceErr = errors.New("the directory is unavailable")
+			if _, err := owner.CreateOAuthClient(ctx, m); err == nil {
+				t.Fatal("a failing client reference created a client")
+			}
+			var after int
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClient"`)).Scan(&after))
+			if after != clients {
+				t.Fatal("a failing client reference stored a client")
+			}
+			reference, referenceErr = "", nil
 			deny = true
 			if w := post(cookie, map[string]any{"redirect_uris": m.RedirectURIs}); w.Code != 401 || w.Body.Len() != 0 {
 				t.Fatal("a refused creation answered with a body", w.Code, w.Body.String())

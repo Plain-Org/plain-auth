@@ -53291,6 +53291,12 @@
       "label": "Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "func TestOAuthClientCreation("
+    },
+    {
+      "label": "With ClientReference, a client created from a session is owned by the returned reference ID with no user, in the response and the stored row, and a failing callback stores no client, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "t.Fatal(\"a failing client reference stored a client\")",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L23/`POST /oauth2/create-client`": [
