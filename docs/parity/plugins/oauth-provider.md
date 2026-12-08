@@ -873,9 +873,10 @@
       - [x] Give CustomAccessTokenClaims the consent tenant at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L138))
       - [x] An access token issued under an organization's consent carries the host's organization claim, and deleting that consent keeps the other organization's and ends no issued token, at both issuers ([test](../../../conformance/oauth-post-login.mjs#L158))
       - [x] Introspection reports the organization the consent was given for in the host's access token claim at both issuers ([test](../../../conformance/oauth-post-login.mjs#L87))
-    - [ ] An organization owns the client
+    - [x] An organization owns the client ([test](../../../adapters/sqlstore/oauth_client_owner_test.go#L29))
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
       - [x] Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
+      - [x] Members' clients belong to the ClientReference organization and an initial token's clients to its reference; open registration, a metadata document, a token without a reference and a reference without ClientReference leave no owner, so the client is never listed, reading, updating, disabling, deleting and rotating answer 401, and only its machine scopes can be set, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_owner_test.go#L29))
 
 ## OAuth 2.1 Provider
 
