@@ -85,8 +85,8 @@ func TestDPoPBoundDelegatedGrants(t *testing.T) {
 			secret := "dpop-grant-secret"
 			secretDigest := sha256.Sum256([]byte(secret))
 			for _, id := range []string{"app", "strict"} {
-				write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","grantTypes","dpopBoundAccessTokens") VALUES (?,?,?,'client_secret_post','[]',?,?)`,
-					id, id, base64.RawURLEncoding.EncodeToString(secretDigest[:]), `["authorization_code","refresh_token"]`, id == "strict")
+				write(`INSERT INTO "oauthClient" ("id","clientId","clientSecret","tokenEndpointAuthMethod","redirectUris","grantTypes","clientCredentialsScopes","dpopBoundAccessTokens") VALUES (?,?,?,'client_secret_post','[]',?,?,?)`,
+					id, id, base64.RawURLEncoding.EncodeToString(secretDigest[:]), `["authorization_code","refresh_token","client_credentials"]`, `["reports"]`, id == "strict")
 			}
 			write(`INSERT INTO "oauthResource" ("id","identifier","name","dpopBoundAccessTokensRequired") VALUES ('bound','urn:bound','Bound',?)`, true)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:bound','app')`)
@@ -170,18 +170,22 @@ func TestDPoPBoundDelegatedGrants(t *testing.T) {
 				t.Fatal("the bound exchange did not bind both tokens", status, body)
 			}
 			// Introspection names the key.
-			form := url.Values{"token": {body["access_token"].(string)}, "client_id": {"app"}, "client_secret": {secret}}
-			req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
-			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			out := httptest.NewRecorder()
-			h.ServeHTTP(out, req)
-			var introspected struct {
-				TokenType string            `json:"token_type"`
-				Cnf       map[string]string `json:"cnf"`
+			introspectsBound := func(token string) bool {
+				t.Helper()
+				form := url.Values{"token": {token}, "client_id": {"app"}, "client_secret": {secret}}
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var introspected struct {
+					TokenType string            `json:"token_type"`
+					Cnf       map[string]string `json:"cnf"`
+				}
+				must(json.Unmarshal(out.Body.Bytes(), &introspected))
+				return introspected.TokenType == "DPoP" && introspected.Cnf["jkt"] == key.thumb
 			}
-			must(json.Unmarshal(out.Body.Bytes(), &introspected))
-			if introspected.TokenType != "DPoP" || introspected.Cnf["jkt"] != key.thumb {
-				t.Fatal("introspection did not name the DPoP key", out.Body.String())
+			if !introspectsBound(body["access_token"].(string)) {
+				t.Fatal("introspection did not name the DPoP key")
 			}
 			// A refresh needs the family's key, and the rotated token keeps it.
 			family := body["refresh_token"].(string)
@@ -200,12 +204,39 @@ func TestDPoPBoundDelegatedGrants(t *testing.T) {
 			if status, body := exchange("strict", raw, other.proof(t, tokenURL)); status != 200 || body["token_type"] != "DPoP" {
 				t.Fatal("a DPoP-required client did not bind", status, body)
 			}
-			// A resource that requires DPoP forces a proof.
+			// A resource that requires DPoP forces a proof, binds both tokens
+			// to its key, and its family needs the proof at refresh.
 			raw = code("app", nil, map[string]any{"resource": []string{"urn:bound"}})
 			status, body = exchange("app", raw, "")
 			refused(status, body, "DPoP proof header is required")
-			if status, body := exchange("app", raw, key.proof(t, tokenURL)); status != 200 || body["token_type"] != "DPoP" {
+			status, body = exchange("app", raw, key.proof(t, tokenURL))
+			if status != 200 || body["token_type"] != "DPoP" || !sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) ||
+				!sameJSON(confirmation("oauthRefreshToken", body["refresh_token"].(string)), bound) || !introspectsBound(body["access_token"].(string)) {
 				t.Fatal("a DPoP-required resource did not bind", status, body)
+			}
+			status, body = refresh("app", body["refresh_token"].(string), "")
+			refused(status, body, "DPoP proof header is required")
+			// One resource that requires DPoP is enough among several.
+			raw = code("app", nil, map[string]any{"resource": []string{"urn:bound", "urn:later"}})
+			status, body = exchange("app", raw, "")
+			refused(status, body, "DPoP proof header is required")
+			if status, body := exchange("app", raw, key.proof(t, tokenURL)); status != 200 || body["token_type"] != "DPoP" ||
+				!sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {
+				t.Fatal("a mixed resource request did not bind", status, body)
+			}
+			// A machine token for that resource needs a proof too; without a
+			// resource it stays a Bearer token.
+			machine := func(proof string, resources ...string) (int, map[string]any) {
+				return post(url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}, "resource": resources}, proof)
+			}
+			status, body = machine("", "urn:bound")
+			refused(status, body, "DPoP proof header is required")
+			if status, body := machine(key.proof(t, tokenURL), "urn:bound"); status != 200 || body["token_type"] != "DPoP" ||
+				!sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {
+				t.Fatal("a machine token for a DPoP-required resource was not bound", status, body)
+			}
+			if status, body := machine(""); status != 200 || body["token_type"] != "Bearer" || confirmation("oauthAccessToken", body["access_token"].(string)) != "" {
+				t.Fatal("a machine token without a resource was bound", status, body)
 			}
 			// A refused resource is the answer before a failed proof.
 			raw = code("app", nil, map[string]any{"resource": []string{"urn:bound"}})

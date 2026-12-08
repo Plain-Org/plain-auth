@@ -17992,9 +17992,10 @@
       "marker": "assert.deepEqual(info.cnf, { jkt: thumb });"
     },
     {
-      "label": "Require a DPoP proof and issue a DPoP access token when a code targets a DPoP-required resource, and require a proof at refresh once a resource starts requiring DPoP, on SQLite, PostgreSQL and MySQL",
+      "label": "Require a DPoP proof when a code, a refresh or a client_credentials request targets a DPoP-required resource, alone or beside one that does not, bind the access and refresh tokens to the proof's key and report it at introspection, keep machine tokens without a resource Bearer, and require a proof at refresh once a resource starts requiring DPoP, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_dpop_grants_test.go",
-      "marker": "t.Fatal(\"a DPoP-required resource did not bind\", status, body)"
+      "marker": "t.Fatal(\"a DPoP-required resource did not bind\", status, body)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L75/`disabled`": [
@@ -54200,7 +54201,7 @@
     {
       "label": "Store a delegated opaque token's resources and DPoP confirmation, which introspection names as aud and cnf, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_dpop_grants_test.go",
-      "marker": "t.Fatal(\"introspection did not name the DPoP key\", out.Body.String())",
+      "marker": "t.Fatal(\"introspection did not name the DPoP key\")",
       "complete": true
     }
   ],
