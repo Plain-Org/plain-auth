@@ -40478,6 +40478,12 @@
       "label": "Keep an encrypted code out of the stored value",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "strings.Contains(state, firstCode)"
+    },
+    {
+      "label": "With StoreOTP unset a code is stored plainly, as the raw code followed by its attempt count, on SQLite, PostgreSQL and MySQL; encrypted and hashed storage are covered by their own cases",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "the stored code is %q valid for %v, want %q for five minutes",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L449/Custom encryptor": [

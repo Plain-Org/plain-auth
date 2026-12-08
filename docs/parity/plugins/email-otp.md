@@ -316,9 +316,10 @@
       - [x] Mail the same plain code again on a reuse resend ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L486))
       - [x] Send a new code on resend when codes are hashed, even with reuse configured ([test](../../../adapters/sqlstore/emailotp_test.go#L261))
       - [x] A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case ([test](../../../adapters/sqlstore/emailotp_options_test.go#L242))
-    - [ ] `storeOTP`
+    - [x] `storeOTP` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L148))
       - [x] Store a hashed code as its SHA-256 digest while mailing the raw code ([test](../../../adapters/sqlstore/emailotp_test.go#L115))
       - [x] Keep an encrypted code out of the stored value ([test](../../../adapters/sqlstore/emailotp_test.go#L240))
+      - [x] With StoreOTP unset a code is stored plainly, as the raw code followed by its attempt count, on SQLite, PostgreSQL and MySQL; encrypted and hashed storage are covered by their own cases ([test](../../../adapters/sqlstore/emailotp_options_test.go#L148))
     - [ ] Custom encryptor
       - [x] Read back and resend the same code while application encrypt and decrypt functions are configured ([test](../../../adapters/sqlstore/emailotp_management_test.go#L231))
     - [ ] Custom hasher
