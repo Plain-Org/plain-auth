@@ -45,10 +45,10 @@
     - [x] Replay the exact original add-on basket after a lost Checkout response on independent SQL connections ([test](../../../adapters/sqlstore/stripe_addons_test.go#L168))
     - [x] Offer the configured trial only for a new personal or organization billing reference with no trial history across plans ([test](../../../conformance/stripe-organization-fixture.mjs#L427))
     - [x] Reuse a verified user's email-matched Stripe customer that no other user owns, through search or a list by email, otherwise create one with the user's email, name and metadata, on three SQL engines ([test](../../../adapters/sqlstore/stripe_customer_lookup_test.go#L25))
-    - [x] Release a purchase Stripe definitively refused, deleting its unsent row, without asking the policy, and keep one after idempotency or lock failures for a retry with the same key, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L149))
-    - [x] Refuse a reservation too large for every SQL store before any row or Stripe write, and store one just under the limit intact, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L230))
-    - [x] Send the requested locale and default customer updates to Checkout, and refuse invalid locales and unknown fields before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-    - [x] Answer Stripe's Checkout Session with a redirect preference, read it again on a pending retry without a second creation, and store nothing from Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L502))
+    - [x] Release a purchase Stripe definitively refused, deleting its unsent row, without asking the policy, and keep one after idempotency or lock failures for a retry with the same key, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L150))
+    - [x] Refuse a reservation too large for every SQL store before any row or Stripe write, and store one just under the limit intact, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L231))
+    - [x] Send the requested locale and default customer updates to Checkout, and refuse invalid locales and unknown fields before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+    - [x] Answer Stripe's Checkout Session with a redirect preference, read it again on a pending retry without a second creation, and store nothing from Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L503))
     - [x] Answer the same Checkout Session plus redirect through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L157))
     - [x] Start checkout on the user's sign-up customer and on an organization's own customer, sync an organization rename to its customer and refuse deleting an organization with an active subscription, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
   - [ ] `POST /subscription/cancel`
@@ -129,8 +129,8 @@
   - `WithStripeCustomerId` — *not applicable: TypeScript type only*
   - `WithActiveOrganizationId` — *not applicable: TypeScript type only*
   - `StripeCtxSession` — *not applicable: TypeScript type only*
-  - [x] `CheckoutSessionLocale` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-    - [x] Send the requested Checkout locale, keep the stored one on a retry, omit an empty one and refuse a non-string or over-long one before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
+  - [x] `CheckoutSessionLocale` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+    - [x] Send the requested Checkout locale, keep the stored one on a retry, omit an empty one and refuse a non-string or over-long one before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
   - [ ] `CheckoutSessionLineItem`
     - [x] Accept configured line items with optional fixed quantities and refuse duplicates, shared prices, out-of-range quantities and membership plans at startup ([test](../../../plugins/stripe/plans_test.go#L216))
   - [ ] `StripePlan`
@@ -161,8 +161,8 @@
     - [x] `onSubscriptionCreated` ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L592))
       - [x] Notify once for a new Dashboard subscription with its configured plan and committed owner reference ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L592))
       - [x] Exclude Checkout’s existing incomplete local row and claim concurrent Dashboard creation once ([test](../../../adapters/sqlstore/stripe_lifecycle_callbacks_test.go#L179))
-    - [x] `getCheckoutSessionParams` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-      - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
+    - [x] `getCheckoutSessionParams` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+      - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
   - [ ] `StripeOptions`
     - [ ] `stripeClient`
       - [x] Send every portal, cancellation, restoration and schedule-release request through the caller-supplied Stripe SDK client on three SQL engines ([test](../../../adapters/sqlstore/stripe_management_test.go#L179))
@@ -234,7 +234,7 @@
       - [ ] Creating a Subscription
         - [x] Reserve an owner-scoped checkout, send the configured recurring price and return the same checkout on retries ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
         - [x] Reuse an existing Stripe customer when starting a monthly subscription ([test](../../../adapters/sqlstore/subscriptions_test.go#L345))
-        - [x] Accept a Checkout locale and refuse unknown request fields before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
+        - [x] Accept a Checkout locale and refuse unknown request fields before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
         - [x] Answer the same Checkout Session plus redirect through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L157))
         - [ ] `POST /subscription/upgrade`
           - [x] Start a Stripe Checkout from a plan, annual price, seat count, callback URLs and disabled redirect, and retry it on a second server, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L32))
@@ -260,8 +260,8 @@
             - [x] Verify a five-seat organization purchase and read the eight seats already active when the webhook arrives ([test](../../../conformance/stripe-organization-fixture.mjs#L181))
             - [x] Propose one seat when quantity is omitted and keep all five existing seats until the customer confirms ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L286))
             - [x] Send the requested seat count as the Checkout quantity, default an omitted count to one and reject negative, fractional, oversized or string counts on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L180))
-          - [x] Parameter `locale` (optional) ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-            - [x] Send the requested Checkout locale, keep the stored one on a retry, omit an empty one and refuse a non-string or over-long one before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
+          - [x] Parameter `locale` (optional) ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+            - [x] Send the requested Checkout locale, keep the stored one on a retry, omit an empty one and refuse a non-string or over-long one before Stripe, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
           - [ ] Parameter `successUrl`
             - [x] Send Stripe the auth mount’s confirmation URL carrying the resolved success page, and reject an untrusted success page before contacting Stripe, on three SQL engines ([test](../../../adapters/sqlstore/subscriptions_test.go#L82))
           - [x] Parameter `cancelUrl` ([test](../../../adapters/sqlstore/subscriptions_test.go#L82))
@@ -274,8 +274,8 @@
           - [x] Parameter `scheduleAtPeriodEnd` (optional) ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L316))
             - [x] Schedule the requested annual price at the current period boundary with no proration, answer with the return page instead of a hosted link and keep the current price listed, on both runtimes ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L316))
         - [ ] Simple Example:
-          - [x] Accept the documented upgrade request with a locale for a person and an organization, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-          - [x] Create a Checkout Session and answer it with a redirect preference, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L502))
+          - [x] Accept the documented upgrade request with a locale for a person and an organization, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+          - [x] Create a Checkout Session and answer it with a redirect preference, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L503))
       - [x] Switching Plans ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L291))
         - [x] Open monthly and annual confirmation pages for the owner’s existing subscription and preserve its price until Stripe confirms ([test](../../../conformance/stripe-lifecycle-fixture.mjs#L291))
         - [x] Reject pending changes, unsupported recurring items, foreign customers and a session revoked during Stripe’s reply on three SQL engines ([test](../../../adapters/sqlstore/stripe_plan_change_test.go#L105))
@@ -515,8 +515,8 @@
       - [ ] `authorizeReference`
         - [x] Pass the current member role and action for organization checkout, listing and billing portal to the host's billing policy, outside any store transaction, and refuse disallowed roles, including after a role change during Stripe's reply, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_test.go#L138))
         - [x] Pass upgrade-subscription, list-subscription, cancel-subscription, restore-subscription or billing-portal to the organization policy for each operation, on three SQL engines ([test](../../../adapters/sqlstore/stripe_organization_management_test.go#L193))
-      - [x] `getCheckoutSessionParams` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-        - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
+      - [x] `getCheckoutSessionParams` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+        - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
       - [x] `onSubscriptionComplete` ([test](../../../conformance/stripe-organization-fixture.mjs#L386))
         - [x] Deliver signed personal and organization Checkout events before the general callback, including retries that change the current plan, status and quantity ([test](../../../conformance/stripe-organization-fixture.mjs#L386))
         - [x] Bind completion to the settled purchaser, preserve the browser return window and isolate concurrent or failed deliveries ([test](../../../adapters/sqlstore/stripe_checkout_completion_test.go#L39))
@@ -555,8 +555,9 @@
         - [x] `limits` ([test](../../../adapters/sqlstore/stripe_options_test.go#L376))
           - [x] Return numbers, booleans, arrays and nested objects from plan limits on personal and organization lists, unaffected by later changes to the host's map, on three SQL engines ([test](../../../adapters/sqlstore/stripe_options_test.go#L376))
           - [x] Refuse plan limits that are not JSON values of at most 8 KiB at startup ([test](../../../plugins/stripe/plans_test.go#L17))
-        - [ ] `group`
+        - [x] `group` ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L776))
           - [x] Accept a plan group as an application label alongside its limits ([test](../../../plugins/stripe/plans_test.go#L17))
+          - [x] A plan's Group reaches the Checkout parameters hook with the plan and is never sent to Stripe, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L776))
         - [ ] `seatPriceId`
           - [x] Count organization members for a monthly licensed checkout and ignore the caller’s seat override ([test](../../../conformance/stripe-organization-fixture.mjs#L225))
           - [x] Purchase one fixed monthly base unit and a separate licensed unit for each member with the browser client ([test](../../../conformance/stripe-organization-fixture.mjs#L223))
@@ -632,14 +633,14 @@
         - [x] Create the organization customer without an email and never update it during checkout or renewal, on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L205))
     - [x] Handling user deletion ([test](../../../adapters/sqlstore/stripe_user_deletion_test.go#L26))
       - [x] Block account deletion from BeforeDeleteUser while Stripe reports any subscription other than canceled, incomplete or incomplete_expired across result pages, deny it when the lookup fails, and allow it otherwise, on three SQL engines ([test](../../../adapters/sqlstore/stripe_user_deletion_test.go#L26))
-    - [x] Custom Checkout Session Parameters ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-      - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-    - [x] Tax Collection ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-      - [x] Let Checkout save the buyer's address, and a person's name, onto the existing customer by default, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-      - [x] Collect tax IDs through the host's Checkout parameters, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-    - [x] Automatic Tax Calculation ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
-      - [x] Let Checkout save the buyer's address, and a person's name, onto the existing customer by default, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L327))
-      - [x] Enable automatic tax through the host's Checkout parameters, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L619))
+    - [x] Custom Checkout Session Parameters ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+      - [x] Send the host's Checkout parameters to a new purchase once, beneath the plugin's owned fields and metadata keys, reuse them on a retry, and reserve nothing when the hook refuses or fails, for personal and organization purchases on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+    - [x] Tax Collection ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+      - [x] Let Checkout save the buyer's address, and a person's name, onto the existing customer by default, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+      - [x] Collect tax IDs through the host's Checkout parameters, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+    - [x] Automatic Tax Calculation ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
+      - [x] Let Checkout save the buyer's address, and a person's name, onto the existing customer by default, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L328))
+      - [x] Enable automatic tax through the host's Checkout parameters, on three SQL engines ([test](../../../adapters/sqlstore/stripe_checkout_release_test.go#L620))
     - [ ] Trial Period Management
       - [x] Offer the configured trial only for a new personal or organization billing reference with no trial history across plans ([test](../../../conformance/stripe-organization-fixture.mjs#L427))
       - [x] Preserve the granted trial and provider idempotency key after lost responses and across replicas ([test](../../../adapters/sqlstore/stripe_trial_test.go#L81))

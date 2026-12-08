@@ -55879,6 +55879,12 @@
       "label": "Accept a plan group as an application label alongside its limits",
       "test": "plugins/stripe/plans_test.go",
       "marker": "func TestPlanMetadataConfiguration("
+    },
+    {
+      "label": "A plan's Group reaches the Checkout parameters hook with the plan and is never sent to Stripe, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/stripe_checkout_release_test.go",
+      "marker": "the hook saw the plan group",
+      "complete": true
     }
   ],
   "plugin-symbol/stripe/CheckoutSessionLocale": [

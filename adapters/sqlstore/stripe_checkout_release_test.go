@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -674,7 +675,7 @@ func TestCheckoutSessionParams(t *testing.T) {
 					Logger: slog.New(slog.NewTextHandler(lockedWriter{&logMu, &logs}, nil)),
 					Plugins: []plainauth.Plugin{orgPlugin, billing.New(billing.Options{WebhookSecret: "whsec_params",
 						Organization: &billing.OrganizationOptions{AuthorizeReference: func(m billing.ReferenceAuthorization) bool { return m.Role == "owner" }},
-						Subscriptions: &billing.SubscriptionOptions{Client: remote, Plans: []billing.Plan{{Name: "basic", PriceID: "price_basic"}},
+						Subscriptions: &billing.SubscriptionOptions{Client: remote, Plans: []billing.Plan{{Name: "basic", PriceID: "price_basic", Group: "core"}},
 							CheckoutSessionParams: func(ctx context.Context, in billing.CheckoutSessionInput) (*sdk.CheckoutSessionCreateParams, error) {
 								hookMu.Lock()
 								calls, seen = calls+1, in
@@ -767,6 +768,18 @@ func TestCheckoutSessionParams(t *testing.T) {
 					t.Fatal("upgrade", status, out)
 				}
 				f, key := last()
+				// The plan's group reaches the hook and never Stripe.
+				hookMu.Lock()
+				group := seen.Plan.Group
+				hookMu.Unlock()
+				if group != "core" {
+					t.Error("the hook saw the plan group", group)
+				}
+				for field, values := range f {
+					if slices.Contains(values, "core") {
+						t.Error("the plan group reached Stripe in", field)
+					}
+				}
 				success := origin + "/api/auth/subscription/success?callbackURL=" + url.QueryEscape(origin+"/done") + "&checkoutSessionId={CHECKOUT_SESSION_ID}"
 				if organization {
 					success += "&organizationId=" + reference
