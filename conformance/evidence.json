@@ -43136,6 +43136,12 @@
       "label": "A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "func TestJWTSignTimesAndGracePeriod(t *testing.T) {"
+    },
+    {
+      "label": "A token signed with another issuer and a jti verifies with that issuer and not under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"the other issuer's token verified under the default issuer:\", err)",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/getJwtToken": [

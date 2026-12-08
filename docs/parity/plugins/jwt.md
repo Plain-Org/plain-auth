@@ -35,9 +35,10 @@
     - [x] Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second ([test](../../../plugins/jwt/jwt_test.go#L30))
   - [ ] `resolveSigningKey`
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L321))
-  - [ ] `signJWT`
+  - [x] `signJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L953))
     - [x] Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject ([test](../../../adapters/sqlstore/jwt_test.go#L260))
     - [x] A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L911))
+    - [x] A token signed with another issuer and a jti verifies with that issuer and not under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L953))
   - [x] `getJwtToken` ([test](../../../adapters/sqlstore/jwt_test.go#L799))
     - [x] Build the token from a host payload function while keeping the authenticated user as subject ([test](../../../adapters/sqlstore/jwt_test.go#L224))
     - [x] Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header ([test](../../../adapters/sqlstore/jwt_test.go#L799))
