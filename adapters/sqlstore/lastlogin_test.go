@@ -125,6 +125,116 @@ func TestPersistedLastLoginMethod(t *testing.T) {
 	}
 }
 
+// With its defaults the plugin keeps a script-readable preference for 30
+// days, publishes it only when a sign-in issues a session, records the
+// route's method rather than one the request names, and updates the stored
+// method on each sign-in; a plugin without Database stores nothing and
+// leaves the stored method out of session reads.
+func TestLastLoginDefaults(t *testing.T) {
+	type loginStore interface {
+		auth.Store
+		lastlogin.Store
+	}
+	for _, kind := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(kind, func(t *testing.T) {
+			ctx := t.Context()
+			var store loginStore
+			if kind == "memory" {
+				store = memory.New()
+			} else {
+				ddl, err := schema.Generate(kind, []string{"last-login-method"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				db, err := OpenWithSchema(ctx, kind, organizationTestDSN(t, kind), ddl)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer db.Close()
+				store = db
+			}
+			const origin = "https://example.test"
+			build := func(o lastlogin.Options) *auth.Auth {
+				t.Helper()
+				a, err := auth.New(auth.Options{BaseURL: origin, Store: store, Secret: strings.Repeat("s", 32), EmailAndPassword: true, RateLimit: new(bool), Plugins: []auth.Plugin{lastlogin.New(o)}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return a
+			}
+			a := build(lastlogin.Options{Database: store})
+			send := func(a *auth.Auth, method, path, body string, session *http.Cookie) (int, *http.Cookie, *http.Cookie, []byte) {
+				t.Helper()
+				r := httptest.NewRequest(method, origin+"/api/auth"+path, strings.NewReader(body))
+				r.Header.Set("Origin", origin)
+				if body != "" {
+					r.Header.Set("Content-Type", "application/json")
+				}
+				if session != nil {
+					r.AddCookie(session)
+				}
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				var issued, preference *http.Cookie
+				for _, c := range w.Result().Cookies() {
+					switch {
+					case strings.HasSuffix(c.Name, ".session_token") && c.MaxAge >= 0:
+						issued = c
+					case strings.HasSuffix(c.Name, "last_used_login_method"):
+						preference = c
+					}
+				}
+				return w.Code, issued, preference, w.Body.Bytes()
+			}
+			// A sign-up cannot name its own method.
+			if status, _, _, body := send(a, "POST", "/sign-up/email", `{"name":"Test","email":"defaults@example.test","password":"fixture-password","lastLoginMethod":"forged"}`, nil); status != 400 || !strings.Contains(string(body), "FIELD_NOT_ALLOWED") {
+				t.Fatal("a sign-up naming its method answered", status, string(body))
+			}
+			status, _, preference, _ := send(a, "POST", "/sign-up/email", `{"name":"Test","email":"defaults@example.test","password":"fixture-password"}`, nil)
+			if status != 200 || preference == nil || preference.Value != "email" || preference.MaxAge != 2592000 || preference.HttpOnly {
+				t.Fatalf("the sign-up answered %d with preference %v", status, preference)
+			}
+			status, session, preference, _ := send(a, "POST", "/sign-in/email", `{"email":"defaults@example.test","password":"fixture-password"}`, nil)
+			if status != 200 || session == nil || preference == nil || preference.Value != "email" || preference.MaxAge != 2592000 || preference.HttpOnly {
+				t.Fatalf("the sign-in answered %d with preference %v", status, preference)
+			}
+			var user struct{ User auth.User }
+			_, _, read, body := send(a, "GET", "/get-session", "", session)
+			if read != nil || json.Unmarshal(body, &user) != nil || user.User.LastLoginMethod == nil || *user.User.LastLoginMethod != "email" {
+				t.Fatalf("the session read published %v or exposed %s", read, body)
+			}
+			if method, err := store.UserLoginMethod(ctx, user.User.ID); err != nil || method != "email" {
+				t.Fatal("the stored method is", method, err)
+			}
+			if status, _, failed, _ := send(a, "POST", "/sign-in/email", `{"email":"defaults@example.test","password":"a wrong password"}`, nil); status != 401 || failed != nil {
+				t.Fatal("a failed sign-in answered", status, "with preference", failed)
+			}
+			// A later sign-in updates the stored method.
+			resolved := build(lastlogin.Options{Database: store, Resolve: func(*http.Request) string { return "password" }})
+			if status, _, _, _ := send(resolved, "POST", "/sign-in/email", `{"email":"defaults@example.test","password":"fixture-password"}`, nil); status != 200 {
+				t.Fatal("the second sign-in answered", status)
+			}
+			if method, err := store.UserLoginMethod(ctx, user.User.ID); err != nil || method != "password" {
+				t.Fatal("a later sign-in did not update the stored method:", method, err)
+			}
+			// Without Database the plugin stores nothing and the session read
+			// leaves the method out.
+			plain := build(lastlogin.Options{})
+			status, session, preference, _ = send(plain, "POST", "/sign-in/email", `{"email":"defaults@example.test","password":"fixture-password"}`, nil)
+			if status != 200 || preference == nil || preference.Value != "email" {
+				t.Fatal("the plugin without Database answered", status, preference)
+			}
+			if method, err := store.UserLoginMethod(ctx, user.User.ID); err != nil || method != "password" {
+				t.Fatal("the plugin without Database changed the stored method:", method, err)
+			}
+			_, _, _, body = send(plain, "GET", "/get-session", "", session)
+			if strings.Contains(string(body), "lastLoginMethod") {
+				t.Fatal("the plugin without Database exposed the stored method:", string(body))
+			}
+		})
+	}
+}
+
 // Without Options.Database the plugin still sets the browser preference, but
 // it stores nothing on the account, needs no lastLoginMethod column, and
 // session reads leave the field out.

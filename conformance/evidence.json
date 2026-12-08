@@ -37361,6 +37361,12 @@
       "label": "Record siwe only for SIWE's own routes, so an SSO provider ID containing siwe records nothing",
       "test": "plugins/lastlogin/route_test.go",
       "marker": "func TestMethodForRoute("
+    },
+    {
+      "label": "With its defaults the plugin keeps a 30-day script-readable preference, publishes it only when a sign-in issues a session, refuses a sign-up that names its own method, records and updates the stored method on each sign-in, and stores nothing without Database, in memory and on three SQL backends",
+      "test": "adapters/sqlstore/lastlogin_test.go",
+      "marker": "func TestLastLoginDefaults(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/last-login-method.mdx#L152": [
@@ -37438,6 +37444,12 @@
       "label": "Update the account's stored method on a later sign-in",
       "test": "adapters/sqlstore/lastlogin_test.go",
       "marker": "second session did not update account method"
+    },
+    {
+      "label": "Without Database a sign-in leaves the stored method unchanged and the session read leaves it out",
+      "test": "adapters/sqlstore/lastlogin_test.go",
+      "marker": "the plugin without Database exposed the stored method:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/last-login-method.mdx#L303/customResolveMethod": [
