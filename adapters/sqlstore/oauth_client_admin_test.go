@@ -141,6 +141,14 @@ func TestAdminClientCreation(t *testing.T) {
 			if links(withLinks.ClientID) != 2 {
 				t.Fatal("the requested and default resources were not both linked", links(withLinks.ClientID))
 			}
+			// A public client created from server code gets no secret.
+			public, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "none"}})
+			must(err)
+			var publicSecret sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientSecret" FROM "oauthClient" WHERE "clientId"=?`), public.ClientID).Scan(&publicSecret))
+			if public.ClientSecret != "" || publicSecret.Valid {
+				t.Fatal("a public client was given a secret", public.ClientSecret, publicSecret)
+			}
 			// UpdateClient changes the administrator settings and metadata,
 			// and a disabled client gets no tokens until it is enabled again.
 			token := func() int {

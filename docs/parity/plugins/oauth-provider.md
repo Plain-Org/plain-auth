@@ -217,7 +217,7 @@
   - [ ] `adminUpdateOAuthClient`
     - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
     - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
-    - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
+    - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
   - [ ] `updateOAuthClient`
     - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
   - [x] `rotateClientSecret` ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
@@ -743,14 +743,14 @@
       - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
     - [ ] `adminUpdateOAuthClient`
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
-      - [x] Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L166))
+      - [x] Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L174))
     - [x] `rotateClientSecret` ([test](../../../conformance/oauth-registration.mjs#L486))
       - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
     - [x] `deleteOAuthClient` ([test](../../../conformance/oauth-client-directory.mjs#L191))
       - [x] Delete personally owned or tenant-owned registrations with an empty success response and enforce the session, privilege and immutable-client rules ([test](../../../conformance/oauth-client-directory.mjs#L191))
     - [ ] Restricted fields
       - [ ] `skip_consent`
-        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
+        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
       - [x] `enable_end_session` ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
         - [x] Create and update a client's end-session setting from server code, and refuse logout for a client without it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
       - [ ] `require_pkce`
@@ -762,12 +762,12 @@
       - [x] `resources` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L136))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
         - [x] Link requested resources at server-side creation only through the resource manager with the link privilege, beside the default resources, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L136))
-      - [x] `disabled` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
-        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
-      - [x] `metadata` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L189))
-        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
+      - [x] `disabled` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
+        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
+      - [x] `metadata` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L197))
+        - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
         - [x] The owner reads a client's metadata through get-client and the public client view leaves it out, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
-        - [x] An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L189))
+        - [x] An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L197))
         - [x] A member of the owning organization reads the client's metadata through get-client, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L127))
     - [ ] Client credentials scopes
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
@@ -884,7 +884,10 @@
   - [x] Login and consent pages ([test](../../../conformance/oauth-browser-login.mjs#L38))
     - [x] Send a browser without a session or prompt to the login page with a verified signed query, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L38))
   - [ ] Run your first flow
-    - [ ] Register the API and a client
+    - [x] Register the API and a client ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L150))
+      - [x] Server code with a signed-in session creates a client linked to the requested and default resources ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L142))
+      - [x] A resource the client is not linked to is refused at the code exchange ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L238))
+      - [x] A public client created from server code gets no secret, in the response or the stored row, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L150))
     - [x] Send the user to the authorize endpoint ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
       - [x] Accept a resource at authorize and redeem the code into a token for it, with the resource's scopes and lifetimes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
       - [x] Send a signed-in user to the authorize endpoint by GET or form POST with an S256 challenge and redeem the code with its verifier, on both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L5))
@@ -1022,7 +1025,7 @@
       - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, refuse a caller without a session, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
     - [ ] `PATCH /admin/oauth2/update-client` (server API only)
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
-      - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
+      - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
       - [x] Keep the administrative client update off the HTTP router and, for a scopes-only change, require a session and the update and machine-scope privileges, reach another owner's client, and refuse trusted, unknown, public and grantless clients and impersonation sessions, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L166))
     - [x] `POST /oauth2/create-client` ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))
       - [x] Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L25))

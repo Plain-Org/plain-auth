@@ -59847,5 +59847,23 @@
       "marker": "func TestOAuthTokenRateLimit(t *testing.T) {",
       "complete": true
     }
+  ],
+  "docs/content/docs/plugins/oauth-provider/index.mdx#L158": [
+    {
+      "label": "Server code with a signed-in session creates a client linked to the requested and default resources",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"the requested and default resources were not both linked\", links(withLinks.ClientID))"
+    },
+    {
+      "label": "A resource the client is not linked to is refused at the code exchange",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "refused(code(\"reports\", map[string]any{\"resource\": []string{\"urn:loose\"}}))"
+    },
+    {
+      "label": "A public client created from server code gets no secret, in the response or the stored row, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a public client was given a secret\", public.ClientSecret, publicSecret)",
+      "complete": true
+    }
   ]
 }
