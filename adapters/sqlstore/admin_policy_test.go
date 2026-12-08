@@ -261,6 +261,19 @@ func TestAdminRefusalsAndDefaultsAcrossEngines(t *testing.T) {
 			_, err = chief.AdminUnbanUser(ctx, deputy.ID)
 			must(err)
 
+			// Without a configured message, a banned account's sign-in
+			// answers with the default sentence.
+			_, err = chief.AdminBanUser(ctx, memberAccount.User.ID, "", 0)
+			must(err)
+			_, err = browser(strict, newJar()).SignInEmail(ctx, client.SignInRequest{Email: "member@example.test", Password: "member-password"})
+			expect(err, 403, "BANNED_USER")
+			var refusal *authn.APIError
+			if !errors.As(err, &refusal) || refusal.Message != "You have been banned from this application. Please contact support if you believe this is an error." {
+				t.Fatal("a banned sign-in did not carry the default message:", err)
+			}
+			_, err = chief.AdminUnbanUser(ctx, memberAccount.User.ID)
+			must(err)
+
 			// Impersonation lasts one hour by default and protects only the configured roles.
 			_, err = chief.AdminImpersonate(ctx, steward.ID)
 			expect(err, 403, "YOU_CANNOT_IMPERSONATE_ADMINS")

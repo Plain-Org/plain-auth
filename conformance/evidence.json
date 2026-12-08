@@ -7052,6 +7052,12 @@
       "label": "Sign the target out after revoking the session picked from the administrative listing",
       "test": "adapters/sqlstore/admin_test.go",
       "marker": "t.Fatal(\"revoked target still signed in\")"
+    },
+    {
+      "label": "Revoking one of three listed sessions by its handle ends only that session: the other two browsers stay signed in and the listing then shows exactly those two, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/admin_listing_test.go",
+      "marker": "revoking one session changed another, or kept the chosen one:",
+      "complete": true
     }
   ],
   "plugin/admin/POST /admin/revoke-user-sessions": [
@@ -7320,6 +7326,12 @@
       "label": "Answer a banned account with the configured message, or with one built from the account by BannedUserMessageFunc",
       "test": "adapters/sqlstore/admin_banned_message_test.go",
       "marker": "the banned message was not built from the account"
+    },
+    {
+      "label": "Without a configured message, a banned account's sign-in answers 403 BANNED_USER with the default sentence; configured and computed messages are covered by their own cases",
+      "test": "adapters/sqlstore/admin_policy_test.go",
+      "marker": "a banned sign-in did not carry the default message:",
+      "complete": true
     }
   ],
   "plugin-symbol/admin/AdminOptions/impersonationSessionDuration": [

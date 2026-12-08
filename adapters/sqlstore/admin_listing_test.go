@@ -133,6 +133,28 @@ func TestAdminListingAndSessionsAcrossEngines(t *testing.T) {
 			if len(listed) != 3 {
 				t.Fatal("the listing missed one of the user's sessions", listed)
 			}
+			// Revoking one listed session ends only that one.
+			chosen, err := anaClients[1].GetSession(ctx)
+			must(err)
+			handle := ""
+			for _, s := range listed {
+				if s.ID == chosen.Session.ID {
+					handle = s.Token
+				}
+			}
+			if handle == "" {
+				t.Fatal("the chosen session was not listed")
+			}
+			must(rootClient.AdminRevokeSession(ctx, handle))
+			for i, c := range anaClients {
+				s, err := c.GetSession(ctx)
+				if err != nil || (s == nil) != (i == 1) {
+					t.Fatal("revoking one session changed another, or kept the chosen one:", i, s, err)
+				}
+			}
+			if left, err := rootClient.AdminListUserSessions(ctx, ana.User.ID); err != nil || len(left) != 2 || slices.ContainsFunc(left, func(s authn.Session) bool { return s.ID == chosen.Session.ID }) {
+				t.Fatal("the listing after revoking one session is", left, err)
+			}
 			must(rootClient.AdminRevokeUserSessions(ctx, ana.User.ID))
 			for i, c := range anaClients {
 				if s, err := c.GetSession(ctx); err != nil || s != nil {
