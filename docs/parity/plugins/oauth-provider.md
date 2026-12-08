@@ -183,7 +183,7 @@
     - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
     - [x] Reject an ownership or authentication-method change during authorization without overwriting the existing grant ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L157))
   - [ ] `POST /oauth2/update-client`
-    - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
+    - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
   - [x] `POST /oauth2/client/rotate-secret` ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
     - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
     - [x] Recheck the owner and credential type after host callbacks and roll back when the updated record cannot be returned ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L178))
@@ -220,8 +220,9 @@
     - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
     - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
     - [x] UpdateClient stores the admin-only end-session and DPoP settings, and a client bound to DPoP is then refused a token without a proof and given a DPoP token with one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L228))
-  - [ ] `updateOAuthClient`
-    - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
+  - [x] `updateOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L126))
+    - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
+    - [x] A team-owned client is updated by any member of that team and refused with 401 for another team; a ClientPrivileges refusal of update answers 401 and an impersonated session 403 OWNER_SESSION_REQUIRED, both changing nothing, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L126))
   - [x] `rotateClientSecret` ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
     - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
     - [x] Refuse to rotate a client without an owner with 401 and keep its secret, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
@@ -642,7 +643,7 @@
     - [x] Introspect an access token with no aud without resources, a string aud for one resource and an array for several, on both runtimes ([test](../../../conformance/oauth-opaque-introspection.mjs#L24))
   - [ ] `assertNotTrustedClient`
     - [x] Refuse deletion, secret rotation and a scope update of an operator-managed client with 400 invalid_client and keep it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L50))
-    - [x] Refuse an owner's update of an operator-managed client with 400 and the description that trusted clients must be updated manually, while other clients update, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L85))
+    - [x] Refuse an owner's update of an operator-managed client with 400 and the description that trusted clients must be updated manually, while other clients update, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L87))
   - [x] `getClient` ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
     - [x] Resolve a client through the provider: a local row as is, a discovered one through its own discovery and hidden when that is gone, at the token, introspection, revocation, authorize, directory, prelogin, management and end-session endpoints and behind tokens and consents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
     - [x] Resolve a local client from its row and a discovered one through its own discovery, hiding it when that discovery is removed, no longer matches or resolves nothing, and trying each discovery in order for an unknown ID, at authorize, the client directory, the token, revocation, introspection, UserInfo, consent and end-session endpoints and the client manager, on SQLite, PostgreSQL and MySQL; no trusted-client cache precedes the read, a documented deviation (docs/oauth-client-directory.md, Trusted clients) ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
@@ -745,7 +746,7 @@
     - [x] `getOAuthClients` ([test](../../../conformance/oauth-client-directory.mjs#L132))
       - [x] List personally or tenant-owned registrations with filtered metadata and return an empty list for a new owner ([test](../../../conformance/oauth-client-directory.mjs#L132))
     - [ ] `updateOAuthClient`
-      - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
+      - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
     - [ ] `adminUpdateOAuthClient`
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
       - [x] Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L174))
@@ -1047,8 +1048,8 @@
       - [x] Read the client's public fields from the login page's signed query and refuse another client, an altered query and a missing one, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L52))
     - [x] `GET /oauth2/get-clients` ([test](../../../conformance/oauth-client-directory.mjs#L132))
       - [x] List personally or tenant-owned registrations with filtered metadata and return an empty list for a new owner ([test](../../../conformance/oauth-client-directory.mjs#L132))
-    - [x] `POST /oauth2/update-client` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
-      - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
+    - [x] `POST /oauth2/update-client` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
+      - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
     - [x] `POST /oauth2/client/rotate-secret` ([test](../../../conformance/oauth-registration.mjs#L447))
       - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
       - [x] Rotate personal and tenant shared secrets and refuse signed-out, foreign, denied, unknown, operator-managed, key-based and public clients ([test](../../../conformance/oauth-registration.mjs#L447))

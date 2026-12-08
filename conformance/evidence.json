@@ -53419,6 +53419,12 @@
       "label": "Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation",
       "test": "adapters/sqlstore/oauth_client_update_test.go",
       "marker": "func TestOAuthClientUpdate("
+    },
+    {
+      "label": "A team-owned client is updated by any member of that team and refused with 401 for another team; a ClientPrivileges refusal of update answers 401 and an impersonated session 403 OWNER_SESSION_REQUIRED, both changing nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_update_test.go",
+      "marker": "func TestOAuthClientUpdateOwnership(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L62/`updateOAuthClient`": [

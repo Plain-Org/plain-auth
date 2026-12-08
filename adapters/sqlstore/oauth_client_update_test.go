@@ -2,6 +2,8 @@ package sqlstore
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -112,6 +114,94 @@ func TestOAuthClientUpdate(t *testing.T) {
 			// An empty update returns the client unchanged.
 			if w := post(cookie, map[string]any{"client_id": app.ClientID, "update": map[string]any{"disabled": true}}); w.Code != 200 || stored("disabled") == "1" || stored("disabled") == "true" {
 				t.Fatal("an update of ignored fields changed the client", w.Code, w.Body.String())
+			}
+		})
+	}
+}
+
+// A client owned by a team reference is updated by any member of that team
+// and refused with 401 for another team; a ClientPrivileges refusal of
+// update answers 401 and changes nothing; an impersonated session answers
+// 403 OWNER_SESSION_REQUIRED.
+func TestOAuthClientUpdateOwnership(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "admin"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			var denyUpdate bool
+			p, err := op.New(op.Options{Scopes: []string{"openid", "reports"},
+				Registration: op.RegistrationOptions{ClientReference: func(_ context.Context, a op.RegistrationAccess) (string, error) {
+					if strings.HasSuffix(a.User.Email, "@team-b.test") {
+						return "team-b", nil
+					}
+					return "team-a", nil
+				}},
+				ClientPrivileges: func(_ context.Context, a op.ClientAccess) (bool, error) {
+					return !(denyUpdate && a.Action == "update"), nil
+				}})
+			must(err)
+			admin, err := auth.NewAdmin(auth.AdminOptions{})
+			must(err)
+			const origin = "https://team-update.example.test"
+			off := false
+			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("t", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p, admin}, RateLimit: &off})
+			must(err)
+			account := func(email string) (*client.Client, string, string) {
+				t.Helper()
+				c, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
+				must(err)
+				signed, err := c.SignUpEmail(ctx, client.SignUpRequest{Name: "Member", Email: email, Password: "local update test password"})
+				must(err)
+				return c, h.SessionCookie(*signed.Token, true).String(), *signed.Token
+			}
+			alice, _, _ := account("alice@team-a.test")
+			_, bob, bobToken := account("bob@team-a.test")
+			_, carol, _ := account("carol@team-b.test")
+			app, err := alice.CreateOAuthClient(ctx, op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, Scope: "reports"})
+			must(err)
+			if app.ReferenceID != "team-a" {
+				t.Fatal("the client is not owned by the team", app.ReferenceID)
+			}
+			update := func(cookie, name string) *httptest.ResponseRecorder {
+				t.Helper()
+				raw, _ := json.Marshal(map[string]any{"client_id": app.ClientID, "update": map[string]any{"client_name": name}})
+				r := httptest.NewRequest("POST", origin+"/api/auth/oauth2/update-client", bytes.NewReader(raw))
+				r.Header.Set("Content-Type", "application/json")
+				r.Header.Set("Origin", origin)
+				r.Header.Set("Cookie", cookie)
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, r)
+				return w
+			}
+			name := func() string {
+				t.Helper()
+				var v sql.NullString
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "name" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&v))
+				return v.String
+			}
+			if w := update(bob, "Team app"); w.Code != 200 || name() != "Team app" {
+				t.Fatal("a team member could not update the team's client", w.Code, w.Body.String())
+			}
+			if w := update(carol, "Taken"); w.Code != 401 || name() != "Team app" {
+				t.Fatal("another team updated the client", w.Code, w.Body.String())
+			}
+			denyUpdate = true
+			if w := update(bob, "Denied"); w.Code != 401 || name() != "Team app" {
+				t.Fatal("a refused update changed the client", w.Code, w.Body.String())
+			}
+			denyUpdate = false
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "session" SET "impersonatedBy"=? WHERE "token"=?`), "someone-else", bobToken)
+			must(err)
+			if w := update(bob, "Impersonated"); w.Code != 403 || !strings.Contains(w.Body.String(), "OWNER_SESSION_REQUIRED") || name() != "Team app" {
+				t.Fatal("an impersonated session updated the client", w.Code, w.Body.String())
 			}
 		})
 	}
