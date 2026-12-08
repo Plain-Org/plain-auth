@@ -951,17 +951,16 @@ Clients send the fields beside the model's own: at the top level of `create`, `i
 
 Every response that carries one of these records returns its fields beside its own, including lists, the full organization, the active member, invitations, a removed member and a deleted organization. `ServerOnly` fields are ignored in client input, and `Hidden` fields are stored but never returned. The Go client sends `client.CreateOrganizationRequest.AdditionalFields` and `organization.ProfileUpdate.AdditionalFields`. It decodes the returned values into `AdditionalFields` on `organization.Organization`, `Member`, `Invitation` and `Team`.
 
-Server code sets every declared field, including `ServerOnly` ones, through `AdditionalFields` on `organization.CreateOrganizationRequest`, `AddMemberRequest`, `CreateTeamRequest` and `ProfileUpdate`. The results carry the stored values. A `BeforeCreateOrganization` or `BeforeUpdateOrganization` hook can return `ProfileUpdate.AdditionalFields` to change them. Every hook receives the records with their current fields. A record that is not saved yet carries the values about to be written.
+The generated OpenAPI description lists the writable fields on these routes and the returned ones on the models. Server code sets every declared field, including `ServerOnly` ones, through `AdditionalFields` on `organization.CreateOrganizationRequest`, `AddMemberRequest`, `CreateTeamRequest` and `ProfileUpdate`. The results carry the stored values. A `BeforeCreateOrganization` or `BeforeUpdateOrganization` hook can return `ProfileUpdate.AdditionalFields` to change them. Every hook receives the records with their current fields. A record that is not saved yet carries the values about to be written.
 
 These are the differences from another runtime:
 
 - Member, team and invitation hooks cannot change these fields, because `MemberOverride`, `TeamOverride` and `InvitationChanges` do not carry them (simplicity).
 - A computed default runs once, before the database transaction, as host code always does in Plain Auth (safety).
 - A row that another plugin creates, such as a membership from SSO provisioning, does not set these columns. Declare a member field that such rows need as optional.
-- The generated OpenAPI description does not list these fields yet.
 - A Go type that embeds `Organization`, `Member`, `Invitation` or `Team` takes the embedded type's JSON methods, as with `plainauth.User`. Give such a type its own `MarshalJSON`, or use a named field.
 
-[Three-engine HTTP, client and hook tests](../adapters/sqlstore/organization_fields_test.go) · [Schema command tests](../cmd/authctl/organization_model_fields_test.go)
+[Three-engine HTTP, client and hook tests](../adapters/sqlstore/organization_fields_test.go) · [Cross-runtime comparison](../conformance/organization-fields.mjs) · [OpenAPI test](../plugins/openapi/organization_fields_test.go) · [Schema command tests](../cmd/authctl/organization_model_fields_test.go)
 
 ## Error codes
 

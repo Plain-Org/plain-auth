@@ -1178,6 +1178,7 @@
         - [x] Organization, member, invitation and team fields declared on both runtimes are accepted by create, update, invite-member, create-team and update-team and returned by the other runtime's reads, with input-less fields ignored and a wrong type refused alike ([test](../../../conformance/organization-fields.mjs#L14))
         - [x] Every route that carries an organization, member, invitation or team returns its readable fields, including lists, invitation details, a removed member and a deleted organization; server code and the Go client set and read them, and hooks receive them, on three SQL engines ([test](../../../adapters/sqlstore/organization_fields_test.go#L19))
         - [x] authctl generate, migrate and check schema take organization, member, invitation and team field files on three SQL engines ([test](../../../cmd/authctl/organization_model_fields_test.go#L13))
+        - [x] The OpenAPI description lists writable organization, invitation and team fields on the create and update routes and returned fields on the four models ([test](../../../plugins/openapi/organization_fields_test.go#L20))
   - [ ] Options
     - [x] allowUserToCreateOrganization ([test](../../../adapters/sqlstore/organization_creation_policy_test.go#L104))
       - [x] Ask the host whether the signed-in user may create an organization and store nothing when it refuses ([test](../../../adapters/sqlstore/organization_creation_policy_test.go#L104))

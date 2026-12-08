@@ -345,9 +345,53 @@ func addRoleInputFields(properties object, defs map[string]plainauth.HTTPField) 
 	return required
 }
 
+// addOrganizationInputFields adds the writable organization, invitation and
+// team fields to the routes that accept them: at the top level of a
+// creation, and under data for an update.
+func addOrganizationInputFields(schema object, path string, models map[string]map[string]plainauth.HTTPField) {
+	model, update := "", false
+	switch path {
+	case "/organization/create":
+		model = "organization"
+	case "/organization/update":
+		model, update = "organization", true
+	case "/organization/invite-member":
+		model = "invitation"
+	case "/organization/create-team":
+		model = "team"
+	case "/organization/update-team":
+		model, update = "team", true
+	}
+	if len(models[model]) == 0 {
+		return
+	}
+	if update {
+		data, _ := schema["properties"].(object)["data"].(object)
+		if properties, ok := data["properties"].(object); ok {
+			addRoleInputFields(properties, models[model])
+		}
+		return
+	}
+	properties, ok := schema["properties"].(object)
+	if !ok {
+		return
+	}
+	for _, name := range addRoleInputFields(properties, models[model]) {
+		switch required := schema["required"].(type) {
+		case []string:
+			schema["required"] = append(required, name)
+		case []any:
+			schema["required"] = append(required, name)
+		default:
+			schema["required"] = []any{name}
+		}
+	}
+}
+
 func adjustRequest(op object, r plainauth.HTTPRoute, info plainauth.HTTPDescription, a *plainauth.Auth) {
 	if r.Plugin == "organization" && r.Path == "/organization/create-team" {
 		body := responseObject(object{"name": object{"type": "string"}, "organizationId": object{"type": "string"}}, "name")
+		addOrganizationInputFields(body, r.Path, info.OrganizationModelFields)
 		op["requestBody"] = object{"required": true, "content": content("application/json", body)}
 	}
 	if r.Plugin == "organization" && r.Path == "/organization/create-role" {
@@ -592,6 +636,9 @@ func adjustRequest(op object, r plainauth.HTTPRoute, info plainauth.HTTPDescript
 		if r.Path == "/api-key/create" {
 			delete(fields, "userId")
 		}
+	}
+	if r.Plugin == "organization" {
+		addOrganizationInputFields(schema, r.Path, info.OrganizationModelFields)
 	}
 	switch r.Path {
 	case "/sign-up/email":

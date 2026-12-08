@@ -60421,6 +60421,11 @@
       "label": "authctl generate, migrate and check schema take organization, member, invitation and team field files on three SQL engines",
       "test": "cmd/authctl/organization_model_fields_test.go",
       "marker": "func TestOrganizationModelFieldCommands"
+    },
+    {
+      "label": "The OpenAPI description lists writable organization, invitation and team fields on the create and update routes and returned fields on the four models",
+      "test": "plugins/openapi/organization_fields_test.go",
+      "marker": "func TestOrganizationModelFieldDescription"
     }
   ]
 }

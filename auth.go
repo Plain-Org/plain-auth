@@ -213,6 +213,11 @@ func New(opts Options) (*Auth, error) {
 	opts.Plugins = append([]Plugin(nil), opts.Plugins...)
 	for i := range opts.Plugins {
 		opts.Plugins[i].OrganizationRoleFields = maps.Clone(opts.Plugins[i].OrganizationRoleFields)
+		models := maps.Clone(opts.Plugins[i].OrganizationModelFields)
+		for model, fields := range models {
+			models[model] = maps.Clone(fields)
+		}
+		opts.Plugins[i].OrganizationModelFields = models
 	}
 	switch opts.OAuthStateStrategy {
 	case "":

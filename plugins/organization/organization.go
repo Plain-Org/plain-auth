@@ -415,6 +415,10 @@ func (service *Service) Plugin() authn.Plugin {
 	plugin := authn.Plugin{
 		ID:                     "organization",
 		OrganizationRoleFields: maps.Clone(o.RoleAdditionalFields),
+		OrganizationModelFields: map[string]map[string]authn.SessionField{
+			OrganizationModel: o.AdditionalFields.Organization, MemberModel: o.AdditionalFields.Member,
+			InvitationModel: o.AdditionalFields.Invitation, TeamModel: o.AdditionalFields.Team,
+		},
 		OnReadSession: func(ctx context.Context, s *authn.SessionResult) error {
 			if s.Session.IsApplicationCredential() {
 				return nil

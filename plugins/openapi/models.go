@@ -111,9 +111,14 @@ func models(a *plainauth.Auth, info plainauth.HTTPDescription) object {
 			addOutputFields(role, info.OrganizationRoleFields)
 			m["OrganizationRole"] = role
 		}
-		m["Organization"] = modelSchema(reflect.TypeFor[organization.Organization]())
-		m["Member"] = modelSchema(reflect.TypeFor[organization.Member]())
+		organizationModel := modelSchema(reflect.TypeFor[organization.Organization]())
+		addOutputFields(organizationModel, info.OrganizationModelFields["organization"])
+		m["Organization"] = organizationModel
+		member := modelSchema(reflect.TypeFor[organization.Member]())
+		addOutputFields(member, info.OrganizationModelFields["member"])
+		m["Member"] = member
 		invitation := modelSchema(reflect.TypeFor[organization.Invitation]())
+		addOutputFields(invitation, info.OrganizationModelFields["invitation"])
 		if !hasTeams {
 			delete(invitation["properties"].(object), "teamId")
 		}
@@ -123,7 +128,9 @@ func models(a *plainauth.Auth, info plainauth.HTTPDescription) object {
 		if hasTeams {
 			lists["teams"] = array(modelRef("Team"))
 			required = append(required, "teams")
-			m["Team"] = modelSchema(reflect.TypeFor[organization.Team]())
+			team := modelSchema(reflect.TypeFor[organization.Team]())
+			addOutputFields(team, info.OrganizationModelFields["team"])
+			m["Team"] = team
 			m["TeamMember"] = modelSchema(reflect.TypeFor[organization.TeamMember]())
 		}
 		m["FullOrganization"] = object{"allOf": []object{modelRef("Organization"), responseObject(lists, required...)}}

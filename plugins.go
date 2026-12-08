@@ -37,9 +37,13 @@ type Plugin struct {
 	SessionAdditionalFields map[string]SessionField
 	// OrganizationRoleFields describes fields on the installed role endpoints.
 	OrganizationRoleFields map[string]SessionField
-	oauthProxy             *OAuthProxyOptions
-	magicLinkRegistration  bool
-	phoneNumber            *PhoneNumberOptions
+	// OrganizationModelFields describes the fields of organizations,
+	// members, invitations and teams, keyed by "organization", "member",
+	// "invitation" and "team", for the HTTP description.
+	OrganizationModelFields map[string]map[string]SessionField
+	oauthProxy              *OAuthProxyOptions
+	magicLinkRegistration   bool
+	phoneNumber             *PhoneNumberOptions
 	// TranslateError returns a localized HTTP error message for the request.
 	// An empty result preserves the original error response.
 	TranslateError     func(ErrorContext, APIError) string

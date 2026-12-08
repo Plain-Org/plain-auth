@@ -61,6 +61,9 @@ type HTTPDescription struct {
 	UserFields                 map[string]HTTPField
 	OrganizationRoleFields     map[string]HTTPField
 	RoleFieldsRequiredOnCreate bool
+	// OrganizationModelFields describes the fields of organizations,
+	// members, invitations and teams, keyed by model.
+	OrganizationModelFields map[string]map[string]HTTPField
 	// RequiredUserInputs lists writable fields that have no registration default.
 	RequiredUserInputs                      []string
 	EmailOTPRegistration, PhoneRegistration bool
@@ -98,6 +101,14 @@ func (a *Auth) DescribeHTTP() HTTPDescription {
 			continue
 		}
 		d.OrganizationRoleFields = describeFields(plugin.OrganizationRoleFields)
+		for model, fields := range plugin.OrganizationModelFields {
+			if described := describeFields(fields); described != nil {
+				if d.OrganizationModelFields == nil {
+					d.OrganizationModelFields = make(map[string]map[string]HTTPField)
+				}
+				d.OrganizationModelFields[model] = described
+			}
+		}
 		for _, field := range plugin.OrganizationRoleFields {
 			if field.Required && !field.ServerOnly && field.Default == nil {
 				d.RoleFieldsRequiredOnCreate = true
