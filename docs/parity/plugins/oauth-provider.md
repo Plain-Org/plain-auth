@@ -519,8 +519,8 @@
     - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L128))
       - [x] Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L163))
       - [x] Run the host's access-token claims for an opaque token at introspection and ValidateAccessToken with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L128))
-    - [x] `customTokenResponseFields` ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
-      - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, pass the account, client metadata and code value, run outside the grant transaction even without a refresh token, and leave the code or refresh token usable when it fails, on SQLite, PostgreSQL and MySQL; the scope recheck and the usable code are documented deviations ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
+    - [x] `customTokenResponseFields` ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L29))
+      - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, pass the account, client metadata and code value, run outside the grant transaction even without a refresh token, and leave the code or refresh token usable when it fails, on SQLite, PostgreSQL and MySQL; the scope recheck and the usable code are documented deviations ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L29))
     - [x] `advertisedMetadata` ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L297))
       - [x] Preserve configured discovery scope and authentication method order independently of introspection and revocation ([test](../../../conformance/oauth-issuer-metadata.mjs#L78))
       - [x] Reject unknown scopes, unsupported machine authentication, duplicate methods and an explicitly empty method list ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L20))
@@ -1454,8 +1454,8 @@
     - [x] Put the host's claims in signed user access tokens from code and refresh exchanges, keep issuer claims, and fail an exchange whose callback fails while leaving the code or refresh token usable, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L139))
     - [ ] Client-specific access token claims
       - [x] Run extension AccessTokenClaims at opaque introspection with the client's metadata ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L29))
-    - [ ] Custom token response fields
-      - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
+    - [x] Custom token response fields ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L29))
+      - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, never into a signed access token, with the grant's scopes and the code's request, session and tenant as input, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L29))
   - [ ] Revocation
     - [x] Handle stored access and refresh tokens, linked access tokens, self-contained JWTs and repeated requests ([test](../../../conformance/oauth-revocation.mjs#L71))
     - [x] Leave a signed access token active after the refresh token that issued it is revoked, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L335))

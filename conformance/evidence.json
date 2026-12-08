@@ -53356,9 +53356,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L260": [
     {
-      "label": "Merge host fields under the standard fields of code, refresh and client_credentials responses, on SQLite, PostgreSQL and MySQL",
+      "label": "Merge host fields under the standard fields of code, refresh and client_credentials responses, never into a signed access token, with the grant's scopes and the code's request, session and tenant as input, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_token_response_test.go",
-      "marker": "func TestTokenResponseFields("
+      "marker": "func TestTokenResponseFields(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthMetadataExtensionInput": [

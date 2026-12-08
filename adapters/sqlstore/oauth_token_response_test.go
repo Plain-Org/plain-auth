@@ -7,9 +7,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,7 +36,7 @@ func TestTokenResponseFields(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
 			must(err)
 			t.Cleanup(func() { s.Close() })
 			var inputs []op.TokenResponseInput
@@ -54,7 +56,9 @@ func TestTokenResponseFields(t *testing.T) {
 			must(err)
 			const origin = "https://fields.example.test"
 			off := false
-			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("f", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p}, RateLimit: &off})
+			signing, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("f", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
 			must(err)
 			owner, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
 			must(err)
@@ -74,7 +78,7 @@ func TestTokenResponseFields(t *testing.T) {
 				raw := rand.Text()
 				digest := sha256.Sum256([]byte(raw))
 				now := time.Now().UTC()
-				value, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": signed.User.ID, "sessionId": sid,
+				value, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": signed.User.ID, "sessionId": sid, "referenceId": "consent-ref",
 					"query": map[string]any{"client_id": app.ClientID, "scope": scope, "code_challenge_method": "S256", "code_challenge": base64.RawURLEncoding.EncodeToString(sum[:])}})
 				must(err)
 				_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`),
@@ -112,6 +116,17 @@ func TestTokenResponseFields(t *testing.T) {
 				string(inputs[0].Metadata["tier"]) != `"gold"` || !strings.Contains(string(inputs[0].VerificationValue), `"authorization_code"`) {
 				t.Fatal("the code exchange input was incomplete", inputs)
 			}
+			// The stored code value names the authorization request, the
+			// session and the consent's tenant, and the scopes are the grant's.
+			var stored struct {
+				Query       map[string]any `json:"query"`
+				SessionID   string         `json:"sessionId"`
+				ReferenceID string         `json:"referenceId"`
+			}
+			must(json.Unmarshal(inputs[0].VerificationValue, &stored))
+			if stored.Query["client_id"] != app.ClientID || stored.SessionID != sid || stored.ReferenceID != "consent-ref" || !slices.Equal(inputs[0].Scopes, []string{"reports", "offline_access"}) {
+				t.Fatal("the code exchange input lacks the code's request, session, tenant or scopes", stored, inputs[0].Scopes)
+			}
 			// A code without a refresh or ID token still runs the callback
 			// outside the grant transaction.
 			if status, body := exchange(url.Values{"grant_type": {"authorization_code"}, "client_id": {app.ClientID}, "code": {seed("reports")}, "code_verifier": {verifier}}); status != 200 || !standard(body, "reports") || body["refresh_token"] != nil {
@@ -141,6 +156,23 @@ func TestTokenResponseFields(t *testing.T) {
 			}
 			if last := inputs[len(inputs)-1]; last.GrantType != "client_credentials" || last.User != nil || string(last.Metadata["tier"]) != `"machine"` || len(last.Scopes) != 1 {
 				t.Fatal("the client_credentials input was incomplete", last)
+			}
+			// The fields go to the response, never into a signed access token.
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('fields','urn:fields','Fields')`))
+			must(err)
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('fields-link','urn:fields','machine')`))
+			must(err)
+			status, signedBody := exchange(url.Values{"grant_type": {"client_credentials"}, "client_id": {"machine"}, "client_secret": {secret}, "resource": {"urn:fields"}})
+			parts := strings.Split(fmt.Sprint(signedBody["access_token"]), ".")
+			if status != 200 || signedBody["tenant"] != "acme" || len(parts) != 3 {
+				t.Fatal("a resource token response did not carry the host fields", status, signedBody)
+			}
+			payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+			must(err)
+			var claims map[string]any
+			must(json.Unmarshal(payload, &claims))
+			if _, ok := claims["tenant"]; ok || claims["aud"] == nil {
+				t.Fatal("a response field went into the signed access token", claims)
 			}
 			// The fields describe the first read's scopes, so a scope change
 			// before the token is stored refuses the request.
