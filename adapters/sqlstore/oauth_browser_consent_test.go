@@ -47,10 +47,13 @@ func TestInteractiveBrowserConsent(t *testing.T) {
 			}
 			const base = "https://auth.example.test"
 			const redirect = "https://reports.example.test/return"
-			var failHash, collide bool
+			var failHash, collide, refuseCallback bool
 			config := op.Options{Scopes: []string{"read", "export"}, Authorization: op.BrowserAuthorizationOptions{
 				ConsentPage: "/approve?theme=dark", ConsentReference: func(_ context.Context, a op.RegistrationAccess, _ []string) (string, error) {
 					return a.Headers.Get("X-Test-Tenant"), nil
+				},
+				ValidateRedirectURI: func(_ context.Context, _ string, _ []string, match bool) (bool, error) {
+					return match && !refuseCallback, nil
 				},
 			}, Tokens: op.TokenOptions{HashAuthorizationCode: func(_ context.Context, raw string) (string, error) {
 				if failHash {
@@ -79,7 +82,7 @@ func TestInteractiveBrowserConsent(t *testing.T) {
 			write(`INSERT INTO "oauthClient" ("id","clientId","redirectUris","applicationType","tokenEndpointAuthMethod","scopes") VALUES ('app','app',?,'web','none',?)`, `["https://reports.example.test/return"]`, `["read","export"]`)
 			prompt := func(tenant string) string {
 				t.Helper()
-				q := url.Values{"response_type": {"code"}, "client_id": {"app"}, "redirect_uri": {redirect}, "scope": {"read export"}, "code_challenge_method": {"S256"}, "code_challenge": {"challenge"}, "prompt": {"consent"}}
+				q := url.Values{"response_type": {"code"}, "client_id": {"app"}, "redirect_uri": {redirect}, "scope": {"read export"}, "code_challenge_method": {"S256"}, "code_challenge": {"challenge"}, "prompt": {"consent"}, "state": {"s-1"}}
 				r := httptest.NewRequest("GET", base+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
 				r.AddCookie(a.SessionCookie("owner", true))
 				r.Header.Set("X-Test-Tenant", tenant)
@@ -157,8 +160,23 @@ func TestInteractiveBrowserConsent(t *testing.T) {
 					t.Fatalf("mismatched prompt binding returned %d", w.Code)
 				}
 			}
-			if w := post(b, sign, "owner", "A", false, "read"); w.Code != 200 || !strings.Contains(w.Body.String(), "access_denied") {
-				t.Fatal("denial did not reach the application")
+			// A denial answers only a redirect to the application's callback
+			// with the error, the state and the issuer.
+			denial := func(signed string) *url.URL {
+				t.Helper()
+				w := post(b, signed, "owner", "A", false, "read")
+				var answer map[string]any
+				must(json.Unmarshal(w.Body.Bytes(), &answer))
+				target, _ := answer["url"].(string)
+				u, err := url.Parse(target)
+				must(err)
+				if w.Code != 200 || len(answer) != 2 || answer["redirect"] != true || u.Query().Get("error") != "access_denied" {
+					t.Fatal("a denial did not answer a redirect", w.Code, w.Body.String())
+				}
+				return u
+			}
+			if denied := denial(sign); denied.Scheme+"://"+denied.Host+denied.Path != redirect || denied.Query().Get("state") != "s-1" || denied.Query().Get("iss") != base+"/api/auth" {
+				t.Fatal("denial did not reach the application with its state and the issuer", denied)
 			}
 			if w := post(a, sign, "owner", "A", true, "read"); w.Code != 400 || count(`SELECT COUNT(*) FROM "oauthConsent"`) != 0 {
 				t.Fatal("denied request could be used to approve access")
@@ -205,6 +223,13 @@ func TestInteractiveBrowserConsent(t *testing.T) {
 			if !slices.Equal(consent.Scopes, []string{"export"}) || count(`SELECT COUNT(*) FROM "oauthConsent"`) != 1 {
 				t.Fatal("approval did not replace the existing scoped consent")
 			}
+			// Denying a later prompt keeps the consent already given.
+			denial(prompt("A"))
+			consent, err = store.OAuthConsent(ctx, "owner", id)
+			must(err)
+			if !slices.Equal(consent.Scopes, []string{"export"}) {
+				t.Fatal("a denial changed the stored consent", consent.Scopes)
+			}
 			sign = prompt("B")
 			if w := post(b, sign, "owner", "B", true, "read"); w.Code != 200 || count(`SELECT COUNT(*) FROM "oauthConsent"`) != 2 {
 				t.Fatal("tenant approvals were not isolated")
@@ -249,6 +274,26 @@ func TestInteractiveBrowserConsent(t *testing.T) {
 			if post(a, sign, "owner", "A", true, "read").Code != 400 {
 				t.Fatal("restoring a callback revived an explicitly denied request")
 			}
+			// A denial whose client is disabled, whose callback the host now
+			// refuses, or whose client is gone lands on the error page.
+			errorPage := func(what string, u *url.URL) {
+				t.Helper()
+				if u.Host != "auth.example.test" || u.Path != "/api/auth/error" {
+					t.Fatal("a denial went to the callback", what, u)
+				}
+			}
+			sign = prompt("A")
+			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "id"='app'`, true)
+			errorPage("disabled client", denial(sign))
+			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "id"='app'`, false)
+			sign = prompt("A")
+			refuseCallback = true
+			errorPage("refused callback", denial(sign))
+			refuseCallback = false
+			sign = prompt("A")
+			write(`DELETE FROM "oauthConsent" WHERE "clientId"='app'`)
+			write(`DELETE FROM "oauthClient" WHERE "id"='app'`)
+			errorPage("deleted client", denial(sign))
 		})
 	}
 }

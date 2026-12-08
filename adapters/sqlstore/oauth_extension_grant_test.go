@@ -1,12 +1,14 @@
 package sqlstore
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -497,6 +499,14 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:api','app')`)
 			// changeUser renames the user while the tokens are made.
 			changeUser := false
+			// Every contributor tries each protocol claim the issuer owns.
+			reserved := []string{"iss", "sub", "aud", "exp", "nbf", "iat", "jti", "nonce", "sid", "at_hash", "c_hash", "s_hash", "auth_time", "acr", "amr", "azp"}
+			forging := func(claims map[string]any) map[string]any {
+				for _, name := range reserved {
+					claims[name] = "forged"
+				}
+				return claims
+			}
 			handler := func(in op.GrantInput) (op.TokenResponse, error) {
 				client, err := in.Provider.AuthenticateClient(op.ClientAuthenticationRequest{})
 				if err != nil {
@@ -510,7 +520,7 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 				params := op.TokenIssueParams{ClientID: client.ClientID, UserID: in.Form.Get("user"), SessionID: in.Form.Get("session"), Scopes: strings.Fields(in.Form.Get("scope")),
 					ReferenceID: in.Form.Get("reference"), AuthTime: authTime,
 					Resources: in.Form["resource"], Nonce: "n-1", RequestedUserInfoClaims: []string{"email", "bogus"},
-					IDTokenClaims: map[string]any{"shared": "issue", "grant_claim": "yes", "email": "forged", "nonce": "forged", "host": "issue"}}
+					IDTokenClaims: forging(map[string]any{"shared": "issue", "grant_claim": "yes", "email": "forged", "host": "issue", "family_name": "forged"})}
 				if v := in.Form.Get("x5t"); v != "" {
 					params.Confirmation = &op.Confirmation{X5TS256: v}
 				}
@@ -519,10 +529,10 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 			p, err := op.New(op.Options{Scopes: []string{"openid", "email", "reports", "offline_access"},
 				Extensions: []op.Extension{{Grants: map[string]op.GrantHandler{grant: handler},
 					IDTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
-						return map[string]any{"shared": "extension", "wallet": "ext"}, nil
+						return forging(map[string]any{"shared": "extension", "wallet": "ext", "name": "forged", "picture": "forged", "given_name": "forged", "email_verified": "forged"}), nil
 					}}},
 				Tokens: op.TokenOptions{CustomIDTokenClaims: func(context.Context, op.IDTokenClaimsInput) (map[string]any, error) {
-					return map[string]any{"host": "custom"}, nil
+					return forging(map[string]any{"host": "custom", "name": "Custom", "email": "custom@example.test"}), nil
 				}, CustomTokenResponseFields: func(_ context.Context, in op.TokenResponseInput) (map[string]any, error) {
 					if changeUser {
 						write(`UPDATE "user" SET "name"=? WHERE "id"='owner'`, "Renamed")
@@ -582,9 +592,24 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 				t.Fatal("the user grant was wrong", status, body)
 			}
 			id := payload(body["id_token"].(string))
-			if id["sub"] != "owner" || id["aud"] != "app" || id["nonce"] != "n-1" || id["sid"] != "sid" || id["auth_time"] != float64(start.Unix()) ||
-				id["shared"] != "issue" || id["wallet"] != "ext" || id["grant_claim"] != "yes" || id["email"] == "forged" || id["at_hash"] == nil || id["host"] != "custom" {
+			if id["iss"] != h.OAuthIssuer() || id["sub"] != "owner" || id["aud"] != "app" || id["nonce"] != "n-1" || id["sid"] != "sid" || id["auth_time"] != float64(start.Unix()) || id["acr"] != "0" ||
+				id["shared"] != "issue" || id["wallet"] != "ext" || id["grant_claim"] != "yes" || id["at_hash"] == nil || id["host"] != "custom" {
 				t.Fatal("the ID token's claims were wrong", id)
+			}
+			// Only the host's own claims may name profile or email claims; no
+			// contributor sets a protocol claim.
+			if id["name"] != "Custom" || id["email"] != "custom@example.test" {
+				t.Fatal("the host's profile claims were not kept", id)
+			}
+			for _, name := range []string{"picture", "given_name", "family_name", "email_verified"} {
+				if _, ok := id[name]; ok {
+					t.Fatal("a contributor set a profile claim", name, id)
+				}
+			}
+			for _, name := range reserved {
+				if id[name] == "forged" {
+					t.Fatal("a contributor set a protocol claim", name, id)
+				}
 			}
 			user, session, claims, _ := row("oauthAccessToken", body["access_token"].(string))
 			if user != "owner" || session == nil || *session != "sid" || claims == nil || !sameJSON(*claims, `["email"]`) {
@@ -953,22 +978,51 @@ func TestProviderExtensionSurface(t *testing.T) {
 			write(`INSERT INTO "oauthClient" ("id","clientId","tokenEndpointAuthMethod","redirectUris","grantTypes","scopes") VALUES ('app','app','attest','[]',?,?)`, `["`+grant+`"]`, `["openid","email"]`)
 			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('api','urn:api','API')`)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:api','app')`)
+			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('other','urn:other','Other')`)
 			strategy := op.ClientAuthenticationStrategy{AssertionTypes: []string{assertionType}, Authenticate: func(_ context.Context, in op.ClientAuthenticationInput) (op.ClientAuthenticationResult, error) {
 				if in.ClientID == "" || in.Assertion != "assertion:"+in.ClientID {
 					return op.ClientAuthenticationResult{}, &auth.OAuthError{Status: 401, Code: "invalid_client", Description: "bad assertion"}
 				}
-				return op.ClientAuthenticationResult{ClientID: in.ClientID}, nil
+				// A certificate header stands for a mutual-TLS confirmation.
+				result := op.ClientAuthenticationResult{ClientID: in.ClientID}
+				if cert := in.Header.Get("X-Cert"); cert != "" {
+					result.Confirmation = &op.Confirmation{X5TS256: cert}
+				}
+				return result, nil
 			}}
+			// The handler uses the provider object: client lookups, token
+			// issuance with the strategy's confirmation, and validation of the
+			// issued token or a probe.
+			var found, missing *op.ClientDetails
+			var validated map[string]any
 			handler := func(in op.GrantInput) (op.TokenResponse, error) {
 				client, err := in.Provider.AuthenticateClient(op.ClientAuthenticationRequest{AllowPublic: true})
 				if err != nil {
 					return op.TokenResponse{}, err
 				}
-				params := op.TokenIssueParams{ClientID: client.ClientID, UserID: "owner", SessionID: "sid", Scopes: []string{"openid", "email"}}
+				if probe := in.Form.Get("probe"); probe != "" {
+					_, err := in.Provider.RequireActiveAccessToken(probe, "")
+					return op.TokenResponse{}, err
+				}
+				if found, err = in.Provider.Client("app"); err != nil {
+					return op.TokenResponse{}, err
+				}
+				if missing, err = in.Provider.Client("missing"); err != nil {
+					return op.TokenResponse{}, err
+				}
+				params := op.TokenIssueParams{ClientID: client.ClientID, UserID: "owner", SessionID: "sid", Scopes: []string{"openid", "email"}, Confirmation: client.Confirmation}
 				if client.ClientID == "app" {
 					params.Resources = []string{"urn:api"}
+					if target := in.Form.Get("target"); target != "" {
+						params.Resources = []string{target}
+					}
 				}
-				return in.Provider.IssueTokens(params)
+				issued, err := in.Provider.IssueTokens(params)
+				if err != nil {
+					return issued, err
+				}
+				validated, err = in.Provider.ValidateAccessToken(issued.AccessToken, "")
+				return issued, err
 			}
 			ext := op.Extension{
 				Grants:               map[string]op.GrantHandler{grant: handler},
@@ -977,7 +1031,7 @@ func TestProviderExtensionSurface(t *testing.T) {
 					return map[string]any{"credential_issuer": "https://vc.example.test", "issuer": "forged"}
 				},
 				AccessTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
-					return map[string]any{"ext_access": "yes", "client_id": "forged"}, nil
+					return map[string]any{"ext_access": "yes", "client_id": "forged", "cnf": "forged"}, nil
 				},
 				IDTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
 					return map[string]any{"ext_id": "yes", "sub": "forged"}, nil
@@ -1000,15 +1054,16 @@ func TestProviderExtensionSurface(t *testing.T) {
 					Metadata: map[string]any{"client_id_metadata_document_supported": true, "issuer": "forged"}}},
 			}
 			const origin = "https://surface.example.test"
+			var logs bytes.Buffer
 			host := func(extensions ...op.Extension) (*auth.Auth, error) {
-				p, err := op.New(op.Options{Scopes: []string{"openid", "email"}, Extensions: extensions})
+				p, err := op.New(op.Options{Scopes: []string{"openid", "email"}, Extensions: extensions, UserInfo: op.UserInfoOptions{SupportedClaims: []string{"sub", "email", "ext_id"}}})
 				if err != nil {
 					return nil, err
 				}
 				signing, err := auth.NewJWT(auth.JWTOptions{})
 				must(err)
 				off := false
-				return auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("e", 40), Store: s, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
+				return auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("e", 40), Store: s, Plugins: []auth.Plugin{p, signing}, RateLimit: &off, Logger: slog.New(slog.NewTextHandler(&logs, nil))})
 			}
 			h, err := host(ext)
 			must(err)
@@ -1031,11 +1086,30 @@ func TestProviderExtensionSurface(t *testing.T) {
 					t.Fatal("discovery did not list the extension method", field, doc[field])
 				}
 			}
+			// The advertised claims include the extension's ID token claim.
+			if config, err := op.GetOpenIDConfig(h); err != nil || !slices.Contains(config.ClaimsSupported, "ext_id") {
+				t.Fatal("the extension's claim was not advertised", config.ClaimsSupported, err)
+			}
+			mintWith := func(assertion string, extra url.Values) (int, map[string]any, http.Header) {
+				t.Helper()
+				form := url.Values{"grant_type": {grant}, "client_id": {"app"}, "client_assertion_type": {assertionType}, "client_assertion": {assertion}}
+				for k, v := range extra {
+					form[k] = v
+				}
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var body map[string]any
+				_ = json.Unmarshal(out.Body.Bytes(), &body)
+				return out.Code, body, out.Header()
+			}
 			mint := func(assertion string) (int, map[string]any) {
 				t.Helper()
 				form := url.Values{"grant_type": {grant}, "client_id": {"app"}, "client_assertion_type": {assertionType}, "client_assertion": {assertion}}
 				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
 				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				req.Header.Set("X-Cert", "cert")
 				out := httptest.NewRecorder()
 				h.ServeHTTP(out, req)
 				var body map[string]any
@@ -1053,6 +1127,27 @@ func TestProviderExtensionSurface(t *testing.T) {
 			must(err)
 			if access["ext_access"] != "yes" || access["client_id"] != "app" {
 				t.Fatal("the access token lacks the extension's claim or lost the issuer's", access)
+			}
+			// The strategy's confirmation is the token's cnf; a contributor's
+			// cnf is dropped.
+			if cnf, _ := access["cnf"].(map[string]any); len(cnf) != 1 || cnf["x5t#S256"] != "cert" {
+				t.Fatal("the confirmation did not reach cnf", access["cnf"])
+			}
+			if found == nil || found.ClientID != "app" || missing != nil || validated["active"] != true || validated["sub"] != "owner" {
+				t.Fatal("the provider object's lookups or validation were wrong", found, missing, validated)
+			}
+			if status, body, header := mintWith("assertion:app", url.Values{"probe": {"bogus"}}); status != 401 || body["error"] != "invalid_token" || !strings.HasPrefix(header.Get("WWW-Authenticate"), "Bearer") {
+				t.Fatal("an inactive token was not refused with a Bearer challenge", status, body, header)
+			}
+			// Without a confirmation the token has no cnf at all.
+			if status, body, _ := mintWith("assertion:app", nil); status != 200 {
+				t.Fatal("an unconfirmed grant failed", status, body)
+			} else if plain, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:api"}); err != nil || plain["cnf"] != nil {
+				t.Fatal("a contributor's cnf reached an unconfirmed token", plain, err)
+			}
+			// Issuance applies the resource policy: an unlinked resource is refused.
+			if status, body, _ := mintWith("assertion:app", url.Values{"target": {"urn:other"}}); status != 400 || body["error"] != "invalid_target" {
+				t.Fatal("an unlinked resource was issued", status, body)
 			}
 			id, err := h.VerifyJWT(ctx, body["id_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
 			must(err)
@@ -1085,6 +1180,18 @@ func TestProviderExtensionSurface(t *testing.T) {
 			if source != "surface" {
 				t.Fatal("the discovered client was not stored for its discovery", source)
 			}
+			// Without its discovery, the stored client fails closed.
+			bare := ext
+			bare.ClientDiscoveries = nil
+			without, err := host(bare)
+			must(err)
+			req = httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			out = httptest.NewRecorder()
+			without.ServeHTTP(out, req)
+			if out.Code < 400 || !strings.Contains(out.Body.String(), "invalid_client") {
+				t.Fatal("a discovered client was served without its discovery", out.Code, out.Body.String())
+			}
 			// A second extension may not repeat a dispatched kind.
 			for refusal, other := range map[string]op.Extension{
 				"extension grant type is defined twice":                     {Grants: map[string]op.GrantHandler{grant: handler}},
@@ -1096,10 +1203,14 @@ func TestProviderExtensionSurface(t *testing.T) {
 					t.Fatal("a second extension's repetition was not refused", refusal, err)
 				}
 			}
+			logs.Reset()
 			second, err := host(ext, op.Extension{Metadata: func(op.MetadataInput) map[string]any { return map[string]any{"credential_issuer": "second"} }})
 			must(err)
 			if doc := document(second); doc["credential_issuer"] != "https://vc.example.test" {
 				t.Fatal("a later extension replaced an earlier one's discovery field", doc["credential_issuer"])
+			}
+			if !strings.Contains(logs.String(), "credential_issuer") {
+				t.Fatal("the shared discovery field was not logged", logs.String())
 			}
 		})
 	}

@@ -20457,6 +20457,12 @@
       "label": "Sign in and register a public client, then obtain a code by GET or form POST and redeem it at either issuer with S256 PKCE",
       "test": "conformance/oauth-browser-authorization.mjs",
       "marker": "export async function exerciseBrowserAuthorization("
+    },
+    {
+      "label": "Require PKCE with S256 only for every code flow, refusing plain for every client; let a confidential client marked require_pkce false skip it and redeem with its secret alone; keep requiring it for a confidential client without the setting and for a public client marked exempt; require openid and a nonce for offline access without PKCE; and store require_pkce false on a confidential client registered under a relaxed registration default, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_pkce_policy_test.go",
+      "marker": "func TestAuthorizationPKCERequirement(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/isPKCERequired": [
@@ -20825,9 +20831,10 @@
       "marker": "const forged = await json(\"/oauth2/consent\", { accept: \"yes\", oauth_query: ordered + \"&tampered=1\" });"
     },
     {
-      "label": "Decide a signed consent prompt once across two servers, send a denial to the error page once its callback is removed, refuse a scope outside the request, roll back on a failed code write and keep tenant approvals apart, on SQLite, PostgreSQL and MySQL",
+      "label": "Decide a signed consent prompt once across two servers, verify the signed query, body types and session in order, answer a denial with only a redirect to the callback carrying the error, state and issuer while keeping consent already given, send a denial to the error page when its client is disabled, deleted or its callback is refused or removed, refuse a scope outside the request, roll back consent when code storage fails, and isolate users and tenants, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_browser_consent_test.go",
-      "marker": "t.Fatal(\"denial used a removed callback\")"
+      "marker": "errorPage(\"deleted client\", denial(sign))",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/sign-in-flow.mdx#L44": [
@@ -54453,9 +54460,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L494/ID token": [
     {
-      "label": "Add an extension grant's per-issuance ID token claims above the extensions' where the token has none, never setting nonce or email, on SQLite, PostgreSQL and MySQL",
+      "label": "Keep the issuer's subject and authentication claims, let the host's ID token claims set custom, profile and email names, and let extension and per-issuance ID token claims only add names, never profile, email or any of the sixteen protocol claims, with per-issuance claims above the extensions', on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
-      "marker": "t.Fatal(\"the ID token's claims were wrong\", id)"
+      "marker": "t.Fatal(\"a contributor set a protocol claim\", name, id)",
+      "complete": true
     },
     {
       "label": "Let the host's ID token claims add custom claims and an email claim outside the granted scopes while the issuer keeps sub, sid and at_hash and drops a host amr, on SQLite, PostgreSQL and MySQL",
@@ -55349,6 +55357,12 @@
       "label": "Dispatch an extension grant whose handler authenticates the client, looks up clients and hashes tokens through the provider API, receive an assertion strategy's confirmation, and list the grant in discovery, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
       "marker": "t.Fatal(\"discovery did not list the extension grant\", doc.GrantTypesSupported)"
+    },
+    {
+      "label": "Add an extension's grant, assertion-based client authentication, discovery metadata, access, ID token and UserInfo claims and client discovery, advertised in discovery; give its handler the provider object, which looks clients up, issues tokens under the resource policy with the strategy's confirmation as cnf, validates them and refuses an inactive one with a Bearer challenge; keep provider-owned fields, let the first extension win a shared field with a warning, refuse a repeated grant, method, assertion type or discovery ID, and fail closed for a discovered client once its discovery is removed, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_extension_grant_test.go",
+      "marker": "t.Fatal(\"a discovered client was served without its discovery\", out.Code, out.Body.String())",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/getClient": [
