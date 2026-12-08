@@ -9,6 +9,7 @@
   - [x] A sign-in that finishes on a later route, a magic link, carries the app's request in the signed transfer cookie, mints the code where it finishes and clears the cookie ([test](../../../plugins/electron/electron_test.go#L393))
   - [x] A pending transfer cookie is spent only by the sign-in it began: a direct sign-in without the app's request mints nothing and clears it, another account's magic link finished in the same browser mints nothing, and a start without the app's request clears it ([test](../../../plugins/electron/electron_test.go#L420))
   - [x] Username and phone number starts are bound to their account: their own second factor mints a code that exchanges for that account, another account's second factor in the same browser mints nothing, a start that names no account keeps nothing, and a transfer cookie that names no account is spent by no sign-in ([test](../../../plugins/electron/electron_test.go#L461))
+  - [x] A phone number start stopped for an unverified number is finished by that number's verification, which mints the code for its account, while another number's verification in the same browser mints nothing ([test](../../../adapters/sqlstore/electron_test.go#L138))
   - `requestAuth` — *not applicable: JavaScript only*
   - `authenticate` — *not applicable: JavaScript only*
   - `kElectron` — *not applicable: JavaScript only*
@@ -28,7 +29,7 @@
   - [x] `POST /electron/token` ([test](../../../plugins/electron/electron_test.go#L199))
     - [x] POST /electron/token exchanges a code with its state and verifier for a session cookie and the user, with no-store, and a spent code answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L199))
     - [x] A wrong state (400 STATE_MISMATCH) or verifier (400 INVALID_CODE_VERIFIER) spends the code, a malformed body answers one VALIDATION_ERROR, and an unknown code or one whose browser session ended answers 404 INVALID_TOKEN ([test](../../../plugins/electron/electron_test.go#L246))
-    - [x] A code is taken once even under concurrent takes, an expired one is refused, and the session is stored only while the issuing browser session is live, not impersonated, and the account not banned, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/electron_test.go#L18))
+    - [x] A code is taken once even under concurrent takes, an expired one is refused, and the session is stored only while the issuing browser session is live, not impersonated, and the account not banned, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/electron_test.go#L26))
   - [x] `GET /electron/init-oauth-proxy` ([test](../../../plugins/electron/electron_test.go#L293))
     - [x] GET /electron/init-oauth-proxy starts the provider sign-in in process, keeps the app's request in the transfer cookie and follows a trusted callbackURL; the callback hands the code over in the redirect cookie, under both state strategies ([test](../../../plugins/electron/electron_test.go#L293))
     - [x] The proxy route refuses, with no cookie, another site's navigation, a missing or unknown provider, an untrusted or repeated callbackURL, another client and a missing or plain challenge ([test](../../../plugins/electron/electron_test.go#L320))

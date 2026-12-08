@@ -51,11 +51,12 @@ const transferCookie = "transfer_token"
 
 // finishes lists the routes, besides the sign-in starts, that issue a
 // session for a sign-in in the browser; true marks those that finish a
-// start and so may read the transfer cookie it left.
+// start and so may read the transfer cookie it left. One Tap and passkey
+// sign-ins begin and end on their own route.
 var finishes = map[string]bool{
 	"/callback/:id": true, "/magic-link/verify": true, "/verify-email": true, "/email-otp/verify-email": true,
 	"/two-factor/verify-totp": true, "/two-factor/verify-otp": true, "/two-factor/verify-backup-code": true,
-	"/one-tap/callback": false, "/passkey/verify-authentication": false, "/phone-number/verify": false,
+	"/phone-number/verify": true, "/one-tap/callback": false, "/passkey/verify-authentication": false,
 }
 
 // clearsOnly lists the sign-in starts whose sign-in never reaches the app,

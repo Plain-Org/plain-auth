@@ -59363,6 +59363,11 @@
       "label": "Username and phone number starts are bound to their account: their own second factor mints a code that exchanges for that account, another account's second factor in the same browser mints nothing, a start that names no account keeps nothing, and a transfer cookie that names no account is spent by no sign-in",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestAccountBoundStarts(t *testing.T) {"
+    },
+    {
+      "label": "A phone number start stopped for an unverified number is finished by that number's verification, which mints the code for its account, while another number's verification in the same browser mints nothing",
+      "test": "adapters/sqlstore/electron_test.go",
+      "marker": "func TestElectronPhoneVerificationFinishesStart(t *testing.T) {"
     }
   ],
   "plugin/electron/POST /electron/token": [
