@@ -64,6 +64,10 @@ type resourceKeyFetch struct {
 type resourceKeys struct {
 	load func(context.Context) (*resourceKeySet, error)
 	now  func() time.Time
+	// perRequest reads the keys on every verification with the request's
+	// context and caches nothing, for a host key store that may choose its
+	// keys per request.
+	perRequest bool
 
 	mu                     sync.Mutex
 	set                    *resourceKeySet
@@ -164,6 +168,13 @@ func (set *resourceKeySet) verify(signed *jose.JSONWebSignature) ([]byte, error)
 // is missing, or whose signature fails, is retried against a newer set at
 // most twice.
 func (k *resourceKeys) verify(ctx context.Context, signed *jose.JSONWebSignature) ([]byte, error) {
+	if k.perRequest {
+		set, err := k.load(ctx)
+		if err != nil {
+			return nil, errKeysUnavailable
+		}
+		return set.verify(signed)
+	}
 	kid := signed.Signatures[0].Protected.KeyID
 	set, refresh, err := k.resolve(ctx, kid)
 	if err != nil {

@@ -216,6 +216,14 @@ func (a *Auth) LocalJWKS() bool {
 	return a.serviceJWT != nil && a.serviceJWT.RemoteJWKSURL == ""
 }
 
+// HostJWTKeyStore reports keys held in a host KeyStore, which may choose its
+// keys per request, for example per tenant from the context, so an
+// in-process verifier must read them on every verification rather than
+// cache them.
+func (a *Auth) HostJWTKeyStore() bool {
+	return a.serviceJWT != nil && a.serviceJWT.KeyStore != nil
+}
+
 // PublicJWKSURL returns RemoteJWKSURL when set, otherwise the served key-set
 // endpoint, or an empty string when that path is disabled.
 func (a *Auth) PublicJWKSURL() string {

@@ -128,6 +128,11 @@ func NewAccessTokenVerifier(opts AccessTokenVerifierOptions) (*AccessTokenVerifi
 	switch {
 	case local:
 		v.keys = newResourceKeys("", opts.Auth.PublicJWKS, nil)
+		// A host key store may choose keys per request, such as per tenant,
+		// so its keys are read on every verification, where a cached set
+		// could verify one tenant's token on another's request. Another
+		// runtime's resource client also reads a custom key source each time.
+		v.keys.perRequest = opts.Auth.HostJWTKeyStore()
 	case opts.JWKSURL != "":
 		v.keys = newResourceKeys(opts.JWKSURL, nil, opts.Transport)
 	}

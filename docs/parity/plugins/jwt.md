@@ -68,10 +68,10 @@
       - [x] Suppress the assertion on session retrieval when requested ([test](../../../adapters/sqlstore/jwt_test.go#L158))
       - [x] By default, send the token header on session retrieval and expose it to browsers; omit it once disabled ([test](../../../adapters/sqlstore/jwt_test.go#L153))
     - [ ] `schema`
-    - [x] `adapter` ([test](../../../conformance/goapi/jwt_key_store_test.go#L95))
-      - [x] Keep signing keys in a host keyring outside the main store, and choose each tenant's keys from the request context for publication, issuance, session headers and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L150))
-      - [x] Refuse a pinned key ID from another tenant's keyring and verify host calls only against the caller's tenant ([test](../../../conformance/goapi/jwt_key_store_test.go#L182))
-      - [x] Keep signing keys in a host keyring instead of the main store, generate each tenant's key once, and choose it from the request context for the key route, the token route, the session header, pinned signing and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L95))
+    - [x] `adapter` ([test](../../../conformance/goapi/jwt_key_store_test.go#L97))
+      - [x] Keep signing keys in a host keyring outside the main store, and choose each tenant's keys from the request context for publication, issuance, session headers and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L152))
+      - [x] Refuse a pinned key ID from another tenant's keyring and verify host calls only against the caller's tenant ([test](../../../conformance/goapi/jwt_key_store_test.go#L184))
+      - [x] Keep signing keys in a host keyring instead of the main store, generate each tenant's key once, and choose it from the request context for the key route, the token route, the session header, pinned signing and verification ([test](../../../conformance/goapi/jwt_key_store_test.go#L97))
   - [ ] `JWKOptions`
     - [x] Generate and independently verify keys for each supported algorithm with the default RSA modulus length ([test](../../../adapters/sqlstore/jwt_test.go#L289))
     - [x] `alg` ([test](../../../adapters/sqlstore/jwt_test.go#L289))
@@ -95,7 +95,7 @@
     - [x] CreateJWTKey stores a new key for the configured or an enabled algorithm while another is live; the new key signs from then on, the older key's tokens keep verifying, both are published, a RotationInterval sets its expiry and an algorithm the plugin does not enable is refused, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1069))
     - [x] Beside a remote key set the keys are local, so a key is created, exported in the public key set and signs next ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L101))
     - [x] With a Sign callback signing every token, CreateJWTKey is refused ([test](../../../conformance/goapi/jwt_signer_test.go#L213))
-    - [x] A key store without JWTKeyCreator refuses CreateJWTKey ([test](../../../conformance/goapi/jwt_key_store_test.go#L186))
+    - [x] A key store without JWTKeyCreator refuses CreateJWTKey ([test](../../../conformance/goapi/jwt_key_store_test.go#L188))
     - [x] A key the store receives dated in the same millisecond as the newest key, or earlier, is moved past it and becomes the active key, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1100))
   - [ ] `generateExportedKeyPair`
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L289))
@@ -220,5 +220,6 @@
       - [x] Sign with a configured issuer, audience and lifetime that an independent verifier accepts ([test](../../../adapters/sqlstore/jwt_test.go#L135))
       - [x] Default to the server URL as issuer and audience and to a 15-minute lifetime on both servers ([test](../../../conformance/core.test.mjs#L488))
       - [x] Use the configured Subject as sub of a token an independent verifier accepts ([test](../../../adapters/sqlstore/jwt_test.go#L807))
-    - [ ] Custom Adapter
-      - [x] Store and read signing keys through an in-memory keyring instead of the database, choosing each tenant's keys from the request context, with no regeneration per request ([test](../../../conformance/goapi/jwt_key_store_test.go#L153))
+    - [x] Custom Adapter ([test](../../../conformance/goapi/jwt_key_store_test.go#L222))
+      - [x] Store and read signing keys through an in-memory keyring instead of the database, choosing each tenant's keys from the request context, with no regeneration per request ([test](../../../conformance/goapi/jwt_key_store_test.go#L155))
+      - [x] With a host key store, the in-process access token verifier and the MCP guard read the request's tenant keys on every verification and cache nothing, so one tenant's token never verifies on another tenant's request ([test](../../../conformance/goapi/jwt_key_store_test.go#L222))

@@ -14,6 +14,8 @@ import (
 	authn "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/adapters/sqlstore"
 	"github.com/Plain-Org/plain-auth/plugins/jwt"
+	"github.com/Plain-Org/plain-auth/plugins/mcp"
+	"github.com/Plain-Org/plain-auth/plugins/oauthprovider"
 	jose "github.com/go-jose/go-jose/v4"
 	libjwt "github.com/golang-jwt/jwt/v5"
 )
@@ -195,5 +197,97 @@ func TestJWTKeyStoreSelectsTenantKeys(t *testing.T) {
 	parsed, _, err := libjwt.NewParser().ParseUnverified(header, libjwt.MapClaims{})
 	if err != nil || parsed.Header["kid"] != beta.Keys[0].KeyID {
 		t.Fatal("session token header ignored the tenant keyring", err)
+	}
+}
+
+// countingKeyring counts each tenant's key set reads.
+type countingKeyring struct {
+	*tenantKeyring
+	reads map[string]int
+}
+
+func (r *countingKeyring) PublicJWTKeys(ctx context.Context, cutoff time.Time) ([]authn.PublicJWTKey, error) {
+	if tenant, err := r.tenant(ctx); err == nil {
+		r.mu.Lock()
+		r.reads[tenant]++
+		r.mu.Unlock()
+	}
+	return r.tenantKeyring.PublicJWTKeys(ctx, cutoff)
+}
+
+// With a host key store, the in-process access token verifier and the MCP
+// guard read the request's tenant keys on every verification and cache
+// nothing, so one tenant's token never verifies on another tenant's
+// request.
+func TestJWTKeyStoreInProcessVerifiers(t *testing.T) {
+	ctx := t.Context()
+	store, err := sqlstore.Open(ctx, "sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ring := &countingKeyring{tenantKeyring: &tenantKeyring{keys: map[string][]authn.StoredJWTKey{}, generated: map[string]int{}}, reads: map[string]int{}}
+	p, err := jwt.New(jwt.Options{KeyStore: ring})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const base = "https://tenants.example"
+	a, err := authn.New(authn.Options{Store: store, BaseURL: base, Secret: strings.Repeat("k", 32), Plugins: []authn.Plugin{p}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alpha, beta := context.WithValue(ctx, tenantKey{}, "alpha"), context.WithValue(ctx, tenantKey{}, "beta")
+	const resource = base + "/mcp"
+	sign := func(tenant context.Context) string {
+		t.Helper()
+		now := time.Now()
+		token, err := a.SignJWT(tenant, "user-1", authn.JWTSignOptions{Type: "at+jwt", Issuer: a.OAuthIssuer(), Audience: []string{resource}, IssuedAt: now, ExpiresAt: now.Add(time.Minute),
+			Claims: map[string]any{"azp": "client-1", "scope": "mcp:read"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	alphaToken, betaToken := sign(alpha), sign(beta)
+	reads := func(tenant string) int {
+		ring.mu.Lock()
+		defer ring.mu.Unlock()
+		return ring.reads[tenant]
+	}
+	verifier, err := oauthprovider.NewAccessTokenVerifier(oauthprovider.AccessTokenVerifierOptions{Auth: a, Issuer: a.OAuthIssuer(), Audience: []string{resource}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, step := range []struct {
+		tenant context.Context
+		name   string
+		token  string
+		ok     bool
+	}{{alpha, "alpha", alphaToken, true}, {beta, "beta", alphaToken, false}, {alpha, "alpha", alphaToken, true}, {alpha, "alpha", betaToken, false}} {
+		before := reads(step.name)
+		if _, err := verifier.VerifyBearer(step.tenant, step.token); (err == nil) != step.ok {
+			t.Fatal("the in-process verifier used another tenant's keys", i, step.name, err)
+		}
+		if reads(step.name) != before+1 {
+			t.Fatal("the in-process verifier cached a tenant's keys", i, step.name)
+		}
+	}
+	echo := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) })
+	guard, err := mcp.RequireAuth(a, store, echo, mcp.AuthOptions{Resource: resource})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, step := range []struct {
+		tenant context.Context
+		token  string
+		status int
+	}{{alpha, alphaToken, 200}, {beta, alphaToken, 401}, {alpha, alphaToken, 200}, {alpha, betaToken, 401}} {
+		r := httptest.NewRequest("POST", resource, nil).WithContext(step.tenant)
+		r.Header.Set("Authorization", "Bearer "+step.token)
+		w := httptest.NewRecorder()
+		guard.ServeHTTP(w, r)
+		if w.Code != step.status {
+			t.Fatal("the MCP guard verified with another tenant's keys", i, w.Code)
+		}
 	}
 }
