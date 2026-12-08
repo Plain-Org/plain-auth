@@ -205,11 +205,11 @@
       - [x] Fetch an account by its id with the released client on both runtimes ([test](../../../conformance/core.test.mjs#L777))
       - [ ] `GET /admin/get-user`
         - [x] Refuse get-user to a signed-in account without the user get grant and serve it to an administrator, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L776))
-        - [x] Answer USER_NOT_FOUND for a removed account's id through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L804))
+        - [x] Answer USER_NOT_FOUND for a removed account's id through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L805))
         - [x] Parameter `id` ([test](../../../adapters/sqlstore/admin_test.go#L308))
           - [x] Fetch the account named by the id query value and read its cleared ban fields ([test](../../../adapters/sqlstore/admin_test.go#L308))
-      - [ ] Returns
-        - [x] Return the bare user object for an existing id and the USER_NOT_FOUND code for a removed account, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L804))
+      - [x] Returns ([test](../../../conformance/core.test.mjs#L805))
+        - [x] Return the bare user object for an existing id, and for a removed account an error with status 404, code USER_NOT_FOUND, message "User not found" and a status text, through the released client on both runtimes (deviation: Go sends the standard reason phrase Not Found) ([test](../../../conformance/core.test.mjs#L805))
     - [ ] Set User Role
       - [x] Assign a configured role and reject an unknown role ([test](../../../adapters/sqlstore/admin_test.go#L154))
       - [x] Change a user's role and apply the narrower grant to that user's existing session ([test](../../../adapters/sqlstore/phone_admin_test.go#L173))

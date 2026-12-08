@@ -438,7 +438,9 @@ type APIError struct {
 func (e *APIError) Error() string { return e.Message }
 
 // StatusText returns the standard text for the error's HTTP status, such as
-// "Bad Request", or "" for an unknown status.
+// "Bad Request", or "" for an unknown status. It is the reason phrase Go's
+// HTTP server sends; another runtime sends the status name, such as
+// "BAD_REQUEST", which net/http cannot write.
 func (e *APIError) StatusText() string { return http.StatusText(e.Status) }
 
 // MissingPermissionsError identifies individual grants that an actor may not delegate.

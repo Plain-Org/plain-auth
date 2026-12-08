@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,803 of 6,312 inventory entries are fully verified (60.3%).**
+**3,804 of 6,312 inventory entries are fully verified (60.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,803 |
-| Partially verified | 1,238 |
+| Fully verified | 3,804 |
+| Partially verified | 1,237 |
 | No linked test evidence | 1,271 |
 | Not applicable to a Go server | 713 |
 
@@ -92,7 +92,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Two-factor authentication](plugins/2fa.md) | 354 | 56 | 6 |
 | [Access](plugins/access.md) | 26 | 1 | 4 |
 | [Additional fields](plugins/additional-fields.md) | 0 | 0 | 2 |
-| [Admin](plugins/admin.md) | 357 | 42 | 6 |
+| [Admin](plugins/admin.md) | 358 | 41 | 6 |
 | [Anonymous](plugins/anonymous.md) | 89 | 7 | 0 |
 | [API keys](plugins/api-key.md) | 585 | 72 | 1 |
 | [Bearer](plugins/bearer.md) | 30 | 0 | 0 |

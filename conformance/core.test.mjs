@@ -801,7 +801,11 @@ test("the official admin client manages roles, bans, sessions and impersonation 
     assert.deepEqual(ok(await api.revokeUserSessions({ userId: created.id })), { success: true });
     assert.equal(ok(await target.getSession()), null);
     assert.deepEqual(ok(await api.removeUser({ userId: created.id })), { success: true });
-    assert.equal((await api.getUser({ query: { id: created.id } })).error.code, "USER_NOT_FOUND");
+    const missing = (await api.getUser({ query: { id: created.id } })).error;
+    assert.deepEqual([missing.status, missing.code, missing.message], [404, "USER_NOT_FOUND", "User not found"]);
+    // The status text is the transport's reason phrase: NOT_FOUND from the
+    // other runtime, Not Found from Go's HTTP server.
+    assert.ok(["NOT_FOUND", "Not Found"].includes(missing.statusText), missing.statusText);
   }
 });
 

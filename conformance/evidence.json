@@ -42448,7 +42448,7 @@
     {
       "label": "Answer USER_NOT_FOUND for a removed account's id through the released client on both runtimes",
       "test": "conformance/core.test.mjs",
-      "marker": "(await api.getUser({ query: { id: created.id } })).error.code, \"USER_NOT_FOUND\")"
+      "marker": "[missing.status, missing.code, missing.message], [404, \"USER_NOT_FOUND\", \"User not found\"]"
     }
   ],
   "docs/content/docs/plugins/admin.mdx#L221/Parameter `id`": [
@@ -42461,9 +42461,10 @@
   ],
   "docs/content/docs/plugins/admin.mdx#L226": [
     {
-      "label": "Return the bare user object for an existing id and the USER_NOT_FOUND code for a removed account, through the released client on both runtimes",
+      "label": "Return the bare user object for an existing id, and for a removed account an error with status 404, code USER_NOT_FOUND, message \"User not found\" and a status text, through the released client on both runtimes (deviation: Go sends the standard reason phrase Not Found)",
+      "complete": true,
       "test": "conformance/core.test.mjs",
-      "marker": "(await api.getUser({ query: { id: created.id } })).error.code, \"USER_NOT_FOUND\")"
+      "marker": "[missing.status, missing.code, missing.message], [404, \"USER_NOT_FOUND\", \"User not found\"]"
     }
   ],
   "docs/content/docs/plugins/admin.mdx#L245/`POST /admin/set-role`": [
