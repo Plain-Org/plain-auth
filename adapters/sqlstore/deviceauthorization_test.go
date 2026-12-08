@@ -161,6 +161,12 @@ func TestDeviceAuthorizationFlow(t *testing.T) {
 			if mine.data["scope"] != "read profile" || mine.data["client_id"] != "tv" {
 				t.Fatal("owner did not see request context")
 			}
+			// The lookup discloses the request without deciding it: the owner
+			// sees the code, its pending status, the client and the scope
+			// alone, and the device keeps waiting for an explicit decision.
+			if len(mine.data) != 4 || mine.data["status"] != "pending" || mine.data["user_code"] == nil {
+				t.Fatal("the owner's lookup answered", mine.data)
+			}
 			stranger := verify(first, u, other)
 			check(stranger, 200, "")
 			if len(stranger.data) != 2 {

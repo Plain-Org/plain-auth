@@ -4610,6 +4610,12 @@
       "label": "Claim verification and restrict private scope metadata",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "anonymous reviewer saw private grant metadata"
+    },
+    {
+      "label": "An anonymous lookup sees the code and status alone, the owner's lookup claims the request and sees exactly the code, its pending status, the client and the scope with no resource field, a stranger sees two fields and is refused a decision, and the owner approves, on SQLite, PostgreSQL and MySQL; the resource context of the OAuth provider integration is held",
+      "test": "adapters/sqlstore/deviceauthorization_test.go",
+      "marker": "the owner's lookup answered",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L434": [
@@ -41564,6 +41570,11 @@
       "label": "GET /device returns the requesting client and scopes to the signed-in owner so an approval page can show them",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "owner did not see request context"
+    },
+    {
+      "label": "The owner's lookup discloses the client and scope of a pending request without deciding it, leaving the decision to an explicit approve or deny",
+      "test": "adapters/sqlstore/deviceauthorization_test.go",
+      "marker": "the owner's lookup answered"
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L121/Sign your own device into the same Better Auth application": [
