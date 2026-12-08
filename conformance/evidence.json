@@ -39200,6 +39200,12 @@
       "label": "Return the configured relying-party ID in the sign-in options from both servers",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(login.data.rpId, config.rpID);"
+    },
+    {
+      "label": "Authenticator data hashed for another RP ID is refused: registration with 400 FAILED_TO_VERIFY_REGISTRATION and sign-in with 400 AUTHENTICATION_FAILED; RPID is required with no default, localhost and origins outside the RP ID are covered by their own cases",
+      "test": "adapters/sqlstore/passkey_test.go",
+      "marker": "a registration for another RP ID answered",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/passkey.mdx#L461/rpName": [
@@ -40042,6 +40048,12 @@
       "label": "Return a registered passkey with its own record ID, the base64url credential ID and the owner's user ID",
       "test": "adapters/sqlstore/passkey_test.go",
       "marker": "t.Fatal(\"stored credential identity mismatch\")"
+    },
+    {
+      "label": "A registered passkey's record holds the attested COSE public key, a zero counter, deviceType singleDevice, backedUp false, the transports, a creation time and the all-zero AAGUID, and the owner's list shows the same values, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/passkey_test.go",
+      "marker": "the stored public key is not the attested COSE key:",
+      "complete": true
     }
   ],
   "plugin-symbol/passkey/PasskeyOptions/rpID": [

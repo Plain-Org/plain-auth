@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -201,6 +202,49 @@ func TestPasskeySoftwareAuthenticator(t *testing.T) {
 			row := register(false, false)
 			if row["credentialID"] != base64.RawURLEncoding.EncodeToString(key.id) || row["userId"] != owner.User.ID || row["id"] == row["credentialID"] {
 				t.Fatal("stored credential identity mismatch")
+			}
+			// The record carries the attested key, a zero counter, a
+			// single-device credential that is not backed up, its
+			// transports, a creation time and the all-zero AAGUID, and the
+			// owner's list shows the same.
+			cose, err := cbor.Marshal(map[int]any{1: 2, 3: -7, -1: 1, -2: key.key.X.FillBytes(make([]byte, 32)), -3: key.key.Y.FillBytes(make([]byte, 32))})
+			if err != nil {
+				t.Fatal(err)
+			}
+			stored, _ := row["publicKey"].(string)
+			decoded, err := base64.StdEncoding.DecodeString(stored)
+			if err != nil {
+				decoded, err = base64.RawURLEncoding.DecodeString(stored)
+			}
+			if err != nil || !bytes.Equal(decoded, cose) {
+				t.Fatal("the stored public key is not the attested COSE key:", stored)
+			}
+			if _, err := time.Parse(time.RFC3339, fmt.Sprint(row["createdAt"])); err != nil || row["counter"] != 0.0 || row["deviceType"] != "singleDevice" || row["backedUp"] != false ||
+				row["transports"] != "internal" || row["aaguid"] != "00000000-0000-0000-0000-000000000000" {
+				t.Fatalf("the stored passkey fields are %v", row)
+			}
+			listed, _ := request(first, "list-user-passkeys", nil, 200, session)
+			if items, _ := listed["items"].([]any); len(items) != 1 {
+				t.Fatal("the owner's list is", listed)
+			} else {
+				item := items[0].(map[string]any)
+				for _, field := range []string{"id", "credentialID", "publicKey", "counter", "deviceType", "backedUp", "transports", "aaguid", "createdAt"} {
+					if !reflect.DeepEqual(item[field], row[field]) {
+						t.Fatalf("the owner's list shows %s %v, the registration %v", field, item[field], row[field])
+					}
+				}
+			}
+			// Authenticator data for another RP ID is refused, for
+			// registration and for sign-in.
+			elsewhere := newSoftwareKey(t)
+			options, cs := request(first, "generate-register-options", nil, 200, session)
+			elsewhere.handle = options["user"].(map[string]any)["id"].(string)
+			if refused, _ := request(second, "verify-registration", map[string]any{"response": elsewhere.response(t, options["challenge"].(string), origin, "other.test", 0, true), "name": "Elsewhere"}, 400, cs[0], session); refused["code"] != "FAILED_TO_VERIFY_REGISTRATION" {
+				t.Fatal("a registration for another RP ID answered", refused)
+			}
+			assertOpts, acs := request(first, "generate-authenticate-options", nil, 200)
+			if refused, _ := request(second, "verify-authentication", map[string]any{"response": key.response(t, assertOpts["challenge"].(string), origin, "other.test", 1, false)}, 400, acs[0]); refused["code"] != "AUTHENTICATION_FAILED" {
+				t.Fatal("a sign-in for another RP ID answered", refused)
 			}
 			again, _ := request(first, "generate-register-options", nil, 200, session)
 			excluded, _ := again["excludeCredentials"].([]any)
