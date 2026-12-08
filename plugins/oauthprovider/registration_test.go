@@ -214,7 +214,7 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 	}
 	options := Options{GrantTypes: []string{"client_credentials"}, PairwiseSecret: "a-long-test-secret-for-pairwise-claims", Registration: RegistrationOptions{DefaultApplicationType: "web", AllowedScopes: []string{"email", "reports"}}}
 	m := RegistrationMetadata{GrantTypes: []string{"authorization_code", "client_credentials", "other"}, ResponseTypes: []string{"code"}}
-	if err := options.prepareMetadata(host, &m, authenticatedRegistration); err != nil {
+	if err := options.prepareMetadata(context.Background(), host, &m, authenticatedRegistration); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(m.GrantTypes, []string{"client_credentials"}) || m.ResponseTypes != nil || m.RedirectURIs == nil {
@@ -230,7 +230,7 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 		{[]string{"app://example.test/cb"}, false},
 	} {
 		m := RegistrationMetadata{RedirectURIs: pair.uris, ApplicationType: "native", SubjectType: "pairwise"}
-		if err := options.prepareMetadata(host, &m, authenticatedRegistration); (err == nil) != pair.valid {
+		if err := options.prepareMetadata(context.Background(), host, &m, authenticatedRegistration); (err == nil) != pair.valid {
 			t.Errorf("pairwise %v: %v", pair.uris, err)
 		}
 	}
@@ -239,7 +239,7 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 	unpaired.PairwiseSecret = ""
 	pairwise := RegistrationMetadata{RedirectURIs: []string{"https://example.test/a"}, ApplicationType: "native", SubjectType: "pairwise"}
 	var refused *auth.OAuthError
-	if err := unpaired.prepareMetadata(host, &pairwise, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "pairwise subject_type requires server pairwiseSecret configuration" {
+	if err := unpaired.prepareMetadata(context.Background(), host, &pairwise, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "pairwise subject_type requires server pairwiseSecret configuration" {
 		t.Fatal("a pairwise registration without a secret was not refused:", err)
 	}
 	// A client states its keys inline or by URI, never both.
@@ -248,7 +248,7 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 		JWKS: json.RawMessage(`{"keys":[{"kty":"EC","crv":"P-256","x":"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU","y":"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"}]}`)}
 	machine := options
 	machine.GrantTypes = []string{"client_credentials"}
-	if err := machine.prepareMetadata(host, &both, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "jwks and jwks_uri are mutually exclusive" {
+	if err := machine.prepareMetadata(context.Background(), host, &both, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "jwks and jwks_uri are mutually exclusive" {
 		t.Fatal("inline keys with a key URI were not refused:", err)
 	}
 	for _, tc := range []struct {
@@ -262,7 +262,7 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 		{"backchannel_logout_uri", "https://[::1]/logout", false}, {"backchannel_logout_uri", "https://192.0.2.1/logout", false},
 		{"backchannel_logout_uri", "https://[2002::1]/logout", false}, {"backchannel_logout_uri", "https://example.test:80808/logout", false},
 	} {
-		if err := validateServerURI(tc.field, tc.uri, host); (err == nil) != tc.valid {
+		if err := validateServerURI(context.Background(), tc.field, tc.uri, host); (err == nil) != tc.valid {
 			t.Errorf("%s %s: %v", tc.field, tc.uri, err)
 		}
 	}

@@ -319,7 +319,7 @@ curl --fail-with-body https://accounts.example.com/api/auth/oauth2/token \
   --data-urlencode 'redirect_uri=https://app.example.com/oauth/callback'
 ```
 
-Confidential applications use their registered Basic, form secret or signed assertion authentication method. PKCE is required by default for confidential clients. An explicitly relaxed registration may omit the verifier for a grant issued without a challenge. Public clients always require PKCE. [Client authentication](oauth-client-registration.md) · [Signed assertions](oauth-client-assertions.md)
+Confidential applications use their registered Basic, form secret or signed assertion authentication method. PKCE is required by default for confidential clients. An explicitly relaxed registration may omit the verifier for a grant issued without a challenge. Public clients always require PKCE. As in another runtime, a missing verifier answers `invalid_request` with `PKCE is required for this client` for a client that must use PKCE, and with `code_verifier required because PKCE was used in authorization` for a code issued with a challenge. A repeated `code`, `code_verifier` or `redirect_uri` answers `invalid_request` `<field> must not be repeated`, where another runtime reads the last value, so a request cannot carry two codes for one exchange (safety). [Client authentication](oauth-client-registration.md) · [Signed assertions](oauth-client-assertions.md) · [Exchange tests](../adapters/sqlstore/oauth_authorization_code_test.go)
 
 With the `oauth2.Config` above, pass the verifier saved for this callback to `Exchange`.
 

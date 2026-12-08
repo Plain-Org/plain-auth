@@ -117,8 +117,17 @@ func TestOAuthClientCreation(t *testing.T) {
 			refusal(post(cookie, malformed), 400, "VALIDATION_ERROR", bodyIssues)
 			refusal(post("", malformed), 400, "VALIDATION_ERROR", bodyIssues)
 			refusal(post(cookie, map[string]any{"redirect_uris": []string{}}), 400, "VALIDATION_ERROR", "[body.redirect_uris] Too small: expected array to have >=1 items")
+			// An unparseable URI fails the format and the parse; an http
+			// logout URL with a fragment fails both rules.
+			refusal(post(cookie, map[string]any{"redirect_uris": []string{"relative/cb"}}), 400, "VALIDATION_ERROR", "[body.redirect_uris.0] Invalid URL; [body.redirect_uris.0] URL must be parseable")
+			refusal(post(cookie, map[string]any{"redirect_uris": m.RedirectURIs, "backchannel_logout_uri": "http://client.example.test/logout#x"}), 400, "VALIDATION_ERROR",
+				"[body.backchannel_logout_uri] Redirect URI must not contain a fragment component; [body.backchannel_logout_uri] Redirect URI must use HTTPS (HTTP allowed only for loopback hosts)")
 			if rowCount() != before {
 				t.Fatal("a refused creation stored a client")
+			}
+			// An empty response_types list has no minimum.
+			if w := post(cookie, map[string]any{"grant_types": []string{"client_credentials"}, "response_types": []string{}}); w.Code != 201 {
+				t.Fatal("an empty response_types list was refused", w.Code, w.Body.String())
 			}
 			// client_secret_post returns its secret once; private_key_jwt
 			// returns only a client ID and stores no secret.

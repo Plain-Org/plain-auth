@@ -83,7 +83,15 @@ func (m *ClientManager) WithResources(r *ResourceManager) *ClientManager {
 // not asked, and assigning machine scopes or linking requested resources
 // needs its own approval.
 func (m *ClientManager) CreateClient(ctx context.Context, headers http.Header, in ClientCreation) (AdministrativeClient, error) {
-	if err := resourceInputIssues(in.Resources); err != nil {
+	// The input is checked first, every issue at once, as another runtime's
+	// body schema checks it before the session.
+	input, err := jsonBody(in.RegistrationMetadata)
+	if err != nil {
+		return AdministrativeClient{}, err
+	}
+	_, scopeErr := normalizeScopeField("body.client_credentials_scopes", in.ClientCredentialsScopes)
+	extra := append(issuesOf(scopeErr), issuesOf(resourceInputIssues(in.Resources))...)
+	if err := clientBodyError(clientBodyIssues(input, "body.", true, extra...)); err != nil {
 		return AdministrativeClient{}, err
 	}
 	session, err := m.auth.GetSession(ctx, headers)
@@ -122,7 +130,7 @@ func (m *ClientManager) CreateClient(ctx context.Context, headers http.Header, i
 		return AdministrativeClient{}, err
 	}
 	requested := distinct(md.Resources)
-	if err := m.opts.prepareMetadata(m.auth, &md, managedClient); err != nil {
+	if err := m.opts.prepareMetadata(ctx, m.auth, &md, managedClient); err != nil {
 		return AdministrativeClient{}, err
 	}
 	scopes, err := m.opts.machineScopes("body.client_credentials_scopes", in.ClientCredentialsScopes, md)
@@ -218,6 +226,20 @@ func (u ClientAdminUpdate) settingsOnly() bool {
 // only ClientCredentialsScopes may target another owner's client, as
 // SetClientCredentialsScopes does; any other update needs ownership.
 func (m *ClientManager) UpdateClient(ctx context.Context, headers http.Header, id string, in ClientAdminUpdate) (AdministrativeClient, error) {
+	// The fields are checked first, every issue at once, as another
+	// runtime's body schema checks them before the session.
+	fields, err := jsonBody(in.Fields)
+	if err != nil {
+		return AdministrativeClient{}, err
+	}
+	var extra []string
+	if in.ClientCredentialsScopes != nil {
+		_, scopeErr := normalizeScopeField("body.update.client_credentials_scopes", in.ClientCredentialsScopes)
+		extra = issuesOf(scopeErr)
+	}
+	if err := clientBodyError(clientBodyIssues(fields, "body.update.", false, extra...)); err != nil {
+		return AdministrativeClient{}, err
+	}
 	if in.settingsOnly() && in.ClientCredentialsScopes != nil {
 		scopes, err := m.SetClientCredentialsScopes(ctx, headers, id, in.ClientCredentialsScopes)
 		if err != nil {
@@ -283,7 +305,7 @@ func (m *ClientManager) UpdateClient(ctx context.Context, headers http.Header, i
 	if _, err := readRegistration(patch); err != nil {
 		return AdministrativeClient{}, err
 	}
-	change, err := m.opts.clientChange(m.auth, current, patch)
+	change, err := m.opts.clientChange(ctx, m.auth, current, patch)
 	if err != nil {
 		return AdministrativeClient{}, err
 	}

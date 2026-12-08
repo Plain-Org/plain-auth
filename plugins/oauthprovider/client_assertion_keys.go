@@ -205,7 +205,7 @@ func (cache *clientKeyCache) verificationKey(c auth.EndpointContext, client Mach
 	ctx := c.Request.Context()
 	src := keySource{key: "managed:" + uri, uri: uri, clientID: client.ClientID, http: cache.http, logger: c.Auth.Logger()}
 	if id := ResolvedDiscovery(ctx, client.ClientID); id == "" {
-		if validateServerURI("jwks_uri", uri, c.Auth) != nil {
+		if validateServerURI(ctx, "jwks_uri", uri, c.Auth) != nil {
 			return nil, invalidClient("client jwks_uri is not trusted")
 		}
 	} else {

@@ -61,7 +61,7 @@ func (opts Options) createClient(c auth.EndpointContext) (any, error) {
 	if reference == "" {
 		owner = session.User.ID
 	}
-	if err := opts.prepareMetadata(c.Auth, &m, managedClient); err != nil {
+	if err := opts.prepareMetadata(ctx, c.Auth, &m, managedClient); err != nil {
 		return nil, err
 	}
 	// A client created without a scope may request every configured scope.

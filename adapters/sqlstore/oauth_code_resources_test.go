@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -68,7 +69,8 @@ func TestAuthorizationCodeResources(t *testing.T) {
 				t.Helper()
 				p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}, Tokens: op.TokenOptions{OpaqueResourceTokens: opaque, AllowUnlinkedResources: len(allowUnlinked) > 0}})
 				must(err)
-				signing, err := auth.NewJWT(auth.JWTOptions{})
+				// An RS256 key beside the default EdDSA one lets a resource pin it.
+				signing, err := auth.NewJWT(auth.JWTOptions{AdditionalAlgorithms: []string{"RS256"}})
 				must(err)
 				off := false
 				h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
@@ -380,7 +382,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			}
 			machine := url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}}
 			status, body = post("/oauth2/token", machine, false)
-			if bare := body["access_token"].(string); status != 200 || strings.Count(bare, ".") == 2 || inspect(bare)["aud"] != nil {
+			if bare := body["access_token"].(string); status != 200 || strings.Count(bare, ".") == 2 || stored("oauthAccessToken", "scopes", bare) == "" || inspect(bare)["active"] != true || inspect(bare)["aud"] != nil {
 				t.Fatal("client credentials without a resource did not get an opaque token", status, body)
 			}
 			machine.Set("resource", "urn:audit")
@@ -454,6 +456,26 @@ func TestAuthorizationCodeResources(t *testing.T) {
 				body["error_description"] != "requested resources require conflicting signing algorithms" {
 				t.Fatal("conflicting signing algorithms were accepted", status, body)
 			}
+			// One pinned resource beside an unpinned one decides the whole
+			// token's algorithm; different key IDs conflict like algorithms.
+			write(`UPDATE "oauthResource" SET "signingAlgorithm"=NULL WHERE "id"='urn:audit'`)
+			pinnedStatus, pinnedBody := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}}))
+			if pinnedStatus != 200 {
+				t.Fatal("a pinned resource beside an unpinned one was refused", pinnedStatus, pinnedBody)
+			}
+			pinnedHeader, err := base64.RawURLEncoding.DecodeString(strings.Split(pinnedBody["access_token"].(string), ".")[0])
+			must(err)
+			if !strings.Contains(string(pinnedHeader), `"alg":"RS256"`) {
+				t.Fatal("the pinned algorithm did not sign the whole token", string(pinnedHeader))
+			}
+			write(`UPDATE "oauthResource" SET "signingAlgorithm"=NULL WHERE "id"='urn:reports'`)
+			write(`UPDATE "oauthResource" SET "signingKeyId"='first' WHERE "id"='urn:reports'`)
+			write(`UPDATE "oauthResource" SET "signingKeyId"='second' WHERE "id"='urn:audit'`)
+			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 400 || body["error"] != "invalid_request" ||
+				body["error_description"] != "requested resources require conflicting signing keys" {
+				t.Fatal("conflicting signing keys were accepted", status, body)
+			}
+			write(`UPDATE "oauthResource" SET "signingKeyId"=NULL WHERE "id" IN ('urn:reports','urn:audit')`)
 			write(`UPDATE "oauthResource" SET "signingAlgorithm"=NULL WHERE "id" IN ('urn:reports','urn:audit')`)
 			if status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports", "urn:audit"}})); status != 200 {
 				t.Fatal("resources without conflicting pins were refused", status, body)
@@ -480,7 +502,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			// A resource's customClaims reach every token for it, above the
 			// host's claims and below the issuer's; an edit shows on an opaque
 			// token at introspection while a signed one keeps its value.
-			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"reports","sub":"forged","client_id":"forged","scope":"forged"}`)
+			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"tier":"reports","sub":"forged","client_id":"forged","scope":"forged","acr":"forged"}`)
 			claimsHost := func(opaque bool) *auth.Auth {
 				t.Helper()
 				p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}, Tokens: op.TokenOptions{OpaqueResourceTokens: opaque,
@@ -501,12 +523,17 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			var tokens []minted
 			for _, opaque := range []bool{true, false} {
 				h = claimsHost(opaque)
-				status, body := exchange(code("reports", map[string]any{"resource": []string{"urn:reports"}}))
+				status, body := exchange(code("reports offline_access", map[string]any{"resource": []string{"urn:reports"}}))
 				machineStatus, machineBody := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}, "client_id": {"app"}, "client_secret": {secret}, "scope": {"reports"}, "resource": {"urn:reports"}}, false)
 				if status != 200 || machineStatus != 200 {
 					t.Fatal("the claim tokens were not issued", body, machineBody)
 				}
-				tokens = append(tokens, minted{opaque, body["access_token"].(string), "code"}, minted{opaque, machineBody["access_token"].(string), "client_credentials"})
+				refreshStatus, refreshed := rotate(body["refresh_token"].(string))
+				if refreshStatus != 200 {
+					t.Fatal("the claim token did not refresh", refreshed)
+				}
+				tokens = append(tokens, minted{opaque, body["access_token"].(string), "code"}, minted{opaque, machineBody["access_token"].(string), "client_credentials"},
+					minted{opaque, refreshed["access_token"].(string), "refresh_token"})
 			}
 			claimsOf := func(m minted) map[string]any {
 				t.Helper()
@@ -520,7 +547,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			}
 			for _, m := range tokens {
 				c := claimsOf(m)
-				if c["tier"] != "reports" || c["hostonly"] != float64(1) || c["sub"] == "forged" || c["client_id"] != "app" || c["scope"] != "reports" {
+				if c["tier"] != "reports" || c["hostonly"] != float64(1) || c["sub"] == "forged" || c["client_id"] != "app" || !strings.Contains(fmt.Sprint(c["scope"]), "reports") || c["scope"] == "forged" || c["acr"] != nil {
 					t.Fatal("the resource's claims were not merged above the host's and below the issuer's", m.kind, m.opaque, c)
 				}
 			}

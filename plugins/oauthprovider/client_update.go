@@ -129,7 +129,7 @@ func (opts Options) updateClient(c auth.EndpointContext) (any, error) {
 	if len(patch) == 0 {
 		return current, nil
 	}
-	change, err := opts.clientChange(c.Auth, current, patch)
+	change, err := opts.clientChange(ctx, c.Auth, current, patch)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (opts Options) updateClient(c auth.EndpointContext) (any, error) {
 
 // clientChange merges owner-editable fields into a client and validates the
 // result with the creation rules.
-func (opts Options) clientChange(a *auth.Auth, current ClientDetails, patch map[string]any) (ClientUpdate, error) {
+func (opts Options) clientChange(ctx context.Context, a *auth.Auth, current ClientDetails, patch map[string]any) (ClientUpdate, error) {
 	raw, err := json.Marshal(current)
 	if err != nil {
 		return ClientUpdate{}, err
@@ -159,7 +159,7 @@ func (opts Options) clientChange(a *auth.Auth, current ClientDetails, patch map[
 	if err != nil {
 		return ClientUpdate{}, err
 	}
-	if err := opts.prepareMetadata(a, &m, managedClient); err != nil {
+	if err := opts.prepareMetadata(ctx, a, &m, managedClient); err != nil {
 		return ClientUpdate{}, err
 	}
 	fields := slices.Sorted(maps.Keys(patch))

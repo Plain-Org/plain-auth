@@ -17968,7 +17968,7 @@
       "marker": "assert.equal((await inspect(reverse.access_token)).tier, \"reports\");"
     },
     {
-      "label": "A resource's customClaims reach code and client-credentials tokens, opaque and signed, above the host's claims, with reserved claims kept as the issuer's; an edit shows on opaque tokens at introspection while signed ones keep their value, on SQLite, PostgreSQL and MySQL",
+      "label": "A resource's customClaims reach code, refresh and client-credentials tokens, opaque and signed, above the host's claims; reserved claims stay the issuer's or are dropped when the issuer sets none; an edit shows on opaque tokens at introspection while signed ones keep their value, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"the resource's claims were not merged above the host's and below the issuer's\", m.kind, m.opaque, c)",
       "complete": true
@@ -18962,7 +18962,7 @@
       "marker": "a rejected grant change modified the stored ceiling"
     },
     {
-      "label": "ClientManager.UpdateClient, the Go form of this server-only route, needs the owner's direct session and the update privilege, refuses another account, a trusted client and an absent one, lets an approved account set machine scopes, stores admin settings and metadata, keeps the authentication method, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
+      "label": "ClientManager.UpdateClient, the Go form of this server-only route, checks its fields and machine scopes before the session, every issue at once, then needs the owner's direct session and the update privilege, refuses another account, a trusted client and an absent one, lets an approved account set machine scopes but not an owner without the scope privilege, clears machine scopes when the grant is dropped, stores admin settings and metadata, keeps the authentication method, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"an impersonated session updated the client\", status, code)",
       "complete": true
@@ -19194,7 +19194,7 @@
       "marker": "// A failed delete after hook removes the tokens the exchange stored."
     },
     {
-      "label": "The code exchange describes a missing or repeated code, a missing verifier for a client that must use PKCE or for a code issued with a challenge, and a verifier for a code issued without one, as another runtime does, on SQLite, PostgreSQL and MySQL",
+      "label": "The code exchange describes a missing code and a missing verifier for a client that must use PKCE or for a code issued with a challenge, and a verifier for a code issued without one, as another runtime does, and refuses a repeated code, which another runtime reads as its last value (documented difference), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_authorization_code_test.go",
       "marker": "\"code_verifier provided but PKCE was not used in authorization\")"
     }
@@ -19703,6 +19703,11 @@
       "label": "Reject an assertion for a key a failed refetch could not bring while the older keys keep answering",
       "test": "plugins/oauthprovider/client_assertion_test.go",
       "marker": "t.Fatal(\"an unknown key was accepted while refreshes fail\")"
+    },
+    {
+      "label": "A registered client's jwks_uri must be on an exact trusted origin, configured or one the request's trusted origins add; another request's origin and a wildcard entry, which another runtime honours, are refused (documented difference), on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_registered_key_origin_test.go",
+      "marker": "func TestRegisteredClientKeyOrigins("
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L16/`private_key_jwt`": [
@@ -54112,7 +54117,7 @@
       "marker": "await expect(issue([a, b]), 400, \"invalid_target\");"
     },
     {
-      "label": "Authorization refuses a resource the client is not linked to until the resource manager links it; scopes narrow to the requested resources' intersection, a resource without allowedScopes not restricting; conflicting signing algorithms are refused; and a deleted resource's tokens are inactive at introspection while a signed one still verifies by the key set, on SQLite, PostgreSQL and MySQL",
+      "label": "Authorization refuses a resource the client is not linked to until the resource manager links it; scopes narrow to the requested resources' intersection, a resource without allowedScopes not restricting; one resource's signing algorithm signs the whole token beside an unpinned resource, while different algorithms or key IDs are refused; and a deleted resource's tokens are inactive at introspection while a signed one still verifies by the key set, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"conflicting signing algorithms were accepted\", status, body)",
       "complete": true
@@ -59109,10 +59114,9 @@
       "marker": "\"refresh_token without a delegated grant\":  {GrantTypes: []string{\"refresh_token\"}},"
     },
     {
-      "label": "The provider defaults to the four OpenID scopes and the code, client-credentials and refresh grants, issues hour-long machine tokens, and refuses at construction an unusable configuration: scopes, resources and advertised lists outside the configured ones, RequireOpenID without openid, a refresh grant alone, a short pairwise secret, secret storage that does not fit the jwt plugin setting, and a grant type that is not an absolute URI",
+      "label": "The provider defaults to the four OpenID scopes and the code, client-credentials and refresh grants, issues hour-long machine tokens, and refuses at construction scopes and resources outside the configured ones, an advertised scope outside them, an empty advertised method list, RequireOpenID without openid, a refresh grant alone, a short pairwise secret, secret storage that does not fit the jwt plugin setting, and a grant type that is not an absolute URI",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"a default machine token did not live an hour\", out.Code, out.Body.String())",
-      "complete": true
+      "marker": "t.Fatal(\"a default machine token did not live an hour\", out.Code, out.Body.String())"
     }
   ],
   "plugin/oauth-provider/POST /admin/oauth2/create-client": [
@@ -59122,7 +59126,7 @@
       "marker": "t.Fatal(\"the administrative response lost the machine scopes\", string(raw))"
     },
     {
-      "label": "ClientManager.CreateClient, the Go form of this server-only route, needs a session and the create privilege, lets a client reference own the client, takes the admin-only DPoP and pairwise settings, machine scopes with their privilege and linked resources, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
+      "label": "ClientManager.CreateClient, the Go form of this server-only route, checks its metadata, machine scopes and resources before the session, every issue at once, then needs a session and the create privilege, lets a client reference own the client, takes the admin-only DPoP and pairwise settings, machine scopes with their privilege and linked resources, and has no HTTP route, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"the admin-only creation settings were not taken\", string(raw), storedBound, storedSubject)",
       "complete": true

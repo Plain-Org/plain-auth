@@ -89,7 +89,7 @@ func (opts Options) registerMetadataDocument(ctx context.Context, a *auth.Auth, 
 		return ClientRegistrationResult{}, metadataProblem("Client ID Metadata Document clients cannot use a shared secret")
 	}
 	m.Resources = nil
-	if err := opts.prepareMetadata(a, &m, metadataDocument); err != nil {
+	if err := opts.prepareMetadata(ctx, a, &m, metadataDocument); err != nil {
 		return ClientRegistrationResult{}, err
 	}
 	if m.JWKSURI != nil && !a.ExplicitlyTrustedOriginFor(ctx, *m.JWKSURI) && !sameOrigin(clientID, *m.JWKSURI) && !d.allowsJWKSURI(ctx, a, clientID, *m.JWKSURI) {

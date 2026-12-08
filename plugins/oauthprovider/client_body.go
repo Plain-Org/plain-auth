@@ -1,6 +1,8 @@
 package oauthprovider
 
 import (
+	"encoding/json"
+	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -13,8 +15,9 @@ import (
 // of an /oauth2/update-client body's update, as another runtime's body
 // schema does, and lists every issue in its form. Absent members pass, and
 // the registration rules judge the values afterwards. prefix is "body." or
-// "body.update.".
-func clientBodyIssues(body map[string]any, prefix string, create bool) []string {
+// "body.update.". extra holds issues of members the schema lists after
+// grant_types, such as an administrator's machine scopes and resources.
+func clientBodyIssues(body map[string]any, prefix string, create bool, extra ...string) []string {
 	var issues []string
 	add := func(path, message string) { issues = append(issues, "["+prefix+path+"] "+message) }
 	typeIssue := func(path, want string, value any) {
@@ -34,8 +37,9 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 			}
 		}
 	}
-	// list checks an array with at least one item and each item with check.
-	list := func(name string, check func(path string, item any)) {
+	// list checks an array, with at least one item when nonEmpty, and each
+	// item with check.
+	list := func(name string, nonEmpty bool, check func(path string, item any)) {
 		v, ok := body[name]
 		if !ok {
 			return
@@ -45,7 +49,7 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 			typeIssue(name, "array", v)
 			return
 		}
-		if len(items) == 0 {
+		if nonEmpty && len(items) == 0 {
 			add(name, "Too small: expected array to have >=1 items")
 		}
 		for i, item := range items {
@@ -58,11 +62,18 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 			typeIssue(path, "string", item)
 			return
 		}
-		if problem := redirectSyntax(s); problem != "" {
+		// An unparseable URL fails both the URL format and the parse that
+		// follows it, as in another runtime's schema.
+		switch problem := redirectSyntax(s); problem {
+		case "":
+		case "Invalid URL":
+			add(path, problem)
+			add(path, "URL must be parseable")
+		default:
 			add(path, problem)
 		}
 	}
-	nonEmpty := func(trim bool) func(string, any) {
+	filled := func(trim bool) func(string, any) {
 		return func(path string, item any) {
 			s, ok := item.(string)
 			if !ok {
@@ -78,18 +89,20 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 		}
 	}
 
-	list("redirect_uris", redirect)
+	list("redirect_uris", true, redirect)
 	for _, name := range []string{"scope", "client_name", "client_uri", "logo_uri"} {
 		str(name)
 	}
-	list("contacts", nonEmpty(false))
+	list("contacts", true, filled(false))
 	for _, name := range []string{"tos_uri", "policy_uri", "software_id", "software_version", "software_statement"} {
 		str(name)
 	}
-	list("post_logout_redirect_uris", redirect)
+	list("post_logout_redirect_uris", true, redirect)
 	if v, ok := body["backchannel_logout_uri"]; ok {
 		redirect("backchannel_logout_uri", v)
-		if s, isString := v.(string); isString && redirectSyntax(s) == "" {
+		// The HTTPS rule runs after the syntax checks unless the URL does
+		// not parse at all.
+		if s, isString := v.(string); isString && redirectSyntax(s) != "Invalid URL" {
 			if u, err := url.Parse(s); err == nil && u.Scheme == "http" && !loopback(u.Hostname()) {
 				add("backchannel_logout_uri", "Redirect URI must use HTTPS (HTTP allowed only for loopback hosts)")
 			}
@@ -98,7 +111,7 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 	boolean("backchannel_logout_session_required")
 	if create {
 		if v, ok := body["token_endpoint_auth_method"]; ok {
-			nonEmpty(true)("token_endpoint_auth_method", v)
+			filled(true)("token_endpoint_auth_method", v)
 		}
 	}
 	if v, ok := body["application_type"]; ok && v != "web" && v != "native" {
@@ -119,8 +132,9 @@ func clientBodyIssues(body map[string]any, prefix string, create bool) []string 
 		}
 		str("jwks_uri")
 	}
-	list("grant_types", nonEmpty(true))
-	list("response_types", func(path string, item any) {
+	list("grant_types", true, filled(true))
+	issues = append(issues, extra...)
+	list("response_types", false, func(path string, item any) {
 		if item != "code" {
 			add(path, `Invalid input: expected "code"`)
 		}
@@ -147,6 +161,25 @@ func clientKeyIssues(set map[string]any, prefix string) []string {
 		}
 	}
 	return issues
+}
+
+// jsonBody returns v as a decoded JSON object, as an HTTP body arrives.
+func jsonBody(v any) (map[string]any, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var body map[string]any
+	return body, json.Unmarshal(raw, &body)
+}
+
+// issuesOf returns the issues a VALIDATION_ERROR joined, or nothing.
+func issuesOf(err error) []string {
+	var api *auth.APIError
+	if errors.As(err, &api) {
+		return strings.Split(api.Message, "; ")
+	}
+	return nil
 }
 
 // clientBodyError joins the issues into one VALIDATION_ERROR, or returns nil.

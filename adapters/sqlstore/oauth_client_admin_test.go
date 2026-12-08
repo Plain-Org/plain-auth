@@ -422,6 +422,44 @@ func TestAdminClientCreation(t *testing.T) {
 			if granted, err := manager.UpdateClient(ctx, otherHeaders, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports"}}); err != nil || !slices.Equal(granted.ClientCredentialsScopes, []string{"reports"}) {
 				t.Fatal("a scopes-only update by an approved account failed", err)
 			}
+			// The input is checked before the session, every issue at once.
+			refusedInput := func(err error, message string) {
+				t.Helper()
+				var api *auth.APIError
+				if !errors.As(err, &api) || api.Status != 400 || api.Code != "VALIDATION_ERROR" || api.Message != message {
+					t.Fatalf("got %v, want VALIDATION_ERROR %q", err, message)
+				}
+			}
+			_, err = manager.UpdateClient(ctx, nil, created.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"redirect_uris": []string{}}, ClientCredentialsScopes: []string{" "}})
+			refusedInput(err, "[body.update.redirect_uris] Too small: expected array to have >=1 items; [body.update.client_credentials_scopes.0] Too small: expected string to have >=1 characters")
+			_, err = manager.CreateClient(ctx, nil, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb#x"}, Contacts: []string{""}, Resources: []string{"audience"}},
+				ClientCredentialsScopes: []string{" "}})
+			refusedInput(err, "[body.redirect_uris.0] Redirect URI must not contain a fragment component; [body.contacts.0] Too small: expected string to have >=1 characters; "+
+				"[body.client_credentials_scopes.0] Too small: expected string to have >=1 characters; [body.resources.0] resource must be an absolute URI")
+			// Without the scope privilege an owner cannot set machine scopes.
+			denyScopes = true
+			if status, _ := statusOf(func() error {
+				_, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports"}, Fields: named})
+				return err
+			}()); status != 401 {
+				t.Fatal("an owner set machine scopes without the privilege", status)
+			}
+			denyScopes = false
+			// Dropping the client_credentials grant clears the machine scopes,
+			// and adding it back leaves them empty.
+			machineScopes := func() string {
+				t.Helper()
+				var v sql.NullString
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), created.ClientID).Scan(&v))
+				return v.String
+			}
+			dropped, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"grant_types": []string{"authorization_code"}, "redirect_uris": []string{"https://app.example.test/cb"}}})
+			if err != nil || len(dropped.ClientCredentialsScopes) != 0 || !sameJSON(machineScopes(), `[]`) {
+				t.Fatal("dropping the grant kept the machine scopes", err, dropped.ClientCredentialsScopes, machineScopes())
+			}
+			if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"grant_types": []string{"authorization_code", "client_credentials"}}}); err != nil || !sameJSON(machineScopes(), `[]`) {
+				t.Fatal("adding the grant back restored machine scopes", err, machineScopes())
+			}
 			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthClient" ("id","clientId","redirectUris","tokenEndpointAuthMethod") VALUES ('operator-managed','operator-managed',?,'none')`), `["https://ops.example.test/cb"]`)
 			must(err)
 			var trusted *auth.OAuthError

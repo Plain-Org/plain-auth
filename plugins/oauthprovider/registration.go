@@ -545,7 +545,7 @@ func (opts Options) register(c auth.EndpointContext) (any, error) {
 	if authenticated {
 		kind = authenticatedRegistration
 	}
-	if err = opts.prepareMetadata(c.Auth, &m, kind); err != nil {
+	if err = opts.prepareMetadata(c.Request.Context(), c.Auth, &m, kind); err != nil {
 		return nil, err
 	}
 	return opts.persistClient(c, m, owner, reference, r.AllowedScopes, true)

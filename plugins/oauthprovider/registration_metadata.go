@@ -1,6 +1,7 @@
 package oauthprovider
 
 import (
+	"context"
 	"encoding/json"
 	"net/netip"
 	"net/url"
@@ -135,7 +136,7 @@ const (
 	metadataDocument
 )
 
-func (o Options) prepareMetadata(host *auth.Auth, m *RegistrationMetadata, kind registrationKind) error {
+func (o Options) prepareMetadata(ctx context.Context, host *auth.Auth, m *RegistrationMetadata, kind registrationKind) error {
 	r := o.Registration
 	authorized := kind != openRegistration
 	if m.GrantTypes == nil {
@@ -272,11 +273,11 @@ func (o Options) prepareMetadata(host *auth.Auth, m *RegistrationMetadata, kind 
 		}
 	}
 	if m.JWKSURI != nil {
-		check := validateServerURI
-		if kind == metadataDocument {
-			check = publicServerURI
+		err := publicServerURI("jwks_uri", *m.JWKSURI, host)
+		if err == nil && kind != metadataDocument {
+			err = validateServerURI(ctx, "jwks_uri", *m.JWKSURI, host)
 		}
-		if err := check("jwks_uri", *m.JWKSURI, host); err != nil {
+		if err != nil {
 			return err
 		}
 	}
@@ -288,7 +289,7 @@ func (o Options) prepareMetadata(host *auth.Auth, m *RegistrationMetadata, kind 
 		if host.JWTSigningAlgorithm() == "" {
 			return metadataProblem("backchannel_logout_uri requires the jwt plugin (disableJwtPlugin must be false)")
 		}
-		if err := validateServerURI("backchannel_logout_uri", *m.BackchannelLogoutURI, host); err != nil {
+		if err := validateServerURI(ctx, "backchannel_logout_uri", *m.BackchannelLogoutURI, host); err != nil {
 			return err
 		}
 	}
@@ -421,11 +422,14 @@ func (r RegistrationOptions) validateRedirect(raw, app string) error {
 // IP literals only in the unambiguous spelling parsed by netip.
 func ambiguousHost(name string) bool { return publicnet.AmbiguousHost(name) }
 
-func validateServerURI(field, raw string, host *auth.Auth) error {
+// validateServerURI also requires a jwks_uri on an exact trusted origin,
+// configured or added for the request, as another runtime reads the
+// request's trusted origins.
+func validateServerURI(ctx context.Context, field, raw string, host *auth.Auth) error {
 	if err := publicServerURI(field, raw, host); err != nil {
 		return err
 	}
-	if field == "jwks_uri" && !host.ExplicitlyTrustedOrigin(raw) {
+	if field == "jwks_uri" && !host.ExplicitlyTrustedOriginFor(ctx, raw) {
 		return jwksURIOriginProblem()
 	}
 	return nil

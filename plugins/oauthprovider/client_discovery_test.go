@@ -172,7 +172,7 @@ func TestRegisterMetadataDocument(t *testing.T) {
 	}
 	// Registration without a document keeps the trusted-origin rule.
 	m := RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "private_key_jwt", JWKSURI: new("https://app.example.test/jwks")}
-	if err := opts.prepareMetadata(host, &m, authenticatedRegistration); !errors.As(err, &oauthErr) || oauthErr.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" {
+	if err := opts.prepareMetadata(context.Background(), host, &m, authenticatedRegistration); !errors.As(err, &oauthErr) || oauthErr.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" {
 		t.Fatal("dynamic registration accepted an untrusted jwks_uri", err)
 	}
 }
