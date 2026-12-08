@@ -1,6 +1,7 @@
 package goapi_test
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -189,5 +190,81 @@ func TestOAuthUserInfoURL(t *testing.T) {
 		if _, err := newTokenAuthNode(t, p); err == nil {
 			t.Fatal("New accepted", name)
 		}
+	}
+}
+
+// The account names the provider's immutable identifier: a profile with a
+// numeric id and a sub keeps the id across sign-ins, and a Resolve that
+// returns another stable field as the subject keeps reaching the same
+// account and user when the profile's id and name change.
+func TestOAuthAccountSubject(t *testing.T) {
+	// providerAccount reads the provider's account ID through account-info.
+	providerAccount := func(n *tokenAuthNode) string {
+		t.Helper()
+		res, err := n.browser.Get(n.base + "/api/auth/account-info?accountId=" + n.accountID(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var info struct{ Account struct{ AccountID string } }
+		if err := json.NewDecoder(res.Body).Decode(&info); err != nil || res.StatusCode != 200 {
+			t.Fatal("account-info answered", res.StatusCode, err)
+		}
+		return info.Account.AccountID
+	}
+	idp := newUserInfoProvider(t)
+	idp.profile = `{"id":42,"sub":"other-subject","email":"person@example.org","email_verified":true,"name":"Person"}`
+	n, err := newTokenAuthNode(t, idp.provider())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if to := n.signIn(t); to != "/done" {
+			t.Fatal("the sign-in landed at", to)
+		}
+		if id := providerAccount(n); id != "42" {
+			t.Fatal("the account names", id, "not the profile's id")
+		}
+	}
+
+	custom := newUserInfoProvider(t)
+	custom.profile = `{"id":"first","account_id":7001,"email":"stable@example.org","email_verified":true,"name":"First name"}`
+	provider := custom.provider()
+	provider.UserInfoURL = ""
+	provider.Resolve = func(ctx context.Context, token *oauth2.Token, _ string) (auth.OAuthProfile, error) {
+		r, _ := http.NewRequestWithContext(ctx, "GET", custom.URL+"/userinfo", nil)
+		r.Header.Set("Authorization", "Bearer "+token.AccessToken)
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			return auth.OAuthProfile{}, err
+		}
+		defer res.Body.Close()
+		var profile struct {
+			AccountID   json.Number `json:"account_id"`
+			Email, Name string
+		}
+		if err := json.NewDecoder(res.Body).Decode(&profile); err != nil {
+			return auth.OAuthProfile{}, err
+		}
+		return auth.OAuthProfile{Subject: profile.AccountID.String(), Email: profile.Email, EmailVerified: true, Name: profile.Name}, nil
+	}
+	m, err := newTokenAuthNode(t, provider)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if to := m.signIn(t); to != "/done" {
+		t.Fatal("the sign-in landed at", to)
+	}
+	first, _ := m.node.GetSession(t.Context(), http.Header{"Cookie": {m.cookieHeader()}})
+	if first == nil || providerAccount(m) != "7001" {
+		t.Fatal("the account does not name the resolved subject")
+	}
+	custom.profile = `{"id":"second","account_id":7001,"email":"stable@example.org","email_verified":true,"name":"Second name"}`
+	if to := m.signIn(t); to != "/done" {
+		t.Fatal("the second sign-in landed at", to)
+	}
+	again, _ := m.node.GetSession(t.Context(), http.Header{"Cookie": {m.cookieHeader()}})
+	if again == nil || again.User.ID != first.User.ID || providerAccount(m) != "7001" {
+		t.Fatal("a changed profile id reached another user or account")
 	}
 }

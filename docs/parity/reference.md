@@ -257,8 +257,8 @@
   - [x] A provider profile that cannot be read, is malformed or has a placeholder subject sends the browser to the error callback with error=unable_to_get_user_info and no session ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
   - [x] What is it? ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
     - [x] A profile the provider cannot return, or a malformed one, redirects with error=unable_to_get_user_info ([test](../../conformance/goapi/oauth_callback_errors_test.go#L106))
-  - [x] Common Causes ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L166))
-    - [x] A user-info endpoint that answers 401, returns a non-object or a profile without a usable id lands on error=unable_to_get_user_info without signing the browser in ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L166))
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L167))
+    - [x] A user-info endpoint that answers 401, returns a non-object or a profile without a usable id lands on error=unable_to_get_user_info without signing the browser in ([test](../../conformance/goapi/oauth_userinfo_url_test.go#L167))
   - [ ] How to resolve
     - [ ] Request the right data
     - [ ] Verify configuration and environment

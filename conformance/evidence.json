@@ -35842,6 +35842,12 @@
       "label": "Map each catalog provider's profile to its stable account subject, checked apart from the local user ID",
       "test": "providers/catalog_test.go",
       "marker": "if err != nil || mapped.Subject != want.Subject {"
+    },
+    {
+      "label": "A provider whose Resolve returns its numeric account_id as the subject keeps the same account and user when the profile's id changes",
+      "test": "conformance/goapi/oauth_userinfo_url_test.go",
+      "marker": "a changed profile id reached another user or account",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L37/Provider rejects PKCE": [
@@ -35945,6 +35951,12 @@
       "label": "Map each catalog provider's profile to its stable account subject, checked apart from the local user ID",
       "test": "providers/catalog_test.go",
       "marker": "if err != nil || mapped.Subject != want.Subject {"
+    },
+    {
+      "label": "A UserInfo profile with a numeric id and a sub keeps the id as the provider account ID across sign-ins, and a Resolve that returns another stable field as Subject stores it and keeps reaching the same account and user when the profile's id and name change; Go sets the account subject through Resolve",
+      "test": "conformance/goapi/oauth_userinfo_url_test.go",
+      "marker": "func TestOAuthAccountSubject(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L252/discoveryUrl": [

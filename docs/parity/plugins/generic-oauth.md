@@ -431,7 +431,7 @@
       - [x] A provider's Name defaults to its SocialProviders key and OAuthProviderName returns it ([test](../../../conformance/goapi/oauth_provider_options_test.go#L163))
     - [ ] `accountSubject`
       - [x] Store the subject each profile preset reads from its id or sub field as the linked account ID ([test](../../../providers/profile_presets_test.go#L154))
-      - [x] A hand-configured provider names the account by the profile's id, a numeric id as its string, or an ID token's id claim over its sub, and a profile with only sub fails the sign-in ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L157))
+      - [x] A hand-configured provider names the account by the profile's id, a numeric id as its string, or an ID token's id claim over its sub, and a profile with only sub fails the sign-in ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L158))
     - [ ] `discoveryUrl`
       - [x] Read the authorization, token, key and end-session endpoints from issuer discovery, sign in with a verified ID token and reject another issuer's token ([test](../../../providers/enterprise_oidc_test.go#L25))
       - [x] Accept a direct ID token verified against discovered keys once, and reject a reused token or a mismatched nonce ([test](../../../providers/oidc_test.go#L23))
@@ -443,8 +443,8 @@
     - [x] `tokenUrl` ([test](../../../conformance/goapi/oauth_test.go#L54))
       - [x] Exchange the code at the configured token endpoint with the authorized redirect URI and the matching PKCE verifier ([test](../../../conformance/goapi/oauth_test.go#L54))
       - [x] Exchange the code at the token endpoint read from discovery with the configured client credentials ([test](../../../providers/enterprise_oidc_test.go#L73))
-    - [x] `userInfoUrl` ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
-      - [x] UserInfoURL reads a hand-configured provider's profile from that endpoint with the access token, or from a token-endpoint ID token naming a subject and an email, whose id claim names the account when it has one; a numeric id becomes the subject, the whole profile is the account data, a profile without an id, an error status or no email fails the sign-in, and New refuses an insecure endpoint or one alongside Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
+    - [x] `userInfoUrl` ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L82))
+      - [x] UserInfoURL reads a hand-configured provider's profile from that endpoint with the access token, or from a token-endpoint ID token naming a subject and an email, whose id claim names the account when it has one; a numeric id becomes the subject, the whole profile is the account data, a profile without an id, an error status or no email fails the sign-in, and New refuses an insecure endpoint or one alongside Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L82))
     - [x] `endSessionEndpoint` ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
       - [x] Send the signed-out user to the configured end-session endpoint, keeping its query and adding the ID token hint, state and client ID ([test](../../../conformance/goapi/oauth_logout_test.go#L17))
       - [x] Take the provider logout URL from an enterprise preset's discovery document ([test](../../../providers/enterprise_oidc_test.go#L102))
@@ -524,7 +524,7 @@
   - [ ] `GenericOAuthUserInfo`
     - [x] Return each catalog provider's profile object, as that provider defines it, from account-info for the linked account ([test](../../../providers/catalog_test.go#L241))
     - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
-    - [x] A raw provider profile's numeric id names the account, its email, string email_verified, name and picture become user fields and its other keys stay in the account data account-info returns; an ID token's id claim names the account in place of its sub, and a profile with only a sub is refused ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L114))
+    - [x] A raw provider profile's numeric id names the account, its email, string email_verified, name and picture become user fields and its other keys stay in the account data account-info returns; an ID token's id claim names the account in place of its sub, and a profile with only a sub is refused ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L115))
 
 ## Generic OAuth
 
@@ -546,11 +546,12 @@
       - [x] Provider requires custom HTTP headers ([test](../../../providers/oidc_test.go#L166))
         - [x] Token endpoint headers through TokenHeaders ([test](../../../conformance/goapi/oauth_token_requests_test.go#L53))
         - [x] A provider built by OpenIDConnectWithOptions gets custom headers on discovery and same-origin signing keys through DiscoveryHeaders, never on its token request or keys on another origin, and on its token request through TokenHeaders, which stay off the signing keys ([test](../../../providers/oidc_test.go#L166))
-      - [x] Provider does not support OIDC discovery ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L94))
+      - [x] Provider does not support OIDC discovery ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L95))
         - [x] Sign in through a provider configured with explicit authorization and token endpoints and its own profile function ([test](../../../conformance/goapi/oauth_test.go#L21))
-        - [x] A provider configured with explicit authorization, token and user-info endpoints signs in through all three, calling the user-info endpoint with the access token from the token endpoint ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L94))
-      - [ ] Provider uses a non-standard immutable user identifier
+        - [x] A provider configured with explicit authorization, token and user-info endpoints signs in through all three, calling the user-info endpoint with the access token from the token endpoint ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L95))
+      - [x] Provider uses a non-standard immutable user identifier ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L268))
         - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
+        - [x] A provider whose Resolve returns its numeric account_id as the subject keeps the same account and user when the profile's id changes ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L268))
       - [x] Provider rejects PKCE ([test](../../../providers/catalog_test.go#L179))
         - [x] Omit the code challenge for catalog providers configured without PKCE and send it for the others ([test](../../../providers/catalog_test.go#L179))
   - [ ] Usage
@@ -579,8 +580,9 @@
     - [ ] Other Provider Configurations
       - [x] providerId ([test](../../../conformance/goapi/oauth_test.go#L141))
         - [x] Return the browser to the callback route named by the provider's SocialProviders key ([test](../../../conformance/goapi/oauth_test.go#L141))
-      - [ ] accountSubject
+      - [x] accountSubject ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L200))
         - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
+        - [x] A UserInfo profile with a numeric id and a sub keeps the id as the provider account ID across sign-ins, and a Resolve that returns another stable field as Subject stores it and keeps reaching the same account and user when the profile's id and name change; Go sets the account subject through Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L200))
       - [ ] discoveryUrl
         - [x] Discover authorization, token and signing-key endpoints at startup and sign in with the discovered issuer, default scopes, nonce and PKCE ([test](../../../providers/enterprise_oidc_test.go#L131))
         - [x] Reject an ID token signed for another issuer by a discovered provider ([test](../../../providers/enterprise_oidc_test.go#L152))
@@ -594,8 +596,8 @@
       - [x] tokenUrl ([test](../../../conformance/goapi/oauth_test.go#L54))
         - [x] Exchange the code at a hand-configured provider's token endpoint with the matching redirect URI and PKCE verifier ([test](../../../conformance/goapi/oauth_test.go#L54))
         - [x] The code is exchanged at the configured token endpoint with the authorized redirect URI and the matching PKCE verifier ([test](../../../conformance/goapi/oauth_test.go#L54))
-      - [x] userInfoUrl ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
-        - [x] UserInfoURL reads a hand-configured provider's profile from that endpoint with the access token, or from a token-endpoint ID token naming a subject and an email, whose id claim names the account when it has one; a numeric id becomes the subject, the whole profile is the account data, a profile without an id, an error status or no email fails the sign-in, and New refuses an insecure endpoint or one alongside Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L81))
+      - [x] userInfoUrl ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L82))
+        - [x] UserInfoURL reads a hand-configured provider's profile from that endpoint with the access token, or from a token-endpoint ID token naming a subject and an email, whose id claim names the account when it has one; a numeric id becomes the subject, the whole profile is the account data, a profile without an id, an error status or no email fails the sign-in, and New refuses an insecure endpoint or one alongside Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L82))
       - [x] endSessionEndpoint ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
         - [x] Send provider sign-out to a configured end-session endpoint, keeping its own query parameters ([test](../../../conformance/goapi/oauth_logout_test.go#L70))
         - [x] Read the end-session endpoint from the issuer's discovery document ([test](../../../providers/enterprise_oidc_test.go#L103))
