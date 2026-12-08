@@ -42690,6 +42690,12 @@
       "label": "Define reader and manager roles with their own grants and evaluate each one separately",
       "test": "plugins/admin/admin_test.go",
       "marker": "custom := admin.Options{DefaultRole: \"reader\""
+    },
+    {
+      "label": "Custom roles from the documented example apply: a redefined admin role holds only its project grants, a custom role grants a host resource and a built-in action without others, and an admin role built from the defaults keeps the built-in grants with the additions",
+      "test": "plugins/admin/admin_test.go",
+      "marker": "func TestCustomAdministrativeRoles(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/admin.mdx#L540": [

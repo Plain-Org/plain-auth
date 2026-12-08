@@ -337,13 +337,14 @@
       - [x] session ([test](../../../plugins/admin/admin_test.go#L47))
         - [x] Let a role holding session list list sessions and refuse it revocation without session revoke ([test](../../../adapters/sqlstore/admin_test.go#L125))
         - [x] Hold the session actions list, revoke and delete in the default role vocabulary and refuse a session action outside it ([test](../../../plugins/admin/admin_test.go#L47))
-    - [ ] Custom Permissions
+    - [x] Custom Permissions ([test](../../../adapters/sqlstore/admin_test.go#L50))
       - [x] Define custom roles and evaluate each role’s entire grant ([test](../../../plugins/admin/admin_test.go#L25))
       - [x] Configure custom operator and reader roles and enforce their grants on the administrative routes ([test](../../../adapters/sqlstore/admin_test.go#L50))
       - [x] Create Access Control ([test](../../../plugins/access/access_test.go#L45))
         - [x] Create an access controller from a resource and action vocabulary and refuse roles outside it ([test](../../../plugins/access/access_test.go#L45))
-      - [ ] Create Roles
+      - [x] Create Roles ([test](../../../plugins/admin/admin_test.go#L110))
         - [x] Define reader and manager roles with their own grants and evaluate each one separately ([test](../../../plugins/admin/admin_test.go#L20))
+        - [x] Custom roles from the documented example apply: a redefined admin role holds only its project grants, a custom role grants a host resource and a built-in action without others, and an admin role built from the defaults keeps the built-in grants with the additions ([test](../../../plugins/admin/admin_test.go#L110))
       - [x] Pass Roles to the Plugin ([test](../../../adapters/sqlstore/admin_test.go#L113))
         - [x] Pass custom profile and phone roles to the plugin and enforce the phone grant on administrative updates ([test](../../../adapters/sqlstore/phone_admin_test.go#L38))
         - [x] Pass custom admin, user, operator and reader roles to the plugin and enforce each role's grants on the administrative routes ([test](../../../adapters/sqlstore/admin_test.go#L113))
