@@ -59541,6 +59541,12 @@
       "label": "username.New refuses a negative minimum, a maximum below the minimum and a normalizer with normalization turned off",
       "test": "adapters/sqlstore/username_test.go",
       "marker": "t.Run(\"refused configurations\""
+    },
+    {
+      "label": "username.Options{} accepts names of 3 to 30 letters, digits, underscores and dots, and refuses shorter, longer or other names with their codes and messages on sign-up, sign-in and availability",
+      "test": "adapters/sqlstore/username_test.go",
+      "marker": "t.Run(\"defaults\", func(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/RequiredEmailOTPOptions": [

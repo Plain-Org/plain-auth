@@ -11,7 +11,7 @@
 | No linked test evidence | 1,270 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,419 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,420 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -125,7 +125,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Single sign-on](plugins/sso.md) | 1035 | 64 | 10 |
 | [Stripe](plugins/stripe.md) | 566 | 73 | 4 |
 | [Test utils](plugins/test-utils.md) | 98 | 6 | 1 |
-| [Username](plugins/username.md) | 164 | 10 | 2 |
+| [Username](plugins/username.md) | 165 | 10 | 2 |
 
 ## Third-party integrations
 

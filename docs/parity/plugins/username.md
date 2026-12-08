@@ -35,6 +35,7 @@
   - [ ] `UsernameOptions`
     - [x] Every option set at once takes effect: the length range, both validators and normalizers, validation after normalization, Immutable and DisableAvailability ([test](../../../adapters/sqlstore/username_test.go#L661))
     - [x] username.New refuses a negative minimum, a maximum below the minimum and a normalizer with normalization turned off ([test](../../../adapters/sqlstore/username_test.go#L721))
+    - [x] username.Options{} accepts names of 3 to 30 letters, digits, underscores and dots, and refuses shorter, longer or other names with their codes and messages on sign-up, sign-in and availability ([test](../../../adapters/sqlstore/username_test.go#L633))
     - [ ] `schema`
     - [x] `minUsernameLength` ([test](../../../adapters/sqlstore/username_test.go#L689))
       - [x] Apply a configured minimum after normalization ([test](../../../adapters/sqlstore/username_test.go#L278))
