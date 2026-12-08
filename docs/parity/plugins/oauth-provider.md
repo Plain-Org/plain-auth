@@ -787,7 +787,7 @@
         - [x] The owner reads a client's metadata through get-client and the public client view leaves it out, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
         - [x] An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L202))
         - [x] A member of the owning organization reads the client's metadata through get-client, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L127))
-    - [ ] Client credentials scopes
+    - [x] Client credentials scopes ([test](../../../adapters/sqlstore/oauth_machine_scope_rules_test.go#L31))
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L409))
       - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
       - [x] A machine token request without a scope receives every allowed machine scope at both issuers ([test](../../../conformance/oauth-registration.mjs#L414))
@@ -795,6 +795,7 @@
       - [x] create-client ignores a requested machine scope list on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L132))
       - [x] A client metadata document cannot set its own machine scopes ([test](../../../plugins/cimd/validate_test.go#L128))
       - [x] Server-side client creation refuses machine scopes for public clients, clients without the grant, user scopes and blank scopes ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L108))
+      - [x] No machine token without allowed scopes; allowing them needs the configure privilege, a confidential client with the grant and configured scopes other than openid, profile, email and offline_access; a request may ask for any allowed scope and gets all without one; dynamic registration, create-client and a metadata document cannot set the list, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_scope_rules_test.go#L31))
   - [ ] Dynamic client registration
     - [x] Register public and confidential clients and exchange both a shared secret and an ES256 assertion at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L449))
     - [x] Refuse a Bearer credential with 401 invalid_token while no initial token callback is set, even with open registration, and treat a bearer session token as that session, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L124))

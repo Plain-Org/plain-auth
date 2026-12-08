@@ -18955,6 +18955,12 @@
       "label": "Server-side client creation refuses machine scopes for public clients, clients without the grant, user scopes and blank scopes",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"machine scopes were not checked\", tc.want, err)"
+    },
+    {
+      "label": "No machine token without allowed scopes; allowing them needs the configure privilege, a confidential client with the grant and configured scopes other than openid, profile, email and offline_access; a request may ask for any allowed scope and gets all without one; dynamic registration, create-client and a metadata document cannot set the list, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_machine_scope_rules_test.go",
+      "marker": "func TestClientCredentialsScopeRules(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L329/`PATCH /admin/oauth2/update-client`": [
