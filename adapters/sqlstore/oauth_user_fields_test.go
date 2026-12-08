@@ -195,6 +195,11 @@ func TestOAuthRegistrationUserFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			id := current.User.ID
+			// Resolve maps the provider profile onto the standard name, which
+			// the raw issuer profile does not carry, and onto declared fields.
+			if current.User.Name != "Local identity" {
+				t.Fatal("the mapped name was not stored:", current.User.Name)
+			}
 			checkUserField(t, current.User, "locale", "en")
 			checkUserField(t, current.User, "activeFlag", false)
 			checkUserField(t, current.User, "score", int64(0))

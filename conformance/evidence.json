@@ -35693,6 +35693,12 @@
       "label": "Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields",
       "test": "adapters/sqlstore/oauth_user_fields_test.go",
       "marker": "func TestOAuthRegistrationUserFields("
+    },
+    {
+      "label": "A provider's Resolve maps its profile onto the standard name, absent from the raw issuer profile, and onto declared user fields, while undeclared and server-owned values are ignored, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_user_fields_test.go",
+      "marker": "the mapped name was not stored:",
+      "complete": true
     }
   ],
   "plugin-symbol/generic-oauth/GenericOAuthConfig/authorizationUrlParams": [
@@ -35802,6 +35808,12 @@
       "label": "Store provider-mapped additional user fields at social registration, ignore undeclared and server-owned values, and keep a returning user's fields",
       "test": "adapters/sqlstore/oauth_user_fields_test.go",
       "marker": "func TestOAuthRegistrationUserFields("
+    },
+    {
+      "label": "Resolve maps provider profile fields onto both the standard name and declared user fields",
+      "test": "adapters/sqlstore/oauth_user_fields_test.go",
+      "marker": "the mapped name was not stored:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L32/Provider requires extra authorization parameters": [
