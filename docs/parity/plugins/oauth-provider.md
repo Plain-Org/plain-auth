@@ -1413,8 +1413,9 @@
         - [x] Link an existing client once and recognize an existing grant across runtimes ([test](../../../conformance/resource-registry.mjs#L84))
       - [x] `adminUnlinkClientResource` ([test](../../../conformance/resource-registry.mjs#L89))
         - [x] Remove an existing client grant and permit a subsequent fresh link ([test](../../../conformance/resource-registry.mjs#L89))
-  - [ ] Lifetimes
+  - [x] Lifetimes ([test](../../../adapters/sqlstore/oauth_token_lifetimes_test.go#L23))
     - [x] Cap access and refresh lifetimes by the resources' shorter lifetimes, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
+    - [x] The earliest of the scope lifetimes wins, scope and resource lifetimes only shorten the defaults, each refresh restarts the refresh window, and deleting the user's consent revokes no issued token, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_token_lifetimes_test.go#L23))
     - [x] `accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
       - [x] Give a code exchange the configured access token lifetime, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))

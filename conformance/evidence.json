@@ -53873,6 +53873,12 @@
       "label": "Cap access and refresh lifetimes by the resources' shorter lifetimes, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "func TestAuthorizationCodeResources("
+    },
+    {
+      "label": "The earliest of the scope lifetimes wins, scope and resource lifetimes only shorten the defaults, each refresh restarts the refresh window, and deleting the user's consent revokes no issued token, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_token_lifetimes_test.go",
+      "marker": "func TestTokenLifetimeLimits(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L25/Access tokens": [
