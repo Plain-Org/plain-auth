@@ -2,6 +2,8 @@ package sqlstore
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -18,6 +20,7 @@ import (
 	"github.com/Plain-Org/plain-auth/client"
 	op "github.com/Plain-Org/plain-auth/plugins/oauthprovider"
 	"github.com/Plain-Org/plain-auth/schema"
+	jose "github.com/go-jose/go-jose/v4"
 )
 
 // An extension authentication method: a client registered for it gets no
@@ -159,6 +162,74 @@ func TestExtensionClientAuthentication(t *testing.T) {
 			must(err)
 			if status, body, _ := post("/oauth2/token", assertion(url.Values{"grant_type": {"client_credentials"}}, "assertion:"+secretClient.ClientID), http.Header{}); status != 400 || !strings.Contains(body["error_description"].(string), "cannot use assertion") {
 				t.Fatal("the extension assertion was accepted for a secret client", status, body)
+			}
+			// Client secrets are read from the Basic scheme in any case, with
+			// spaces after it, or from the form, where empty values are
+			// ignored. A repeated value, a malformed Basic value, another
+			// scheme or a malformed header is refused, and no strategy runs.
+			postClient, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{GrantTypes: []string{"client_credentials"}, TokenEndpointAuthMethod: "client_secret_post"})
+			must(err)
+			for _, machine := range []string{secretClient.ClientID, postClient.ClientID} {
+				_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthClient" SET "clientCredentialsScopes"=? WHERE "clientId"=?`), `["reports"]`, machine)
+				must(err)
+			}
+			mu.Lock()
+			calls = len(audiences)
+			mu.Unlock()
+			basic := base64.StdEncoding.EncodeToString([]byte(secretClient.ClientID + ":" + secretClient.ClientSecret))
+			if status, body, _ := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}}, http.Header{"Authorization": {"bAsIc   " + basic}}); status != 200 || body["scope"] != "reports" {
+				t.Fatal("the Basic scheme was not read in any case with spaces", status, body)
+			}
+			if status, body, _ := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}, "client_id": {postClient.ClientID, ""}, "client_secret": {"", postClient.ClientSecret}}, http.Header{}); status != 200 || body["scope"] != "reports" {
+				t.Fatal("form credentials with empty repeats were refused", status, body)
+			}
+			for field, form := range map[string]url.Values{
+				"client_id":     {"grant_type": {"client_credentials"}, "client_id": {postClient.ClientID, postClient.ClientID}, "client_secret": {postClient.ClientSecret}},
+				"client_secret": {"grant_type": {"client_credentials"}, "client_id": {postClient.ClientID}, "client_secret": {postClient.ClientSecret, postClient.ClientSecret}},
+			} {
+				if status, body, _ := post("/oauth2/token", form, http.Header{}); status != 400 || body["error"] != "invalid_request" || body["error_description"] != field+" must not be repeated" {
+					t.Fatal("a repeated credential was not refused", field, status, body)
+				}
+			}
+			for value, scheme := range map[string]string{"Basic !!!": "Basic", "Bearer x": "Bearer"} {
+				if status, body, header := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}}, http.Header{"Authorization": {value}}); status != 401 || body["error"] != "invalid_client" || !strings.HasPrefix(header.Get("WWW-Authenticate"), scheme) {
+					t.Fatal("an unusable authorization header was not challenged", value, status, body, header)
+				}
+			}
+			if status, body, _ := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}}, http.Header{"Authorization": {"@bad value"}}); status != 400 || body["error"] != "invalid_request" || body["error_description"] != "Invalid authorization header format" {
+				t.Fatal("a malformed authorization header was not refused", status, body)
+			}
+			// A private_key_jwt client signs a jwt-bearer assertion with its
+			// registered key, and a public client names itself at revocation.
+			public, private, err := ed25519.GenerateKey(rand.Reader)
+			must(err)
+			set, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: public, Algorithm: "EdDSA", Use: "sig", KeyID: "signer"}}})
+			must(err)
+			signerClient, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{GrantTypes: []string{"client_credentials"}, TokenEndpointAuthMethod: "private_key_jwt", JWKS: set})
+			must(err)
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthClient" SET "clientCredentialsScopes"=? WHERE "clientId"=?`), `["reports"]`, signerClient.ClientID)
+			must(err)
+			signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: private}, (&jose.SignerOptions{}).WithHeader("kid", "signer"))
+			must(err)
+			claims, err := json.Marshal(map[string]any{"iss": signerClient.ClientID, "sub": signerClient.ClientID, "aud": origin + "/api/auth/oauth2/token", "exp": time.Now().Unix() + 60, "jti": rand.Text()})
+			must(err)
+			signed, err := signer.Sign(claims)
+			must(err)
+			jwt, err := signed.CompactSerialize()
+			must(err)
+			if status, body, _ := post("/oauth2/token", url.Values{"grant_type": {"client_credentials"}, "client_assertion_type": {op.ClientAssertionType}, "client_assertion": {jwt}}, http.Header{}); status != 200 || body["scope"] != "reports" {
+				t.Fatal("a private_key_jwt client was not authenticated", status, body)
+			}
+			publicClient, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "none"})
+			must(err)
+			if status, body, _ := post("/oauth2/revoke", url.Values{"client_id": {publicClient.ClientID}, "token": {"unknown-token"}}, http.Header{}); status != 200 {
+				t.Fatal("a public client naming itself was refused at revocation", status, body)
+			}
+			mu.Lock()
+			strategyCalls = len(audiences)
+			mu.Unlock()
+			if strategyCalls != calls {
+				t.Fatal("the strategy ran for a built-in method", strategyCalls, calls)
 			}
 			// Discovery lists the method on every endpoint.
 			doc, err := op.GetAuthorizationServerConfig(h)

@@ -280,4 +280,50 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 			t.Errorf("%s got %v", tc.key, err)
 		}
 	}
+	// application_type: web is the default; an omitted type takes the
+	// configured default; web refuses loopback and custom-scheme callbacks;
+	// native accepts both; infer makes an HTTPS callback web and a loopback
+	// or custom-scheme callback native; a server-side client defaults to
+	// web; a metadata document's omitted type stays empty and accepts every
+	// form.
+	var unset RegistrationOptions
+	if err := unset.applicationTypeDefault(); err != nil || unset.DefaultApplicationType != "web" {
+		t.Fatal("the default application type is not web", unset.DefaultApplicationType, err)
+	}
+	if err := (&RegistrationOptions{DefaultApplicationType: "desktop"}).applicationTypeDefault(); err == nil {
+		t.Fatal("an unknown default application type was accepted")
+	}
+	const loopback, custom, secure = "http://127.0.0.1:8787/cb", "com.example.app:/cb", "https://app.example.test/cb"
+	for _, tc := range []struct {
+		defaultType, stated string
+		kind                registrationKind
+		uri, want           string
+		ok                  bool
+	}{
+		{"web", "", authenticatedRegistration, secure, "web", true},
+		{"web", "", authenticatedRegistration, loopback, "", false},
+		{"web", "", authenticatedRegistration, custom, "", false},
+		{"native", "", authenticatedRegistration, secure, "native", true},
+		{"native", "", authenticatedRegistration, loopback, "native", true},
+		{"native", "", authenticatedRegistration, custom, "native", true},
+		{"infer", "", authenticatedRegistration, secure, "web", true},
+		{"infer", "", authenticatedRegistration, loopback, "native", true},
+		{"infer", "", authenticatedRegistration, custom, "native", true},
+		{"infer", "web", authenticatedRegistration, custom, "", false},
+		{"infer", "native", authenticatedRegistration, loopback, "native", true},
+		{"native", "", managedClient, secure, "web", true},
+		{"native", "", managedClient, loopback, "", false},
+		{"web", "", metadataDocument, secure, "", true},
+		{"web", "", metadataDocument, loopback, "", true},
+		{"web", "", metadataDocument, custom, "", true},
+	} {
+		o := options
+		o.GrantTypes = []string{"authorization_code"}
+		o.Registration.DefaultApplicationType = tc.defaultType
+		m := RegistrationMetadata{RedirectURIs: []string{tc.uri}, ApplicationType: tc.stated}
+		err := o.prepareMetadata(context.Background(), host, &m, tc.kind)
+		if (err == nil) != tc.ok || tc.ok && m.ApplicationType != tc.want {
+			t.Errorf("default %q, stated %q, kind %d, %s: got %q, %v", tc.defaultType, tc.stated, tc.kind, tc.uri, m.ApplicationType, err)
+		}
+	}
 }

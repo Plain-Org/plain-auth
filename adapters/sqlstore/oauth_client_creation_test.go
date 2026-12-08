@@ -3,11 +3,14 @@ package sqlstore
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -33,7 +36,7 @@ func TestOAuthClientCreation(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
 			must(err)
 			t.Cleanup(func() { s.Close() })
 			optional := false
@@ -43,11 +46,14 @@ func TestOAuthClientCreation(t *testing.T) {
 			p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "extra"}, GrantTypes: []string{"authorization_code", "client_credentials"}, PairwiseSecret: strings.Repeat("p", 32),
 				Registration: op.RegistrationOptions{DefaultScopes: []string{"openid"}, AllowedScopes: []string{"openid"}, RequirePKCE: &optional, DefaultApplicationType: "native",
 					MayCreate:       func(context.Context, op.RegistrationAccess) (bool, error) { return !deny, nil },
-					ClientReference: func(context.Context, op.RegistrationAccess) (string, error) { return reference, referenceErr }}})
+					ClientReference: func(context.Context, op.RegistrationAccess) (string, error) { return reference, referenceErr }},
+				Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}})
 			must(err)
 			const origin = "https://create.example.test"
 			off := false
-			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p}, RateLimit: &off})
+			signing, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
 			must(err)
 			owner, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
 			must(err)
@@ -170,6 +176,30 @@ func TestOAuthClientCreation(t *testing.T) {
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "scopes" FROM "oauthClient" WHERE "clientId"=?`), open.ClientID).Scan(&scopes))
 			if scopes.Valid {
 				t.Fatal("a client created without a scope stored a scope list", scopes)
+			}
+			// At authorize, a client with a scope list asks only for its own
+			// scopes, and one without asks for any configured scope.
+			challenge := sha256.Sum256([]byte(strings.Repeat("v", 64)))
+			authorize := func(id, scope string) *url.URL {
+				t.Helper()
+				q := url.Values{"client_id": {id}, "response_type": {"code"}, "redirect_uri": {m.RedirectURIs[0]}, "scope": {scope}, "state": {"saved"},
+					"code_challenge": {base64.RawURLEncoding.EncodeToString(challenge[:])}, "code_challenge_method": {"S256"}}
+				req := httptest.NewRequest("GET", origin+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
+				req.Header.Set("Cookie", cookie)
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				u, err := url.Parse(out.Header().Get("Location"))
+				must(err)
+				if out.Code != 302 {
+					t.Fatal("authorize did not redirect", out.Code, out.Body.String())
+				}
+				return u
+			}
+			if u := authorize(app.ClientID, "openid"); u.Host != "app.example.test" || u.Query().Get("error") != "invalid_scope" || u.Query().Get("state") != "saved" {
+				t.Fatal("a scope outside the client's list was not refused", u)
+			}
+			if u := authorize(open.ClientID, "openid reports extra"); u.Path != "/consent" || u.Query().Get("client_id") != open.ClientID {
+				t.Fatal("a client without a scope list was limited", u)
 			}
 			// A machine client may be created; unsupported grants and scopes
 			// outside the issuer's are refused; owner-only fields are dropped.

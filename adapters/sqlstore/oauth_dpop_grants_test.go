@@ -242,6 +242,20 @@ func TestDPoPBoundDelegatedGrants(t *testing.T) {
 			if status, body := machine(""); status != 200 || body["token_type"] != "Bearer" || confirmation("oauthAccessToken", body["access_token"].(string)) != "" {
 				t.Fatal("a machine token without a resource was bound", status, body)
 			}
+			// A client that requires DPoP needs a proof for a machine token,
+			// and a proof is used once.
+			strictMachine := func(proof string) (int, map[string]any) {
+				return post(url.Values{"grant_type": {"client_credentials"}, "client_id": {"strict"}, "client_secret": {secret}, "scope": {"reports"}}, proof)
+			}
+			status, body = strictMachine("")
+			refused(status, body, "DPoP proof header is required")
+			proof := key.proof(t, tokenURL)
+			if status, body := strictMachine(proof); status != 200 || body["token_type"] != "DPoP" || !sameJSON(confirmation("oauthAccessToken", body["access_token"].(string)), bound) {
+				t.Fatal("a DPoP-required client's machine token was not bound", status, body)
+			}
+			if status, body := strictMachine(proof); status != 400 || body["error"] != "invalid_dpop_proof" {
+				t.Fatal("a replayed DPoP proof was accepted", status, body)
+			}
 			// A refused resource is the answer before a failed proof.
 			raw = code("app", nil, map[string]any{"resource": []string{"urn:bound"}})
 			status, body = exchange("app", raw, key.proof(t, tokenURL))

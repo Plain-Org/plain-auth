@@ -53799,6 +53799,12 @@
       "label": "Create a client with its requested scopes, refuse a scope outside the issuer's, and store no scope list and return no scope when scope is omitted, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "t.Fatal(\"a client created without a scope stored a scope list\", scopes)"
+    },
+    {
+      "label": "Create a client with its scopes and refuse an authorization request outside them, while a client created without scope may request every configured scope, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "t.Fatal(\"a client without a scope list was limited\", u)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/adminCreateOAuthClient": [
@@ -54219,9 +54225,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L26/Sender-constrained tokens": [
     {
-      "label": "Bind code and refresh tokens to a DPoP key, on SQLite, PostgreSQL and MySQL",
+      "label": "Bind code, refresh and client_credentials tokens to a DPoP key when the code, the client or a resource requires it, keep the family's key at refresh, report the key at introspection, and refuse a missing, mismatched or replayed proof, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_dpop_grants_test.go",
-      "marker": "func TestDPoPBoundDelegatedGrants("
+      "marker": "t.Fatal(\"a replayed DPoP proof was accepted\", status, body)",
+      "complete": true
     },
     {
       "label": "Bind a client credentials token to a DPoP key, with its thumbprint reported at introspection by an independent issuer, and refuse a missing proof when the client requires one or a replayed proof, on both runtimes",
@@ -54280,9 +54287,10 @@
   ],
   "plugin-symbol/oauth-provider/extractClientCredentials": [
     {
-      "label": "Route a client assertion of an extension type to its strategy and keep the pairing, repetition and one-method rules, on SQLite, PostgreSQL and MySQL",
+      "label": "Route a client assertion of an extension type to its strategy with the pairing, repetition and one-method rules; read client secrets from a Basic header in any scheme case with spaces or from the form, ignoring empty repeats; refuse a repeated credential, a malformed Basic value, another scheme with its challenge, and a malformed header; and run no strategy for those, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_auth_test.go",
-      "marker": "func TestExtensionClientAuthentication("
+      "marker": "t.Fatal(\"a malformed authorization header was not refused\", status, body)",
+      "complete": true
     },
     {
       "label": "Read Basic credentials with any scheme case and extra spaces and body credentials, require both assertion fields, refuse repeated or combined authentication parameters with invalid_request, and answer a malformed Basic header or another scheme with 401 invalid_client and that scheme's challenge, on both runtimes",
@@ -54292,9 +54300,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L22/Client authentication": [
     {
-      "label": "Authenticate clients with an extension assertion method at the token, introspection and revocation endpoints, on SQLite, PostgreSQL and MySQL",
+      "label": "Authenticate clients by client_secret_basic, client_secret_post, private_key_jwt and an extension assertion method at the token endpoint, a public client by its client_id, and the extension method at introspection and revocation, refusing a client that uses another method than it registered, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_auth_test.go",
-      "marker": "func TestExtensionClientAuthentication("
+      "marker": "t.Fatal(\"a private_key_jwt client was not authenticated\", status, body)",
+      "complete": true
     },
     {
       "label": "Authenticate clients with client_secret_basic and client_secret_post at the token endpoint and refuse wrong, mixed or repeated credentials, on both runtimes",
@@ -55273,6 +55282,12 @@
       "label": "Infer web from an HTTPS callback and native from custom-scheme and loopback callbacks under the infer default, and refuse a custom-scheme callback for a stated web client, on both runtimes",
       "test": "conformance/oauth-registration.mjs",
       "marker": "assert.equal(pub.application_type, \"native\");"
+    },
+    {
+      "label": "Default an omitted application type to web, or to the configured native or infer default for registration, where infer picks web for HTTPS and native for loopback or custom-scheme callbacks; refuse loopback and custom-scheme callbacks for web and accept them for native; default a server-created client to web; and leave a metadata document's omitted type empty, accepting every form",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "t.Fatal(\"the default application type is not web\", unset.DefaultApplicationType, err)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/mergeDiscoveryMetadata": [
@@ -59290,9 +59305,10 @@
   ],
   "plugin-symbol/oauth-provider/validateClientScopes": [
     {
-      "label": "Refuse a requested scope outside the client's registered scopes with invalid_scope naming that scope, on SQLite, PostgreSQL and MySQL",
+      "label": "Allow requested scopes inside the client's registered scopes, refuse any outside them, alone or among allowed ones, with invalid_scope naming the scope, pass a request without a scope, and allow any scope for a client without a registered list, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
-      "marker": "refusal(status, body, \"invalid_scope\", \"client does not allow scope billing\")"
+      "marker": "t.Fatal(\"a client without a scope list was limited\", status, body)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/validateClientCredentials": [

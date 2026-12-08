@@ -167,8 +167,22 @@ func TestExtensionGrantDispatch(t *testing.T) {
 			refusal(status, body, "invalid_client", "Missing required client credentials")
 			status, body, _ = post(url.Values{}, "", "")
 			refusal(status, body, "invalid_request", "Missing required client_id")
+			// Requested scopes must be in the client's list, every one of them;
+			// a client without a list allows any, and no scope always passes.
 			status, body, _ = post(url.Values{"scope": {"billing"}}, id, secret)
 			refusal(status, body, "invalid_scope", "client does not allow scope billing")
+			status, body, _ = post(url.Values{"scope": {"reports billing"}}, id, secret)
+			refusal(status, body, "invalid_scope", "client does not allow scope billing")
+			if status, body, _ := post(url.Values{}, id, secret); status != 200 || body["access_token"] != "minted-"+id {
+				t.Fatal("a request without a scope was refused", status, body)
+			}
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthClient" SET "scopes"=NULL WHERE "clientId"=?`), id)
+			must(err)
+			if status, body, _ := post(url.Values{"scope": {"reports billing"}}, id, secret); status != 200 || body["access_token"] != "minted-"+id {
+				t.Fatal("a client without a scope list was limited", status, body)
+			}
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthClient" SET "scopes"=? WHERE "clientId"=?`), `["reports"]`, id)
+			must(err)
 			status, body, _ = post(url.Values{}, other.ClientID, other.ClientSecret)
 			refusal(status, body, "unauthorized_client", "client is not authorized to use grant type "+grant)
 			// A public client needs the handler's AllowPublic.
