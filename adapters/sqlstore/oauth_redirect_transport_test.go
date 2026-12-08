@@ -2,8 +2,10 @@ package sqlstore
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http/httptest"
 	"net/url"
@@ -157,6 +159,96 @@ func TestAuthorizeRedirectTransport(t *testing.T) {
 			checked.ServeHTTP(out, req)
 			if u, err := url.Parse(out.Header().Get("Location")); err != nil || u.Host != "preview.app.example" || u.Query().Get("error") != "invalid_scope" || u.Query().Get("state") != "saved" || u.Query().Get("iss") != base+"/api/auth" {
 				t.Fatal("a later error did not reach the callback the hook accepted", out.Code, out.Header().Get("Location"))
+			}
+		})
+	}
+}
+
+// A callback accepted only by ValidateRedirectURI keeps the pairwise sector
+// of the client's first registered URI, so the ID token carries the same
+// subject, and dynamic registration never consults the hook.
+func TestHookAcceptedRedirectKeepsPairwiseSector(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			write := func(q string, args ...any) {
+				t.Helper()
+				_, err := s.db.ExecContext(ctx, s.bind(q), args...)
+				must(err)
+			}
+			now := time.Now().UTC().Truncate(time.Second)
+			write(`INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt") VALUES ('owner','Owner','owner@example.test',?,?,?)`, true, s.date(now), s.date(now))
+			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid','owner','browser',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
+			write(`INSERT INTO "oauthClient" ("id","clientId","applicationType","redirectUris","scopes","tokenEndpointAuthMethod","skipConsent","subjectType") VALUES ('paired','paired','web',?,?,'none',?,'pairwise')`,
+				`["https://app.example/cb"]`, `["openid"]`, true)
+			calls := 0
+			accept := true
+			p, err := op.New(op.Options{Scopes: []string{"openid"}, PairwiseSecret: strings.Repeat("p", 32),
+				Registration: op.RegistrationOptions{Enabled: true, AllowUnauthenticated: true},
+				Authorization: op.BrowserAuthorizationOptions{ValidateRedirectURI: func(_ context.Context, uri string, _ []string, match bool) (bool, error) {
+					calls++
+					return accept && (match || uri == "https://preview.app.example/cb"), nil
+				}}})
+			must(err)
+			signing, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			const base = "https://issuer.example.test"
+			off := false
+			h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("t", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: &off})
+			must(err)
+			verifier := strings.Repeat("v", 64)
+			sum := sha256.Sum256([]byte(verifier))
+			subject := func(uri string) any {
+				t.Helper()
+				q := url.Values{"client_id": {"paired"}, "response_type": {"code"}, "redirect_uri": {uri}, "scope": {"openid"}, "prompt": {"none"},
+					"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
+				req := httptest.NewRequest("GET", base+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
+				req.AddCookie(h.SessionCookie("browser", true))
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				u, err := url.Parse(out.Header().Get("Location"))
+				must(err)
+				if !strings.HasPrefix(u.String(), uri+"?") || u.Query().Get("code") == "" {
+					t.Fatal("the callback did not receive a code", uri, out.Code, u)
+				}
+				form := url.Values{"grant_type": {"authorization_code"}, "code": {u.Query().Get("code")}, "code_verifier": {verifier}, "redirect_uri": {uri}, "client_id": {"paired"}}
+				req = httptest.NewRequest("POST", base+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out = httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var body struct {
+					IDToken string `json:"id_token"`
+				}
+				if out.Code != 200 || json.Unmarshal(out.Body.Bytes(), &body) != nil || body.IDToken == "" {
+					t.Fatal("the code exchange failed", uri, out.Code, out.Body.String())
+				}
+				claims, err := h.VerifyJWT(ctx, body.IDToken, auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "paired"})
+				must(err)
+				return claims["sub"]
+			}
+			mac := hmac.New(sha256.New, []byte(strings.Repeat("p", 32)))
+			mac.Write([]byte("app.example.owner"))
+			pairwise := base64.StdEncoding.EncodeToString(mac.Sum(nil))
+			registered, preview := subject("https://app.example/cb"), subject("https://preview.app.example/cb")
+			if registered != pairwise || preview != pairwise {
+				t.Fatal("a hook-accepted callback changed the pairwise subject", registered, preview, pairwise)
+			}
+			calls, accept = 0, false
+			req := httptest.NewRequest("POST", base+"/api/auth/oauth2/register", strings.NewReader(`{"redirect_uris":["https://preview.app.example/cb"],"token_endpoint_auth_method":"none"}`))
+			req.Header.Set("Content-Type", "application/json")
+			out := httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			if out.Code != 201 || calls != 0 {
+				t.Fatal("registration consulted the redirect hook", out.Code, calls, out.Body.String())
 			}
 		})
 	}

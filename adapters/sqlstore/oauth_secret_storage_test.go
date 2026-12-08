@@ -2,6 +2,10 @@ package sqlstore
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -110,4 +114,89 @@ func reverse(s string) string {
 		r[i], r[j] = r[j], r[i]
 	}
 	return string(r)
+}
+
+// Hashed secret storage keeps a digest: the default is the base64url
+// SHA-256 of the secret without its prefix, a host StoreSecret replaces it
+// and is recomputed to authenticate, and a VerifySecret receives the
+// unprefixed secret with the stored value. A secret without its configured
+// prefix, or with extra characters, never authenticates.
+func TestHashedClientSecrets(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			const origin = "https://hashed.example.test"
+			off := false
+			mac := func(raw string) string {
+				m := hmac.New(sha256.New, []byte("local test digest key"))
+				m.Write([]byte(raw))
+				return hex.EncodeToString(m.Sum(nil))
+			}
+			var verified [][2]string
+			m := op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "client_secret_post"}
+			for i, tc := range []struct {
+				name     string
+				opts     op.RegistrationOptions
+				expected func(raw string) string
+			}{
+				{"default", op.RegistrationOptions{}, func(raw string) string {
+					sum := sha256.Sum256([]byte(raw))
+					return base64.RawURLEncoding.EncodeToString(sum[:])
+				}},
+				{"store", op.RegistrationOptions{StoreSecret: func(_ context.Context, raw string) (string, error) { return mac(raw), nil }}, mac},
+				{"verify", op.RegistrationOptions{
+					StoreSecret: func(_ context.Context, raw string) (string, error) { return "salted$" + mac(raw), nil },
+					VerifySecret: func(_ context.Context, raw, stored string) (bool, error) {
+						verified = append(verified, [2]string{raw, stored})
+						return stored == "salted$"+mac(raw), nil
+					}}, func(raw string) string { return "salted$" + mac(raw) }},
+			} {
+				r := tc.opts
+				r.Enabled, r.SecretPrefix = true, "cs_"
+				p, err := op.New(op.Options{Scopes: []string{"reports"}, Registration: r})
+				must(err)
+				signing, err := auth.NewJWT(auth.JWTOptions{})
+				must(err)
+				h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("h", 40), Store: s, EmailAndPassword: true, Plugins: []auth.Plugin{p, signing}, RateLimit: &off})
+				must(err)
+				c, err := client.New(origin, &http.Client{Transport: guestTransport{h}})
+				must(err)
+				email := tc.name + "@hashed.test"
+				_, err = c.SignUpEmail(ctx, client.SignUpRequest{Name: "Owner", Email: email, Password: "local hashed test password"})
+				must(err)
+				app, err := c.RegisterOAuthClient(ctx, m)
+				must(err)
+				var stored string
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientSecret" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&stored))
+				raw, prefixed := strings.CutPrefix(app.ClientSecret, "cs_")
+				if !prefixed || raw == "" || stored == app.ClientSecret || stored != tc.expected(raw) {
+					t.Fatal("the stored secret is not the expected digest", i, tc.name, stored)
+				}
+				authenticates := func(secret string) bool {
+					form := url.Values{"client_id": {app.ClientID}, "client_secret": {secret}, "token": {"unknown-token"}}
+					req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/revoke", strings.NewReader(form.Encode()))
+					req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					out := httptest.NewRecorder()
+					h.ServeHTTP(out, req)
+					return out.Code == 200
+				}
+				verified = nil
+				if !authenticates(app.ClientSecret) || authenticates(app.ClientSecret+"x") || authenticates(raw) {
+					t.Fatal("a hashed secret did not authenticate exactly", tc.name)
+				}
+				if tc.name == "verify" && (len(verified) != 2 || verified[0] != [2]string{raw, stored} || verified[1] != [2]string{raw + "x", stored}) {
+					t.Fatal("VerifySecret did not receive the unprefixed secret and the stored value", verified)
+				}
+			}
+		})
+	}
 }

@@ -18386,6 +18386,12 @@
       "label": "Refuse an unknown storage mode and mismatched custom storage functions",
       "test": "plugins/oauthprovider/registration_test.go",
       "marker": "func TestRegistrationSecretStorageOptions("
+    },
+    {
+      "label": "Store the default SHA-256 digest or a host hash of the unprefixed secret, authenticate only the exact prefixed secret, and pass the unprefixed secret and stored value to VerifySecret, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_secret_storage_test.go",
+      "marker": "func TestHashedClientSecrets(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/prefix": [
@@ -20407,6 +20413,12 @@
       "label": "Check the redirect syntax and HTTPS policy before the host callback, never call it for credentials, let its answer replace the registered match in both directions, send later errors to a callback only it accepted, and fail closed on an error, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_redirect_transport_test.go",
       "marker": "t.Fatal(\"the hook judged an unsafe callback\", tc.uri, u, hooked)"
+    },
+    {
+      "label": "A hook-accepted callback keeps the pairwise sector of the first registered URI and registration never consults the hook, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_redirect_transport_test.go",
+      "marker": "t.Fatal(\"registration consulted the redirect hook\"",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/codeExpiresIn": [
@@ -53074,6 +53086,17 @@
       "label": "Match a web callback exactly and a native loopback callback on any port of the same host name, check only the HTTPS policy before the host callback, and send refusals to the error page, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_redirect_transport_test.go",
       "marker": "func TestAuthorizeRedirectTransport("
+    },
+    {
+      "label": "The host callback receives the requested URI, the registered URIs and the built-in result, and its true accepts an unregistered callback",
+      "test": "adapters/sqlstore/oauth_browser_authorization_test.go",
+      "marker": "t.Fatal(\"redirect validator lost registered callbacks\")"
+    },
+    {
+      "label": "Every hook-accepted host shares the pairwise sector of the first registered URI, so the ID token subject is the same, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_redirect_transport_test.go",
+      "marker": "t.Fatal(\"a hook-accepted callback changed the pairwise subject\"",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/requireOpenId": [
