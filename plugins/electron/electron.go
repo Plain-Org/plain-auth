@@ -120,12 +120,15 @@ func New(o Options) (plainauth.Plugin, error) {
 }
 
 // transfer is the app's request a sign-in carries: its state and PKCE
-// challenge, and, in the transfer cookie, what the start named, so that only
-// the sign-in it began can spend it: the email it was for, or the provider.
+// challenge, and, in the transfer cookie, the account its start named, so
+// that only the sign-in it began can spend it: the email, username or phone
+// number it was for, or the social provider.
 type transfer struct {
 	State     string `json:"state"`
 	Challenge string `json:"code_challenge"`
 	Email     string `json:"email,omitempty"`
+	Username  string `json:"username,omitempty"`
+	Phone     string `json:"phoneNumber,omitempty"`
 	Provider  string `json:"provider,omitempty"`
 }
 
@@ -156,24 +159,50 @@ func (p *plugin) parse(q url.Values) (transfer, error) {
 	return checkTransfer(transfer{State: q.Get("state"), Challenge: q.Get("code_challenge")})
 }
 
-// startOf records what a start named in the request it keeps.
-func startOf(c *plainauth.HookContext, t transfer) transfer {
-	t.Email, _ = c.Body["email"].(string)
-	if c.Path == "/sign-in/social" {
+// startOf records the account a start names in the request it keeps: the
+// social provider, the username, the phone number or the email. It reports
+// false for a start that names none, which keeps nothing.
+func startOf(c *plainauth.HookContext, t transfer) (transfer, bool) {
+	switch c.Path {
+	case "/sign-in/social":
 		t.Provider, _ = c.Body["provider"].(string)
+	case "/sign-in/username":
+		t.Username, _ = c.Body["username"].(string)
+	case "/sign-in/phone-number":
+		t.Phone, _ = c.Body["phoneNumber"].(string)
+	default:
+		t.Email, _ = c.Body["email"].(string)
 	}
-	return t
+	return t, t.Provider != "" || t.Username != "" || t.Phone != "" || t.Email != ""
 }
 
 // finishedBy reports whether a response that issued source's session on
-// this route finishes the start t was kept for: a provider's own callback,
-// the account of the email it named, a second factor proved during a
-// sign-in, and a new session rather than one the browser already had.
+// this route finishes the start t was kept for: a callback from the
+// provider it named, or a sign-in of the account it named, by email,
+// username (ignoring case, as the stored username is normalized) or phone
+// number; a second factor proved during a sign-in; and a new session rather
+// than one the browser already had. Another runtime spends a pending
+// request on any sign-in in the browser; binding it is a safety difference.
 func finishedBy(c *plainauth.HookContext, source *plainauth.SessionResult, t transfer) bool {
-	if t.Provider != "" && (c.Path != "/callback/:id" || c.Params["id"] != t.Provider) {
-		return false
-	}
-	if t.Email != "" && !strings.EqualFold(source.User.Email, t.Email) {
+	u := source.User
+	switch {
+	case t.Provider != "":
+		if c.Path != "/callback/:id" || c.Params["id"] != t.Provider {
+			return false
+		}
+	case t.Email != "":
+		if !strings.EqualFold(u.Email, t.Email) {
+			return false
+		}
+	case t.Username != "":
+		if u.UsernameFields == nil || u.Username == nil || !strings.EqualFold(*u.Username, t.Username) {
+			return false
+		}
+	case t.Phone != "":
+		if u.PhoneNumberFields == nil || u.PhoneNumber == nil || *u.PhoneNumber != t.Phone {
+			return false
+		}
+	default:
 		return false
 	}
 	if strings.HasPrefix(c.Path, "/two-factor/") {
@@ -249,8 +278,8 @@ func (p *plugin) afterSignIn(c *plainauth.HookContext) error {
 		// A start keeps the app's request, even when it answers with an
 		// error such as an unverified email, as another runtime does.
 		if isStart(c.Path) {
-			if terr == nil {
-				c.SetCookie(c.Auth.SignedCookie(transferCookie, startOf(c, t).encode(), p.codeSeconds()))
+			if kept, named := startOf(c, t); terr == nil && named {
+				c.SetCookie(c.Auth.SignedCookie(transferCookie, kept.encode(), p.codeSeconds()))
 			} else if pending {
 				c.SetCookie(expired)
 			}

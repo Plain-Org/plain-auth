@@ -11,7 +11,7 @@
 | No linked test evidence | 1,271 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,366 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,367 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -100,7 +100,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Client ID metadata documents](plugins/cimd.md) | 101 | 8 | 0 |
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
 | [Device authorization](plugins/device-authorization.md) | 212 | 24 | 3 |
-| [Electron](plugins/electron.md) | 31 | 0 | 40 |
+| [Electron](plugins/electron.md) | 32 | 0 | 40 |
 | [Email otp](plugins/email-otp.md) | 289 | 30 | 0 |
 | [Expo](plugins/expo.md) | 14 | 0 | 14 |
 | [Generic OAuth](plugins/generic-oauth.md) | 608 | 74 | 0 |

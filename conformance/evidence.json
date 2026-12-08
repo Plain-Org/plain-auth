@@ -59306,6 +59306,11 @@
       "label": "A pending transfer cookie is spent only by the sign-in it began: a direct sign-in without the app's request mints nothing and clears it, another account's magic link finished in the same browser mints nothing, and a start without the app's request clears it",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestPendingTransferStaysWithItsSignIn(t *testing.T) {"
+    },
+    {
+      "label": "Username and phone number starts are bound to their account: their own second factor mints a code that exchanges for that account, another account's second factor in the same browser mints nothing, a start that names no account keeps nothing, and a transfer cookie that names no account is spent by no sign-in",
+      "test": "plugins/electron/electron_test.go",
+      "marker": "func TestAccountBoundStarts(t *testing.T) {"
     }
   ],
   "plugin/electron/POST /electron/token": [

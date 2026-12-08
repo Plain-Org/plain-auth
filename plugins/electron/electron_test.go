@@ -16,6 +16,9 @@ import (
 	"github.com/Plain-Org/plain-auth/plugins/anonymous"
 	"github.com/Plain-Org/plain-auth/plugins/electron"
 	"github.com/Plain-Org/plain-auth/plugins/magiclink"
+	"github.com/Plain-Org/plain-auth/plugins/phonenumber"
+	"github.com/Plain-Org/plain-auth/plugins/twofactor"
+	"github.com/Plain-Org/plain-auth/plugins/username"
 	"github.com/Plain-Org/plain-auth/schema"
 	"golang.org/x/oauth2"
 )
@@ -43,7 +46,7 @@ type fixture struct {
 
 func newFixture(t *testing.T, o electron.Options, edit func(*auth.Options)) *fixture {
 	t.Helper()
-	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"anonymous"}, schema.Options{})
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"anonymous", "username", "phone-number", "two-factor"}, schema.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,6 +439,9 @@ func TestPendingTransferStaysWithItsSignIn(t *testing.T) {
 	f.links = nil
 	f.serve("POST", "/sign-in/magic-link", browser(jar{}), map[string]any{"email": "other@example.test"})
 	other := f.serve("GET", f.links[0], shared.header(http.Header{}), nil)
+	if other.Code != 302 || sessionOf(other.Result().Header.Values("Set-Cookie")) == "" {
+		t.Fatal("the other account's magic link did not sign in", other.Code, other.Header())
+	}
 	if code, _, _ := redirectToken(t, other.ResponseRecorder, "authn.electron"); code != "" {
 		t.Fatal("another account's sign-in spent the pending transfer")
 	}
@@ -445,6 +451,119 @@ func TestPendingTransferStaysWithItsSignIn(t *testing.T) {
 	again.merge(f.serve("POST", "/sign-in/magic-link", browser(again), map[string]any{"email": "pending@example.test"}).Result().Header.Values("Set-Cookie"))
 	if _, kept := again["__Secure-authn.transfer_token"]; kept {
 		t.Fatal("a start without the app's request kept the pending transfer")
+	}
+}
+
+// A username or phone number start is bound to the account it names: its
+// own second factor mints the code, while another account's second factor
+// finished in the same browser mints nothing, and a start that names no
+// account keeps nothing.
+func TestAccountBoundStarts(t *testing.T) {
+	var sms string
+	f := newFixture(t, electron.Options{}, func(o *auth.Options) {
+		names, err := username.New(username.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		phones, err := phonenumber.New(phonenumber.Options{SendOTP: func(_ context.Context, m phonenumber.Message) error { sms = m.Code; return nil }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		o.Plugins = append([]auth.Plugin{names, phones, twofactor.New(twofactor.Options{SkipVerificationOnEnable: true})}, o.Plugins...)
+	})
+	// account signs up with a username and a verified phone number, and
+	// turns on a second factor; it answers with the backup codes.
+	account := func(email, name, phone string) []string {
+		t.Helper()
+		j := jar{}
+		up := f.serve("POST", "/sign-up/email", browser(j), map[string]any{"name": "User", "email": email, "password": password, "username": name})
+		if up.Code != 200 {
+			t.Fatal("sign-up answered", up.Code, up.body)
+		}
+		j.merge(up.Result().Header.Values("Set-Cookie"))
+		if w := f.serve("POST", "/phone-number/send-otp", browser(j), map[string]any{"phoneNumber": phone}); w.Code != 200 {
+			t.Fatal("send-otp answered", w.Code, w.body)
+		}
+		if w := f.serve("POST", "/phone-number/verify", browser(j), map[string]any{"phoneNumber": phone, "code": sms, "updatePhoneNumber": true}); w.Code != 200 {
+			t.Fatal("verify answered", w.Code, w.body)
+		}
+		enabled := f.serve("POST", "/two-factor/enable", browser(j), map[string]any{"password": password})
+		var codes []string
+		list, _ := enabled.body["backupCodes"].([]any)
+		for _, c := range list {
+			codes = append(codes, c.(string))
+		}
+		if enabled.Code != 200 || len(codes) < 2 {
+			t.Fatal("enable answered", enabled.Code, enabled.body)
+		}
+		return codes
+	}
+	desk, other := account("desk@example.test", "desk_user", "+12025550131"), account("other@example.test", "other_user", "+12025550132")
+	starts := []struct{ path, field, value string }{
+		{"/sign-in/username", "username", "Desk_User"},
+		{"/sign-in/phone-number", "phoneNumber", "+12025550131"},
+	}
+	for i, start := range starts {
+		// The start finished by its own second factor mints the code.
+		j := jar{}
+		state := "st-bound-" + start.field
+		w := f.serve("POST", start.path+"?"+transferQuery(state), browser(j), map[string]any{start.field: start.value, "password": password})
+		if w.Code != 200 || w.body["twoFactorRedirect"] != true {
+			t.Fatal(start.path, "answered", w.Code, w.body)
+		}
+		j.merge(w.Result().Header.Values("Set-Cookie"))
+		done := f.serve("POST", "/two-factor/verify-backup-code", browser(j), map[string]any{"code": desk[i]})
+		code, got, _ := redirectToken(t, done.ResponseRecorder, "authn.electron")
+		if done.Code != 200 || code == "" || got != state {
+			t.Fatal("the second factor after", start.path, "minted no code", done.Code, done.body)
+		}
+		if w := f.exchange(code, state, verifier); w.Code != 200 || w.body["user"].(map[string]any)["email"] != "desk@example.test" {
+			t.Fatal("the code did not exchange for its account", w.Code, w.body)
+		}
+
+		// Another account's second factor, begun before the app's start in
+		// the same browser, does not spend the app's request.
+		shared := jar{}
+		challenged := f.serve("POST", "/sign-in/email", browser(shared), map[string]any{"email": "other@example.test", "password": password})
+		if challenged.body["twoFactorRedirect"] != true {
+			t.Fatal("the other account was not challenged", challenged.Code, challenged.body)
+		}
+		shared.merge(challenged.Result().Header.Values("Set-Cookie"))
+		refused := f.serve("POST", start.path+"?"+transferQuery("st-shared"), browser(shared), map[string]any{start.field: start.value, "password": "a wrong password here"})
+		if refused.Code != 401 {
+			t.Fatal(start.path, "with a wrong password answered", refused.Code, refused.body)
+		}
+		shared.merge(refused.Result().Header.Values("Set-Cookie"))
+		if _, kept := shared["__Secure-authn.transfer_token"]; !kept {
+			t.Fatal("the refused start kept no transfer")
+		}
+		done = f.serve("POST", "/two-factor/verify-backup-code", browser(shared), map[string]any{"code": other[i]})
+		if done.Code != 200 || sessionOf(done.Result().Header.Values("Set-Cookie")) == "" {
+			t.Fatal("the other account's second factor answered", done.Code, done.body)
+		}
+		if code, _, _ := redirectToken(t, done.ResponseRecorder, "authn.electron"); code != "" {
+			t.Fatal("another account's second factor spent the request of", start.path)
+		}
+	}
+
+	// A start that names no account keeps nothing and clears a pending one.
+	j := jar{}
+	j.merge(f.serve("POST", "/sign-in/magic-link?"+transferQuery("st-none"), browser(j), map[string]any{"email": "desk@example.test"}).Result().Header.Values("Set-Cookie"))
+	j.merge(f.serve("POST", "/sign-in/email?"+transferQuery("st-none"), browser(j), map[string]any{"password": password}).Result().Header.Values("Set-Cookie"))
+	if _, kept := j["__Secure-authn.transfer_token"]; kept {
+		t.Fatal("a start that names no account kept the app's request")
+	}
+	// A transfer cookie that names no account, as an earlier version kept,
+	// is spent by no sign-in.
+	legacy := f.auth.SignedCookie("transfer_token", base64.RawURLEncoding.EncodeToString([]byte(`{"state":"st-legacy","code_challenge":"`+challenge+`"}`)), 300)
+	f.links = nil
+	f.serve("POST", "/sign-in/magic-link", browser(jar{}), map[string]any{"email": "legacy@example.test"})
+	w := f.serve("GET", f.links[0], jar{legacy.Name: legacy.Value}.header(http.Header{}), nil)
+	if w.Code != 302 || sessionOf(w.Result().Header.Values("Set-Cookie")) == "" {
+		t.Fatal("the magic link did not sign in", w.Code, w.Header())
+	}
+	if code, _, _ := redirectToken(t, w.ResponseRecorder, "authn.electron"); code != "" {
+		t.Fatal("a transfer that names no account was spent")
 	}
 }
 
