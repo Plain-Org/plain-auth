@@ -53628,7 +53628,7 @@
     {
       "label": "Link requested resources at server-side creation only through the resource manager with the link privilege, beside the default resources, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
-      "marker": "t.Fatal(\"a resource was linked without the link privilege\")",
+      "marker": "refusedResource([]string{\"urn:billing\"}, 401, \"unauthorized\", \"Unauthorized\")",
       "complete": true
     }
   ],
@@ -60316,6 +60316,23 @@
       "test": "adapters/sqlstore/organization_errors_test.go",
       "marker": "func TestOrganizationErrorCodesAcrossEngines(",
       "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/oauth-provider/reference.mdx#L353": [
+    {
+      "label": "Server-side client creation answers an invalid resource identifier with VALIDATION_ERROR, an unknown or disabled resource with invalid_target and a link denial with 401, creating nothing, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a refused creation left rows\", ids, c, l)"
+    },
+    {
+      "label": "A code exchange without a secret, an assertion or a verifier answers invalid_request even for an unknown client, and a verifier from an unknown client or a confidential client without its secret answers invalid_client while the code stays redeemable, at both issuers",
+      "test": "conformance/oauth-authorization-code.mjs",
+      "marker": "a request without credentials was described differently"
+    },
+    {
+      "label": "A machine token request from an unknown client or a confidential client without its secret answers invalid_client, and Basic failures answer 401 with a challenge, at both issuers",
+      "test": "conformance/oauth-machine-tokens.mjs",
+      "marker": "await error({ ...grant, client_id: defaulted.client_id }, 400, \"invalid_client\");"
     }
   ]
 }

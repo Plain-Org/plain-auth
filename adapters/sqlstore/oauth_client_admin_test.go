@@ -132,10 +132,38 @@ func TestAdminClientCreation(t *testing.T) {
 			if _, err := manager.CreateClient(ctx, headers, linked); err == nil || !strings.Contains(err.Error(), "requires ClientManager.WithResources") {
 				t.Fatal("a resource was linked without the resource manager", err)
 			}
-			denyLink = true
-			if _, err := manager.WithResources(resources).CreateClient(ctx, headers, linked); err == nil {
-				t.Fatal("a resource was linked without the link privilege")
+			rows := func() (clients, links int) {
+				t.Helper()
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClient"`)).Scan(&clients))
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClientResource"`)).Scan(&links))
+				return
 			}
+			clientsBefore, linksBefore := rows()
+			refusedResource := func(ids []string, status int, code, message string) {
+				t.Helper()
+				in := op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, Resources: ids}}
+				_, err := manager.WithResources(resources).CreateClient(ctx, headers, in)
+				var api *auth.APIError
+				var oauth *auth.OAuthError
+				if !(errors.As(err, &api) && api.Status == status && api.Code == code && api.Message == message ||
+					errors.As(err, &oauth) && oauth.Status == status && oauth.Code == code && oauth.Description == message) {
+					t.Fatal("a resource request was not refused", ids, err)
+				}
+				if c, l := rows(); c != clientsBefore || l != linksBefore {
+					t.Fatal("a refused creation left rows", ids, c, l)
+				}
+			}
+			refusedResource([]string{"not a uri"}, 400, "VALIDATION_ERROR", "[body.resources.0] resource must be an absolute URI")
+			refusedResource([]string{"https://api.example.test/x#y"}, 400, "VALIDATION_ERROR", "[body.resources.0] resource must not contain a fragment")
+			refusedResource([]string{"javascript:alert(1)"}, 400, "VALIDATION_ERROR", "[body.resources.0] resource cannot use javascript:, data:, or vbscript: scheme")
+			refusedResource([]string{"urn:unknown"}, 400, "invalid_target", "requested resource urn:unknown does not exist")
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthResource" SET "disabled"=? WHERE "identifier"='urn:billing'`), true)
+			must(err)
+			refusedResource([]string{"urn:billing"}, 400, "invalid_target", "requested resource urn:billing is disabled")
+			_, err = s.db.ExecContext(ctx, s.bind(`UPDATE "oauthResource" SET "disabled"=? WHERE "identifier"='urn:billing'`), false)
+			must(err)
+			denyLink = true
+			refusedResource([]string{"urn:billing"}, 401, "unauthorized", "Unauthorized")
 			denyLink = false
 			withLinks, err := manager.WithResources(resources).CreateClient(ctx, headers, linked)
 			must(err)

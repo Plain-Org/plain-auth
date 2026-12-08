@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -81,6 +83,9 @@ func (m *ClientManager) WithResources(r *ResourceManager) *ClientManager {
 // not asked, and assigning machine scopes or linking requested resources
 // needs its own approval.
 func (m *ClientManager) CreateClient(ctx context.Context, headers http.Header, in ClientCreation) (AdministrativeClient, error) {
+	if err := resourceInputIssues(in.Resources); err != nil {
+		return AdministrativeClient{}, err
+	}
 	session, err := m.auth.GetSession(ctx, headers)
 	if err != nil {
 		return AdministrativeClient{}, err
@@ -331,4 +336,27 @@ func registeredView(c ClientDetails) RegisteredClient {
 	// runtime's stored-client view does.
 	r.managed = c.Scope == nil
 	return r
+}
+
+// resourceInputIssues checks requested resource identifiers as another
+// runtime's adminCreateOAuthClient body schema does, before anything else:
+// each must be an absolute URI without a fragment or a script scheme.
+func resourceInputIssues(resources []string) error {
+	var issues []string
+	for i, id := range resources {
+		prefix := fmt.Sprintf("[body.resources.%d] ", i)
+		u, err := url.Parse(id)
+		switch {
+		case err != nil || !u.IsAbs():
+			issues = append(issues, prefix+"resource must be an absolute URI")
+		case strings.Contains(id, "#"):
+			issues = append(issues, prefix+"resource must not contain a fragment")
+		case slices.Contains([]string{"javascript", "data", "vbscript"}, strings.ToLower(u.Scheme)):
+			issues = append(issues, prefix+"resource cannot use javascript:, data:, or vbscript: scheme")
+		}
+	}
+	if len(issues) > 0 {
+		return &auth.APIError{Status: 400, Code: "VALIDATION_ERROR", Message: strings.Join(issues, "; ")}
+	}
+	return nil
 }

@@ -38,6 +38,23 @@ export async function exerciseAuthorizationCode({ server, issuer, db }) {
     assert.equal(res.status, 400);
     assert.equal((await res.json()).error, error);
   }
+  // Missing client credentials: neither a secret, an assertion nor a
+  // verifier is invalid_request, also for an unknown client; a verifier from
+  // an unknown client, or from a confidential client without its secret, is
+  // invalid_client, and the code stays redeemable.
+  const { client_secret: _secret, code_verifier: verifier, ...bare } = original;
+  for (const [values, code, description] of [
+    [bare, "invalid_request", "Either code_verifier or client_secret is required"],
+    [{ ...bare, client_id: "absent-client" }, "invalid_request", "Either code_verifier or client_secret is required"],
+    [{ ...bare, client_id: "absent-client", code_verifier: verifier }, "invalid_client"],
+    [{ ...bare, code_verifier: verifier }, "invalid_client"],
+  ]) {
+    const res = await exchange(values);
+    const body = await res.json();
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(body.error, code);
+    if (description) assert.equal(body.error_description, description, "a request without credentials was described differently");
+  }
   // A code redeemed with another client's credentials is an invalid grant.
   const other = await authorizationCodeClient(issuer, db, {
     name: "Other client owner", email: "code-other-client@issuer.test", scopes: ["reports"], callback: "https://reports.example.test/other",

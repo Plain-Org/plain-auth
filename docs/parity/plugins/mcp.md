@@ -238,10 +238,10 @@
       - [x] Apply the ten-hour default or configured whole-second lifetime to signed ID tokens on code and refresh exchanges ([test](../../../conformance/oauth-id-tokens.mjs#L89))
     - [ ] `mcpOauthOptionsType.refreshTokenExpiresIn`
       - [x] Default the refresh token lifetime to thirty days ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
-      - [x] Give an offline code exchange a thirty-day refresh token by default, on both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L109))
+      - [x] Give an offline code exchange a thirty-day refresh token by default, on both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L126))
       - [x] Apply a configured refresh token lifetime to an offline grant, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_offline_code_test.go#L148))
       - [x] Apply a configured refresh token lifetime to each rotated refresh token, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L189))
-      - [x] Default offline refresh tokens to a thirty-day lifetime in both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L109))
+      - [x] Default offline refresh tokens to a thirty-day lifetime in both runtimes ([test](../../../conformance/oauth-authorization-code.mjs#L126))
     - [x] `mcpOauthOptionsType.refreshTokenReuseInterval` ([test](../../../plugins/mcp/forward_test.go#L194))
       - [x] Default the MCP refresh reuse window to 30 seconds ([test](../../../plugins/mcp/forward_test.go#L194))
     - [ ] `mcpOauthOptionsType.codeExpiresIn`

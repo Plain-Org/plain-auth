@@ -90,6 +90,9 @@ export async function exerciseMachineTokens({ server, issuer, db, credentials, c
   await error({ grant_type: "unknown" }, 400, "unsupported_grant_type");
   await error(grant, 400, "invalid_request", {}, undefined, "Missing required client_id");
   await error({ ...grant, client_id: "absent", client_secret: "bad" }, 400, "invalid_client");
+  // A confidential client that sends no secret is refused, whatever its method.
+  await error({ ...grant, client_id: credentials.client_id }, 400, "invalid_client");
+  await error({ ...grant, client_id: defaulted.client_id }, 400, "invalid_client");
   await error({ ...grant, ...bodyClient, client_secret: "bad" }, 400, "invalid_client");
   await error({ ...grant, ...bodyClient, client_secret: credentials.client_secret.slice("fixture_".length) }, 400, "invalid_client");
   await error(grant, 401, "invalid_client", { authorization: basic(basicClient.client_id, "wrong") }, "Basic");
