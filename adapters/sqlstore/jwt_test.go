@@ -135,6 +135,11 @@ func TestJWTIssuanceAndKeyRotation(t *testing.T) {
 			if claims["sub"] != account.User.ID || claims["email"] != account.User.Email || claims["exp"].(float64)-claims["iat"].(float64) != 120 {
 				t.Fatal("incorrect default profile or configured lifetime")
 			}
+			// The default payload is the whole user.
+			if claims["id"] != account.User.ID || claims["name"] != account.User.Name || claims["emailVerified"] != account.User.EmailVerified ||
+				claims["createdAt"] == nil || claims["updatedAt"] == nil {
+				t.Fatal("the default payload is not the user:", claims)
+			}
 			if _, err = verify(issued.Token, origin, "other", time.Now()); err == nil {
 				t.Fatal("unexpected issuer or audience accepted")
 			}

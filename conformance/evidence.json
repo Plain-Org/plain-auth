@@ -43253,6 +43253,11 @@
       "label": "Put the user's email in the default payload, and use only a host payload function's claims when one is configured",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "custom payload or subject binding changed"
+    },
+    {
+      "label": "By default the /token payload is the whole user: id, name, email, emailVerified and timestamps, with sub the user ID, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "the default payload is not the user:"
     }
   ],
   "docs/content/docs/plugins/jwt.mdx#L556": [
