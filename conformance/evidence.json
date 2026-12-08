@@ -13308,6 +13308,12 @@
       "label": "Without DomainVerification a verified email under a registered provider's domain joins no organization and POST /sso/verify-domain is not served, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/sso_domain_org_test.go",
       "marker": "a domain assigned an organization without DomainVerification"
+    },
+    {
+      "label": "Sign-in through a provider whose domain is not yet proved answers 401 with \"Provider domain has not been verified\" on both runtimes",
+      "test": "conformance/sso-domains.mjs",
+      "marker": "assert.equal(unproved.message,\"Provider domain has not been verified\");",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/domain-verification.mdx#L74": [
@@ -47130,7 +47136,7 @@
     {
       "label": "Refuse sign-in with HTTP 401 through a new provider until verify-domain succeeds, then sign in by email domain on both runtimes",
       "test": "conformance/sso-domains.mjs",
-      "marker": "assert.equal((await api.signIn.sso({providerId,callbackURL:\"/home\"})).error.status,401);",
+      "marker": "assert.equal(unproved.status,401);",
       "complete": true
     }
   ],
