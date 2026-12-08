@@ -214,10 +214,11 @@
     - [x] Read the client's public fields from the login page's signed query and refuse another client, an altered query and a missing one, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L52))
   - [x] `getOAuthClients` ([test](../../../conformance/oauth-client-directory.mjs#L132))
     - [x] List personally or tenant-owned registrations with filtered metadata and return an empty list for a new owner ([test](../../../conformance/oauth-client-directory.mjs#L132))
-  - [ ] `adminUpdateOAuthClient`
+  - [x] `adminUpdateOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L228))
     - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
     - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
     - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
+    - [x] UpdateClient stores the admin-only end-session and DPoP settings, and a client bound to DPoP is then refused a token without a proof and given a DPoP token with one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L228))
   - [ ] `updateOAuthClient`
     - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L21))
   - [x] `rotateClientSecret` ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
@@ -752,14 +753,14 @@
     - [x] `deleteOAuthClient` ([test](../../../conformance/oauth-client-directory.mjs#L191))
       - [x] Delete personally owned or tenant-owned registrations with an empty success response and enforce the session, privilege and immutable-client rules ([test](../../../conformance/oauth-client-directory.mjs#L191))
     - [ ] Restricted fields
-      - [x] `skip_consent` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L314))
+      - [x] `skip_consent` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L339))
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
-        - [x] A client created from server code with SkipConsent signs the owner straight in, and once UpdateClient turns it off the consent page opens, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L314))
+        - [x] A client created from server code with SkipConsent signs the owner straight in, and once UpdateClient turns it off the consent page opens, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L339))
       - [x] `enable_end_session` ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
         - [x] Create and update a client's end-session setting from server code, and refuse logout for a client without it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_end_session_test.go#L62))
-      - [x] `require_pkce` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L308))
+      - [x] `require_pkce` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L333))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))
-        - [x] A confidential client created with RequirePKCE false authorizes and redeems without PKCE, while one created without the setting is refused without it; ClientAdminUpdate has no RequirePKCE, so the setting is create-only, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L308))
+        - [x] A confidential client created with RequirePKCE false authorizes and redeems without PKCE, while one created without the setting is refused without it; ClientAdminUpdate has no RequirePKCE, so the setting is create-only, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L333))
       - [ ] `client_credentials_scopes`
         - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
         - [x] Create a client from server code with consent skipping, end session, PKCE, machine scopes and metadata, approve machine scopes and requested resource links separately, link default resources and always return the machine scopes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L25))

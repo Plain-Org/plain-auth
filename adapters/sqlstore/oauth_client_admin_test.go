@@ -202,6 +202,31 @@ func TestAdminClientCreation(t *testing.T) {
 					t.Fatal("updating metadata with", step.metadata, "stored", stored(), err)
 				}
 			}
+			// The admin-only DPoP and end-session settings are stored, and a
+			// DPoP-bound machine client needs a proof for its token.
+			if ended, err := manager.UpdateClient(ctx, headers, app.ClientID, op.ClientAdminUpdate{EnableEndSession: &no}); err != nil || ended.EnableEndSession == nil || *ended.EnableEndSession {
+				t.Fatal("end session was not turned off", err)
+			}
+			if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{DPoPBoundAccessTokens: &yes}); err != nil {
+				t.Fatal(err)
+			}
+			var bound, ending sql.NullBool
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "dpopBoundAccessTokens" FROM "oauthClient" WHERE "clientId"=?`), created.ClientID).Scan(&bound))
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "enableEndSession" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&ending))
+			if !bound.Bool || ending.Bool {
+				t.Fatal("the stored settings are", bound, ending)
+			}
+			if status := token(); status == 200 {
+				t.Fatal("a DPoP-bound client got a token without a proof")
+			}
+			proved := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+			proved.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			proved.Header.Set("DPoP", newDPoPKey(t).proof(t, origin+"/api/auth/oauth2/token"))
+			provedOut := httptest.NewRecorder()
+			h.ServeHTTP(provedOut, proved)
+			if provedOut.Code != 200 || !strings.Contains(provedOut.Body.String(), `"token_type":"DPoP"`) {
+				t.Fatal("a DPoP-bound client did not get a token with a proof:", provedOut.Code, provedOut.Body.String())
+			}
 			// Machine scopes for a client left without the grant are refused.
 			var problem *auth.OAuthError
 			if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"grant_types": []string{"authorization_code"}, "redirect_uris": []string{"https://app.example.test/cb"}},

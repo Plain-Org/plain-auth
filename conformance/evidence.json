@@ -18826,6 +18826,12 @@
       "label": "Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"a disabled client still got a token or lost its machine scopes\", err, disabled.ClientCredentialsScopes)"
+    },
+    {
+      "label": "UpdateClient stores the admin-only end-session and DPoP settings, and a client bound to DPoP is then refused a token without a proof and given a DPoP token with one, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a DPoP-bound client did not get a token with a proof:\", provedOut.Code, provedOut.Body.String())",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L63/`adminUpdateOAuthClient`": [
