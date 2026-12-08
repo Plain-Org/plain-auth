@@ -55,7 +55,11 @@ test("canceling One Tap ignores delayed Google credentials", async (t) => {
   globalThis.google = { accounts: { id: { initialize(opts) { config = opts; }, prompt() {}, cancel() { canceled = true; } } } };
   t.after(() => { delete globalThis.window; delete globalThis.google; });
   t.mock.method(globalThis, "fetch", async () => { count++; return Response.json({ nonce: "n", clientId: "id" }); });
+  // An unknown context is refused before any request.
+  await assert.rejects(startOneTap({ context: "admin" }), /Invalid One Tap context/);
+  assert.equal(count, 0);
   const flow = await startOneTap();
+  assert.equal(config.context, "signin");
   flow.cancel();
   await assert.rejects(flow.result, { name: "AbortError" });
   await config.callback({ credential: "late" });

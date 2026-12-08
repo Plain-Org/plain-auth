@@ -38355,6 +38355,12 @@
       "label": "Forward the prompt context from the start call to the Google prompt",
       "test": "conformance/one-tap-browser.test.mjs",
       "marker": "One Tap binds the prompt and optional button"
+    },
+    {
+      "label": "Without a context the prompt is initialized with context signin, and an unknown context is refused before any request",
+      "test": "conformance/one-tap-browser.test.mjs",
+      "marker": "await assert.rejects(startOneTap({ context: \"admin\" }), /Invalid One Tap context/);",
+      "complete": true
     }
   ],
   "plugin-symbol/one-tap/GoogleOneTapActionOptions/additionalOptions": [
