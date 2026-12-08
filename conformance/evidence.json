@@ -40547,9 +40547,20 @@
       "marker": "\"PHONE_NUMBER_CANNOT_BE_UPDATED\");"
     },
     {
-      "label": "UNEXPECTED_ERROR, PHONE_NUMBER_PENDING_VERIFICATION, INVALID_PHONE_NUMBER_OR_PASSWORD and OTP_NOT_FOUND answer over HTTP with their status and message",
+      "label": "UNEXPECTED_ERROR, PHONE_NUMBER_PENDING_VERIFICATION, INVALID_PHONE_NUMBER_OR_PASSWORD, OTP_NOT_FOUND, INVALID_OTP, TOO_MANY_ATTEMPTS and OTP_EXPIRED answer over HTTP with their status and message",
       "test": "adapters/sqlstore/phone_branches_test.go",
       "marker": "func TestPhoneResetAndSignInBranches(t *testing.T) {"
+    },
+    {
+      "label": "SEND_OTP_NOT_IMPLEMENTED answers 501 with its message when no sender is configured",
+      "test": "adapters/sqlstore/phone_options_test.go",
+      "marker": "e.Code != \"SEND_OTP_NOT_IMPLEMENTED\" || e.Message != \"sendOTP not implemented\""
+    },
+    {
+      "label": "INVALID_PHONE_NUMBER, PHONE_NUMBER_CANNOT_BE_SET, PHONE_NUMBER_CANNOT_BE_UPDATED, PHONE_NUMBER_EXIST and PHONE_NUMBER_NOT_VERIFIED answer over HTTP with their status and message",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneErrorMessages(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/phoneNumber": [

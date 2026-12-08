@@ -52,10 +52,20 @@ func newPhoneHarness(t *testing.T, store auth.Store, o phonenumber.Options) *pho
 
 func (h *phoneHarness) post(path string, body map[string]any) phoneAnswer {
 	h.t.Helper()
+	return h.postAs(path, body, nil)
+}
+
+// postAs posts with the session cookies a sign-in answer set.
+func (h *phoneHarness) postAs(path string, body map[string]any, cookies []string) phoneAnswer {
+	h.t.Helper()
 	raw, _ := json.Marshal(body)
 	r := httptest.NewRequest("POST", "https://phone.example.test/api/auth"+path, strings.NewReader(string(raw)))
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Origin", "https://phone.example.test")
+	for _, c := range cookies {
+		name, _, _ := strings.Cut(c, ";")
+		r.Header.Add("Cookie", name)
+	}
 	w := httptest.NewRecorder()
 	h.auth.ServeHTTP(w, r)
 	var out phoneAnswer
@@ -197,6 +207,49 @@ func TestPhoneResetAndSignInBranches(t *testing.T) {
 			expectPhone(t, "the spent code", plain.post("/phone-number/verify", map[string]any{"phoneNumber": fresh, "code": freshCode}), 400, "OTP_NOT_FOUND", "OTP not found")
 			if _, _, err := store.(auth.PhoneAccountStore).PhoneCredential(ctx, fresh); !errors.Is(err, auth.ErrNotFound) {
 				t.Fatal("verify without sign-up created an account for the number", err)
+			}
+		})
+	}
+}
+
+// The phone number refusals answer with their status, code and message.
+func TestPhoneErrorMessages(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			store, _ := phoneStores(t, dialect)
+			h := newPhoneHarness(t, store, phonenumber.Options{RequireVerification: true,
+				Validate:             func(_ context.Context, n string) (bool, error) { return strings.HasPrefix(n, "+1"), nil },
+				SignUpOnVerification: &phonenumber.SignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.test" }}})
+
+			expectPhone(t, "a number the validator refuses", h.post("/phone-number/send-otp", map[string]any{"phoneNumber": "+442071838750"}), 400, "INVALID_PHONE_NUMBER", "Invalid phone number")
+			expectPhone(t, "a sign-up carrying a phone number", h.post("/sign-up/email", map[string]any{"name": "Direct", "email": "direct@example.test", "password": "a direct password", "phoneNumber": "+12025550120"}), 400, "PHONE_NUMBER_CANNOT_BE_SET", "Phone number can only be set by verifying it")
+
+			// One account holds the number; another cannot verify it as its own.
+			const held = "+12025550121"
+			if got := h.post("/phone-number/send-otp", map[string]any{"phoneNumber": held}); got.Status != 200 {
+				t.Fatal("send-otp answered", got)
+			}
+			if got := h.post("/phone-number/verify", map[string]any{"phoneNumber": held, "code": h.sms().Code}); got.Status != 200 {
+				t.Fatal("verify answered", got)
+			}
+			up := h.post("/sign-up/email", map[string]any{"name": "Other", "email": "other@example.test", "password": "the other password"})
+			if up.Status != 200 || len(up.Cookies) == 0 {
+				t.Fatal("sign-up answered", up)
+			}
+			expectPhone(t, "a direct phone number change", h.postAs("/update-user", map[string]any{"phoneNumber": held}, up.Cookies), 400, "PHONE_NUMBER_CANNOT_BE_UPDATED", "Phone number cannot be updated")
+			if got := h.postAs("/phone-number/send-otp", map[string]any{"phoneNumber": held}, up.Cookies); got.Status != 200 {
+				t.Fatal("send-otp answered", got)
+			}
+			expectPhone(t, "taking another account's number", h.postAs("/phone-number/verify", map[string]any{"phoneNumber": held, "code": h.sms().Code, "updatePhoneNumber": true}, up.Cookies), 400, "PHONE_NUMBER_EXIST", "Phone number already exists")
+
+			// With verification required, an unverified number cannot sign in.
+			if sql, ok := store.(*Store); ok {
+				const imported = "+12025550122"
+				if _, err := sql.db.ExecContext(ctx, sql.bind(`UPDATE "user" SET "phoneNumber"=?,"phoneNumberVerified"=? WHERE "email"=?`), imported, false, "other@example.test"); err != nil {
+					t.Fatal(err)
+				}
+				expectPhone(t, "sign-in with an unverified number", h.post("/sign-in/phone-number", map[string]any{"phoneNumber": imported, "password": "the other password"}), 401, "PHONE_NUMBER_NOT_VERIFIED", "Phone number not verified")
 			}
 		})
 	}
