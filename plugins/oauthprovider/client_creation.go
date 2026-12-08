@@ -20,6 +20,11 @@ func (opts Options) createClient(c auth.EndpointContext) (any, error) {
 	for _, name := range []string{"skip_consent", "subject_type", "resources"} {
 		delete(body, name)
 	}
+	// The body's members are checked first, every issue at once, as
+	// another runtime's body schema checks them before the session.
+	if err := clientBodyError(clientBodyIssues(body, "body.", true)); err != nil {
+		return nil, err
+	}
 	m, err := readRegistration(body)
 	if err != nil {
 		return nil, err

@@ -54,17 +54,27 @@ type ClientUpdateStore interface {
 // without a lock.
 func (opts Options) updateClient(c auth.EndpointContext) (any, error) {
 	c.ResponseHeader.Set("Cache-Control", "no-store")
-	update, ok := c.Body["update"].(map[string]any)
-	if !ok {
-		received := "undefined"
-		if raw, present := c.Body["update"]; present {
-			received = jsjson.TypeName(raw)
+	// The body is checked before the session, every issue at once, as
+	// another runtime's body schema does.
+	received := func(name string) string {
+		if raw, present := c.Body[name]; present {
+			return jsjson.TypeName(raw)
 		}
-		return nil, &auth.APIError{Status: 400, Code: "VALIDATION_ERROR", Message: "[body.update] Invalid input: expected object, received " + received}
+		return "undefined"
 	}
+	var issues []string
 	id, ok := c.Body["client_id"].(string)
 	if !ok {
-		return nil, &auth.APIError{Status: 400, Code: "VALIDATION_ERROR", Message: "[body.client_id] Invalid input: expected string, received " + jsjson.TypeName(c.Body["client_id"])}
+		issues = append(issues, "[body.client_id] Invalid input: expected string, received "+received("client_id"))
+	}
+	update, ok := c.Body["update"].(map[string]any)
+	if !ok {
+		issues = append(issues, "[body.update] Invalid input: expected object, received "+received("update"))
+	} else {
+		issues = append(issues, clientBodyIssues(update, "body.update.", false)...)
+	}
+	if err := clientBodyError(issues); err != nil {
+		return nil, err
 	}
 	ctx, h := c.Request.Context(), c.Request.Header
 	session, err := c.Auth.GetSession(ctx, h)

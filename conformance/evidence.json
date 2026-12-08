@@ -53662,6 +53662,12 @@
       "label": "Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "func TestOAuthClientCreation("
+    },
+    {
+      "label": "Creating a client checks the body's members before the session with another runtime's messages, needs a session, takes the defaults, methods, name and type, refuses missing redirect URIs, unsupported methods, grants and scopes, drops owner-only fields and lets a client reference own the client, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "refusal(post(\"\", malformed), 400, \"VALIDATION_ERROR\", bodyIssues)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/createOAuthClient": [
@@ -53682,6 +53688,12 @@
       "label": "Create a client for a signed-in owner with dynamic registration disabled, bound by the issuer's grants and scopes, without the registration ceiling or PKCE setting, dropping owner-only fields and refusing anonymous or denied callers, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "func TestOAuthClientCreation("
+    },
+    {
+      "label": "A signed-in owner creates a personal or team client; client_secret_basic and client_secret_post return a secret once, none and private_key_jwt return only a client ID, and without grant types the client gets the code grant and needs redirect URIs, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "t.Fatal(\"a private_key_jwt client got a secret\", keyed, keyedSecret, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L330/`POST /oauth2/create-client`": [
@@ -53697,6 +53709,12 @@
       "label": "Create a client through /oauth2/create-client with this field, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "func TestOAuthClientCreation("
+    },
+    {
+      "label": "Redirect URIs are returned and stored, required for the default code grant, optional for a machine client, and refused when empty or malformed, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "t.Fatal(\"the default grant, response type or redirect URIs were wrong\", app.GrantTypes, app.ResponseTypes, app.RedirectURIs, storedRedirects)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L33/Parameter `client_name` (optional)": [
@@ -53712,6 +53730,12 @@
       "label": "Create a public client with method none through /oauth2/create-client and get no secret, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_creation_test.go",
       "marker": "public.ClientSecret != \"\" || public.TokenEndpointAuthMethod != \"none\""
+    },
+    {
+      "label": "The method defaults to client_secret_basic; client_secret_post, none and private_key_jwt are taken as sent, with a secret only for the secret methods, and client_secret_jwt or a blank method is refused, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "refusal(post(cookie, map[string]any{\"redirect_uris\": m.RedirectURIs, \"token_endpoint_auth_method\": \"client_secret_jwt\"}), 400, \"invalid_client_metadata\", \"unsupported token_endpoint_auth_method client_secret_jwt\")",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L41/Parameter `application_type` (optional)": [
@@ -53795,6 +53819,11 @@
       "label": "Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation",
       "test": "adapters/sqlstore/oauth_client_update_test.go",
       "marker": "func TestOAuthClientUpdate("
+    },
+    {
+      "label": "Updating a client checks client_id and the update's members before the session, every issue at once, with another runtime's messages, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_update_test.go",
+      "marker": "// The update's members are checked before the session, every"
     }
   ],
   "plugin-symbol/oauth-provider/updateOAuthClient": [

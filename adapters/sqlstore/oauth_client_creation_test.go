@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,6 +77,63 @@ func TestOAuthClientCreation(t *testing.T) {
 			must(err)
 			if app.ClientID == "" || app.ClientSecret == "" || app.TokenEndpointAuthMethod != "client_secret_basic" || app.ApplicationType != "web" || app.Scope != "reports extra" || app.UserID != signed.User.ID {
 				t.Fatal("the created client lost its defaults or scopes", app)
+			}
+			// Without grant types the client gets the code grant and response
+			// type, and its redirect URIs are returned and stored.
+			var storedRedirects string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "redirectUris" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&storedRedirects))
+			if !slices.Equal(app.GrantTypes, []string{"authorization_code"}) || !slices.Equal(app.ResponseTypes, []string{"code"}) ||
+				!slices.Equal(app.RedirectURIs, m.RedirectURIs) || !sameJSON(storedRedirects, `["https://app.example.test/cb"]`) {
+				t.Fatal("the default grant, response type or redirect URIs were wrong", app.GrantTypes, app.ResponseTypes, app.RedirectURIs, storedRedirects)
+			}
+			rowCount := func() int {
+				var n int
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClient"`)).Scan(&n))
+				return n
+			}
+			refusal := func(w *httptest.ResponseRecorder, status int, code, message string) {
+				t.Helper()
+				var reply struct {
+					Code, Message, Error string
+					Description          string `json:"error_description"`
+				}
+				must(json.Unmarshal(w.Body.Bytes(), &reply))
+				if w.Code != status || reply.Code+reply.Error != code || reply.Message+reply.Description != message {
+					t.Fatalf("got %d %s, want %d %s %q", w.Code, w.Body.String(), status, code, message)
+				}
+			}
+			before := rowCount()
+			refusal(post(cookie, map[string]any{}), 400, "invalid_redirect_uri", "Redirect URIs are required for authorization_code and implicit grant types")
+			refusal(post(cookie, map[string]any{"redirect_uris": m.RedirectURIs, "token_endpoint_auth_method": "client_secret_jwt"}), 400, "invalid_client_metadata", "unsupported token_endpoint_auth_method client_secret_jwt")
+			// The body's members are checked before the session, every issue
+			// at once, with another runtime's messages.
+			const bodyIssues = "[body.redirect_uris.0] Redirect URI must not contain a fragment component; [body.redirect_uris.1] URL cannot use javascript:, data:, or vbscript: scheme; " +
+				"[body.client_name] Invalid input: expected string, received number; [body.contacts.0] Too small: expected string to have >=1 characters; " +
+				"[body.backchannel_logout_uri] Redirect URI must use HTTPS (HTTP allowed only for loopback hosts); " +
+				"[body.token_endpoint_auth_method] Too small: expected string to have >=1 characters; " + `[body.application_type] Invalid option: expected one of "web"|"native"; ` +
+				`[body.grant_types] Too small: expected array to have >=1 items; [body.response_types.0] Invalid input: expected "code"`
+			malformed := map[string]any{"redirect_uris": []string{"https://app.example.test/cb#x", "javascript:alert(1)"}, "client_name": 5, "contacts": []string{""},
+				"backchannel_logout_uri": "http://client.example.test/logout", "token_endpoint_auth_method": "  ", "application_type": "desktop", "grant_types": []string{}, "response_types": []string{"token"}}
+			refusal(post(cookie, malformed), 400, "VALIDATION_ERROR", bodyIssues)
+			refusal(post("", malformed), 400, "VALIDATION_ERROR", bodyIssues)
+			refusal(post(cookie, map[string]any{"redirect_uris": []string{}}), 400, "VALIDATION_ERROR", "[body.redirect_uris] Too small: expected array to have >=1 items")
+			if rowCount() != before {
+				t.Fatal("a refused creation stored a client")
+			}
+			// client_secret_post returns its secret once; private_key_jwt
+			// returns only a client ID and stores no secret.
+			posted, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{RedirectURIs: m.RedirectURIs, TokenEndpointAuthMethod: "client_secret_post"})
+			if err != nil || posted.ClientSecret == "" || posted.TokenEndpointAuthMethod != "client_secret_post" {
+				t.Fatal("a client_secret_post client did not get its secret", posted, err)
+			}
+			keyed, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{RedirectURIs: m.RedirectURIs, TokenEndpointAuthMethod: "private_key_jwt",
+				JWKS: json.RawMessage(`{"keys":[{"kty":"EC","crv":"P-256","x":"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU","y":"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0","use":"sig","alg":"ES256","kid":"one"}]}`)})
+			var keyedSecret sql.NullString
+			if err == nil {
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientSecret" FROM "oauthClient" WHERE "clientId"=?`), keyed.ClientID).Scan(&keyedSecret))
+			}
+			if err != nil || keyed.ClientSecret != "" || keyed.TokenEndpointAuthMethod != "private_key_jwt" || keyedSecret.Valid {
+				t.Fatal("a private_key_jwt client got a secret", keyed, keyedSecret, err)
 			}
 			var scopes, pkce sql.NullString
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "scopes","requirePKCE" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&scopes, &pkce))

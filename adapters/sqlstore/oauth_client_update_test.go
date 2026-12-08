@@ -86,6 +86,17 @@ func TestOAuthClientUpdate(t *testing.T) {
 				want   string
 			}{
 				{cookie, map[string]any{"client_id": app.ClientID, "update": "x"}, 400, `"message":"[body.update] Invalid input: expected object, received string"`},
+				// The update's members are checked before the session, every
+				// issue at once, and client_id first.
+				{"", map[string]any{"client_id": 5, "update": map[string]any{"redirect_uris": []string{}, "contacts": []string{"ops@example.test", ""}, "client_name": false,
+					"application_type": "desktop", "grant_types": []string{" "}, "response_types": []string{"token"}, "post_logout_redirect_uris": []string{"https://app.example.test/out#x"},
+					"backchannel_logout_session_required": "yes", "token_endpoint_auth_method": "none"}}, 400,
+					`"message":"[body.client_id] Invalid input: expected string, received number; [body.update.redirect_uris] Too small: expected array to have \u003e=1 items; ` +
+						`[body.update.client_name] Invalid input: expected string, received boolean; [body.update.contacts.1] Too small: expected string to have \u003e=1 characters; ` +
+						`[body.update.post_logout_redirect_uris.0] Redirect URI must not contain a fragment component; ` +
+						`[body.update.backchannel_logout_session_required] Invalid input: expected boolean, received string; ` +
+						`[body.update.application_type] Invalid option: expected one of \"web\"|\"native\"; ` +
+						`[body.update.grant_types.0] Too small: expected string to have \u003e=1 characters; [body.update.response_types.0] Invalid input: expected \"code\""`},
 				{"", map[string]any{"client_id": app.ClientID, "update": map[string]any{}}, 401, ""},
 				{other, map[string]any{"client_id": app.ClientID, "update": map[string]any{"client_name": "Stolen"}}, 401, ""},
 				{cookie, map[string]any{"client_id": "trusted", "update": map[string]any{"client_name": "X"}}, 400, `"error_description":"trusted clients must be updated manually"`},
