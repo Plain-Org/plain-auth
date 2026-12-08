@@ -49151,6 +49151,12 @@
       "label": "Refuse adding a member to a Group that already has 1,000 direct members",
       "test": "adapters/sqlstore/scim_groups_test.go",
       "marker": "call(h, \"PATCH\", bp, \"first\", patch(op(\"add\", \"members\", values(two))), 400)"
+    },
+    {
+      "label": "Group members collapse duplicates and answer with display, $ref and type User, a lowercase member type is accepted and answered as User, foreign and nested members are refused, a taken displayName or externalId answers 409 while an externalId differing only in case is another group's, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/scim_groups_test.go",
+      "marker": "a lowercase member type answered",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/scim/reference.mdx#L299/`POST /scim/v2/Groups`": [

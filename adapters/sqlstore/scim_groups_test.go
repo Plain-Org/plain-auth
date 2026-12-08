@@ -107,6 +107,15 @@ func TestSCIMGroupMembershipLifecycle(t *testing.T) {
 			}
 			call(h, "POST", "Groups", "first", profile("ENGINEERING", "other"), 409)
 			call(h, "POST", "Groups", "first", profile("alt", "dept"), 409)
+			// The member type compares without case and answers as User; an
+			// externalId that differs only in case is another group's.
+			lower := profile("Lowercase", "DEPT", one)
+			lower["members"] = []map[string]any{{"value": one, "type": "user"}}
+			cased := call(h, "POST", "Groups", "first", lower, 201)
+			if ms, _ := cased["members"].([]any); len(ms) != 1 || ms[0].(map[string]any)["type"] != "User" {
+				t.Fatal("a lowercase member type answered", cased["members"])
+			}
+			call(h, "DELETE", "Groups/"+cased["id"].(string), "first", nil, 204)
 			call(h, "POST", "Groups", "first", profile("foreign", "foreign", foreign), 400)
 			call(h, "POST", "Groups", "first", profile("nested", "nested", id), 400)
 			peer := call(h, "POST", "Groups", "second", profile("Engineering", "dept", foreign), 201)["id"].(string)
