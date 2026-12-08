@@ -59670,5 +59670,13 @@
       "marker": "assert.deepEqual([started.activeOrganizationId ?? null, started.activeTeamId ?? null], [null, null]);",
       "complete": true
     }
+  ],
+  "docs/content/docs/plugins/oauth-provider/reference.mdx#L398/`token`": [
+    {
+      "label": "The token route allows 20 requests a minute by default, follows a configured rule, and an empty rule falls back to the host's default limit",
+      "test": "adapters/sqlstore/oauth_introspection_test.go",
+      "marker": "func TestOAuthTokenRateLimit(t *testing.T) {",
+      "complete": true
+    }
   ]
 }

@@ -155,6 +155,10 @@ func TestOAuthClientKeyRotationRateLimit(t *testing.T) {
 	testOAuthTokenRouteLimit(t, "client/rotate-keys", 5)
 }
 
+func TestOAuthTokenRateLimit(t *testing.T) {
+	testOAuthTokenRouteLimit(t, "token", 20)
+}
+
 func testOAuthTokenRouteLimit(t *testing.T, route string, defaultMax int) {
 	t.Helper()
 	s, err := OpenWithOptions(t.Context(), "sqlite", organizationTestDSN(t, "sqlite"), []string{"oauth-provider"}, schema.Options{})
@@ -170,7 +174,7 @@ func testOAuthTokenRouteLimit(t *testing.T, route string, defaultMax int) {
 			} else if max == 3 {
 				rule = &auth.RateLimitRule{}
 			}
-			opts := op.TokenOptions{IntrospectionRateLimit: rule, RevocationRateLimit: rule}
+			opts := op.TokenOptions{RateLimit: rule, IntrospectionRateLimit: rule, RevocationRateLimit: rule}
 			p, err := op.New(op.Options{Tokens: opts, Assertions: op.AssertionOptions{KeyRotationRateLimit: rule}, UserInfo: op.UserInfoOptions{RateLimit: rule}})
 			if err != nil {
 				t.Fatal(err)
@@ -182,8 +186,11 @@ func testOAuthTokenRouteLimit(t *testing.T, route string, defaultMax int) {
 				t.Fatal(err)
 			}
 			body, media, normal := "token=x", "application/x-www-form-urlencoded", http.StatusUnauthorized
-			if route == "client/rotate-keys" {
+			switch route {
+			case "client/rotate-keys":
 				body, media, normal = `{"client_assertion":"unused","client_assertion_type":"unused","jwks":{"keys":[{}]}}`, "application/json", http.StatusForbidden
+			case "token":
+				body, normal = "client_id=unknown", http.StatusBadRequest
 			}
 			for i := 0; i <= max; i++ {
 				method := http.MethodPost

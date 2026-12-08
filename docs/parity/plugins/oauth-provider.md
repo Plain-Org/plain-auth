@@ -1087,7 +1087,8 @@
     - [x] `invalid_dpop_proof` ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
       - [x] Answer invalid_dpop_proof for a missing proof or a proof by another key at the code and refresh exchanges, keeping the code or parent, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
   - [ ] Rate limits
-    - [ ] `token`
+    - [x] `token` ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L158))
+      - [x] The token route allows 20 requests a minute by default, follows a configured rule, and an empty rule falls back to the host's default limit ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L158))
     - [x] `authorize` ([test](../../../adapters/sqlstore/oauth_browser_authorization_test.go#L208))
       - [x] Share the default 30-request allowance across GET and POST, apply a custom rule or inherit the host limit ([test](../../../adapters/sqlstore/oauth_browser_authorization_test.go#L208))
     - [x] `introspect` ([test](../../../adapters/sqlstore/oauth_introspection_test.go#L142))
