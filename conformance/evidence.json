@@ -20023,6 +20023,12 @@
       "label": "Default the access token lifetime to an hour",
       "test": "plugins/oauthprovider/machine_token_test.go",
       "marker": "t.Fatal(\"an unset lifetime did not take its default\""
+    },
+    {
+      "label": "A configured access lifetime of one minute applies to a refreshed access token whose scopes have no lifetime of their own: expires_in is 60 and the stored token expires a minute after issue, on SQLite, PostgreSQL and MySQL; the one-hour default and the code exchange are covered by their own cases",
+      "test": "adapters/sqlstore/oauth_refresh_grant_test.go",
+      "marker": "the stored refreshed access token lives",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/refreshTokenExpiresIn": [

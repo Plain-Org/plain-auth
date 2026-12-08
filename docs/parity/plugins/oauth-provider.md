@@ -393,9 +393,10 @@
       - [x] Pass the session, user, headers, action and identifier to the privilege callback for create, list, read, update, delete, link and unlink, refuse each with 401 when it denies or no session is present, and allow any session without a callback, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_resources_test.go#L195))
     - [ ] `cachedTrustedClients`
       - [x] Keep an operator-managed credential immutable from the owner endpoint ([test](../../../conformance/oauth-registration.mjs#L465))
-    - [ ] `accessTokenExpiresIn`
+    - [x] `accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
       - [x] Apply the configured delegated lifetime for a successful headless public-client exchange on all SQL engines ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
+      - [x] A configured access lifetime of one minute applies to a refreshed access token whose scopes have no lifetime of their own: expires_in is 60 and the stored token expires a minute after issue, on SQLite, PostgreSQL and MySQL; the one-hour default and the code exchange are covered by their own cases ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
     - [x] `m2mAccessTokenExpiresIn` ([test](../../../conformance/oauth-resource-machine-tokens.mjs#L89))
       - [x] Apply the machine token lifetime and shortest applicable scope lifetime to the response and persisted expiry ([test](../../../conformance/oauth-machine-tokens.mjs#L68))
       - [x] Default to a one-hour machine lifetime and 20 token requests per minute ([test](../../../plugins/oauthprovider/machine_token_test.go#L32))
