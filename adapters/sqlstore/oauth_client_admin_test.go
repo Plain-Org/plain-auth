@@ -168,6 +168,27 @@ func TestAdminClientCreation(t *testing.T) {
 			if raw, err := json.Marshal(updated); err != nil || !strings.Contains(string(raw), `"tier":"silver"`) {
 				t.Fatal("the update response lost the metadata", string(raw), err)
 			}
+			// Metadata replaces the stored object; an empty object, or one
+			// holding only reserved keys, leaves it as it is.
+			stored := func() string {
+				t.Helper()
+				var m sql.NullString
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "metadata" FROM "oauthClient" WHERE "clientId"=?`), created.ClientID).Scan(&m))
+				return m.String
+			}
+			for _, step := range []struct {
+				metadata map[string]json.RawMessage
+				want     string
+			}{
+				{map[string]json.RawMessage{"tier": json.RawMessage(`"gold"`), "region": json.RawMessage(`"eu"`)}, `{"tier":"gold","region":"eu"}`},
+				{map[string]json.RawMessage{"tier": json.RawMessage(`"silver"`)}, `{"tier":"silver"}`},
+				{map[string]json.RawMessage{}, `{"tier":"silver"}`},
+				{map[string]json.RawMessage{"userId": json.RawMessage(`"x"`)}, `{"tier":"silver"}`},
+			} {
+				if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Metadata: step.metadata}); err != nil || !sameJSON(stored(), step.want) {
+					t.Fatal("updating metadata with", step.metadata, "stored", stored(), err)
+				}
+			}
 			// Machine scopes for a client left without the grant are refused.
 			var problem *auth.OAuthError
 			if _, err := manager.UpdateClient(ctx, headers, created.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"grant_types": []string{"authorization_code"}, "redirect_uris": []string{"https://app.example.test/cb"}},

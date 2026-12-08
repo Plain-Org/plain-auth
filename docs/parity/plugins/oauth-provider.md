@@ -758,8 +758,10 @@
         - [x] Link requested resources at server-side creation only through the resource manager with the link privilege, beside the default resources, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L136))
       - [x] `disabled` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
-      - [ ] `metadata`
+      - [x] `metadata` ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L189))
         - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L155))
+        - [x] The owner reads a client's metadata through get-client and the public client view leaves it out, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
+        - [x] An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L189))
     - [ ] Client credentials scopes
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
       - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))

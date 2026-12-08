@@ -53240,6 +53240,17 @@
       "label": "Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"a disabled client still got a token or lost its machine scopes\", err, disabled.ClientCredentialsScopes)"
+    },
+    {
+      "label": "The owner reads a client's metadata through get-client and the public client view leaves it out, on both runtimes",
+      "test": "conformance/oauth-client-directory.mjs",
+      "marker": "const expected = { ...personal, billing: { tier: \"trial\" } };"
+    },
+    {
+      "label": "An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"updating metadata with\", step.metadata, \"stored\", stored(), err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L380": [
