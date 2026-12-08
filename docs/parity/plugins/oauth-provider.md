@@ -661,8 +661,8 @@
     - [x] Read a code's authorized resources from its list or from a legacy query.resource given as one string or an array, and treat an empty list as none ([test](../../../plugins/oauthprovider/authorization_code_test.go#L79))
   - [x] `toAudienceClaim` ([test](../../../conformance/oauth-opaque-introspection.mjs#L24))
     - [x] Introspect an access token with no aud without resources, a string aud for one resource and an array for several, on both runtimes ([test](../../../conformance/oauth-opaque-introspection.mjs#L24))
-  - [ ] `assertNotTrustedClient`
-    - [x] Refuse deletion, secret rotation and a scope update of an operator-managed client with 400 invalid_client and keep it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L50))
+  - [x] `assertNotTrustedClient` ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L75))
+    - [x] Refuse deletion, secret rotation, key rotation, an owner's update, an administrator's update and a scope update of an operator-managed client with 400 invalid_client and the description that trusted clients must be updated manually, keep its secret, keys, name and machine scopes, and still update the owner's other clients, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_immutable_clients_test.go#L75))
     - [x] Refuse an owner's update of an operator-managed client with 400 and the description that trusted clients must be updated manually, while other clients update, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L102))
   - [x] `getClient` ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L489))
     - [x] Resolve a client through the provider: a local row as is, a discovered one through its own discovery and hidden when that is gone, at the token, introspection, revocation, authorize, directory, prelogin, management and end-session endpoints and behind tokens and consents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L106))

@@ -53343,9 +53343,10 @@
   ],
   "plugin-symbol/oauth-provider/assertNotTrustedClient": [
     {
-      "label": "Refuse deletion, secret rotation and a scope update of an operator-managed client with 400 invalid_client and keep it unchanged, on SQLite, PostgreSQL and MySQL",
+      "label": "Refuse deletion, secret rotation, key rotation, an owner's update, an administrator's update and a scope update of an operator-managed client with 400 invalid_client and the description that trusted clients must be updated manually, keep its secret, keys, name and machine scopes, and still update the owner's other clients, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_immutable_clients_test.go",
-      "marker": "t.Fatal(\"an operator-managed client was not refused with invalid_client\", what, err)"
+      "marker": "t.Fatal(\"an operator-managed client was not refused with invalid_client\", what, err)",
+      "complete": true
     },
     {
       "label": "Refuse an owner's update of an operator-managed client with 400 and the description that trusted clients must be updated manually, while other clients update, on SQLite, PostgreSQL and MySQL",
