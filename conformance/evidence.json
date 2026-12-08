@@ -18434,6 +18434,12 @@
       "label": "Authorize an HTTP web callback on an approved host on its exact registered port, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_redirect_transport_test.go",
       "marker": "t.Fatal(\"a web client's callback matched another port\", u)"
+    },
+    {
+      "label": "Accept approved HTTP redirect and post-logout URIs on client updates and refuse unapproved hosts or credentials without changing the client, over HTTP and ClientManager, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_update_test.go",
+      "marker": "t.Fatal(\"ClientManager accepted an unapproved HTTP host\"",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L156/`clientRegistrationDefaultScopes`": [
