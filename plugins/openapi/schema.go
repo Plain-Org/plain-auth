@@ -379,9 +379,13 @@ func addOrganizationInputFields(schema object, path string, models map[string]ma
 	for _, name := range addRoleInputFields(properties, models[model]) {
 		switch required := schema["required"].(type) {
 		case []string:
-			schema["required"] = append(required, name)
+			if !slices.Contains(required, name) {
+				schema["required"] = append(required, name)
+			}
 		case []any:
-			schema["required"] = append(required, name)
+			if !slices.Contains(required, any(name)) {
+				schema["required"] = append(required, name)
+			}
 		default:
 			schema["required"] = []any{name}
 		}

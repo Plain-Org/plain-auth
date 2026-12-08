@@ -17,7 +17,8 @@ type ModelField = auth.SessionField
 
 // ModelFields declares the additional columns of each organization model.
 // The routes that create and update a model accept its writable fields, and
-// every response and hook that carries the model returns its readable ones.
+// every response and hook that carries the model returns its readable ones;
+// a hook also receives the Hidden values of a record not saved yet.
 //
 // Unlike another runtime, member, team and invitation hook overrides cannot
 // change these fields (simplicity), and a computed default runs before the
@@ -70,9 +71,11 @@ type ModelFieldReader interface {
 
 type modelFieldValuesKey struct{ model string }
 
-// WithModelFieldValues carries a team's parsed additional field values to
-// the store's insert or update of that model in this call. Organizations,
-// members and invitations carry theirs on the model itself.
+// WithModelFieldValues carries a model's parsed additional field values to
+// the store through the context: for a team's insert or update, and for the
+// membership accept-invitation creates, which the store reads with
+// ModelFieldValues(ctx, MemberModel). Other new organizations, members and
+// invitations carry theirs on the model itself.
 func WithModelFieldValues(ctx context.Context, model string, values map[string]any) context.Context {
 	if len(values) == 0 {
 		return ctx
@@ -111,8 +114,14 @@ func (o Options) fieldIssues(model string, input map[string]any, path string, pa
 		return nil, nil
 	}
 	if trusted {
+		// Server code may write every field, and a field it leaves out
+		// takes its default.
 		defs = maps.Clone(defs)
 		for name, f := range defs {
+			if _, present := input[name]; !present && f.Default != nil && !patch {
+				delete(defs, name)
+				continue
+			}
 			f.ServerOnly = false
 			defs[name] = f
 		}
@@ -188,16 +197,10 @@ func (o *Options) configureModelFields() error {
 	if !ok {
 		return errors.New("organization: additional fields require a ModelFieldReader")
 	}
+	// Every response goes through the filler, which also keeps Hidden
+	// values out of responses when no field is readable.
 	o.Store, o.AdditionalFields = store, fields
-	for _, defs := range []map[string]ModelField{fields.Organization, fields.Member, fields.Invitation, fields.Team} {
-		for _, field := range defs {
-			if !field.Hidden {
-				o.filler = &fieldFiller{reader: reader, fields: fields}
-			}
-		}
-	}
-	if o.filler != nil {
-		o.fillHooks(o.filler)
-	}
+	o.filler = &fieldFiller{reader: reader, fields: fields}
+	o.fillHooks(o.filler)
 	return nil
 }

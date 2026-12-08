@@ -18,9 +18,10 @@ import (
 
 // OpenIDConnect discovers an operator-configured issuer and its rotating
 // signing keys. Register the result under a stable SocialProviders name.
-// Its ID tokens must contain a subject and a matching nonce. A token without
-// an email is completed from the discovered UserInfo endpoint when the
-// subjects match.
+// Its ID tokens must contain a subject and a matching nonce. In a browser
+// sign-in without GetUserInfo, a token without an email is completed from
+// the discovered UserInfo endpoint when the subjects match; a directly
+// submitted ID token must carry an email.
 func OpenIDConnect(ctx context.Context, issuer, clientID, clientSecret string) (authn.OAuthProvider, error) {
 	return OpenIDConnectWithOptions(ctx, OpenIDConnectOptions{Issuer: issuer, ClientID: clientID, ClientSecret: clientSecret})
 }

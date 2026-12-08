@@ -140,7 +140,8 @@ func MemberNameOK(name string) bool {
 
 // InvitationNameOK reserves the invitation's columns and request keys.
 func InvitationNameOK(name string) bool {
-	return !reservedName(name, "organizationid", "email", "role", "status", "expiresat", "inviterid", "teamid", "organizationname", "resend") &&
+	return !reservedName(name, "organizationid", "email", "role", "status", "expiresat", "inviterid", "teamid", "organizationname", "organizationslug",
+		"inviteremail", "resend") &&
 		identifier.MatchString(name)
 }
 

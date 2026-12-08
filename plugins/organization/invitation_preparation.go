@@ -16,6 +16,9 @@ type InvitationDraft struct {
 	InviterID      string   `json:"inviterId"`
 	TeamIDs        []string `json:"teamIds"`
 	TeamID         *string  `json:"teamId,omitempty"` // First targeted team.
+	// AdditionalFields holds the declared invitation fields about to be
+	// written. InvitationChanges cannot change them.
+	AdditionalFields map[string]any `json:"additionalFields,omitempty"`
 }
 
 type InvitationCreationEvent struct {

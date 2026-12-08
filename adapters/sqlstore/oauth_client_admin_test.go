@@ -38,7 +38,7 @@ func TestAdminClientCreation(t *testing.T) {
 			t.Cleanup(func() { s.Close() })
 			var denyScopes bool
 			opts := op.Options{Scopes: []string{"openid", "reports"}, Registration: op.RegistrationOptions{DefaultResources: []string{"urn:reports"}},
-				Resources: []op.ResourceDefinition{{Identifier: "urn:reports"}, {Identifier: "urn:billing"}},
+				Resources: []op.ResourceDefinition{{Identifier: "urn:reports"}, {Identifier: "urn:billing"}, {Identifier: "urn:extra"}},
 				ClientPrivileges: func(_ context.Context, a op.ClientAccess) (bool, error) {
 					return a.Action != "configure-client-credentials-scopes" || !denyScopes, nil
 				}}
@@ -178,10 +178,15 @@ func TestAdminClientCreation(t *testing.T) {
 			if links(withLinks.ClientID) != 2 {
 				t.Fatal("the requested and default resources were not both linked", links(withLinks.ClientID))
 			}
-			// Resources are set only at creation.
-			_, err = manager.WithResources(resources).UpdateClient(ctx, headers, withLinks.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"resources": []string{"urn:reports"}, "client_name": "Linked"}})
-			if c, l := rows(); links(withLinks.ClientID) != 2 || l != linksBefore+2 || c != clientsBefore+1 {
-				t.Fatal("an update changed the client's resources", err, links(withLinks.ClientID), c, l)
+			// Resources are set only at creation: an accepted update ignores them.
+			_, err = manager.WithResources(resources).UpdateClient(ctx, headers, withLinks.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"resources": []string{"urn:extra"}, "client_name": "Linked"}})
+			must(err)
+			var linkedName string
+			var extra int
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "name" FROM "oauthClient" WHERE "clientId"=?`), withLinks.ClientID).Scan(&linkedName))
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClientResource" WHERE "clientId"=? AND "resourceId"='urn:extra'`), withLinks.ClientID).Scan(&extra))
+			if c, l := rows(); linkedName != "Linked" || extra != 0 || links(withLinks.ClientID) != 2 || l != linksBefore+2 || c != clientsBefore+1 {
+				t.Fatal("an update changed the client's resources", linkedName, extra, links(withLinks.ClientID), c, l)
 			}
 			// A public client created from server code gets no secret.
 			public, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "none"}})

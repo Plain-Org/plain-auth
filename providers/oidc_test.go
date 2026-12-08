@@ -468,7 +468,7 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 	keys := jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "test", Algorithm: "RS256", Use: "sig"}}}
 	var nonce, bearer string
 	var calls int
-	var withEmail, advertise, failUserInfo bool
+	var withEmail, advertise, failUserInfo, wrongNonce bool
 	userInfo := map[string]any{}
 	var issuer *httptest.Server
 	idToken := func(n string) string {
@@ -497,7 +497,11 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 		case "/keys":
 			_ = json.NewEncoder(w).Encode(keys)
 		case "/token":
-			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "provider-access", "token_type": "Bearer", "id_token": idToken(nonce)})
+			n := nonce
+			if wrongNonce {
+				n = "another-nonce"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "provider-access", "token_type": "Bearer", "id_token": idToken(n)})
 		case "/userinfo":
 			calls++
 			bearer = r.Header.Get("Authorization")
@@ -573,12 +577,31 @@ func TestOpenIDConnectUserInfo(t *testing.T) {
 		t.Fatal("a direct ID token without an email signed in", code, refusal)
 	}
 	withEmail = true
-	// A directly submitted ID token reaches GetUserInfo with only the token.
+	// The browser flow gives GetUserInfo the token response, and a directly
+	// submitted ID token reaches it with only the token.
 	var seen *oauth2.Token
 	f = flow(func(_ context.Context, token *oauth2.Token, verified auth.OAuthProfile) (auth.OAuthProfile, error) {
 		seen = token
 		return verified, nil
 	})
+	if seen == nil || seen.AccessToken != "provider-access" || seen.Extra("id_token") == nil || seen.Extra("id_token") == "" {
+		t.Fatal("the browser flow did not give GetUserInfo the token response", seen)
+	}
+	// A browser ID token that fails verification never reaches GetUserInfo.
+	wrongNonce, seen = true, nil
+	if refused := flow(func(_ context.Context, token *oauth2.Token, verified auth.OAuthProfile) (auth.OAuthProfile, error) {
+		seen = token
+		return verified, nil
+	}); len(sessionCookies(refused.callback)) != 0 || seen != nil {
+		t.Fatal("a browser ID token with another nonce reached GetUserInfo", refused.callback.Header().Get("Location"), seen)
+	}
+	wrongNonce = false
+	// Without GetUserInfo, a directly submitted ID token's claims make the profile.
+	var direct map[string]any
+	if code := flow(nil).call(t, "POST", "/sign-in/social", `{"provider":"oidc","idToken":{"token":"`+idToken("claims")+`","nonce":"claims"}}`, &direct); code != 200 ||
+		direct["user"].(map[string]any)["email"] != "token@example.org" {
+		t.Fatal("a direct ID token's claims did not make the profile", code, direct)
+	}
 	// An ID token that fails verification never reaches GetUserInfo.
 	seen = nil
 	raw := idToken("direct-nonce")

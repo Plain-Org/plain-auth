@@ -30,6 +30,14 @@ type fieldFiller struct {
 // readable values it carries. fill returns v, or a copy when v itself is a
 // model value that cannot be changed in place.
 func (f *fieldFiller) fill(ctx context.Context, v any) (any, error) {
+	return f.fillFor(ctx, v, false)
+}
+
+// fillFor fills v for a response, or for a hook, which also receives the
+// Hidden values of a record not saved yet, as another runtime's hooks
+// receive the request's fields. A stored record is read without them in
+// both cases, as that runtime reads it.
+func (f *fieldFiller) fillFor(ctx context.Context, v any, hook bool) (any, error) {
 	if f == nil || v == nil {
 		return v, nil
 	}
@@ -50,7 +58,10 @@ func (f *fieldFiller) fill(ctx context.Context, v any) (any, error) {
 			field := row.FieldByName("AdditionalFields")
 			values, ok := stored[row.FieldByName("ID").String()]
 			if !ok {
-				values = f.readable(model, field.Interface().(map[string]any))
+				values = field.Interface().(map[string]any)
+				if !hook {
+					values = f.readable(model, values)
+				}
 			}
 			if values != nil {
 				values = cloneFieldValues(values)
@@ -119,7 +130,7 @@ func (o *Options) fillHooks(f *fieldFiller) {
 			}
 			arg := reflect.New(t.In(1))
 			arg.Elem().Set(args[1])
-			if _, err := f.fill(ctx, arg.Interface()); err != nil {
+			if _, err := f.fillFor(ctx, arg.Interface(), true); err != nil {
 				out := make([]reflect.Value, t.NumOut())
 				for j := range out {
 					out[j] = reflect.Zero(t.Out(j))

@@ -37,7 +37,8 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 				},
 				Member:     map[string]org.ModelField{"title": {Type: auth.FieldString, Default: "staff"}},
 				Invitation: map[string]org.ModelField{"note": {Type: auth.FieldString}, "labels": {Type: org.RoleStringArray}},
-				Team:       map[string]org.ModelField{"color": {Type: auth.FieldString, Default: "gray"}},
+				Team: map[string]org.ModelField{"color": {Type: auth.FieldString, Default: "gray"},
+					"rank": {Type: auth.FieldNumber, ServerOnly: true, Required: true, Default: 1}},
 			}
 			store, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"organization-teams"}, schema.Options{AdditionalFields: schema.AdditionalFields{
 				Organization: fields.Organization, Member: fields.Member, Invitation: fields.Invitation, Team: fields.Team,
@@ -54,8 +55,23 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 			}
 			ada, grace, carol := account("Ada"), account("Grace"), account("Carol")
 			var seen []any
+			var proposed, drafted, deleted map[string]any
 			service, err := org.NewService(org.Options{
 				Store: store, Teams: &org.TeamOptions{}, AdditionalFields: fields,
+				// A record not saved yet reaches its hook with every value,
+				// Hidden ones included.
+				BeforeCreateOrganization: func(_ context.Context, in org.BeforeOrganizationCreation) (*org.ProfileUpdate, error) {
+					proposed = in.Organization.AdditionalFields
+					return nil, nil
+				},
+				BeforeCreateInvitation: func(_ context.Context, in org.InvitationCreationEvent) (*org.InvitationChanges, error) {
+					drafted = in.Invitation.AdditionalFields
+					return nil, nil
+				},
+				AfterDeleteTeam: func(_ context.Context, in org.TeamChange) error {
+					deleted = in.Team.AdditionalFields
+					return nil
+				},
 				AfterCreateOrganization: func(_ context.Context, in org.AfterOrganizationCreation) error {
 					seen = append(seen, in.Organization.AdditionalFields, in.Member.AdditionalFields)
 					return nil
@@ -111,6 +127,9 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 			if secret != "s1" || computed != 1 {
 				t.Fatal("hidden value or computed default not written once", secret, computed)
 			}
+			if proposed["secret"] != "s1" || proposed["tier"] != "pro" || proposed["seats"] != int64(10) {
+				t.Fatal("the creation hook did not see the values about to be written", proposed)
+			}
 			// The default team's hook runs before the organization's.
 			if len(seen) != 3 || seen[0].(map[string]any)["color"] != "gray" || seen[1].(map[string]any)["tier"] != "pro" ||
 				seen[1].(map[string]any)["seats"] != int64(10) || seen[1].(map[string]any)["secret"] != nil || seen[2].(map[string]any)["title"] != "staff" {
@@ -135,6 +154,9 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 
 			invitation := call("POST", "/organization/invite-member", map[string]any{"organizationId": id, "email": "grace@example.test", "role": "member", "note": "welcome", "labels": []string{"a", "b"}})
 			has(invitation, map[string]any{"note": "welcome", "labels": []any{"a", "b"}})
+			if drafted["note"] != "welcome" {
+				t.Fatal("the invitation hook did not see its fields", drafted)
+			}
 			refused("/organization/invite-member", map[string]any{"organizationId": id, "email": "carol@example.test", "role": "member", "labels": "a"}, "[body.labels]")
 			var issued []map[string]any
 			must(sdk.Do(ctx, "GET", "/organization/list-invitations?organizationId="+id, nil, &issued))
@@ -149,18 +171,30 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 			details := map[string]any{}
 			must(graceSDK.Do(ctx, "GET", "/organization/get-invitation?id="+invitation["id"].(string), nil, &details))
 			has(details, map[string]any{"note": "welcome", "organizationSlug": "acme", "inviterEmail": "ada@example.test"})
+			decoded, err := graceSDK.OrganizationInvitation(ctx, invitation["id"].(string))
+			must(err)
+			if decoded.OrganizationSlug != "acme" || decoded.InviterEmail != "ada@example.test" ||
+				!reflect.DeepEqual(decoded.AdditionalFields, map[string]any{"note": "welcome", "labels": []any{"a", "b"}}) {
+				t.Fatal("the client decoded the invitation details wrongly", decoded.OrganizationSlug, decoded.InviterEmail, decoded.AdditionalFields)
+			}
 			var accepted map[string]any
 			must(graceSDK.Do(ctx, "POST", "/organization/accept-invitation", map[string]any{"invitationId": invitation["id"]}, &accepted))
 			has(accepted["invitation"].(map[string]any), map[string]any{"note": "welcome", "status": "accepted"})
 			has(accepted["member"].(map[string]any), map[string]any{"title": "staff"})
 
-			team := call("POST", "/organization/create-team", map[string]any{"organizationId": id, "name": "Ops", "color": "blue"})
-			has(team, map[string]any{"color": "blue"})
+			// A required field clients cannot send takes its default.
+			team := call("POST", "/organization/create-team", map[string]any{"organizationId": id, "name": "Ops", "color": "blue", "rank": 9})
+			has(team, map[string]any{"color": "blue", "rank": 1.0})
 			has(call("POST", "/organization/update-team", map[string]any{"teamId": team["id"], "data": map[string]any{"organizationId": id, "color": "red"}}), map[string]any{"color": "red", "name": "Ops"})
 			var teams []map[string]any
 			must(sdk.Do(ctx, "GET", "/organization/list-teams?organizationId="+id, nil, &teams))
 			if len(teams) != 2 || teams[0]["color"] == nil || teams[1]["color"] == nil {
 				t.Fatal("teams listed without their fields", teams)
+			}
+			// A removed team reaches its hook with the fields it had.
+			call("POST", "/organization/remove-team", map[string]any{"teamId": team["id"], "organizationId": id})
+			if deleted["color"] != "red" {
+				t.Fatal("the team removal hook did not see the team's fields", deleted)
 			}
 
 			// Server code may write fields clients cannot.
@@ -169,9 +203,10 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 			if member.AdditionalFields["title"] != "contractor" {
 				t.Fatal("trusted member fields", member.AdditionalFields)
 			}
-			trusted, err := service.CreateOrganization(ctx, org.CreateOrganizationRequest{UserID: carol.UserID, Name: "Side", Slug: "side", AdditionalFields: map[string]any{"tier": "free", "seats": 3}})
+			// A field server code leaves out takes its default, even when required.
+			trusted, err := service.CreateOrganization(ctx, org.CreateOrganizationRequest{UserID: carol.UserID, Name: "Side", Slug: "side", AdditionalFields: map[string]any{"seats": 3}})
 			must(err)
-			if trusted.AdditionalFields["seats"] != int64(3) || trusted.Members[0].AdditionalFields["title"] != "staff" {
+			if trusted.AdditionalFields["seats"] != int64(3) || trusted.AdditionalFields["tier"] != "free" || trusted.Members[0].AdditionalFields["title"] != "staff" {
 				t.Fatal("trusted organization fields", trusted.AdditionalFields, trusted.Members[0].AdditionalFields)
 			}
 			profile, err := service.UpdateOrganization(ctx, ada, id, org.ProfileUpdate{AdditionalFields: map[string]any{"seats": 4}})
@@ -215,6 +250,56 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 			has(call("POST", "/organization/delete", map[string]any{"organizationId": id}), map[string]any{"tier": "enterprise", "seats": 4.0, "secret": nil})
 			if computed != 2 {
 				t.Fatal("computed default ran on a write that did not create an organization", computed)
+			}
+		})
+	}
+}
+
+// Hidden values stay out of responses even when no declared field is
+// readable.
+func TestOrganizationHiddenOnlyFields(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			fields := org.ModelFields{
+				Organization: map[string]org.ModelField{"billingRef": {Type: auth.FieldString, Hidden: true, ServerOnly: true, Default: func() string { return "generated" }}},
+				Member:       map[string]org.ModelField{"note": {Type: auth.FieldString, Hidden: true, Default: "private"}},
+			}
+			store, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"organization"}, schema.Options{AdditionalFields: schema.AdditionalFields{
+				Organization: fields.Organization, Member: fields.Member,
+			}})
+			must(err)
+			t.Cleanup(func() { store.Close() })
+			now := time.Now().UTC().Truncate(time.Millisecond)
+			session := auth.StoredSession{Session: auth.Session{ID: "Ada-s", Token: "Ada-t", UserID: "Ada", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
+			must(store.CreateUser(ctx, auth.User{ID: "Ada", Name: "Ada", Email: "ada@example.test", EmailVerified: true, CreatedAt: now, UpdatedAt: now}, "", &session))
+			service, err := org.NewService(org.Options{Store: store, AdditionalFields: fields})
+			must(err)
+			var created map[string]any
+			must(organizationRoleClient(t, store, service, session.Session).Do(ctx, "POST", "/organization/create", map[string]any{"name": "Acme", "slug": "acme", "billingRef": "client"}, &created))
+			member := created["members"].([]any)[0].(map[string]any)
+			if _, leaked := created["billingRef"]; leaked {
+				t.Fatal("a hidden organization field was returned", created)
+			}
+			if _, leaked := member["note"]; leaked {
+				t.Fatal("a hidden member field was returned", member)
+			}
+			var ref, note string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "billingRef" FROM "organization" WHERE "id"=?`), created["id"]).Scan(&ref))
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "note" FROM "member" WHERE "organizationId"=?`), created["id"]).Scan(&note))
+			if ref != "generated" || note != "private" {
+				t.Fatal("hidden values were not written", ref, note)
+			}
+			trusted, err := service.CreateOrganization(ctx, org.CreateOrganizationRequest{UserID: "Ada", Name: "Side", Slug: "side"})
+			must(err)
+			if len(trusted.AdditionalFields) != 0 || len(trusted.Members[0].AdditionalFields) != 0 {
+				t.Fatal("server code received hidden values", trusted.AdditionalFields, trusted.Members[0].AdditionalFields)
 			}
 		})
 	}

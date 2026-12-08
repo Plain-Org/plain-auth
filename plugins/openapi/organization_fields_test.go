@@ -26,7 +26,7 @@ func TestOrganizationModelFieldDescription(t *testing.T) {
 		},
 		Member:     map[string]organization.ModelField{"title": {Type: auth.FieldString}},
 		Invitation: map[string]organization.ModelField{"labels": {Type: organization.RoleStringArray}},
-		Team:       map[string]organization.ModelField{"color": {Type: auth.FieldString}},
+		Team:       map[string]organization.ModelField{"color": {Type: auth.FieldString}, "rank": {Type: auth.FieldNumber, Required: true}},
 	}
 	store, err := sqlstore.OpenWithAdditionalFields(t.Context(), "sqlite", filepath.Join(t.TempDir(), "groups.db"), []string{"organization-teams"},
 		schema.AdditionalFields{Organization: fields.Organization, Member: fields.Member, Invitation: fields.Invitation, Team: fields.Team})
@@ -78,6 +78,17 @@ func TestOrganizationModelFieldDescription(t *testing.T) {
 		!optionalString(node(body("create-team"), "properties", "color")) ||
 		!optionalString(node(body("update-team"), "properties", "data", "properties", "color")) {
 		t.Fatal("missing invitation or team body fields")
+	}
+	// A required team field is listed once.
+	required := body("create-team")["required"].([]any)
+	listed := 0
+	for _, name := range required {
+		if name == "rank" {
+			listed++
+		}
+	}
+	if listed != 1 {
+		t.Fatal("the create-team body does not list its required field once", required)
 	}
 }
 

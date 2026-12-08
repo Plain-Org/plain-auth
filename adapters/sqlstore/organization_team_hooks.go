@@ -93,6 +93,15 @@ func (s *Store) PrepareTeamRemoval(ctx context.Context, actor org.TeamActor, exp
 // teamScope reads the organization and, for a signed-in caller, their account.
 func (t teamTransaction) teamScope(group string, team org.Team) (org.TeamChange, error) {
 	scope := org.TeamChange{Team: team}
+	// A team about to be deleted is read with its fields here, so the hooks
+	// after its removal still receive them.
+	if team.ID != "" {
+		values, err := t.orgFieldValue(t.ctx, t.tx, org.TeamModel, team.ID)
+		if err != nil {
+			return scope, err
+		}
+		scope.Team.AdditionalFields = values
+	}
 	row, err := readOrg(t.tx.QueryRowContext(t.ctx, t.bind(`SELECT `+orgFields+` FROM "organization" o WHERE o."id"=`+t.exactSQLValue("?")), group))
 	if err != nil {
 		return scope, err

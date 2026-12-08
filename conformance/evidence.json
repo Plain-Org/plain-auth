@@ -55453,7 +55453,7 @@
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
     },
     {
-      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, and never about a key set the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
+      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, never about a key set on a trusted origin or the document's own origin, and never about one the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
       "complete": true
@@ -60407,15 +60407,15 @@
   ],
   "docs/content/docs/plugins/organization.mdx#L2483": [
     {
-      "label": "Organization, member, invitation and team fields declared on both runtimes are accepted by create, update, invite-member, create-team and update-team and returned by the other runtime's reads, with input-less fields ignored and a wrong type refused alike",
+      "label": "Organization, invitation and team fields declared on both runtimes are written by create, update, invite-member, create-team and update-team and read back by the other runtime, with a member field's default returned, input-less fields ignored and a wrong type refused alike",
       "test": "conformance/organization-fields.mjs",
-      "marker": "export async function compareOrganizationFields",
-      "complete": true
+      "marker": "export async function compareOrganizationFields"
     },
     {
-      "label": "Every route that carries an organization, member, invitation or team returns its readable fields, including lists, invitation details, a removed member and a deleted organization; server code and the Go client set and read them, and hooks receive them, on three SQL engines",
+      "label": "Organization, member, invitation and team fields are accepted by create, update, invite-member, create-team, update-team and a server-side member grant, take their defaults when left out, and are returned by every route that carries those records, including lists, invitation details, the active member, a removed member and a deleted organization; Hidden fields are written but never returned, server code and the Go client set and read them, and hooks receive them, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/organization_fields_test.go",
-      "marker": "func TestOrganizationAdditionalFields"
+      "marker": "func TestOrganizationAdditionalFields",
+      "complete": true
     },
     {
       "label": "authctl generate, migrate and check schema take organization, member, invitation and team field files on three SQL engines",

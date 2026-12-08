@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -77,7 +78,8 @@ func (p *invitationPreparation) prepareGrant(ctx context.Context, s *Store, tx *
 	}
 	if p.issuer == nil {
 		p.prior, p.issuer = prior, current
-		draft := org.InvitationDraft{Email: inv.Email, Role: inv.Role, OrganizationID: inv.OrganizationID, InviterID: inv.InviterID, TeamIDs: []string{}}
+		draft := org.InvitationDraft{Email: inv.Email, Role: inv.Role, OrganizationID: inv.OrganizationID, InviterID: inv.InviterID, TeamIDs: []string{},
+			AdditionalFields: maps.Clone(inv.AdditionalFields)}
 		if p.targets != nil {
 			draft.TeamIDs = append(draft.TeamIDs, p.targets.IDs...)
 		} else if inv.TeamID != nil {

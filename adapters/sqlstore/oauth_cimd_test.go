@@ -394,14 +394,17 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			if status != 400 || body["error"] != "invalid_client" || body["error_description"] != "client jwks_uri is not trusted" || docs.count(lateKeys) != 0 {
 				t.Fatal("a key set the assertion's check refused was used", status, body, docs.count(lateKeys))
 			}
-			// A refresh the hook now refuses is refused and leaves the row.
+			// A refresh the hook now refuses is refused and changes nothing,
+			// though the document changed.
+			docs.set(cross, `{"client_id":"`+cross+`","client_name":"Renamed","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keyhost.example.test/jwks"}`)
 			if status, body := introspect(hook(false, nil), cross); !refused(status, body) {
 				t.Fatal("a refresh the hook refused was accepted", status, body)
 			}
 			var keyURI string
-			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "jwksUri" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&keyURI))
-			if keyURI != "https://keyhost.example.test/jwks" {
-				t.Fatal("a refused refresh changed the stored client", keyURI)
+			var name sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "jwksUri","name" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&keyURI, &name))
+			if keyURI != "https://keyhost.example.test/jwks" || name.Valid {
+				t.Fatal("a refused refresh changed the stored client", keyURI, name)
 			}
 			// An allowed refresh asks the hook, and so does the assertion.
 			mu.Lock()
@@ -438,9 +441,9 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Millisecond)
 			admin := auth.StoredSession{Session: auth.Session{ID: "admin-s", Token: "admin-t", UserID: "admin", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
 			must(s.CreateUser(ctx, auth.User{ID: "admin", Name: "Admin", Email: "admin@example.test", CreatedAt: now, UpdatedAt: now}, "", &admin))
-			manage := func(answer bool) error {
+			manage := func(allow func(context.Context, string, string) (bool, error), scopes []string) error {
 				t.Helper()
-				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: hook(answer, nil)})
+				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: allow})
 				must(err)
 				opts := op.Options{Scopes: []string{"read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}},
 					ClientPrivileges: func(context.Context, op.ClientAccess) (bool, error) { return true, nil }}
@@ -452,13 +455,13 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				must(err)
 				manager, err := op.NewClientManager(h, s, opts)
 				must(err)
-				_, err = manager.SetClientCredentialsScopes(ctx, http.Header{"Cookie": {h.SessionCookie(admin.Token, true).String()}}, cross, []string{"read"})
+				_, err = manager.SetClientCredentialsScopes(ctx, http.Header{"Cookie": {h.SessionCookie(admin.Token, true).String()}}, cross, scopes)
 				return err
 			}
 			mu.Lock()
 			asked = nil
 			mu.Unlock()
-			must(manage(true))
+			must(manage(hook(true, nil), []string{"read"}))
 			mu.Lock()
 			// The manager refreshes the document, which asks once, and the
 			// update asks again.
@@ -466,14 +469,40 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				t.Fatal("setting machine scopes did not ask the hook", asked, docs.count(cross)-fetches)
 			}
 			mu.Unlock()
+			// A hook that allows the manager's refresh and refuses the update's
+			// own check stops the update.
 			var problem *auth.OAuthError
-			if err := manage(false); !errors.As(err, &problem) || problem.Status != 400 || problem.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" {
-				t.Fatal("a refused hook let an administrator change machine scopes", err)
+			questions := 0
+			refuseUpdate := func(context.Context, string, string) (bool, error) { questions++; return questions == 1, nil }
+			if err := manage(refuseUpdate, []string{}); !errors.As(err, &problem) || problem.Status != 400 || problem.Code != "invalid_client_metadata" ||
+				problem.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" || questions != 2 {
+				t.Fatal("a refused hook let an administrator change machine scopes", err, questions)
 			}
 			var machine []byte
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), cross).Scan(&machine))
 			if !sameJSON(string(machine), `["read"]`) {
 				t.Fatal("a refused update changed the machine scopes", string(machine))
+			}
+			// A key set on the document's own origin never asks the hook: not at
+			// registration, refresh or assertion.
+			const same, sameKeys = "https://same.example.test/client.json", "https://same.example.test/jwks"
+			docs.set(same, `{"client_id":"`+same+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"`+sameKeys+`"}`)
+			docs.set(sameKeys, string(set))
+			for range 2 {
+				mu.Lock()
+				asked = nil
+				mu.Unlock()
+				if status, body := introspect(hook(false, nil), same); status != 200 {
+					t.Fatal("a same-origin key set did not authenticate", status, body)
+				}
+				mu.Lock()
+				if len(asked) != 0 {
+					t.Fatal("the hook was asked about a same-origin key set", asked)
+				}
+				mu.Unlock()
+			}
+			if docs.count(same) != 2 {
+				t.Fatal("the same-origin client was not registered and then refreshed", docs.count(same))
 			}
 			// Key fetches bypass the document URL check and the fetch budget.
 			const own, ownKeys = "https://own.example.test/client.json", "https://own.example.test/jwks"
