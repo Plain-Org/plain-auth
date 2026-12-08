@@ -343,6 +343,9 @@ func main() {
 			if os.Getenv("CONFORMANCE_ORG_MEMBER_HOOKS") == "1" {
 				configureMemberHooks(&options, os.Args[1]+".org-member-events")
 			}
+			if os.Getenv("CONFORMANCE_ORG_TEAM_HOOKS") == "1" {
+				configureTeamHooks(&options, os.Args[1]+".org-team-events")
+			}
 			if err := fixtureOrganizationHooks(&options, store); err != nil {
 				log.Fatal(err)
 			}

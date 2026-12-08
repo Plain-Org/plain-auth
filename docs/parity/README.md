@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,881 of 6,312 inventory entries are fully verified (61.5%).**
+**3,869 of 6,312 inventory entries are fully verified (61.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,881 |
-| Partially verified | 1,167 |
+| Fully verified | 3,869 |
+| Partially verified | 1,179 |
 | No linked test evidence | 1,264 |
 | Not applicable to a Go server | 713 |
 
@@ -97,22 +97,22 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [API keys](plugins/api-key.md) | 586 | 72 | 1 |
 | [Bearer](plugins/bearer.md) | 30 | 0 | 0 |
 | [Captcha](plugins/captcha.md) | 186 | 10 | 0 |
-| [Client ID metadata documents](plugins/cimd.md) | 110 | 6 | 0 |
+| [Client ID metadata documents](plugins/cimd.md) | 108 | 8 | 0 |
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
 | [Device authorization](plugins/device-authorization.md) | 215 | 23 | 3 |
 | [Electron](plugins/electron.md) | 33 | 0 | 40 |
 | [Email otp](plugins/email-otp.md) | 297 | 27 | 0 |
 | [Expo](plugins/expo.md) | 14 | 0 | 14 |
-| [Generic OAuth](plugins/generic-oauth.md) | 621 | 68 | 0 |
+| [Generic OAuth](plugins/generic-oauth.md) | 618 | 71 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
 | [Internationalization](plugins/i18n.md) | 191 | 3 | 0 |
-| [JSON Web Tokens](plugins/jwt.md) | 188 | 23 | 2 |
+| [JSON Web Tokens](plugins/jwt.md) | 187 | 24 | 2 |
 | [Last login method](plugins/last-login-method.md) | 108 | 14 | 2 |
 | [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
 | [Model Context Protocol](plugins/mcp.md) | 220 | 22 | 0 |
 | [Multi session](plugins/multi-session.md) | 67 | 0 | 0 |
 | [OAuth popup](plugins/oauth-popup.md) | 61 | 3 | 0 |
-| [OAuth provider](plugins/oauth-provider.md) | 1317 | 118 | 20 |
+| [OAuth provider](plugins/oauth-provider.md) | 1311 | 124 | 20 |
 | [OAuth proxy](plugins/oauth-proxy.md) | 31 | 4 | 1 |
 | [One tap](plugins/one-tap.md) | 88 | 6 | 0 |
 | [One time token](plugins/one-time-token.md) | 76 | 0 | 0 |

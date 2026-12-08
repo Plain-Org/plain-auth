@@ -33,7 +33,7 @@
   - [x] `jwt` ([test](../../../plugins/jwt/jwt_test.go#L30))
     - [x] Install the plugin with issuer, audience, lifetime, rotation and key-path settings, and serve its key and token routes ([test](../../../adapters/sqlstore/jwt_test.go#L32))
     - [x] Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second ([test](../../../plugins/jwt/jwt_test.go#L30))
-  - [x] `resolveSigningKey` ([test](../../../adapters/sqlstore/jwt_test.go#L1155))
+  - [ ] `resolveSigningKey`
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L324))
     - [x] Sign unpinned and algorithm-pinned tokens with a live key recording that algorithm, never a newer row without one or another algorithm's key, keep a pinned first key off unpinned tokens, refuse a row another runtime encrypted and keep it published once expired, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1155))
     - [x] A pinned key past its expiry does not sign ([test](../../../adapters/sqlstore/jwt_test.go#L1143))

@@ -107,12 +107,12 @@
   - [ ] Key set origin
     - [x] Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L252))
     - [x] A jwks_uri on a trusted origin authenticates without the hook, and a cross-origin one is refused unless AllowCrossOriginJWKSURI allows it ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L295))
-  - [x] Persistence and refresh ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L242))
+  - [ ] Persistence and refresh
     - [x] Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L156))
     - [x] A refetched document clears fields it no longer states, applies the defaults again, keeps the server's settings and pairwise subject, advances updatedAt, retires a key it no longer names and leaves the row unchanged when refused, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L242))
     - [x] A refresh clears document-owned fields, keeps server-owned ones, and a local registration racing a discovered save leaves one row, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_discovered_client_test.go#L21))
     - [x] A conditional revalidation saves the client again ([test](../../../plugins/cimd/resolver_test.go#L380))
-    - [x] Transient refresh failures ([test](../../../plugins/cimd/stale_test.go#L243))
+    - [ ] Transient refresh failures
       - [x] Serve stored clients through transient failures with a warning, refetch at most once a minute, and stop after terminal failures, with a watermark on evicted records ([test](../../../plugins/cimd/stale_test.go#L164))
       - [x] Serve a stored client through 500, 502, 503, 504, a reset connection or a timeout without saving it, stop after other answers, redirects, invalid documents or a refusing policy, keep serving after a failed lookup, save once on the next success, and serve exactly up to the bound ([test](../../../plugins/cimd/stale_test.go#L243))
       - [x] Serve the stored client through a transient failure with a warning, refetch at most once a minute, refuse past the bound, and stop after a terminal failure until a success ([test](../../../plugins/cimd/stale_test.go#L41))

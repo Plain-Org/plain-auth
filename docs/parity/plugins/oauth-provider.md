@@ -351,9 +351,9 @@
     - [x] Pass access and ID token contributors the client, scopes, grant type, resources, metadata, consent tenant and session for code and refresh exchanges, and neither tenant nor session for client tokens ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L113))
   - [x] `OAuthUserInfoExtensionInput` ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L77))
     - [x] A UserInfo contributor, from the host's list or a provider extension, receives the user, the token's scopes and payload, the client and the requested claims, and the first value wins, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_userinfo_test.go#L77))
-  - [x] `OAuthProviderExtension` ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L917))
+  - [ ] `OAuthProviderExtension`
     - [x] Carry client discoveries on a provider extension, consulted in extension order with the first match winning, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
-    - [x] One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery works as a whole, keeps the issuer's claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L917))
+    - [x] One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery is accepted; its grant, method, fields and claims work together, the issuer keeps its own claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L917))
   - [x] `InitialAccessTokenAuthorization` ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L96))
     - [x] Register a client without an owner when the initial access token's authorization names nobody, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L87))
     - [x] Register a client without an owner when the initial access token's authorization names nobody, and attach only the named reference otherwise, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L96))
@@ -787,7 +787,7 @@
         - [x] The owner reads a client's metadata through get-client and the public client view leaves it out, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
         - [x] An update's non-empty metadata replaces the stored object, while an empty object or one holding only reserved keys leaves it unchanged, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L202))
         - [x] A member of the owning organization reads the client's metadata through get-client, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L127))
-    - [x] Client credentials scopes ([test](../../../conformance/oauth-registration.mjs#L414))
+    - [ ] Client credentials scopes
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L409))
       - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
       - [x] A machine token request without a scope receives every allowed machine scope at both issuers ([test](../../../conformance/oauth-registration.mjs#L414))
@@ -795,7 +795,7 @@
       - [x] create-client ignores a requested machine scope list on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_creation_test.go#L132))
       - [x] A client metadata document cannot set its own machine scopes ([test](../../../plugins/cimd/validate_test.go#L128))
       - [x] Server-side client creation refuses machine scopes for public clients, clients without the grant, user scopes and blank scopes ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L108))
-  - [x] Dynamic client registration ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L124))
+  - [ ] Dynamic client registration
     - [x] Register public and confidential clients and exchange both a shared secret and an ES256 assertion at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L449))
     - [x] Refuse a Bearer credential with 401 invalid_token while no initial token callback is set, even with open registration, and treat a bearer session token as that session, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L124))
     - [x] Open registration creates an unowned client and refuses the client credentials grant and owner-only settings at both issuers ([test](../../../conformance/oauth-registration.mjs#L169))
@@ -812,7 +812,7 @@
       - [x] Allow a confidential registration to relax PKCE while retaining the public client requirement ([test](../../../conformance/oauth-registration.mjs#L258))
     - [x] `clientRegistrationDefaultApplicationType` ([test](../../../conformance/oauth-registration.mjs#L255))
       - [x] Infer native redirects and apply the web default to HTTPS applications ([test](../../../conformance/oauth-registration.mjs#L255))
-    - [x] Resources for registered clients ([test](../../../conformance/oauth-registration.mjs#L151))
+    - [ ] Resources for registered clients
       - [x] Link allowed resources in the same transaction as the new dynamic client ([test](../../../adapters/sqlstore/oauth_registration_test.go#L112))
       - [x] A registration naming a resource outside the allowed list, a disabled one or a missing one answers 400 invalid_target with a description naming the resource and the reason, on both runtimes ([test](../../../conformance/oauth-registration.mjs#L151))
     - [x] Redirect URI forms ([test](../../../plugins/oauthprovider/registration_test.go#L33))
@@ -872,7 +872,7 @@
       - [x] Give CustomAccessTokenClaims the consent tenant at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L138))
       - [x] An access token issued under an organization's consent carries the host's organization claim, and deleting that consent keeps the other organization's and ends no issued token, at both issuers ([test](../../../conformance/oauth-post-login.mjs#L158))
       - [x] Introspection reports the organization the consent was given for in the host's access token claim at both issuers ([test](../../../conformance/oauth-post-login.mjs#L87))
-    - [x] An organization owns the client ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
+    - [ ] An organization owns the client
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
       - [x] Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
 
@@ -1413,8 +1413,8 @@
         - [x] Link an existing client once and recognize an existing grant across runtimes ([test](../../../conformance/resource-registry.mjs#L84))
       - [x] `adminUnlinkClientResource` ([test](../../../conformance/resource-registry.mjs#L89))
         - [x] Remove an existing client grant and permit a subsequent fresh link ([test](../../../conformance/resource-registry.mjs#L89))
-  - [x] Lifetimes ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
-    - [x] Cap access and refresh lifetimes by the resources' lifetimes, restart the refresh window at each rotation, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
+  - [ ] Lifetimes
+    - [x] Cap access and refresh lifetimes by the resources' shorter lifetimes, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L27))
     - [x] `accessTokenExpiresIn` ([test](../../../adapters/sqlstore/oauth_refresh_grant_test.go#L249))
       - [x] Default the access token lifetime to an hour ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
       - [x] Give a code exchange the configured access token lifetime, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_authorization_code_test.go#L114))

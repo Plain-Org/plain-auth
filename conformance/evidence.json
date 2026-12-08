@@ -18529,8 +18529,7 @@
     {
       "label": "A registration naming a resource outside the allowed list, a disabled one or a missing one answers 400 invalid_target with a description naming the resource and the reason, on both runtimes",
       "test": "conformance/oauth-registration.mjs",
-      "marker": "assert.equal(body.error_description, `requested resource ${id} ${reason}`);",
-      "complete": true
+      "marker": "assert.equal(body.error_description, `requested resource ${id} ${reason}`);"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L183": [
@@ -18935,8 +18934,7 @@
     {
       "label": "A machine token request without a scope receives every allowed machine scope at both issuers",
       "test": "conformance/oauth-registration.mjs",
-      "marker": "an omitted scope did not grant every machine scope",
-      "complete": true
+      "marker": "an omitted scope did not grant every machine scope"
     },
     {
       "label": "Dynamic registration declares the machine grant but ignores a requested machine scope list at both issuers",
@@ -36294,10 +36292,9 @@
       "marker": "export async function compareSocialLogout("
     },
     {
-      "label": "Sign-out ends the provider session of the most recently updated linked account, through a discovered provider's end-session endpoint or a configured one, and sets Location unless disableRedirect is sent",
+      "label": "Sign-out ends the provider session of the most recently updated linked account, through a discovered provider's end-session endpoint or a configured one, and sets Location on a sign-out without disableRedirect",
       "test": "conformance/goapi/oauth_logout_test.go",
-      "marker": "func TestProviderLogoutPicksLatestAccount(",
-      "complete": true
+      "marker": "func TestProviderLogoutPicksLatestAccount("
     }
   ],
   "docs/content/docs/plugins/generic-oauth.mdx#L246/providerId": [
@@ -36340,8 +36337,7 @@
     {
       "label": "A discovered provider's browser callback refuses ID tokens for another audience or issuer, with another nonce, an unknown key, an unadvertised algorithm or a past expiry, and lands on the error URL without a session",
       "test": "providers/oidc_test.go",
-      "marker": "func TestOpenIDConnectRefusesBadBrowserIDTokens(",
-      "complete": true
+      "marker": "func TestOpenIDConnectRefusesBadBrowserIDTokens("
     },
     {
       "label": "Discovery that lacks endpoints or answers with an error gives no provider at startup, where another runtime retries at request time (documented difference)",
@@ -43314,8 +43310,7 @@
     {
       "label": "Sign unpinned and algorithm-pinned tokens with a live key recording that algorithm, never a newer row without one or another algorithm's key, keep a pinned first key off unpinned tokens, refuse a row another runtime encrypted and keep it published once expired, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
-      "marker": "func TestJWTSigningKeySelection(",
-      "complete": true
+      "marker": "func TestJWTSigningKeySelection("
     },
     {
       "label": "A pinned key past its expiry does not sign",
@@ -53690,8 +53685,7 @@
     {
       "label": "Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_privileges_test.go",
-      "marker": "t.Fatal(\"approved machine scopes were not set on an ownerless client\", scopes, err)",
-      "complete": true
+      "marker": "t.Fatal(\"approved machine scopes were not set on an ownerless client\", scopes, err)"
     }
   ],
   "plugin/oauth-provider/GET / POST /oauth2/end-session": [
@@ -53862,10 +53856,9 @@
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L118": [
     {
-      "label": "Cap access and refresh lifetimes by the resources' lifetimes, restart the refresh window at each rotation, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL",
+      "label": "Cap access and refresh lifetimes by the resources' shorter lifetimes, and keep issued tokens working after the user's consent is deleted, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
-      "marker": "func TestAuthorizationCodeResources(",
-      "complete": true
+      "marker": "func TestAuthorizationCodeResources("
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L25/Access tokens": [
@@ -54997,10 +54990,9 @@
       "marker": "func TestClientDiscoveryLookups("
     },
     {
-      "label": "One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery works as a whole, keeps the issuer's claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL",
+      "label": "One extension with a grant, a client authentication method, discovery fields, access token, ID token and UserInfo claims and a client discovery is accepted; its grant, method, fields and claims work together, the issuer keeps its own claims and fields, and a second extension cannot repeat its grant, method, assertion type or discovery ID, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_extension_grant_test.go",
-      "marker": "func TestProviderExtensionSurface(",
-      "complete": true
+      "marker": "func TestProviderExtensionSurface("
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/extensions": [
@@ -55373,8 +55365,7 @@
     {
       "label": "A refetched document clears fields it no longer states, applies the defaults again, keeps the server's settings and pairwise subject, advances updatedAt, retires a key it no longer names and leaves the row unchanged when refused, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
-      "marker": "t.Fatal(\"a key removed from the document still authenticated\", status, body)",
-      "complete": true
+      "marker": "t.Fatal(\"a key removed from the document still authenticated\", status, body)"
     },
     {
       "label": "A refresh clears document-owned fields, keeps server-owned ones, and a local registration racing a discovered save leaves one row, on SQLite, PostgreSQL and MySQL",
@@ -55425,8 +55416,7 @@
     {
       "label": "Serve a stored client through 500, 502, 503, 504, a reset connection or a timeout without saving it, stop after other answers, redirects, invalid documents or a refusing policy, keep serving after a failed lookup, save once on the next success, and serve exactly up to the bound",
       "test": "plugins/cimd/stale_test.go",
-      "marker": "func TestStaleServingClasses(",
-      "complete": true
+      "marker": "func TestStaleServingClasses("
     },
     {
       "label": "Serve the stored client through a transient failure with a warning, refetch at most once a minute, refuse past the bound, and stop after a terminal failure until a success",

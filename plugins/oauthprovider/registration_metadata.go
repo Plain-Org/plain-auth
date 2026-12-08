@@ -70,8 +70,8 @@ func readRegistrationFields(body map[string]any, document bool) (RegistrationMet
 			case "grant_types":
 				field.list[i] = strings.TrimSpace(item)
 			case "redirect_uris", "post_logout_redirect_uris":
-				// Credentials and fragments are refused on both lists; another
-				// runtime accepts a fragment on a post-logout URI (safety).
+				// Credentials and fragments are refused on both lists, as in
+				// another runtime.
 				if _, err := redirectURL(item); err != nil {
 					return m, err
 				}
