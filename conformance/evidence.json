@@ -19565,6 +19565,11 @@
       "label": "Refuse a pairwise secret shorter than 32 bytes when the plugin is built",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
       "marker": "t.Fatal(\"an unusable provider configuration was accepted\", name)"
+    },
+    {
+      "label": "A pairwise client's ID token sub is the base64 HMAC-SHA256, under the pairwise secret, of its first redirect host and the account ID, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_id_token_test.go",
+      "marker": "the pairwise subject is not the HMAC of the sector and the account:"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/openid-connect.mdx#L181": [

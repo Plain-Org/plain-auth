@@ -3,7 +3,10 @@ package sqlstore
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -208,10 +211,24 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	exchange(customHost, "authorization_code", "claims-code", 400, "invalid_grant")
 	duringClaims = nil
 	first := exchange(customHost, "authorization_code", "claims-code", 200, "")
+	// The pairwise subject is the HMAC of the first redirect host and the
+	// account ID under the pairwise secret.
+	var redirects string
+	must(s.db.QueryRowContext(ctx, s.bind(`SELECT "redirectUris" FROM "oauthClient" WHERE "id"='app'`)).Scan(&redirects))
+	var uris []string
+	must(json.Unmarshal([]byte(redirects), &uris))
+	sector, err := url.Parse(uris[0])
+	must(err)
+	mac := hmac.New(sha256.New, []byte(strings.Repeat("p", 32)))
+	mac.Write([]byte(sector.Host + ".person"))
+	pairwise := base64.StdEncoding.EncodeToString(mac.Sum(nil))
 	inspect := func(tok op.DelegatedToken, tier string, version float64) {
 		t.Helper()
 		claims, err := h.VerifyJWT(ctx, tok.IDToken, auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
 		must(err)
+		if claims["sub"] != pairwise {
+			t.Fatal("the pairwise subject is not the HMAC of the sector and the account:", claims["sub"], pairwise)
+		}
 		if claims["https://app.example/tier"] != tier || claims["app_version"] != version || claims["email"] != "user@example.test" || claims["sub"] == "person" || claims["sub"] == "wrong" || claims["sid"] != "sid" || claims["at_hash"] == "wrong" || claims["amr"] != nil || claims["allowClaims"] != nil {
 			t.Fatal("incorrect custom or protected claim", claims)
 		}
