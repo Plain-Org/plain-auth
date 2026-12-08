@@ -37,7 +37,7 @@ func TestOAuthClientCreation(t *testing.T) {
 			t.Cleanup(func() { s.Close() })
 			optional := false
 			var deny bool
-			p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "extra"}, GrantTypes: []string{"authorization_code", "client_credentials"},
+			p, err := op.New(op.Options{Scopes: []string{"openid", "reports", "extra"}, GrantTypes: []string{"authorization_code", "client_credentials"}, PairwiseSecret: strings.Repeat("p", 32),
 				Registration: op.RegistrationOptions{DefaultScopes: []string{"openid"}, AllowedScopes: []string{"openid"}, RequirePKCE: &optional, DefaultApplicationType: "native",
 					MayCreate: func(context.Context, op.RegistrationAccess) (bool, error) { return !deny, nil }}})
 			must(err)
@@ -119,8 +119,9 @@ func TestOAuthClientCreation(t *testing.T) {
 			}
 			must(json.Unmarshal(w.Body.Bytes(), &dropped))
 			var skip sql.NullBool
-			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "skipConsent" FROM "oauthClient" WHERE "clientId"=?`), dropped.ClientID).Scan(&skip))
-			if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || skip.Bool {
+			var subject sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "skipConsent","subjectType" FROM "oauthClient" WHERE "clientId"=?`), dropped.ClientID).Scan(&skip, &subject))
+			if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || skip.Bool || subject.String == "pairwise" {
 				t.Fatal("owner-only fields were not dropped", w.Code, w.Body.String(), skip)
 			}
 			deny = true

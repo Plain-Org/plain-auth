@@ -19651,6 +19651,37 @@
       "label": "Use the same pairwise subject for ID tokens and UserInfo across code and refresh exchanges, including offline use",
       "test": "conformance/oauth-id-tokens.mjs",
       "marker": "assert.equal(rotated.sub, original.sub);"
+    },
+    {
+      "label": "The pairwise subject is the HMAC-SHA256 of the first redirect URI's host and the user ID, under the pairwise secret",
+      "test": "plugins/oauthprovider/pairwise_subject_test.go",
+      "marker": "func TestPairwiseSubjectSector(t *testing.T) {"
+    },
+    {
+      "label": "A pairwise registration whose redirect URIs name different hosts, or a custom scheme with a host, is refused",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "t.Errorf(\"pairwise %v: %v\", pair.uris, err)"
+    },
+    {
+      "label": "A pairwise secret shorter than 32 characters is refused",
+      "test": "plugins/oauthprovider/openid_metadata_test.go",
+      "marker": "\"short pairwise secret\":                   {PairwiseSecret: strings.Repeat(\"p\", 31)},"
+    },
+    {
+      "label": "Discovery lists public and pairwise subject types when a pairwise secret is set, on both runtimes",
+      "test": "conformance/oauth-id-tokens.mjs",
+      "marker": "assert.deepEqual(metadata.subject_types_supported, [\"public\", \"pairwise\"]);"
+    },
+    {
+      "label": "Server-side client creation ignores subject_type, so the client is not pairwise",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "skip.Bool || subject.String == \"pairwise\" {"
+    },
+    {
+      "label": "A pairwise client's signed access token keeps the account ID as sub while its ID token carries the pairwise subject, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_code_resources_test.go",
+      "marker": "a pairwise client's access token did not keep the account ID:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/resource-server.mdx#L144": [

@@ -310,6 +310,30 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			if status, reply := call(revokeReq); status != 200 || !introspect(body["access_token"].(string)) {
 				t.Fatal("revoking the refresh token deactivated its signed access token", status, reply)
 			}
+			// A pairwise client's signed access token keeps the account ID as
+			// sub, so resource servers can find the user; its ID token
+			// carries the pairwise subject.
+			paired, err := op.New(op.Options{Scopes: []string{"openid", "reports", "billing", "offline_access"}, PairwiseSecret: strings.Repeat("p", 32)})
+			must(err)
+			pairedSigning, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			off := false
+			h, err = auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, Plugins: []auth.Plugin{paired, pairedSigning}, RateLimit: &off})
+			must(err)
+			write(`UPDATE "oauthClient" SET "subjectType"='pairwise',"redirectUris"='["https://sector.example.test/return"]' WHERE "clientId"='app'`)
+			status, body = exchange(code("openid reports", map[string]any{"resource": []string{"urn:reports"}}))
+			if status != 200 {
+				t.Fatal("the pairwise exchange failed", status, body)
+			}
+			if _, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:reports", Subject: "owner"}); err != nil {
+				t.Fatal("a pairwise client's access token did not keep the account ID:", err)
+			}
+			pairedID, err := h.VerifyJWT(ctx, body["id_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
+			must(err)
+			if pairedID["sub"] == "owner" || pairedID["sub"] == "" {
+				t.Fatal("the pairwise ID token carried", pairedID["sub"])
+			}
+			write(`UPDATE "oauthClient" SET "subjectType"=NULL,"redirectUris"='[]' WHERE "clientId"='app'`)
 			h = newHost(true)
 			// A code without resources may name any linked resource, and a
 			// legacy query.resource is read.
