@@ -18158,6 +18158,27 @@
       "label": "Register public and confidential clients and exchange both a shared secret and an ES256 assertion at an independent issuer",
       "test": "conformance/oauth-registration.mjs",
       "marker": "assert.ok(signedToken.access_token);"
+    },
+    {
+      "label": "Refuse a Bearer credential with 401 invalid_token while no initial token callback is set, even with open registration, and treat a bearer session token as that session, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_registration_defaults_test.go",
+      "marker": "func TestRegistrationBearerCredentials(",
+      "complete": true
+    },
+    {
+      "label": "Open registration creates an unowned client and refuses the client credentials grant and owner-only settings at both issuers",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "await problem({ grant_types: [\"client_credentials\"] }, {}, 400, \"invalid_client_metadata\");"
+    },
+    {
+      "label": "Without a session or initial access token, protected registration answers 401 with a Bearer challenge at both issuers",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "await problem(standard, { authorization: \"Basic xyz\" }, 401, undefined, \"Bearer\");"
+    },
+    {
+      "label": "A rejected or malformed initial access token answers invalid_token or invalid_request with a matching challenge at both issuers",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "await problem(standard, { authorization: bearer }, status, code, 'Bearer error=\"' + code + '\"');"
     }
   ],
   "plugin-symbol/oauth-provider/validatePublicClientJwks": [

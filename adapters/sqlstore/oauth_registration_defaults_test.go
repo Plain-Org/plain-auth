@@ -2,8 +2,10 @@ package sqlstore
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,6 +14,7 @@ import (
 
 	auth "github.com/Plain-Org/plain-auth"
 	"github.com/Plain-Org/plain-auth/client"
+	"github.com/Plain-Org/plain-auth/plugins/bearer"
 	op "github.com/Plain-Org/plain-auth/plugins/oauthprovider"
 	"github.com/Plain-Org/plain-auth/schema"
 )
@@ -109,6 +112,87 @@ func TestDefaultOAuthRegistration(t *testing.T) {
 			rotated, err := rotator.RotateOAuthClientSecret(ctx, app.ClientID)
 			if err != nil || rotated.ClientSecret != "rotated-by-generator" {
 				t.Fatal("rotation did not use the configured secret generator", rotated.ClientSecret, err)
+			}
+		})
+	}
+}
+
+// A Bearer credential without ValidateInitialToken is refused with 401
+// invalid_token even when open registration is on, and with the bearer
+// plugin a session token counts as that session, so its user owns the
+// client and the initial token callback is never asked.
+func TestRegistrationBearerCredentials(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			must(err)
+			defer s.Close()
+			const origin = "https://bearer-registration.example.test"
+			off := false
+			host := func(r op.RegistrationOptions, extra ...auth.Plugin) *auth.Auth {
+				p, err := op.New(op.Options{Scopes: []string{"openid", "reports"}, Registration: r})
+				must(err)
+				h, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("k", 40), Store: s, EmailAndPassword: true, Plugins: append([]auth.Plugin{p}, extra...), RateLimit: &off})
+				must(err)
+				return h
+			}
+			register := func(h *auth.Auth, authorization string) *httptest.ResponseRecorder {
+				req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/register", strings.NewReader(`{"redirect_uris":["https://app.example.test/cb"],"token_endpoint_auth_method":"none"}`))
+				req.Header.Set("Content-Type", "application/json")
+				if authorization != "" {
+					req.Header.Set("Authorization", authorization)
+				}
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				return out
+			}
+			count := func() int {
+				var n int
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT COUNT(*) FROM "oauthClient"`)).Scan(&n))
+				return n
+			}
+			open := host(op.RegistrationOptions{Enabled: true, AllowUnauthenticated: true})
+			out := register(open, "Bearer anything")
+			var refusal map[string]string
+			if out.Code != 401 || json.Unmarshal(out.Body.Bytes(), &refusal) != nil || refusal["error"] != "invalid_token" || refusal["error_description"] != "Invalid initial access token" ||
+				out.Header().Get("WWW-Authenticate") != `Bearer error="invalid_token"` || !strings.Contains(out.Header().Get("Access-Control-Expose-Headers"), "WWW-Authenticate") || count() != 0 {
+				t.Fatal("a Bearer token fell through to open registration", out.Code, out.Body.String(), out.Header(), count())
+			}
+			if out := register(open, ""); out.Code != 201 || count() != 1 {
+				t.Fatal("open registration was off", out.Code, out.Body.String())
+			}
+			called := false
+			withBearer := host(op.RegistrationOptions{Enabled: true, ValidateInitialToken: func(context.Context, string, http.Header, op.RegistrationMetadata) (*op.InitialAuthorization, error) {
+				called = true
+				return &op.InitialAuthorization{ReferenceID: "wrong"}, nil
+			}}, bearer.New(bearer.Options{}))
+			c, err := client.New(origin, &http.Client{Transport: guestTransport{withBearer}})
+			must(err)
+			signed, err := c.SignUpEmail(ctx, client.SignUpRequest{Name: "Owner", Email: "owner@bearer-registration.test", Password: "safe local test password"})
+			must(err)
+			out = register(withBearer, "Bearer "+*signed.Token)
+			var app struct {
+				ClientID    string `json:"client_id"`
+				UserID      string `json:"user_id"`
+				ReferenceID string `json:"reference_id"`
+			}
+			must(json.Unmarshal(out.Body.Bytes(), &app))
+			var userID, referenceID sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "userId","referenceId" FROM "oauthClient" WHERE "clientId"=?`), app.ClientID).Scan(&userID, &referenceID))
+			if out.Code != 201 || app.UserID != signed.User.ID || app.ReferenceID != "" || called || userID.String != signed.User.ID || referenceID.Valid {
+				t.Fatal("a bearer session token was not treated as the session", out.Code, out.Body.String(), called, userID, referenceID)
+			}
+			out = register(withBearer, "Bearer not-a-session")
+			must(json.Unmarshal(out.Body.Bytes(), &app))
+			if out.Code != 201 || app.ReferenceID != "wrong" || !called {
+				t.Fatal("an unknown Bearer token did not reach the initial token callback", out.Code, out.Body.String(), called)
 			}
 		})
 	}
