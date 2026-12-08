@@ -48,10 +48,11 @@
       - [x] Sign jwt-strategy session snapshots with the plugin's published key and serve later views from them, including after a rotation within the grace period, on three SQL engines ([test](../../../adapters/sqlstore/jwt_test.go#L609))
       - [x] Refuse the option without the jwt cache strategy, with the session token header on or with a custom signer, and warn when the cache outlives the key grace period ([test](../../../adapters/sqlstore/jwt_test.go#L521))
       - [x] Refuse snapshots minted with the plugin key but without the session-cache type or audience, or naming another user, session or issuer ([test](../../../adapters/sqlstore/jwt_test.go#L676))
-    - [ ] `jwks`
+    - [x] `jwks` ([test](../../../adapters/sqlstore/jwt_test.go#L1006))
       - [x] Generate ES256 keys and validate their signatures with a separate verifier ([test](../../../adapters/sqlstore/jwt_test.go#L207))
       - [x] Mint a new key after the current one expires, and keep the previous public key published during the default grace period ([test](../../../adapters/sqlstore/jwt_test.go#L167))
       - [x] Refuse an invalid key path and a negative grace period ([test](../../../plugins/jwt/jwt_test.go#L40))
+      - [x] With a one-hour grace period, a key expired 30 minutes ago stays published and verifies its tokens, and one expired two hours ago leaves the set and its tokens fail, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1006))
     - [ ] `jwt`
       - [x] Use custom application claims while binding the token subject to the authenticated user ([test](../../../adapters/sqlstore/jwt_test.go#L224))
       - [x] Sign with the configured issuer, audience and lifetime, and fail independent verification against another issuer or audience ([test](../../../adapters/sqlstore/jwt_test.go#L144))

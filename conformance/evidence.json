@@ -3776,6 +3776,12 @@
       "label": "Refuse an invalid key path and a negative grace period",
       "test": "plugins/jwt/jwt_test.go",
       "marker": "New accepted %+v"
+    },
+    {
+      "label": "With a one-hour grace period, a key expired 30 minutes ago stays published and verifies its tokens, and one expired two hours ago leaves the set and its tokens fail, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"a key past the grace period was kept:\", err)",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/JwtOptions/disableSettingJwtHeader": [
