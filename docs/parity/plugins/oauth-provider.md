@@ -1468,7 +1468,8 @@
       - [x] Refuse to revoke a signed access token that still verifies with 400 unsupported_token_type, even when it names a disabled but registered resource, and accept an expired one or one naming an unregistered resource as unknown with 200, in both runtimes ([test](../../../conformance/oauth-revocation.mjs#L118))
   - [x] Without the JWT plugin ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L28))
     - [x] Without the JWT plugin, keep resource access tokens opaque and bound to the resource at introspection, sign ID tokens with the client secret, give a public client no ID token but UserInfo, and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L28))
-  - [ ] Storage
+  - [x] Storage ([test](../../../adapters/sqlstore/oauth_storage_prefix_test.go#L26))
+    - [x] Store access tokens, refresh tokens and client secrets as digests of their unprefixed values with all three prefixes on one provider, rotate a prefixed refresh token, and store secrets encrypted without the jwt plugin, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_storage_prefix_test.go#L26))
     - [x] `storeClientSecret` ([test](../../../plugins/oauthprovider/registration_test.go#L97))
       - [x] Seal client secrets for their client in encrypted mode, authenticate them exactly, refuse a value copied to another client, reseal on rotation and use a host encrypt and decrypt pair, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_storage_test.go#L25))
       - [x] Refuse an unknown storage mode and mismatched custom storage functions ([test](../../../plugins/oauthprovider/registration_test.go#L97))

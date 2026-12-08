@@ -60149,5 +60149,13 @@
       "marker": "return nil, errors.New(\"unexpected provider extension context\")",
       "complete": true
     }
+  ],
+  "docs/content/docs/plugins/oauth-provider/tokens.mdx#L297": [
+    {
+      "label": "Store access tokens, refresh tokens and client secrets as digests of their unprefixed values with all three prefixes on one provider, rotate a prefixed refresh token, and store secrets encrypted without the jwt plugin, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_storage_prefix_test.go",
+      "marker": "func TestStoragePrefixes(",
+      "complete": true
+    }
   ]
 }
