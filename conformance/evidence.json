@@ -47007,6 +47007,12 @@
       "label": "Start an OIDC sign-in by provider ID, organization slug, email or domain on a custom auth mount and return the IdP URL",
       "test": "adapters/sqlstore/sso_browser_test.go",
       "marker": "func TestEnterpriseOIDCBrowser("
+    },
+    {
+      "label": "Without a loginHint the email is sent as login_hint, and an organization slug whose organization has no provider answers 404 \"No provider found for the issuer\"; provider, slug, email and domain selection, the unknown-slug fallback and the remaining parameters are covered by the same case",
+      "test": "adapters/sqlstore/sso_browser_test.go",
+      "marker": "the email was not the login hint:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/index.mdx#L219/`POST /sign-in/sso`": [

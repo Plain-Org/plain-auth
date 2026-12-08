@@ -324,6 +324,22 @@ func TestEnterpriseOIDCBrowser(t *testing.T) {
 			if w := call(one, "POST", "sign-in/sso", "", map[string]any{"organizationSlug": "missing", "callbackURL": "/home"}); w.Code != 400 || !strings.Contains(w.Body.String(), "providerId, orgId or domain is required") {
 				t.Fatal("a sign-in naming only an unknown organization was not refused", w.Code, w.Body.String())
 			}
+			// Without a loginHint the email is the hint, and an organization
+			// with no provider of its own finds none.
+			if w := call(one, "POST", "sign-in/sso", "", map[string]any{"email": "hello@sub.acme.example", "callbackURL": "/home"}); w.Code != 200 {
+				t.Fatal("an email-only sign-in answered", w.Code, w.Body.String())
+			} else {
+				var result struct{ URL string }
+				must(json.Unmarshal(w.Body.Bytes(), &result))
+				u, err := url.Parse(result.URL)
+				if err != nil || u.Query().Get("login_hint") != "hello@sub.acme.example" {
+					t.Fatal("the email was not the login hint:", result.URL)
+				}
+			}
+			exec(`INSERT INTO "organization" ("id","name","slug","createdAt") VALUES ('bare','Bare','bare',?)`, first.date(time.Now()))
+			if w := call(one, "POST", "sign-in/sso", "", map[string]any{"organizationSlug": "bare", "callbackURL": "/home"}); w.Code != 404 || !strings.Contains(w.Body.String(), "No provider found for the issuer") {
+				t.Fatal("an organization without a provider answered", w.Code, w.Body.String())
+			}
 			// Without SAML a found provider names the protocol it lacks, an
 			// unknown one is not found and an unknown type fails validation.
 			for _, c := range []struct {
