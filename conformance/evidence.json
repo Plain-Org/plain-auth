@@ -41995,6 +41995,12 @@
       "label": "Install admin.New with custom roles, a configured administrator ID, ban and impersonation options, and drive all fifteen administrative routes over HTTP on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/admin_test.go",
       "marker": "func TestAdminLifecycleAcrossEngines("
+    },
+    {
+      "label": "While an administrator impersonates the target, the target's own GET /list-sessions shows only its direct session and no impersonation; the routes, the default role, the ban checks and expired-ban cleanup are covered by the same lifecycle case",
+      "test": "adapters/sqlstore/admin_test.go",
+      "marker": "the target's session list showed an impersonation:",
+      "complete": true
     }
   ],
   "plugin-symbol/admin/ADMIN_ERROR_CODES": [

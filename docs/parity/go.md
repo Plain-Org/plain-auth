@@ -54,7 +54,7 @@ These checks exercise the Go HTTP client, router mounts and SQL drivers.
   - [x] Preserve a populated PostgreSQL or MySQL account and match fresh plugin tables, indexes and foreign keys after repeat migrations ([test](../../adapters/sqlstore/profiles_test.go#L14))
   - [x] Use exact case-sensitive session tokens and atomic revocation on all three SQL engines ([test](../../adapters/sqlstore/multisession_test.go#L15))
   - [x] Serialize organization-team additions, preserve seat limits and roll back failed invitations on all three SQL engines ([test](../../adapters/sqlstore/organization_teams_test.go#L21))
-  - [x] Serialize first-administrator provisioning across independent connections on all three SQL engines ([test](../../adapters/sqlstore/admin_test.go#L314))
+  - [x] Serialize first-administrator provisioning across independent connections on all three SQL engines ([test](../../adapters/sqlstore/admin_test.go#L322))
   - [x] Require database-enforced unique usernames and reject a partial unique index ([test](../../adapters/sqlstore/username_test.go#L565))
   - [x] Backfill populated date columns with the correct UTC instant and check existing timestamp precision ([test](../../adapters/sqlstore/date_fields_test.go#L102))
   - [x] Keep computed defaults out of schema migrations and preserve existing nullable values across three SQL engines ([test](../../adapters/sqlstore/computed_fields_test.go#L120))

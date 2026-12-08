@@ -209,10 +209,18 @@ func TestAdminLifecycleAcrossEngines(t *testing.T) {
 			}
 			_, err = adminBrowser.AdminImpersonate(ctx, u.ID)
 			expect(err, "YOU_CANNOT_IMPERSONATE_ADMINS")
+			direct, err := userBrowser.SignInEmail(ctx, client.SignInRequest{Email: profile.Email, Password: "replacement-password"})
+			must(err)
 			mask, err := adminBrowser.AdminImpersonate(ctx, target)
 			must(err)
 			if mask.Session.ImpersonatedBy == nil || *mask.Session.ImpersonatedBy != officer.ID {
 				t.Fatal("delegated session has no owner")
+			}
+			// The target's own session list leaves the impersonation out.
+			own, err := userBrowser.ListSessions(ctx)
+			must(err)
+			if len(own) != 1 || own[0].Token != *direct.Token || own[0].ImpersonatedBy != nil {
+				t.Fatal("the target's session list showed an impersonation:", own)
 			}
 			if delta := mask.Session.ExpiresAt.Sub(mask.Session.CreatedAt); delta < 5*time.Minute-time.Second || delta > 5*time.Minute+time.Second {
 				t.Fatal("delegated session duration differs from policy", delta)
