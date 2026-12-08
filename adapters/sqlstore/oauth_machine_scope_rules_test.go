@@ -22,12 +22,13 @@ import (
 )
 
 // A client cannot use the client_credentials grant until server code
-// allows it scopes under the configure-client-credentials-scopes
-// privilege. The client must be confidential with the grant, and each
-// scope must be configured and not openid, profile, email or
-// offline_access. A token request may ask for any allowed scope and gets
-// all of them without one. Dynamic registration, create-client and a
-// client metadata document declare the grant but never set the list.
+// allows it scopes, at creation or by an update, under the
+// configure-client-credentials-scopes privilege. The client must be
+// confidential with the grant, and each scope must be configured and not
+// openid, profile, email or offline_access. A token request may ask for any
+// allowed scope and gets all of them without one. Dynamic registration,
+// create-client, the owner's update-client and a client metadata document
+// declare the grant but never set the list.
 func TestClientCredentialsScopeRules(t *testing.T) {
 	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
 		t.Run(dialect, func(t *testing.T) {
@@ -149,8 +150,30 @@ func TestClientCredentialsScopeRules(t *testing.T) {
 				refusal(op.ClientCreation{RegistrationMetadata: grant, ClientCredentialsScopes: []string{reserved}}, reserved)
 			}
 			refusal(op.ClientCreation{RegistrationMetadata: grant, ClientCredentialsScopes: []string{"unknown"}}, "unknown")
-			if allowed, err := manager.SetClientCredentialsScopes(ctx, headers, machine.ClientID, []string{"reports", "extra"}); err != nil || len(allowed) != 2 {
+			created, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: grant, ClientCredentialsScopes: []string{"reports"}})
+			must(err)
+			if status, body := token(url.Values{"grant_type": {"client_credentials"}, "client_id": {created.ClientID}, "client_secret": {created.ClientSecret}}); status != 200 || body["scope"] != "reports" {
+				t.Fatal("a client created with machine scopes did not get them", status, body)
+			}
+			if allowed, err := manager.SetClientCredentialsScopes(ctx, headers, machine.ClientID, []string{"reports"}); err != nil || len(allowed) != 1 {
 				t.Fatal("allowed machine scopes were not set", allowed, err)
+			}
+			// An administrator's update sets the list under the same privilege.
+			deny = true
+			if _, err := manager.UpdateClient(ctx, headers, machine.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports", "extra"}}); err == nil || !sameJSON(stored(machine.ClientID), `["reports"]`) {
+				t.Fatal("an update set machine scopes without the privilege", err, stored(machine.ClientID))
+			}
+			deny = false
+			if _, err := manager.UpdateClient(ctx, headers, machine.ClientID, op.ClientAdminUpdate{Fields: map[string]any{"client_name": "Machine"}, ClientCredentialsScopes: []string{"extra"}}); err != nil || !sameJSON(stored(machine.ClientID), `["extra"]`) {
+				t.Fatal("an administrator's update with fields did not set machine scopes", err, stored(machine.ClientID))
+			}
+			if _, err := manager.UpdateClient(ctx, headers, machine.ClientID, op.ClientAdminUpdate{ClientCredentialsScopes: []string{"reports", "extra"}}); err != nil || !sameJSON(stored(machine.ClientID), `["reports","extra"]`) {
+				t.Fatal("an administrator's update did not set machine scopes", err, stored(machine.ClientID))
+			}
+			// The owner's update ignores a requested list.
+			if status, reply := post("/oauth2/update-client", map[string]any{"client_id": machine.ClientID, "update": map[string]any{"client_credentials_scopes": []string{"extra"}}}); status != 200 ||
+				!sameJSON(stored(machine.ClientID), `["reports","extra"]`) {
+				t.Fatal("the owner's update changed machine scopes", status, reply, stored(machine.ClientID))
 			}
 			// A request may ask for any allowed scope and gets all without one.
 			form := func(scope string) url.Values {

@@ -19041,6 +19041,12 @@
       "label": "Assign machine scopes at server-side creation only with the configure privilege, issue a token for them, and refuse them for a public client, a client without the grant or an identity scope, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_admin_test.go",
       "marker": "t.Fatal(\"machine scopes were not checked\", tc.want, err)"
+    },
+    {
+      "label": "Set a client's machine scopes only from server code: at creation, by an administrator's update with or without other fields, or by setting them directly, each under the configure privilege, and issue tokens for them; dynamic registration, create-client, the owner's update-client and a client metadata document never set them, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_machine_scope_rules_test.go",
+      "marker": "t.Fatal(\"the owner's update changed machine scopes\", status, reply, stored(machine.ClientID))",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/clients.mdx#L110": [
