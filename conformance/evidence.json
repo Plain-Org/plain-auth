@@ -5308,6 +5308,11 @@
       "label": "Sign with caller-chosen audiences, issue, expiry and not-before times, and verify a multi-audience token",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "multi-audience assertion rejected"
+    },
+    {
+      "label": "SignJWT with another issuer and a jti signs them into the token, VerifyJWT accepts it with that issuer and refuses it under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTSignTimesAndGracePeriod(t *testing.T) {"
     }
   ],
   "plugin/jwt/ verifyJWT (server API only)": [
@@ -42758,6 +42763,11 @@
       "label": "Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "opts := auth.JWTSignOptions{Algorithm: algorithm, Type: \"events+jwt\", ContentType: \"application/json\""
+    },
+    {
+      "label": "A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTSignTimesAndGracePeriod(t *testing.T) {"
     }
   ],
   "plugin-symbol/jwt/getJwtToken": [
@@ -42840,6 +42850,12 @@
       "label": "Set the expiry from the configured relative lifetime",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "incorrect default profile or configured lifetime"
+    },
+    {
+      "label": "A given iat and exp are signed as they are, and a token with only iat expires the configured lifetime later; Go's time.Time and time.Duration take the place of the other runtime's number, Date and time-span forms",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "exp is not iat plus the configured lifetime:",
+      "complete": true
     }
   ],
   "plugin-symbol/jwt/verifyJWT": [
@@ -43086,6 +43102,12 @@
       "label": "Keep an expired key published within the default 30-day grace period, and drop it once that period has passed",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "expired key remained published"
+    },
+    {
+      "label": "With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail; the default thirty days is covered by its own case",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "a key past the grace period was kept:",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/jwt.mdx#L538": [

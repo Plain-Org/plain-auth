@@ -897,3 +897,109 @@ func mustHeader(t *testing.T, token string) []byte {
 	}
 	return header
 }
+
+// SignJWT may name another issuer and extra claims, which VerifyJWT then
+// requires; iat and exp follow the given times, and exp defaults to iat
+// plus the configured lifetime. With a one-hour grace period, a key that
+// expired half an hour ago is still published and verifies, and one that
+// expired two hours ago is neither.
+func TestJWTSignTimesAndGracePeriod(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			ddl, err := schema.Generate(dialect, []string{"jwt"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			store, err := OpenWithSchema(ctx, dialect, organizationTestDSN(t, dialect), ddl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer store.Close()
+			grace := time.Hour
+			plugin, err := jwtplugin.New(jwtplugin.Options{Issuer: "https://times.test", Audience: "times", Expiration: 20 * time.Minute, RotationInterval: 24 * time.Hour, GracePeriod: &grace})
+			if err != nil {
+				t.Fatal(err)
+			}
+			a, err := auth.New(auth.Options{BaseURL: "https://times.test", Secret: strings.Repeat("t", 32), Store: store, Plugins: []auth.Plugin{plugin}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			claimsOf := func(raw string) libjwt.MapClaims {
+				t.Helper()
+				claims := libjwt.MapClaims{}
+				if _, _, err := libjwt.NewParser().ParseUnverified(raw, claims); err != nil {
+					t.Fatal(err)
+				}
+				return claims
+			}
+			// Another issuer and a jti.
+			other, err := a.SignJWT(ctx, "job-runner", auth.JWTSignOptions{Issuer: "https://other-issuer.test", Claims: map[string]any{"jti": "job-1"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c := claimsOf(other); c["iss"] != "https://other-issuer.test" || c["jti"] != "job-1" {
+				t.Fatal("the token does not carry the given issuer and jti:", c)
+			}
+			if c, err := a.VerifyJWT(ctx, other, auth.JWTVerifyOptions{Issuer: "https://other-issuer.test"}); err != nil || c["jti"] != "job-1" {
+				t.Fatal("the other issuer's token did not verify with its issuer:", err)
+			}
+			if _, err := a.VerifyJWT(ctx, other, auth.JWTVerifyOptions{}); !errors.Is(err, auth.ErrInvalidJWT) {
+				t.Fatal("the other issuer's token verified under the default issuer:", err)
+			}
+			// Given and default times.
+			t0 := time.Now().Add(-time.Minute).Truncate(time.Second)
+			both, err := a.SignJWT(ctx, "job-runner", auth.JWTSignOptions{IssuedAt: t0, ExpiresAt: t0.Add(90 * time.Second)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c := claimsOf(both); c["iat"] != float64(t0.Unix()) || c["exp"] != float64(t0.Add(90*time.Second).Unix()) {
+				t.Fatal("the given iat and exp were not kept:", c)
+			}
+			issued, err := a.SignJWT(ctx, "job-runner", auth.JWTSignOptions{IssuedAt: t0})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c := claimsOf(issued); c["iat"] != float64(t0.Unix()) || c["exp"] != float64(t0.Add(20*time.Minute).Unix()) {
+				t.Fatal("exp is not iat plus the configured lifetime:", c)
+			}
+			// The grace period keeps an expired key published for an hour.
+			parsed, _, err := libjwt.NewParser().ParseUnverified(issued, libjwt.MapClaims{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := parsed.Header["kid"].(string)
+			expire := func(ago time.Duration) {
+				t.Helper()
+				if _, err := store.db.ExecContext(ctx, store.bind(`UPDATE "jwks" SET "expiresAt"=? WHERE "id"=?`), store.date(time.Now().Add(-ago)), id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			published := func() bool {
+				t.Helper()
+				set, err := a.PublicJWKS(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, k := range set.Keys {
+					if k.KeyID == id {
+						return true
+					}
+				}
+				return false
+			}
+			fresh, err := a.SignJWT(ctx, "job-runner", auth.JWTSignOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			expire(30 * time.Minute)
+			if _, err := a.VerifyJWT(ctx, fresh, auth.JWTVerifyOptions{}); !published() || err != nil {
+				t.Fatal("a key within the grace period was dropped:", err)
+			}
+			expire(2 * time.Hour)
+			if _, err := a.VerifyJWT(ctx, fresh, auth.JWTVerifyOptions{}); published() || !errors.Is(err, auth.ErrInvalidJWT) {
+				t.Fatal("a key past the grace period was kept:", err)
+			}
+		})
+	}
+}

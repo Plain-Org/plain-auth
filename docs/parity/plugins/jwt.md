@@ -13,6 +13,7 @@
   - [ ] `signJWT (server API only)`
     - [x] Sign trusted claims with a configured algorithm or a pinned key and keep the operation server-only ([test](../../../adapters/sqlstore/jwt_test.go#L347))
     - [x] Sign with caller-chosen audiences, issue, expiry and not-before times, and verify a multi-audience token ([test](../../../adapters/sqlstore/jwt_test.go#L336))
+    - [x] SignJWT with another issuer and a jti signs them into the token, VerifyJWT accepts it with that issuer and refuses it under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L906))
   - [x] `verifyJWT (server API only)` ([test](../../../adapters/sqlstore/jwt_test.go#L877))
     - [x] Reject untrusted signatures, wrong identities and expired or inactive tokens ([test](../../../adapters/sqlstore/jwt_test.go#L328))
     - [x] Return verified claims and refuse tokens checked against another issuer, audience or subject, or with an altered payload ([test](../../../adapters/sqlstore/jwt_test.go#L311))
@@ -36,6 +37,7 @@
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L316))
   - [ ] `signJWT`
     - [x] Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject ([test](../../../adapters/sqlstore/jwt_test.go#L255))
+    - [x] A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L906))
   - [x] `getJwtToken` ([test](../../../adapters/sqlstore/jwt_test.go#L794))
     - [x] Build the token from a host payload function while keeping the authenticated user as subject ([test](../../../adapters/sqlstore/jwt_test.go#L219))
     - [x] Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header ([test](../../../adapters/sqlstore/jwt_test.go#L794))
@@ -82,8 +84,9 @@
     - [x] Create the first signing key on demand and store its private half encrypted ([test](../../../adapters/sqlstore/jwt_test.go#L108))
   - [ ] `generateExportedKeyPair`
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L273))
-  - [ ] `toExpJWT`
+  - [x] `toExpJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L964))
     - [x] Set the expiry from the configured relative lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L136))
+    - [x] A given iat and exp are signed as they are, and a token with only iat expires the configured lifetime later; Go's time.Time and time.Duration take the place of the other runtime's number, Date and time-span forms ([test](../../../adapters/sqlstore/jwt_test.go#L964))
   - [x] `verifyJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L868))
     - [x] Return the verified claims of a token signed with a published key ([test](../../../adapters/sqlstore/jwt_test.go#L296))
     - [x] Verify a token from a stored key without an algorithm and refuse one with an unknown key ID, no key ID or no subject ([test](../../../adapters/sqlstore/jwt_test.go#L868))
@@ -190,8 +193,9 @@
       - [x] `rotationInterval` ([test](../../../adapters/sqlstore/jwt_test.go#L170))
         - [x] Give the first key and its replacement an expiry one rotation interval after creation ([test](../../../adapters/sqlstore/jwt_test.go#L170))
         - [x] Leave keys without an expiry when no rotation interval is set ([test](../../../adapters/sqlstore/jwt_test.go#L210))
-      - [ ] `gracePeriod`
+      - [x] `gracePeriod` ([test](../../../adapters/sqlstore/jwt_test.go#L1001))
         - [x] Keep an expired key published within the default 30-day grace period, and drop it once that period has passed ([test](../../../adapters/sqlstore/jwt_test.go#L178))
+        - [x] With a one-hour grace period, a key that expired half an hour ago stays in the key set and its tokens verify, and one that expired two hours ago leaves the set and its tokens fail; the default thirty days is covered by its own case ([test](../../../adapters/sqlstore/jwt_test.go#L1001))
     - [ ] Modify JWT payload
       - [x] Put the user's email in the default payload, and use only a host payload function's claims when one is configured ([test](../../../adapters/sqlstore/jwt_test.go#L219))
     - [x] Modify Issuer, Audience, Subject or Expiration time ([test](../../../adapters/sqlstore/jwt_test.go#L791))
