@@ -49,9 +49,10 @@ type TokenRequest struct {
 type ClientAssertionFunc func(context.Context, TokenRequest) (string, error)
 
 // TokenEndpointAuth authenticates a social provider's code exchange and
-// refresh. The zero value keeps Config.Endpoint.AuthStyle; a Method replaces
-// it. New refuses a Method that does not fit the configuration, such as a
-// secret method without a secret.
+// refresh. The zero value keeps Config.Endpoint.AuthStyle, whose zero value
+// tries HTTP Basic first and then the form, where another runtime sends the
+// form; a Method replaces it. New refuses a Method that does not fit the
+// configuration, such as a secret method without a secret.
 type TokenEndpointAuth struct {
 	Method TokenAuthMethod
 	// ClientAssertion is required with TokenAuthPrivateKeyJWT and refused
