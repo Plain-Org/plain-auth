@@ -274,8 +274,10 @@ func (a *Auth) prepareEmailOTP(ctx context.Context, email string, purpose EmailO
 	if err != nil {
 		return nil, err
 	}
+	// A change-email code comes only from the email change request, and
+	// another runtime refuses the type here with this message and no code.
 	if purpose == OTPChangeEmail {
-		return nil, validationError("Use the email change request endpoint")
+		return nil, &APIError{Status: 400, Message: "Invalid OTP type"}
 	}
 	raw, _, err := a.saveEmailOTP(ctx, req, purpose == OTPSignIn && !a.emailOTP.DisableSignUp, true, nil)
 	if err != nil || raw == "" {
@@ -459,6 +461,13 @@ func (a *Auth) serveEmailOTP(c EndpointContext, path string) (any, error) {
 		purpose, err := requiredString(c.Body, "type")
 		if err != nil {
 			return nil, err
+		}
+		// The type is refused before the address is checked, as another
+		// runtime's body schema does.
+		switch EmailOTPPurpose(purpose) {
+		case OTPVerifyEmail, OTPSignIn, OTPResetPassword, OTPChangeEmail:
+		default:
+			return nil, validationError(`[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`)
 		}
 		if path == "/email-otp/send-verification-otp" {
 			return success, a.SendEmailOTP(ctx, email, EmailOTPPurpose(purpose))

@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"strings"
@@ -154,8 +155,9 @@ func TestOrganizationAdditionalFields(t *testing.T) {
 
 			invitation := call("POST", "/organization/invite-member", map[string]any{"organizationId": id, "email": "grace@example.test", "role": "member", "note": "welcome", "labels": []string{"a", "b"}})
 			has(invitation, map[string]any{"note": "welcome", "labels": []any{"a", "b"}})
-			if drafted["note"] != "welcome" {
-				t.Fatal("the invitation hook did not see its fields", drafted)
+			// The draft's values keep their parsed types, as other hooks get them.
+			if labels, typed := drafted["labels"].(json.RawMessage); drafted["note"] != "welcome" || !typed || string(labels) != `["a","b"]` {
+				t.Fatalf("the invitation hook did not see its typed fields: %#v", drafted)
 			}
 			refused("/organization/invite-member", map[string]any{"organizationId": id, "email": "carol@example.test", "role": "member", "labels": "a"}, "[body.labels]")
 			var issued []map[string]any
@@ -279,7 +281,12 @@ func TestOrganizationHiddenOnlyFields(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Millisecond)
 			session := auth.StoredSession{Session: auth.Session{ID: "Ada-s", Token: "Ada-t", UserID: "Ada", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
 			must(store.CreateUser(ctx, auth.User{ID: "Ada", Name: "Ada", Email: "ada@example.test", EmailVerified: true, CreatedAt: now, UpdatedAt: now}, "", &session))
-			service, err := org.NewService(org.Options{Store: store, AdditionalFields: fields})
+			var committed, added map[string]any
+			service, err := org.NewService(org.Options{Store: store, AdditionalFields: fields,
+				AfterCreateOrganization: func(_ context.Context, in org.AfterOrganizationCreation) error {
+					committed, added = in.Organization.AdditionalFields, in.Member.AdditionalFields
+					return nil
+				}})
 			must(err)
 			var created map[string]any
 			must(organizationRoleClient(t, store, service, session.Session).Do(ctx, "POST", "/organization/create", map[string]any{"name": "Acme", "slug": "acme", "billingRef": "client"}, &created))
@@ -295,6 +302,10 @@ func TestOrganizationHiddenOnlyFields(t *testing.T) {
 			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "note" FROM "member" WHERE "organizationId"=?`), created["id"]).Scan(&note))
 			if ref != "generated" || note != "private" {
 				t.Fatal("hidden values were not written", ref, note)
+			}
+			// A saved record reaches a hook without its Hidden values.
+			if len(committed) != 0 || len(added) != 0 {
+				t.Fatal("an after hook received hidden values", committed, added)
 			}
 			trusted, err := service.CreateOrganization(ctx, org.CreateOrganizationRequest{UserID: "Ada", Name: "Side", Slug: "side"})
 			must(err)

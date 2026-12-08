@@ -227,8 +227,8 @@
     - [x] Read a number[] organization role field back with its decimal, negative and zero elements, and an empty string[] field as an empty array, from SQLite text, PostgreSQL jsonb and MySQL json columns, and reject mistyped elements ([test](../../adapters/sqlstore/organization_role_fields_test.go#L191))
   - [ ] `transaction`
     - [x] Roll back a registration whose initial session insert fails, leaving no user, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/engines_test.go#L77))
-    - [x] Roll back an email-code sign-up whose required session field is missing, then succeed on retry, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L191))
-    - [x] Roll back an email-code sign-up whose required session field is missing, leaving no user, then sign up with the same code once the field has a default, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L223))
+    - [x] Roll back an email-code sign-up whose required session field is missing, then succeed on retry, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L205))
+    - [x] Roll back an email-code sign-up whose required session field is missing, leaving no user, then sign up with the same code once the field has a default, on memory, SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/emailotp_user_fields_test.go#L237))
   - [ ] `disableIdGeneration`
   - `mapKeysTransformInput` — *not applicable: JavaScript database adapter option; Go stores write each field to its own column or document key in typed code*
   - `mapKeysTransformOutput` — *not applicable: JavaScript database adapter option; Go stores scan rows straight into typed values*

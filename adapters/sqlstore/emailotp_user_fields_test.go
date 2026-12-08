@@ -99,8 +99,11 @@ func TestEmailOTPRegistrationUserFields(t *testing.T) {
 			_, err = signin(wrong, map[string]any{"locale": "en"})
 			checkUserFieldError(t, err, "INVALID_OTP")
 			issued := code(email)
-			result, err := signin(issued, map[string]any{"locale": "fr", "score": 0, "activeFlag": false, "accountClass": "supplied", "secretNote": "mailbox-private"})
-			if err != nil || result.Token == "" || !result.User.EmailVerified {
+			// The image is stored only for a new account.
+			image := "https://images.example.test/registration.png"
+			result, err := c.SignInEmailOTP(ctx, auth.EmailOTPSignInInput{Email: email, OTP: issued, Name: "Registration", Image: &image,
+				AdditionalFields: map[string]any{"locale": "fr", "score": 0, "activeFlag": false, "accountClass": "supplied", "secretNote": "mailbox-private"}})
+			if err != nil || result.Token == "" || !result.User.EmailVerified || result.User.Image == nil || *result.User.Image != image {
 				t.Fatal(result, err)
 			}
 			checkUserField(t, result.User, "locale", "fr")
@@ -132,6 +135,17 @@ func TestEmailOTPRegistrationUserFields(t *testing.T) {
 				}
 				checkUserField(t, login.User, "locale", "fr")
 				checkUserField(t, login.User, "accountClass", "owner-class")
+			}
+			replacement := "https://images.example.test/other.png"
+			returning, err := c.SignInEmailOTP(ctx, auth.EmailOTPSignInInput{Email: email, OTP: code(email), Image: &replacement})
+			if err != nil || returning.User.Image == nil || *returning.User.Image != image {
+				t.Fatal("a returning sign-in replaced the stored image", returning, err)
+			}
+			if s, ok := store.(*Store); ok {
+				var stored string
+				if err := s.db.QueryRowContext(ctx, s.bind(`SELECT "image" FROM "user" WHERE "id"=?`), result.User.ID).Scan(&stored); err != nil || stored != image {
+					t.Fatal("the stored image changed", stored, err)
+				}
 			}
 			session, err := c.GetSession(ctx)
 			if err != nil || session == nil {

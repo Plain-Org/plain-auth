@@ -44,6 +44,9 @@ func (f *fieldFiller) fillFor(ctx context.Context, v any, hook bool) (any, error
 	walk := modelWalk{found: make(map[string][]reflect.Value)}
 	value, replaced := walk.visit(reflect.ValueOf(v), 0)
 	for model, rows := range walk.found {
+		if len(Options{AdditionalFields: f.fields}.modelDefs(model)) == 0 {
+			continue
+		}
 		var ids []string
 		for _, row := range rows {
 			if id := row.FieldByName("ID").String(); id != "" && !slices.Contains(ids, id) {

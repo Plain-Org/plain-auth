@@ -4975,6 +4975,11 @@
       "label": "Answer success without mailing when an unknown address asks for an email-verification code",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "private unknown mailbox request"
+    },
+    {
+      "label": "The send route refuses the change-email type with Invalid OTP type and no code, an unknown type before the address, and a malformed address; it mails verification and reset codes only to a registered address, normalized, and a sign-in code to a new address, storing nothing for an unknown one, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPSendRoute("
     }
   ],
   "plugin/email-otp/POST /email-otp/check-verification-otp": [
@@ -5116,6 +5121,11 @@
       "label": "With AllowedAttempts 5, five wrong codes answer INVALID_OTP, then the right code answers 403 TOO_MANY_ATTEMPTS, and an expired code answers 400 OTP_EXPIRED",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPAllowedAttempts(t *testing.T) {"
+    },
+    {
+      "label": "The reset route refuses a malformed address, a short, long or declined password and a wrong code without spending the code, then replaces the credential, verifies the address, ends the account's sessions and calls OnPasswordReset once, after which the code is refused, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPResetPasswordRoute("
     }
   ],
   "plugin/email-otp/POST /email-otp/request-email-change": [
@@ -5128,6 +5138,12 @@
       "label": "Refuse an address change without a session, without the required current-address code, or to the same address",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "missing current email proof succeeded"
+    },
+    {
+      "label": "Requesting a change needs a session, refuses a malformed or unchanged address, a missing current-address code (without a code, as in another runtime) and a wrong one, spends the proof without mailing for a held destination, mails the change code to a free one only, and mails it without a proof when that is not required, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPEmailChangeRoutes(",
+      "complete": true
     }
   ],
   "plugin/email-otp/POST /email-otp/change-email": [
@@ -5140,6 +5156,12 @@
       "label": "Refuse a change to an address registered after the code was sent with Email already in use and spend the code",
       "test": "conformance/goapi/database_verification_code_hooks_test.go",
       "marker": "\"Email already in use\")"
+    },
+    {
+      "label": "Changing the address needs a session, refuses a malformed or unchanged address, a wrong code, another account's code and a destination registered after its code was mailed (Email already in use, without a code), then sets the verified address, reissues the same session's cookie and refuses the code again, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "t.Fatal(\"the change did not reissue the same session's cookie\", mover, moved.Cookie)",
+      "complete": true
     }
   ],
   "plugin/email-otp/ createVerificationOTP (server API only)": [
@@ -40264,6 +40286,12 @@
       "label": "Create a verified user with the sent name and image and one session when eight sign-ins race with one code",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "competing proofs produced"
+    },
+    {
+      "label": "An image sent over HTTP is stored for a new account, and a returning sign-in keeps the stored image, on memory, SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_user_fields_test.go",
+      "marker": "t.Fatal(\"a returning sign-in replaced the stored image\", returning, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L152": [
@@ -40709,7 +40737,7 @@
       "marker": "func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {"
     },
     {
-      "label": "Without current-address proof a change request mails one change code, to the new address only, and the account keeps its address until the code is used",
+      "label": "Email change is off unless enabled, then mails the code only to the new address, and the account keeps its address until that code is used, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "a requested change moved the account before its code",
       "complete": true
@@ -40797,6 +40825,12 @@
       "label": "Accept a code sent with type email-verification to the current address as the proof for a change request",
       "test": "client/emailotp_test.go",
       "marker": "if err = c.RequestEmailChangeOTP(ctx, updated, delivery.OTP); err != nil {"
+    },
+    {
+      "label": "Only an email-verification code proves the current address: sign-in and reset codes are refused as INVALID_OTP and no change code is mailed, while an email-verification code is accepted",
+      "test": "client/emailotp_test.go",
+      "marker": "t.Fatal(\"a code of another type was accepted as the current-address proof\", purpose, err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L347": [
@@ -41004,6 +41038,12 @@
       "label": "Read back and resend the same code while application encrypt and decrypt functions are configured",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "*read != firstCode || sent[len(sent)-1].OTP != firstCode"
+    },
+    {
+      "label": "Encrypt makes the stored form, a wrong guess is counted against it, and Decrypt reads it to verify the code and to resend it, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_management_test.go",
+      "marker": "t.Fatal(\"the stored code is not the custom cipher's\", got)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L464/Custom hasher": [
@@ -41011,6 +41051,12 @@
       "label": "Refuse to read back a code while an application hash function is configured, and accept the code for verification",
       "test": "adapters/sqlstore/emailotp_management_test.go",
       "marker": "t.Fatal(\"server recovered a custom-hashed code\")"
+    },
+    {
+      "label": "The custom hash makes the stored form, judges a wrong guess, keeps the code unreadable and verifies the right one, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/emailotp_management_test.go",
+      "marker": "t.Fatal(\"the stored code is not the custom hash\", got)",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/PHONE_NUMBER_ERROR_CODES": [
@@ -55495,7 +55541,7 @@
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
     },
     {
-      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, never about a key set on a trusted origin or the document's own origin, and never about one the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget, on SQLite, PostgreSQL and MySQL",
+      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, never about a key set on a trusted origin or the document's own origin at any of them, and never about one the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget; only an exact trusted origin counts, where another runtime also honours a wildcard entry (documented difference), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
       "complete": true

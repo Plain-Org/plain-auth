@@ -101,9 +101,15 @@ func (o Options) creationHook(user auth.User) InvitationCreationHook {
 			return nil, err
 		}
 		event.Inviter = actor
+		fields := event.Invitation.AdditionalFields
 		event, err = detachedInvitationEvent(event)
 		if err != nil {
 			return nil, err
+		}
+		// The draft's fields keep their parsed types, as other hooks receive
+		// them, rather than the JSON-decoded copy.
+		if fields != nil {
+			event.Invitation.AdditionalFields = cloneFieldValues(fields)
 		}
 		return o.BeforeCreateInvitation(ctx, event)
 	}

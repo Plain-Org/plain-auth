@@ -167,7 +167,17 @@ func TestEmailOTPAddressChangeAndTrustedOperations(t *testing.T) {
 			plain := cfg
 			plain.ChangeEmail.VerifyCurrentEmail = false
 			simple := makeAuth(s, plain)
+			// Email change is off unless it is enabled.
+			off := cfg
+			off.ChangeEmail = emailotp.ChangeOptions{}
+			disabled := makeAuth(s, off)
 			before := len(sent)
+			for _, err := range []error{disabled.RequestEmailChangeOTP(ctx, h, "off-"+email, ""), disabled.ChangeEmailOTP(ctx, h, "off-"+email, "123456")} {
+				var refusal *auth.APIError
+				if !errors.As(err, &refusal) || refusal.Status != 400 || refusal.Code != "" || refusal.Message != "Change email with OTP is disabled" || len(sent) != before {
+					t.Fatal("a disabled email change was not refused", err)
+				}
+			}
 			if err = simple.RequestEmailChangeOTP(ctx, h, "stale-"+email, ""); err != nil {
 				t.Fatal(err)
 			}
@@ -211,6 +221,23 @@ func TestEmailOTPAddressChangeAndTrustedOperations(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			stored := func() string {
+				t.Helper()
+				var value string
+				if err := s.db.QueryRowContext(ctx, s.bind(`SELECT "value" FROM "verification" WHERE "identifier"=?`), "email-verification-otp-"+otherEmail).Scan(&value); err != nil {
+					t.Fatal(err)
+				}
+				return value
+			}
+			// The custom hash makes the stored form and judges each guess.
+			sum := sha256.Sum256([]byte("test-only:" + code))
+			if got := stored(); got != hex.EncodeToString(sum[:])+":0" {
+				t.Fatal("the stored code is not the custom hash", got)
+			}
+			var wrongGuess *auth.APIError
+			if err := hasher.CheckEmailOTP(ctx, otherEmail, "wrong", emailotp.VerifyEmail); !errors.As(err, &wrongGuess) || wrongGuess.Code != "INVALID_OTP" {
+				t.Fatal("a wrong guess was not refused through the custom hash", err)
+			}
 			if _, err = hasher.ReadEmailOTP(ctx, otherEmail, emailotp.VerifyEmail); err == nil {
 				t.Fatal("server recovered a custom-hashed code")
 			}
@@ -238,6 +265,16 @@ func TestEmailOTPAddressChangeAndTrustedOperations(t *testing.T) {
 			firstCode := sent[len(sent)-1].OTP
 			if err = codec.SendEmailOTP(ctx, otherEmail, emailotp.VerifyEmail); err != nil {
 				t.Fatal(err)
+			}
+			// Encrypt makes the stored form, and Decrypt reads it to judge a guess.
+			if got := stored(); got != base64.StdEncoding.EncodeToString([]byte(firstCode))+":0" {
+				t.Fatal("the stored code is not the custom cipher's", got)
+			}
+			if err := codec.CheckEmailOTP(ctx, otherEmail, "wrong", emailotp.VerifyEmail); !errors.As(err, &wrongGuess) || wrongGuess.Code != "INVALID_OTP" || !strings.HasSuffix(stored(), ":1") {
+				t.Fatal("a wrong guess was not counted", err, stored())
+			}
+			if err := codec.CheckEmailOTP(ctx, otherEmail, firstCode, emailotp.VerifyEmail); err != nil {
+				t.Fatal("the custom cipher's code did not verify", err)
 			}
 			read, err = codec.ReadEmailOTP(ctx, otherEmail, emailotp.VerifyEmail)
 			if err != nil || read == nil || *read != firstCode || sent[len(sent)-1].OTP != firstCode {

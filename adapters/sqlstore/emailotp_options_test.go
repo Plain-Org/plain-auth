@@ -3,6 +3,8 @@ package sqlstore
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strconv"
@@ -28,7 +30,7 @@ type emailOTPHarness struct {
 
 const emailOTPOrigin = "https://otp-options.example.test"
 
-func newEmailOTPHarness(t *testing.T, dialect string, o emailotp.Options) *emailOTPHarness {
+func newEmailOTPHarness(t *testing.T, dialect string, o emailotp.Options, adjust ...func(*auth.Options)) *emailOTPHarness {
 	t.Helper()
 	h := &emailOTPHarness{t: t}
 	var store auth.Store
@@ -52,7 +54,11 @@ func newEmailOTPHarness(t *testing.T, dialect string, o emailotp.Options) *email
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.auth, err = auth.New(auth.Options{Store: store, Secret: strings.Repeat("o", 40), BaseURL: emailOTPOrigin, RateLimit: new(bool), EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+	opts := auth.Options{Store: store, Secret: strings.Repeat("o", 40), BaseURL: emailOTPOrigin, RateLimit: new(bool), EmailAndPassword: true, Plugins: []auth.Plugin{p}}
+	for _, f := range adjust {
+		f(&opts)
+	}
+	h.auth, err = auth.New(opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -443,5 +449,239 @@ func TestEmailOTPCheckThenSignIn(t *testing.T) {
 			}
 			expectOTPAnswer(t, "a second sign-in with the code", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": code}, ""), 400, "INVALID_OTP", "Invalid OTP")
 		})
+	}
+}
+
+// last returns the most recent mail.
+func (h *emailOTPHarness) last() emailotp.Message {
+	h.t.Helper()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if len(h.sent) == 0 {
+		h.t.Fatal("nothing was mailed")
+	}
+	return h.sent[len(h.sent)-1]
+}
+
+// session reads GET /get-session with cookie.
+func (h *emailOTPHarness) session(cookie string) map[string]any {
+	h.t.Helper()
+	r := httptest.NewRequest("GET", emailOTPOrigin+"/api/auth/get-session", nil)
+	r.Header.Set("Cookie", cookie)
+	w := httptest.NewRecorder()
+	h.auth.ServeHTTP(w, r)
+	var out map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	return out
+}
+
+// The send route refuses a change-email type with the other runtime's
+// message, an unknown type before the address, and a malformed address;
+// it mails a verification or reset code only to a registered address, and
+// a sign-in code to anyone while sign-up is allowed.
+func TestEmailOTPSendRoute(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{})
+			if got := h.post("/sign-up/email", map[string]any{"name": "Send", "email": "send@example.test", "password": "send password here"}, ""); got.Status != 200 {
+				t.Fatal("sign-up answered", got)
+			}
+			before := h.mailed()
+			send := func(email, purpose string) emailOTPAnswer {
+				return h.post("/email-otp/send-verification-otp", map[string]any{"email": email, "type": purpose}, "")
+			}
+			expectOTPAnswer(t, "change-email type", send("send@example.test", "change-email"), 400, "", "Invalid OTP type")
+			expectOTPAnswer(t, "unknown type", send("not-an-email", "bogus"), 400, "VALIDATION_ERROR", `[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`)
+			expectOTPAnswer(t, "malformed address", send("not-an-email", "sign-in"), 400, "INVALID_EMAIL", "Invalid email")
+			if h.mailed() != before {
+				t.Fatal("a refused request mailed a code")
+			}
+			for _, purpose := range []string{"forget-password", "email-verification"} {
+				expectOTPAnswer(t, purpose, send("SEND@Example.test", purpose), 200, "", "")
+				if m := h.last(); h.mailed() != before+1 || m.Email != "send@example.test" || string(m.Type) != purpose || len(m.OTP) != 6 {
+					t.Fatal("the code was not mailed to the registered address", purpose, m)
+				}
+				before++
+				expectOTPAnswer(t, purpose+" for nobody", send("nobody@example.test", purpose), 200, "", "")
+				if h.mailed() != before {
+					t.Fatal("a code was mailed to an address with no account", purpose)
+				}
+			}
+			if h.store != nil {
+				var rows int
+				if err := h.store.db.QueryRowContext(t.Context(), h.store.bind(`SELECT COUNT(*) FROM "verification" WHERE "identifier" LIKE ?`), "%nobody@example.test%").Scan(&rows); err != nil || rows != 0 {
+					t.Fatal("a code was stored for an address with no account", rows, err)
+				}
+			}
+			expectOTPAnswer(t, "sign-in for nobody", send("nobody@example.test", "sign-in"), 200, "", "")
+			if m := h.last(); h.mailed() != before+1 || m.Email != "nobody@example.test" || string(m.Type) != "sign-in" {
+				t.Fatal("a sign-in code was not mailed to a new address", m)
+			}
+		})
+	}
+}
+
+// The email change routes need a session and the feature, refuse a
+// malformed or unchanged address, judge the current-address proof when it
+// is required, mail the change code only to a free new address, and change
+// the address with a code bound to the requesting account, reissuing the
+// same session's cookies.
+func TestEmailOTPEmailChangeRoutes(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{ChangeEmail: emailotp.ChangeOptions{Enabled: true, VerifyCurrentEmail: true}},
+				func(o *auth.Options) { o.SessionCookieCache = &auth.SessionCookieCacheOptions{} })
+			signUp := func(email string) string {
+				t.Helper()
+				got := h.post("/sign-up/email", map[string]any{"name": "Mover", "email": email, "password": "mover password here"}, "")
+				if got.Status != 200 || got.Cookie == "" {
+					t.Fatal("sign-up answered", got)
+				}
+				return got.Cookie
+			}
+			mover := signUp("mover@example.test")
+			signUp("held@example.test")
+			request := func(body map[string]any, cookie string) emailOTPAnswer {
+				return h.post("/email-otp/request-email-change", body, cookie)
+			}
+			before := h.mailed()
+			expectOTPAnswer(t, "no session", request(map[string]any{"newEmail": "next@example.test", "otp": "123456"}, ""), 401, "UNAUTHORIZED", "Unauthorized")
+			expectOTPAnswer(t, "malformed", request(map[string]any{"newEmail": "not-an-email", "otp": "123456"}, mover), 400, "INVALID_EMAIL", "Invalid email")
+			expectOTPAnswer(t, "unchanged", request(map[string]any{"newEmail": "MOVER@example.test", "otp": "123456"}, mover), 400, "", "Email is the same")
+			expectOTPAnswer(t, "no proof", request(map[string]any{"newEmail": "next@example.test"}, mover), 400, "", "OTP is required to verify current email")
+			expectOTPAnswer(t, "wrong proof", request(map[string]any{"newEmail": "next@example.test", "otp": "000000"}, mover), 400, "INVALID_OTP", "Invalid OTP")
+			if h.mailed() != before {
+				t.Fatal("a refused request mailed a code")
+			}
+			// A held destination spends the proof without mailing.
+			proof := h.send("mover@example.test", "email-verification")
+			before = h.mailed()
+			expectOTPAnswer(t, "held destination", request(map[string]any{"newEmail": "held@example.test", "otp": proof}, mover), 200, "", "")
+			if h.mailed() != before {
+				t.Fatal("a code was mailed to a held address")
+			}
+			expectOTPAnswer(t, "spent proof", request(map[string]any{"newEmail": "next@example.test", "otp": proof}, mover), 400, "INVALID_OTP", "Invalid OTP")
+			proof = h.send("mover@example.test", "email-verification")
+			before = h.mailed()
+			expectOTPAnswer(t, "free destination", request(map[string]any{"newEmail": "Next@Example.test", "otp": proof}, mover), 200, "", "")
+			change := h.last()
+			if h.mailed() != before+1 || change.Email != "next@example.test" || string(change.Type) != "change-email" {
+				t.Fatal("the change code was not mailed to the new address", change)
+			}
+			if user := h.session(mover)["user"].(map[string]any); user["email"] != "mover@example.test" {
+				t.Fatal("a requested change moved the account before its code", user)
+			}
+
+			changeEmail := func(body map[string]any, cookie string) emailOTPAnswer {
+				return h.post("/email-otp/change-email", body, cookie)
+			}
+			expectOTPAnswer(t, "change without session", changeEmail(map[string]any{"newEmail": "next@example.test", "otp": change.OTP}, ""), 401, "UNAUTHORIZED", "Unauthorized")
+			expectOTPAnswer(t, "change malformed", changeEmail(map[string]any{"newEmail": "not-an-email", "otp": change.OTP}, mover), 400, "INVALID_EMAIL", "Invalid email")
+			expectOTPAnswer(t, "change unchanged", changeEmail(map[string]any{"newEmail": "mover@example.test", "otp": change.OTP}, mover), 400, "", "Email is the same")
+			expectOTPAnswer(t, "change wrong code", changeEmail(map[string]any{"newEmail": "next@example.test", "otp": "000000"}, mover), 400, "INVALID_OTP", "Invalid OTP")
+			// Another account cannot use the mover's code.
+			other := signUp("other@example.test")
+			expectOTPAnswer(t, "change by another account", changeEmail(map[string]any{"newEmail": "next@example.test", "otp": change.OTP}, other), 400, "INVALID_OTP", "Invalid OTP")
+			moved := changeEmail(map[string]any{"newEmail": "next@example.test", "otp": change.OTP}, mover)
+			expectOTPAnswer(t, "change", moved, 200, "", "")
+			if token := sessionTokenOf(mover); token == "" || sessionTokenOf(moved.Cookie) != token {
+				t.Fatal("the change did not reissue the same session's cookie", mover, moved.Cookie)
+			}
+			if user := h.session(moved.Cookie)["user"].(map[string]any); user["email"] != "next@example.test" || user["emailVerified"] != true {
+				t.Fatal("the session does not show the new verified address", user)
+			}
+			expectOTPAnswer(t, "replayed code", changeEmail(map[string]any{"newEmail": "elsewhere@example.test", "otp": change.OTP}, moved.Cookie), 400, "INVALID_OTP", "Invalid OTP")
+
+			// A destination registered after its code was mailed is refused,
+			// and the code is spent.
+			proof = h.send("next@example.test", "email-verification")
+			expectOTPAnswer(t, "second request", request(map[string]any{"newEmail": "late@example.test", "otp": proof}, moved.Cookie), 200, "", "")
+			late := h.last()
+			signUp("late@example.test")
+			expectOTPAnswer(t, "taken destination", changeEmail(map[string]any{"newEmail": "late@example.test", "otp": late.OTP}, moved.Cookie), 400, "", "Email already in use")
+			expectOTPAnswer(t, "retried taken destination", changeEmail(map[string]any{"newEmail": "late@example.test", "otp": late.OTP}, moved.Cookie), 400, "INVALID_OTP", "Invalid OTP")
+
+			// Without the current-address proof, a request mails the code.
+			plain := newEmailOTPHarness(t, dialect, emailotp.Options{ChangeEmail: emailotp.ChangeOptions{Enabled: true}})
+			cookie := plain.post("/sign-up/email", map[string]any{"name": "Plain", "email": "plain@example.test", "password": "plain password here"}, "").Cookie
+			before = plain.mailed()
+			expectOTPAnswer(t, "unproven request", plain.post("/email-otp/request-email-change", map[string]any{"newEmail": "plain-next@example.test", "otp": "123456"}, cookie), 200, "", "")
+			if m := plain.last(); plain.mailed() != before+1 || m.Email != "plain-next@example.test" || string(m.Type) != "change-email" {
+				t.Fatal("a request without the proof requirement did not mail the code", m)
+			}
+		})
+	}
+}
+
+// sessionTokenOf returns the session token a cookie header's signed
+// session_token cookie carries.
+func sessionTokenOf(header string) string {
+	for _, part := range strings.Split(header, "; ") {
+		name, value, _ := strings.Cut(part, "=")
+		if strings.HasSuffix(name, "session_token") {
+			token, _, _ := strings.Cut(value, ".")
+			return token
+		}
+	}
+	return ""
+}
+
+// The reset route checks the address and the new password before it
+// spends the code, replaces the credential, verifies the address, ends the
+// account's sessions and calls OnPasswordReset once; the code then works
+// no more.
+func TestEmailOTPResetPasswordRoute(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		for _, callback := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/callback=%v", dialect, callback), func(t *testing.T) {
+				var reset []string
+				h := newEmailOTPHarness(t, dialect, emailotp.Options{}, func(o *auth.Options) {
+					o.RevokeSessionsOnPasswordReset = true
+					o.Plugins = append(o.Plugins, auth.Plugin{ID: "test-password-policy", OnValidateNewPassword: func(_ context.Context, path, password string) error {
+						if path == "/email-otp/reset-password" && password == "declined-credential" {
+							return &auth.APIError{Status: 400, Code: "DECLINED", Message: "Password policy declined the value"}
+						}
+						return nil
+					}})
+					if callback {
+						o.OnPasswordReset = func(_ context.Context, u auth.User, _ *http.Request) error {
+							reset = append(reset, u.ID)
+							return nil
+						}
+					}
+				})
+				const email, old, fresh = "reset@example.test", "the old password here", "the new password here"
+				signedUp := h.post("/sign-up/email", map[string]any{"name": "Reset", "email": email, "password": old}, "")
+				if signedUp.Status != 200 || h.session(signedUp.Cookie)["user"].(map[string]any)["emailVerified"] != false {
+					t.Fatal("sign-up answered", signedUp)
+				}
+				code := h.send(email, "forget-password")
+				resetWith := func(address, otp, password string) emailOTPAnswer {
+					return h.post("/email-otp/reset-password", map[string]any{"email": address, "otp": otp, "password": password}, "")
+				}
+				expectOTPAnswer(t, "malformed address", resetWith("not-an-email", code, fresh), 400, "INVALID_EMAIL", "Invalid email")
+				expectOTPAnswer(t, "short password", resetWith(email, code, "short"), 400, "PASSWORD_TOO_SHORT", "Password too short")
+				expectOTPAnswer(t, "long password", resetWith(email, code, strings.Repeat("x", 129)), 400, "PASSWORD_TOO_LONG", "Password too long")
+				expectOTPAnswer(t, "declined password", resetWith(email, code, "declined-credential"), 400, "DECLINED", "Password policy declined the value")
+				expectOTPAnswer(t, "wrong code", resetWith(email, "000000", fresh), 400, "INVALID_OTP", "Invalid OTP")
+				if len(reset) != 0 {
+					t.Fatal("a refused reset called OnPasswordReset")
+				}
+				expectOTPAnswer(t, "reset", resetWith(email, code, fresh), 200, "", "")
+				if h.session(signedUp.Cookie) != nil {
+					t.Fatal("the reset kept the account's session")
+				}
+				expectOTPAnswer(t, "old password", h.post("/sign-in/email", map[string]any{"email": email, "password": old}, ""), 401, "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password")
+				signedIn := h.post("/sign-in/email", map[string]any{"email": email, "password": fresh}, "")
+				user, _ := h.session(signedIn.Cookie)["user"].(map[string]any)
+				if signedIn.Status != 200 || user["emailVerified"] != true {
+					t.Fatal("the new password did not sign in to a verified account", signedIn, user)
+				}
+				if callback && (len(reset) != 1 || reset[0] != user["id"]) {
+					t.Fatal("OnPasswordReset did not run once for the account", reset)
+				}
+				expectOTPAnswer(t, "replayed code", resetWith(email, code, "another new password"), 400, "INVALID_OTP", "Invalid OTP")
+			})
+		}
 	}
 }

@@ -316,7 +316,7 @@ func (s *Store) useEmailOTP(ctx context.Context, act auth.EmailOTPAction, matche
 				return nil, err
 			}
 			if target.ID != "" {
-				return &auth.APIError{Status: 400, Code: "BAD_REQUEST", Message: "Email already in use"}, nil
+				return &auth.APIError{Status: 400, Message: "Email already in use"}, nil
 			}
 			if deferVerification {
 				user, err = s.emailOTPUser(ctx, tx, act.Source.Email)
@@ -554,7 +554,7 @@ func (s *Store) FinishObservedEmailOTP(ctx context.Context, req auth.EmailOTPReq
 			return auth.User{}, err
 		}
 		if other.ID != "" {
-			return auth.User{}, &auth.APIError{Status: 400, Code: "BAD_REQUEST", Message: "Email already in use"}
+			return auth.User{}, &auth.APIError{Status: 400, Message: "Email already in use"}
 		}
 	}
 	valid, err := s.takeVerificationReceipt(ctx, tx, req.ObservationReceipt(before), req.Now.Add(time.Since(started)))
@@ -569,7 +569,7 @@ func (s *Store) FinishObservedEmailOTP(ctx context.Context, req auth.EmailOTPReq
 		if req.Source != nil {
 			if rollbackErr := tx.Rollback(); rollbackErr == nil {
 				if other, lookupErr := s.FindAccountUser(ctx, req.Email); lookupErr == nil && other.ID != owner.ID {
-					return auth.User{}, &auth.APIError{Status: 400, Code: "BAD_REQUEST", Message: "Email already in use"}
+					return auth.User{}, &auth.APIError{Status: 400, Message: "Email already in use"}
 				}
 			}
 		}

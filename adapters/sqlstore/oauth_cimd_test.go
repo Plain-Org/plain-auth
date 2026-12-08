@@ -319,6 +319,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			must(err)
 			const base = "https://issuer.example.test"
 			n := 0
+			trustedOrigins := []string{"https://keystore.example.test"}
 			introspectWith := func(opts cimd.Options, client string) (int, map[string]any) {
 				t.Helper()
 				opts.Transport = docs
@@ -329,7 +330,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				signing, err := auth.NewJWT(auth.JWTOptions{})
 				must(err)
 				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool),
-					TrustedOrigins: []string{"https://keystore.example.test"}})
+					TrustedOrigins: trustedOrigins})
 				must(err)
 				n++
 				claims, _ := json.Marshal(map[string]any{"iss": client, "sub": client, "aud": base + "/api/auth", "exp": time.Now().Unix() + 60, "jti": "cross-" + strconv.Itoa(n)})
@@ -441,7 +442,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Millisecond)
 			admin := auth.StoredSession{Session: auth.Session{ID: "admin-s", Token: "admin-t", UserID: "admin", CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
 			must(s.CreateUser(ctx, auth.User{ID: "admin", Name: "Admin", Email: "admin@example.test", CreatedAt: now, UpdatedAt: now}, "", &admin))
-			manage := func(allow func(context.Context, string, string) (bool, error), scopes []string) error {
+			manage := func(allow func(context.Context, string, string) (bool, error), client string, scopes []string) error {
 				t.Helper()
 				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: allow})
 				must(err)
@@ -451,17 +452,17 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				must(err)
 				signing, err := auth.NewJWT(auth.JWTOptions{})
 				must(err)
-				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool)})
+				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool), TrustedOrigins: trustedOrigins})
 				must(err)
 				manager, err := op.NewClientManager(h, s, opts)
 				must(err)
-				_, err = manager.SetClientCredentialsScopes(ctx, http.Header{"Cookie": {h.SessionCookie(admin.Token, true).String()}}, cross, scopes)
+				_, err = manager.SetClientCredentialsScopes(ctx, http.Header{"Cookie": {h.SessionCookie(admin.Token, true).String()}}, client, scopes)
 				return err
 			}
 			mu.Lock()
 			asked = nil
 			mu.Unlock()
-			must(manage(hook(true, nil), []string{"read"}))
+			must(manage(hook(true, nil), cross, []string{"read"}))
 			mu.Lock()
 			// The manager refreshes the document, which asks once, and the
 			// update asks again.
@@ -474,7 +475,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			var problem *auth.OAuthError
 			questions := 0
 			refuseUpdate := func(context.Context, string, string) (bool, error) { questions++; return questions == 1, nil }
-			if err := manage(refuseUpdate, []string{}); !errors.As(err, &problem) || problem.Status != 400 || problem.Code != "invalid_client_metadata" ||
+			if err := manage(refuseUpdate, cross, []string{}); !errors.As(err, &problem) || problem.Status != 400 || problem.Code != "invalid_client_metadata" ||
 				problem.Description != "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin" || questions != 2 {
 				t.Fatal("a refused hook let an administrator change machine scopes", err, questions)
 			}
@@ -517,13 +518,39 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			mu.Lock()
 			asked = nil
 			mu.Unlock()
-			if status, body := introspect(hook(false, nil), trusted); status != 200 {
-				t.Fatal("a key set on a trusted origin did not authenticate", status, body)
+			// A key set on a trusted origin asks nothing at registration,
+			// refresh or assertion, and neither it nor one on the document's
+			// own origin asks at an administrator's update.
+			for range 2 {
+				if status, body := introspect(hook(false, nil), trusted); status != 200 {
+					t.Fatal("a key set on a trusted origin did not authenticate", status, body)
+				}
+			}
+			for _, client := range []string{trusted, same} {
+				must(manage(hook(false, nil), client, []string{"read"}))
+			}
+			mu.Lock()
+			if len(asked) != 0 || docs.count(trusted) < 2 {
+				t.Fatal("the hook was asked about a trusted origin:", asked, docs.count(trusted))
+			}
+			asked = nil
+			mu.Unlock()
+			// Only an exact trusted origin counts: a wildcard entry, which
+			// another runtime also honours, leaves the key set to the hook.
+			const wild = "https://wild-client.example.test/client.json"
+			docs.set(wild, `{"client_id":"`+wild+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keys.wild.example.test/jwks"}`)
+			docs.set("https://keys.wild.example.test/jwks", string(set))
+			trustedOrigins = []string{"https://*.wild.example.test"}
+			if status, body := introspect(nil, wild); !refused(status, body) {
+				t.Fatal("a wildcard trusted origin let a cross-origin key set through", status, body)
+			}
+			if status, body := introspect(hook(true, nil), wild); status != 200 {
+				t.Fatal("the hook could not allow a key set under a wildcard origin", status, body)
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			if len(asked) != 0 {
-				t.Fatal("the hook was asked about a trusted origin:", asked)
+			if len(asked) == 0 {
+				t.Fatal("the hook was not asked about a key set under a wildcard origin")
 			}
 		})
 	}

@@ -47,7 +47,8 @@ func (a *Auth) TrustedProviderIDs(r *http.Request) ([]string, error) {
 }
 
 // ExplicitlyTrustedOrigin permits server-side discovery only at an exact
-// configured origin. Browser wildcard rules do not grant network access.
+// configured origin. Browser wildcard rules do not grant network access,
+// where another runtime also honours them for these fetches (safety).
 func (a *Auth) ExplicitlyTrustedOrigin(raw string) bool {
 	return a.exactlyTrusted(raw, a.trustedOrigins)
 }

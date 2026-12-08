@@ -273,7 +273,7 @@ func (a *Auth) RequestEmailChangeOTP(ctx context.Context, h http.Header, newEmai
 	var current *codeGuess
 	if a.emailOTP.ChangeEmail.VerifyCurrentEmail {
 		if currentOTP == "" || len(currentOTP) > 256 {
-			return &APIError{400, "BAD_REQUEST", "OTP is required to verify current email"}
+			return &APIError{Status: 400, Message: "OTP is required to verify current email"}
 		}
 		// The store call that stores the new code judges the current
 		// address's code, so that guess's before hooks run first.

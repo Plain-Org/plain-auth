@@ -306,7 +306,7 @@ func (s *Store) finishMailProof(key mailKey, p mailProof, act auth.EmailOTPActio
 	if act.Source != nil {
 		delete(s.emailOTPs, key)
 		if state.suppress {
-			return auth.User{}, &auth.APIError{Status: 400, Code: "BAD_REQUEST", Message: "Email already in use"}
+			return auth.User{}, &auth.APIError{Status: 400, Message: "Email already in use"}
 		}
 		id := act.Source.UserID
 		rec := s.users[id]
@@ -416,7 +416,7 @@ func (s *Store) FinishObservedEmailOTP(ctx context.Context, req auth.EmailOTPReq
 			return auth.User{}, err
 		}
 		if state.suppress {
-			return auth.User{}, &auth.APIError{Status: 400, Code: "BAD_REQUEST", Message: "Email already in use"}
+			return auth.User{}, &auth.APIError{Status: 400, Message: "Email already in use"}
 		}
 	}
 	if !s.takeVerificationReceipt(req.ObservationReceipt(before), req.Now.Add(time.Since(started))) {

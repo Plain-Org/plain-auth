@@ -49,12 +49,16 @@ export async function compareOrganizationFields(t, { goFixture, instrument }) {
       assert.deepEqual([full.tier, full.seats, full.members[0].title, full.teams[0].color], ["pro", 5, "staff", null]);
       const updated = ok(await writer.organization.update({ ...scope, data: { tier: "enterprise", seats: 1 } }));
       assert.deepEqual([updated.tier, updated.seats], ["enterprise", 5]);
+      const reread = ok(await reader.organization.getFullOrganization({ query: scope }));
+      assert.deepEqual([reread.tier, reread.seats], ["enterprise", 5]);
       const invitation = ok(await writer.organization.inviteMember({ ...scope, email: slug + "@example.test", role: "member", note: "hello", labels: ["a"] }));
       assert.deepEqual([invitation.note, invitation.labels], ["hello", ["a"]]);
       const invitations = ok(await reader.organization.listInvitations({ query: scope }));
       assert.deepEqual([invitations[0].note, invitations[0].labels], ["hello", ["a"]]);
       const team = ok(await writer.organization.createTeam({ ...scope, name: "Ops", color: "blue" }));
       assert.equal(team.color, "blue");
+      const listed = ok(await reader.organization.listTeams({ query: scope }));
+      assert.equal(listed.find(item => item.id === team.id).color, "blue");
       const changed = ok(await reader.organization.updateTeam({ teamId: team.id, data: { ...scope, color: "red" } }));
       assert.deepEqual([changed.color, changed.name], ["red", "Ops"]);
       const teams = ok(await writer.organization.listTeams({ query: scope }));

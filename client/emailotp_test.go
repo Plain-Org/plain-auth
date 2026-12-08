@@ -2,6 +2,7 @@ package client_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -76,6 +77,19 @@ func runNativeEmailOTPClient(t *testing.T, s auth.Store) {
 		t.Fatal("client reset accepted a replay")
 	}
 	const updated = "updated-sdk@example.test"
+	// Only an email-verification code proves the current address. The other
+	// codes come from the server, so the send route's limit stays for the
+	// steps below.
+	for _, purpose := range []auth.EmailOTPPurpose{emailotp.SignIn, emailotp.ResetPassword} {
+		other, err := a.CreateEmailOTP(ctx, email, purpose)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var refusal *auth.APIError
+		if err = c.RequestEmailChangeOTP(ctx, updated, other); !errors.As(err, &refusal) || refusal.Status != 400 || refusal.Code != "INVALID_OTP" || delivery.Type == emailotp.ChangeEmail {
+			t.Fatal("a code of another type was accepted as the current-address proof", purpose, err)
+		}
+	}
 	if err = c.SendEmailOTP(ctx, email, emailotp.VerifyEmail); err != nil {
 		t.Fatal(err)
 	}

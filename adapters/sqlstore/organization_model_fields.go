@@ -114,7 +114,9 @@ func (s *Store) orgFieldValues(ctx context.Context, db interface {
 			cols += `,"` + fields[name].Column + `"`
 		}
 	}
-	if len(names) == 0 || len(ids) == 0 {
+	// A model without readable fields still reports which rows exist, so a
+	// stored record is told apart from one not saved yet.
+	if len(ids) == 0 {
 		return nil, nil
 	}
 	out := make(map[string]map[string]any, len(ids))
