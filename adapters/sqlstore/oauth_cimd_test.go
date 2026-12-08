@@ -1,15 +1,19 @@
 package sqlstore
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -193,6 +197,105 @@ func TestCIMDClients(t *testing.T) {
 			raw, _ := h.WellKnownJSON("/.well-known/oauth-authorization-server/api/auth")
 			if !strings.Contains(string(raw), `"client_id_metadata_document_supported":true`) {
 				t.Fatal("the issuer did not advertise metadata documents", string(raw))
+			}
+		})
+	}
+}
+
+// A document client's jwks_uri off its own origin is refused unless it is
+// on a trusted origin, which needs no hook, or AllowCrossOriginJWKSURI
+// allows it; a hook that refuses or fails keeps the refusal, on SQLite,
+// PostgreSQL and MySQL.
+func TestCIMDCrossOriginKeys(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { s.Close() })
+			pub, priv, err := ed25519.GenerateKey(rand.Reader)
+			must(err)
+			set, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: pub, Algorithm: "EdDSA", Use: "sig", KeyID: "k"}}})
+			must(err)
+			docs := &documents{bodies: map[string]string{}, fetched: map[string]int{}}
+			const cross, trusted = "https://cross.example.test/client.json", "https://trusted-keys.example.test/client.json"
+			docs.set(cross, `{"client_id":"`+cross+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keyhost.example.test/jwks"}`)
+			docs.set(trusted, `{"client_id":"`+trusted+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://keystore.example.test/jwks"}`)
+			docs.set("https://keyhost.example.test/jwks", string(set))
+			docs.set("https://keystore.example.test/jwks", string(set))
+			signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: priv}, (&jose.SignerOptions{}).WithHeader("kid", "k"))
+			must(err)
+			const base = "https://issuer.example.test"
+			n := 0
+			introspect := func(hook func(context.Context, string, string) (bool, error), client string) (int, map[string]any) {
+				t.Helper()
+				discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs, AllowCrossOriginJWKSURI: hook})
+				must(err)
+				p, err := op.New(op.Options{Scopes: []string{"read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}}})
+				must(err)
+				signing, err := auth.NewJWT(auth.JWTOptions{})
+				must(err)
+				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool),
+					TrustedOrigins: []string{"https://keystore.example.test"}})
+				must(err)
+				n++
+				claims, _ := json.Marshal(map[string]any{"iss": client, "sub": client, "aud": base + "/api/auth", "exp": time.Now().Unix() + 60, "jti": "cross-" + strconv.Itoa(n)})
+				signed, err := signer.Sign(claims)
+				must(err)
+				assertion, _ := signed.CompactSerialize()
+				form := url.Values{"client_assertion": {assertion}, "client_assertion_type": {op.ClientAssertionType}, "token": {"unknown"}}
+				req := httptest.NewRequest("POST", base+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				var body map[string]any
+				json.Unmarshal(out.Body.Bytes(), &body)
+				return out.Code, body
+			}
+			refused := func(status int, body map[string]any) bool {
+				return status >= 400 && strings.Contains(fmt.Sprint(body), "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin")
+			}
+			var asked []string
+			var mu sync.Mutex
+			hook := func(answer bool, fail error) func(context.Context, string, string) (bool, error) {
+				return func(_ context.Context, clientID, jwksURI string) (bool, error) {
+					mu.Lock()
+					asked = append(asked, clientID+" "+jwksURI)
+					mu.Unlock()
+					return answer, fail
+				}
+			}
+			if status, body := introspect(nil, cross); !refused(status, body) {
+				t.Fatal("a cross-origin key set was accepted by default", status, body)
+			}
+			if status, body := introspect(hook(false, nil), cross); !refused(status, body) {
+				t.Fatal("a refusing hook let a cross-origin key set through", status, body)
+			}
+			if status, body := introspect(hook(true, errors.New("policy down")), cross); !refused(status, body) {
+				t.Fatal("a failing hook let a cross-origin key set through", status, body)
+			}
+			if status, body := introspect(hook(true, nil), cross); status != 200 {
+				t.Fatal("an allowed cross-origin key set did not authenticate", status, body)
+			}
+			mu.Lock()
+			if len(asked) == 0 || asked[len(asked)-1] != cross+" https://keyhost.example.test/jwks" {
+				t.Fatal("the hook saw", asked)
+			}
+			asked = nil
+			mu.Unlock()
+			if status, body := introspect(hook(false, nil), trusted); status != 200 {
+				t.Fatal("a key set on a trusted origin did not authenticate", status, body)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if len(asked) != 0 {
+				t.Fatal("the hook was asked about a trusted origin:", asked)
 			}
 		})
 	}

@@ -168,7 +168,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 
 - [ ] Client ID metadata documents
   - [ ] Default interface (`.`)
-    - [x] Resolve OAuth clients from their metadata documents and complete authorization with stored consent, PKCE code exchange, UserInfo and refresh, then refetch documents, authenticate private_key_jwt clients and refuse mismatched documents on three SQL engines ([test](../../adapters/sqlstore/oauth_cimd_test.go#L63))
+    - [x] Resolve OAuth clients from their metadata documents and complete authorization with stored consent, PKCE code exchange, UserInfo and refresh, then refetch documents, authenticate private_key_jwt clients and refuse mismatched documents on three SQL engines ([test](../../adapters/sqlstore/oauth_cimd_test.go#L67))
   - Node host integration (`./node`) — *not applicable: JavaScript only*
 
 ## Command-line tools

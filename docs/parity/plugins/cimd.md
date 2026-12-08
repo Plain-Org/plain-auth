@@ -5,9 +5,9 @@
 ## Interfaces
 
 - [ ] Client ID metadata documents endpoints, types and options
-  - [x] Resolve a client from its metadata document through the OAuth provider, require consent, then exchange a PKCE code, read UserInfo, refresh, refetch the document while keeping server-owned fields, authenticate with same-origin keys, skip fetching a local https client and advertise metadata documents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-  - [x] `createCimdClientDiscovery` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-    - [x] Discover clients from metadata documents through the OAuth provider's endpoints: authorize, consent, PKCE code exchange, UserInfo, refresh, same-origin keys and refetched fields, never a local client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
+  - [x] Resolve a client from its metadata document through the OAuth provider, require consent, then exchange a PKCE code, read UserInfo, refresh, refetch the document while keeping server-owned fields, authenticate with same-origin keys, skip fetching a local https client and advertise metadata documents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
+  - [x] `createCimdClientDiscovery` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
+    - [x] Discover clients from metadata documents through the OAuth provider's endpoints: authorize, consent, PKCE code exchange, UserInfo, refresh, same-origin keys and refetched fields, never a local client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
   - [ ] `cimd`
   - [x] `fetchClientMetadataResource` ([test](../../../plugins/cimd/transport_test.go#L167))
     - [x] Fetch metadata resources over HTTPS GET and HEAD only, pinning the vetted public addresses of one lookup, returning redirects unfollowed, refusing upgrades and bounding concurrent lookups ([test](../../../plugins/cimd/transport_test.go#L58))
@@ -20,10 +20,10 @@
     - [x] Pace a client after a failed fetch and bound fetches in flight and per minute, globally and per origin, with their defaults, refusing at once with 429 temporarily_unavailable ([test](../../../plugins/cimd/governor_test.go#L79))
   - [x] `CimdMetadataProfile` ([test](../../../plugins/cimd/validate_test.go#L81))
     - [x] Under the mcp-2026-07-28 profile, refuse a document missing client_name, with a blank client_name or missing redirect_uris and accept a complete one; without the profile, require neither ([test](../../../plugins/cimd/validate_test.go#L81))
-  - [ ] `CimdOptions`
+  - [x] `CimdOptions` ([test](../../../plugins/cimd/resolver_test.go#L488))
     - [x] Apply the whole documented configuration: interval, cache size and fetch limits, a gate refusing before any fetch, a bound field, both callbacks, and the discovery's stale window, cross-origin key hook and transport ([test](../../../plugins/cimd/resolver_test.go#L488))
-    - [x] `fetchClientMetadataResource` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-      - [x] Fetch documents and the resources their clients publish through the configured transport, the pinned one by default ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
+    - [x] `fetchClientMetadataResource` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
+      - [x] Fetch documents and the resources their clients publish through the configured transport, the pinned one by default ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
     - [x] `metadataProfile` ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
       - [x] With the MCP 2026-07-28 profile, refuse documents without client_name or redirect_uris at authorization and accept a complete one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
     - [x] `metadataRevalidationInterval` ([test](../../../plugins/cimd/cache_test.go#L11))
@@ -42,8 +42,9 @@
       - [x] Through the discovery, bind only logout redirects by default, exempt the client's reverse-domain scheme, accept cross-origin client, logo, terms and policy URIs, and bind nothing with an empty list ([test](../../../plugins/cimd/resolver_test.go#L334))
     - [x] `isMetadataDocumentUrlAllowed` ([test](../../../plugins/cimd/resolver_test.go#L194))
       - [x] Refuse a client ID URL the host's policy refuses with the request's own context before any fetch or fetch budget, returning the policy's own error as is and recording nothing for a request that ended during the check ([test](../../../plugins/cimd/resolver_test.go#L194))
-    - [ ] `isCrossOriginJwksUriAllowed`
+    - [x] `isCrossOriginJwksUriAllowed` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L209))
       - [x] Pass the cross-origin jwks_uri hook to the provider's discovery ([test](../../../plugins/cimd/resolver_test.go#L290))
+      - [x] A document client's jwks_uri off its origin is refused by default with "jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin", stays refused when AllowCrossOriginJWKSURI refuses or fails, and authenticates a signed assertion when it allows that client and key set; a key set on a trusted origin needs no hook, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L209))
     - [x] `onClientCreated` ([test](../../../plugins/cimd/resolver_test.go#L430))
       - [x] Notify after a new client is stored, logging a callback error without undoing the save ([test](../../../plugins/cimd/resolver_test.go#L430))
     - [x] `onClientRefreshed` ([test](../../../plugins/cimd/resolver_test.go#L430))
@@ -66,8 +67,8 @@
 ## Client ID Metadata Document (CIMD)
 
 - [ ] Client ID Metadata Document (CIMD)
-  - [x] Identify OAuth clients by metadata documents through the provider's endpoints, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-  - [x] Accept a client whose metadata document's client_id is the exact HTTPS URL it was fetched from, store it as a discovery-owned provider client, and refuse a document naming another URL, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L186))
+  - [x] Identify OAuth clients by metadata documents through the provider's endpoints, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
+  - [x] Accept a client whose metadata document's client_id is the exact HTTPS URL it was fetched from, store it as a discovery-owned provider client, and refuse a document naming another URL, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L190))
   - [x] MCP configuration ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L26))
     - [x] Compose metadata document clients under the MCP profile with the MCP provider: advertise documents without a registration endpoint, refuse documents without client_name or redirect_uris, and issue tokens for the MCP resource the guard accepts, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L26))
   - [ ] Configuration
@@ -75,7 +76,7 @@
     - [x] Apply the documented configuration example: a 10-minute interval, 1000 cache entries, the five fetch limits, a host gate, a bound field and both callbacks ([test](../../../plugins/cimd/resolver_test.go#L500))
     - [ ] `cimdOptionsType.fetchClientMetadataResource`
       - [x] Fetch documents through the configured transport, the pinned one by default ([test](../../../plugins/cimd/fetch_test.go#L42))
-      - [x] Fetch metadata documents and a discovered client's jwks_uri through the configured transport, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L176))
+      - [x] Fetch metadata documents and a discovered client's jwks_uri through the configured transport, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L180))
     - [x] `cimdOptionsType.metadataProfile` ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
       - [x] With the MCP 2026-07-28 profile, refuse documents without client_name or redirect_uris at authorization and accept a complete one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_mcp_cimd_test.go#L84))
     - [x] `cimdOptionsType.metadataRevalidationInterval` ([test](../../../plugins/cimd/cache_test.go#L11))
@@ -91,8 +92,9 @@
       - [x] Through the discovery, bind only logout redirects by default, exempt the client's reverse-domain scheme, accept cross-origin client, logo, terms and policy URIs, and bind nothing with an empty list ([test](../../../plugins/cimd/resolver_test.go#L334))
     - [x] `cimdOptionsType.isMetadataDocumentUrlAllowed` ([test](../../../plugins/cimd/resolver_test.go#L194))
       - [x] Refuse a client ID URL the host's policy refuses with the request's own context before any fetch or fetch budget, returning the policy's own error as is and recording nothing for a request that ended during the check ([test](../../../plugins/cimd/resolver_test.go#L194))
-    - [ ] `cimdOptionsType.isCrossOriginJwksUriAllowed`
+    - [x] `cimdOptionsType.isCrossOriginJwksUriAllowed` ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L209))
       - [x] Pass the cross-origin jwks_uri hook to the provider's discovery ([test](../../../plugins/cimd/resolver_test.go#L290))
+      - [x] The cross-origin key hook decides a jwks_uri off the client's origin and trusted origins: refused by default, on false or on an error, accepted on true with the assertion then authenticating, and never asked for a trusted origin ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L209))
     - [x] `cimdOptionsType.onClientCreated` ([test](../../../plugins/cimd/resolver_test.go#L430))
       - [x] Notify after a new client is stored ([test](../../../plugins/cimd/resolver_test.go#L430))
     - [x] `cimdOptionsType.onClientRefreshed` ([test](../../../plugins/cimd/resolver_test.go#L430))
@@ -103,12 +105,13 @@
     - [x] Require client_id to equal the URL exactly, refuse unsafe client ID URLs with warnings for a root path and a query, and leave client_name and redirect_uris optional outside the MCP profile ([test](../../../plugins/cimd/validate_test.go#L68))
     - [x] Refuse an explicit default port in client_id, a bare-array jwks, keys on unsupported curves and a key whose alg does not match, strip client credentials scopes, and accept a client credentials document without redirect URIs ([test](../../../plugins/cimd/validate_test.go#L128))
   - [ ] Key set origin
-    - [x] Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L162))
+    - [x] Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L166))
+    - [x] A jwks_uri on a trusted origin authenticates without the hook, and a cross-origin one is refused unless AllowCrossOriginJWKSURI allows it ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L209))
   - [ ] Persistence and refresh
-    - [x] Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L151))
+    - [x] Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L155))
     - [ ] Transient refresh failures
       - [x] Serve stored clients through transient failures with a warning, refetch at most once a minute, and stop after terminal failures, with a watermark on evicted records ([test](../../../plugins/cimd/stale_test.go#L161))
   - [ ] Security boundary
     - [x] Fetch a document within five seconds, at most 5 KB of JSON or application/*+json, refusing redirects and classifying each failure ([test](../../../plugins/cimd/fetch_test.go#L42))
-  - [x] Explicit discovery composition ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
-    - [x] Install the discovery on the provider through an extension, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L63))
+  - [x] Explicit discovery composition ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))
+    - [x] Install the discovery on the provider through an extension, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_cimd_test.go#L67))

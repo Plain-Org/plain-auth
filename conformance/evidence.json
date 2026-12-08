@@ -54549,6 +54549,12 @@
       "label": "Pass the cross-origin jwks_uri hook to the provider's discovery",
       "test": "plugins/cimd/resolver_test.go",
       "marker": "func TestResolverOptions("
+    },
+    {
+      "label": "A document client's jwks_uri off its origin is refused by default with \"jwks_uri must belong to a trusted origin or the Client ID Metadata Document origin\", stays refused when AllowCrossOriginJWKSURI refuses or fails, and authenticates a signed assertion when it allows that client and key set; a key set on a trusted origin needs no hook, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/cimd/CimdOptions/onClientCreated": [
@@ -54601,6 +54607,12 @@
       "label": "Pass the cross-origin jwks_uri hook to the provider's discovery",
       "test": "plugins/cimd/resolver_test.go",
       "marker": "func TestResolverOptions("
+    },
+    {
+      "label": "The cross-origin key hook decides a jwks_uri off the client's origin and trusted origins: refused by default, on false or on an error, accepted on true with the assertion then authenticating, and never asked for a trusted origin",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/cimd.mdx#L171/`cimdOptionsType.onClientCreated`": [
@@ -54624,6 +54636,11 @@
       "label": "Accept a discovered client's jwks_uri on its own origin, fetched through the discovery, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
+    },
+    {
+      "label": "A jwks_uri on a trusted origin authenticates without the hook, and a cross-origin one is refused unless AllowCrossOriginJWKSURI allows it",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/cimd.mdx#L246": [
