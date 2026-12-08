@@ -888,6 +888,9 @@ test("the pinned API key client manages owner credentials on both runtimes", asy
   const { apiKey, defaultKeyHasher } = await import("@better-auth/api-key");
   const { apiKeyClient } = await import("@better-auth/api-key/client");
   const plugin = () => apiKey({ enableMetadata: true });
+  // Each runtime's response shapes and a new key's defaults, compared below.
+  const shapes = [];
+  const defaultFields = ["enabled", "expiresAt", "lastRefillAt", "lastRequest", "permissions", "prefix", "rateLimitEnabled", "rateLimitMax", "rateLimitTimeWindow", "refillAmount", "refillInterval", "remaining", "requestCount"];
   for (const runtime of [await reference(t, [plugin()]), await goFixture(t, ["api-key"])]) {
     const { client } = instrument(runtime, [apiKeyClient()]);
     const account = await client.signUp.email({ name, email, password });
@@ -900,11 +903,19 @@ test("the pinned API key client manages owner credentials on both runtimes", asy
     assert.equal(row.start, row.key.slice(0, 6));
     assert.equal(row.key.length, 69);
     assert.deepEqual(row.metadata, { env: "ci" });
+    const shape = { created: Object.keys(row).sort(), defaults: Object.fromEntries(defaultFields.map((k) => [k, row[k]])) };
     const read = await client.apiKey.get({ query: { id: row.id } });
     assert.equal(read.error, null);
     assert.equal(read.data.key, undefined);
+    assert.deepEqual([read.data.id, read.data.name, read.data.start, read.data.metadata], [row.id, row.name, row.start, row.metadata]);
+    shape.read = Object.keys(read.data).sort();
     const change = await client.apiKey.update({ keyId: row.id, name: "Renamed" });
+    assert.equal(change.error, null);
     assert.equal(change.data.name, "Renamed");
+    assert.equal(change.data.key, undefined);
+    assert.equal(change.data.id, row.id);
+    assert.ok(new Date(change.data.updatedAt) >= new Date(row.updatedAt));
+    shape.update = Object.keys(change.data).sort();
     if (runtime.databasePath) {
       const database = new DatabaseSync(runtime.databasePath);
       try {
@@ -929,10 +940,26 @@ test("the pinned API key client manages owner credentials on both runtimes", asy
     assert.equal(result.data.total, 1);
     assert.equal(result.data.apiKeys[0].id, row.id);
     assert.equal(result.data.apiKeys[0].key, undefined);
+    shape.list = Object.keys(result.data).sort();
+    shape.page = [result.data.limit, result.data.offset];
+    shape.entry = Object.keys(result.data.apiKeys[0]).sort();
+    const unpaged = await client.apiKey.list();
+    assert.equal(unpaged.error, null);
+    shape.unpaged = [Object.keys(unpaged.data).sort(), unpaged.data.limit ?? null, unpaged.data.offset ?? null];
+    shapes.push(shape);
     const removed = await client.apiKey.delete({ keyId: row.id });
     assert.equal(removed.data.success, true);
     assert.equal((await client.apiKey.get({ query: { id: row.id } })).error.code, "KEY_NOT_FOUND");
   }
+  // Every response returns the whole key record; only creation returns the
+  // secret.
+  const fields = ["configId", "createdAt", "enabled", "expiresAt", "id", "lastRefillAt", "lastRequest", "metadata", "name", "permissions", "prefix", "rateLimitEnabled", "rateLimitMax", "rateLimitTimeWindow", "referenceId", "refillAmount", "refillInterval", "remaining", "requestCount", "start", "updatedAt"];
+  assert.deepEqual(shapes[0].created, [...fields, "key"].sort());
+  for (const response of ["read", "update", "entry"]) assert.deepEqual(shapes[0][response], fields, response);
+  assert.deepEqual(shapes[0].list, ["apiKeys", "limit", "offset", "total"]);
+  assert.deepEqual(shapes[0].page, [4, 0]);
+  assert.deepEqual(shapes[0].defaults, { enabled: true, expiresAt: null, lastRefillAt: null, lastRequest: null, permissions: null, prefix: "test_", rateLimitEnabled: true, rateLimitMax: 10, rateLimitTimeWindow: 86400000, refillAmount: null, refillInterval: null, remaining: null, requestCount: 0 });
+  assert.deepEqual(shapes[1], shapes[0]);
 });
 
 test("official clients share organization key ownership and API-key sessions", async (t) => {

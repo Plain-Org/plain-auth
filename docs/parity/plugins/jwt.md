@@ -113,7 +113,7 @@
       - [x] Example with local JWKS ([test](../../../conformance/core.test.mjs#L451))
         - [x] Build a local key set from the fetched keys and verify the token with the server URL as issuer and audience ([test](../../../conformance/core.test.mjs#L451))
     - [ ] OAuth Provider Mode
-      - [x] Disable both the browser token endpoint and the session JWT response header while retaining ordinary sessions ([test](../../../conformance/core.test.mjs#L1454))
+      - [x] Disable both the browser token endpoint and the session JWT response header while retaining ordinary sessions ([test](../../../conformance/core.test.mjs#L1481))
       - [x] Report a token signed with a published key but carrying no authorized party as inactive at introspection ([test](../../../conformance/oauth-signed-introspection.mjs#L104))
       - [x] Report a JWT signed with a published key that carries an authorized party and an accepted audience as active at introspection on both servers ([test](../../../conformance/oauth-signed-introspection.mjs#L71))
     - [x] Remote JWKS Url ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L64))

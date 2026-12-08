@@ -43679,6 +43679,12 @@
       "label": "Return referenceId, configId, start, name and metadata on keys, and leave out the stored digest on reads and lists, through the released client on both runtimes",
       "test": "conformance/core.test.mjs",
       "marker": "the pinned API key client manages owner credentials on both runtimes"
+    },
+    {
+      "label": "A created key returns every key field and its secret, get, update and list return every field but the secret, and a new key's defaults and the response shapes are the same on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.deepEqual(shapes[1], shapes[0]);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/advanced.mdx#L563/Double Rate-Limit Increment": [
@@ -44005,6 +44011,12 @@
       "label": "Return NAME_REQUIRED as an API error when a required name is missing",
       "test": "adapters/sqlstore/apikey_test.go",
       "marker": "expect(e, \"NAME_REQUIRED\")"
+    },
+    {
+      "label": "Creating a key returns the whole key record with its secret, with the same defaults on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.deepEqual(shapes[0].created, [...fields, \"key\"].sort());",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/index.mdx#L175/`POST /api-key/verify` (server API)": [
@@ -44142,6 +44154,12 @@
       "label": "Return KEY_NOT_FOUND as an API error when another user requests the key",
       "test": "adapters/sqlstore/apikey_test.go",
       "marker": "_, err = outsider.GetAPIKey(ctx, made.ID, \"\")"
+    },
+    {
+      "label": "Getting a key returns every key field but the secret, with the created key's ID, name, start and metadata, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.deepEqual([read.data.id, read.data.name, read.data.start, read.data.metadata], [row.id, row.name, row.start, row.metadata]);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/index.mdx#L240/`POST /api-key/update`": [
@@ -44256,6 +44274,12 @@
       "label": "Return NO_VALUES_TO_UPDATE as an API error for an empty update",
       "test": "adapters/sqlstore/apikey_test.go",
       "marker": "expect(err, \"NO_VALUES_TO_UPDATE\")"
+    },
+    {
+      "label": "Updating a key returns every key field but the secret, for the same key with a later update time, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.ok(new Date(change.data.updatedAt) >= new Date(row.updatedAt));",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/index.mdx#L323/`POST /api-key/delete`": [
@@ -44377,6 +44401,12 @@
       "label": "Omit the secret from listed keys on both runtimes",
       "test": "conformance/core.test.mjs",
       "marker": "assert.equal(result.data.apiKeys[0].key, undefined);"
+    },
+    {
+      "label": "Listing keys returns apiKeys, total, limit and offset, each entry with every key field but the secret, and the same shape without paging, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.deepEqual(shapes[0].list, [\"apiKeys\", \"limit\", \"offset\", \"total\"]);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/api-key/index.mdx#L447/`POST /api-key/delete-all-expired-api-keys` (server API)": [
