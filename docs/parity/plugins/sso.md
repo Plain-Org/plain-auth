@@ -15,9 +15,10 @@
   - [x] `DEFAULT_MAX_SAML_RESPONSE_SIZE` ([test](../../../plugins/sso/saml_test.go#L358))
     - [x] Default the SAMLResponse limit to 256 KiB, keep a configured one and refuse a negative size or one above 1 MiB ([test](../../../plugins/sso/saml_test.go#L358))
     - [x] Refuse a SAMLResponse one byte over the default limit at the ACS ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L216))
-  - [ ] `sso`
+  - [x] `sso` ([test](../../../plugins/sso/sso_test.go#L13))
     - [x] Build enterprise hosts with sso.New and complete OIDC sign-in through per-provider and shared callbacks on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_browser_test.go#L190))
     - [x] Build SAML hosts with sso.New, including single logout, IdP-initiated policy, decryption keys and domain verification, and complete SAML sign-in on three SQL engines ([test](../../../adapters/sqlstore/sso_saml_test.go#L117))
+    - [x] sso.New mounts the OIDC routes, adds the domain verification routes (201 and 204) and the SAML metadata and assertion routes only when they are configured, and refuses a negative provider limit; the routes are driven end to end, logout included, by the OIDC and SAML host cases ([test](../../../plugins/sso/sso_test.go#L13))
   - `SSOPlugin` — *not applicable: TypeScript type. SSOPlugin is the inferred shape of the sso() return value (id, version, endpoints, schema, $Infer) that the client reads for type inference; a Go host gets a plainauth.Plugin from sso.New.*
   - `NormalizedSSOProfile` — *not applicable: TypeScript type. It is the internal profile shape the other runtime passes to its organization-assignment helper; no host API takes or returns it, and Go hands an auth.OAuthProfile to its store.*
   - [x] `computeDiscoveryUrl` ([test](../../../plugins/sso/discovery_test.go#L401))
@@ -391,8 +392,9 @@
       - [x] Reject a signed assertion addressed to a different audience ([test](../../../adapters/sqlstore/sso_saml_test.go#L595))
       - [x] Accept restrictions naming the SP or the configured audience, require the configured audience in one of them, and refuse a missing or foreign restriction with another runtime's descriptions, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L775))
       - [x] Count a restriction holding only empty or blank audiences as missing, refuse an empty one beside a match, and trim audience values, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_policy_test.go#L795))
-    - [ ] `callbackUrl`
+    - [x] `callbackUrl` ([test](../../../plugins/sso/sso_test.go#L55))
       - [x] Land a portal sign-in on the directory's callbackUrl when no IdP-initiated landing page is configured ([test](../../../adapters/sqlstore/sso_saml_mapping_test.go#L104))
+      - [x] A SAML callback URL with a fragment is refused as an invalid SAML configuration and one without is accepted; the fallback landing is covered by the mapping case ([test](../../../plugins/sso/sso_test.go#L55))
     - [x] `idpInitiatedCallbackUrl` ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L80))
       - [x] Send an approved IdP-initiated sign-in to the directory's idpInitiatedCallbackUrl rather than the host-wide fallback ([test](../../../adapters/sqlstore/sso_saml_portal_test.go#L123))
       - [x] Land a portal sign-in on the directory's relative idpInitiatedCallbackUrl, and on the host-wide landing page when the directory names an untrusted absolute URL, on both runtimes ([test](../../../conformance/sso-saml.mjs#L251))

@@ -71,7 +71,7 @@ test("release catalog and rendered checklists retain published packages, storage
   assert.ok(page("plugins/phone-number.md").includes("`consumePhoneNumberOTP (server API only)`"));
   assert.ok(!reference.sourceAnchors.some(x => x.symbol === "Operation (server API only)"));
   const sso = page("plugins/sso.md").split("## Interfaces")[1].split("## ")[0];
-  assert.equal((sso.match(/^  - \[[ x]\] `sso`$/gm) ?? []).length, 1);
+  assert.equal((sso.match(/^  - \[[ x]\] `sso`( \(\[test\]\([^)]*\)\))?$/gm) ?? []).length, 1);
 });
 
 test("configured public plugin operations appear with their exact method or server-only name", async () => {

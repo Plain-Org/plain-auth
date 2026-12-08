@@ -45880,6 +45880,12 @@
       "label": "Build SAML hosts with sso.New, including single logout, IdP-initiated policy, decryption keys and domain verification, and complete SAML sign-in on three SQL engines",
       "test": "adapters/sqlstore/sso_saml_test.go",
       "marker": "plug, e := sso.New(sso.Options{DisableImplicitSignUp: disableSignup, SAML: &sso.SAMLOptions{"
+    },
+    {
+      "label": "sso.New mounts the OIDC routes, adds the domain verification routes (201 and 204) and the SAML metadata and assertion routes only when they are configured, and refuses a negative provider limit; the routes are driven end to end, logout included, by the OIDC and SAML host cases",
+      "test": "plugins/sso/sso_test.go",
+      "marker": "func TestNewMountsRoutes(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/sso/computeDiscoveryUrl": [
@@ -50443,6 +50449,12 @@
       "label": "Land a portal sign-in on the directory's callbackUrl when no IdP-initiated landing page is configured",
       "test": "adapters/sqlstore/sso_saml_mapping_test.go",
       "marker": "t.Fatal(\"the portal sign-in did not land on the directory callbackUrl\", w.Code, w.Header().Get(\"Location\"))"
+    },
+    {
+      "label": "A SAML callback URL with a fragment is refused as an invalid SAML configuration and one without is accepted; the fallback landing is covered by the mapping case",
+      "test": "plugins/sso/sso_test.go",
+      "marker": "func TestSAMLCallbackURLFragment(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/sso/OIDCConfig/allowIdpInitiated": [
