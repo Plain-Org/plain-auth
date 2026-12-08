@@ -345,6 +345,14 @@ func TestDefaultRoutesForEveryProvider(t *testing.T) {
 			}
 			h := instance(t, o, authn.ClientIPOptions{})
 			email := strings.ReplaceAll(string(provider), "-", "") + "@example.org"
+			// A refused sign-up creates no account: a verified sign-in for
+			// it finds none.
+			if status, code := post(h, "/mount/sign-up/email", `{"name":"User","email":"`+email+`","password":"user-password-1"}`, refused); status != wantStatus || code != wantCode {
+				t.Fatalf("an unverified sign-up answered %d %s", status, code)
+			}
+			if status, code := post(h, "/mount/sign-in/email", `{"email":"`+email+`","password":"user-password-1"}`, passed); status != 401 || code != "INVALID_EMAIL_OR_PASSWORD" {
+				t.Fatalf("a refused sign-up left an account behind: %d %s", status, code)
+			}
 			// A verified request gets its handler's own answer: this instance
 			// sends no reset mail, so the reset route refuses on its own terms.
 			for _, route := range []struct {

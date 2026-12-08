@@ -4280,9 +4280,10 @@
       "marker": "func TestProviderContracts("
     },
     {
-      "label": "Reject a Cloudflare Turnstile reply that lacks the configured action, and accept a matching action",
+      "label": "A Cloudflare Turnstile reply that lacks the configured action, or names another one, answers 403 VERIFICATION_FAILED, and a matching action passes, as the other runtime's recorded answers show",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "ExpectedAction: \"login\""
+      "marker": "ExpectedAction: \"login\"",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/CloudflareTurnstileOptions/allowedHostnames": [
@@ -4292,9 +4293,10 @@
       "marker": "func TestProviderContracts("
     },
     {
-      "label": "Reject a Cloudflare Turnstile reply that omits the hostname when a hostname list is configured, and accept a listed hostname",
+      "label": "A Cloudflare Turnstile reply whose hostname is missing or not listed answers 403 VERIFICATION_FAILED, and a listed host passes, as the other runtime's recorded answers show",
       "test": "plugins/captcha/captcha_test.go",
-      "marker": "AllowedHostnames: []string{\"app.example.org\"}"
+      "marker": "AllowedHostnames: []string{\"app.example.org\"}",
+      "complete": true
     }
   ],
   "plugin-symbol/captcha/HCaptchaOptions/siteKey": [

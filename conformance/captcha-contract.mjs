@@ -22,6 +22,8 @@ cases.push(
   { name: "google-host", provider: "google-recaptcha", reply: { ...valid, hostname: "other.example.org" } },
   { name: "turnstile-host", provider: "cloudflare-turnstile", reply: { success: true, action: "login" } },
   { name: "turnstile-action", provider: "cloudflare-turnstile", reply: { success: true, hostname: "app.example.org" } },
+  { name: "turnstile-other-action", provider: "cloudflare-turnstile", reply: { ...valid, action: "other" } },
+  { name: "turnstile-other-host", provider: "cloudflare-turnstile", reply: { ...valid, hostname: "other.example.org" } },
   { name: "override-url", provider: "captchafox", override: "https://custom.example.org/verify", reply: valid },
   { name: "google-override-url", provider: "google-recaptcha", override: "https://custom.example.org/google/verify", reply: valid },
   { name: "turnstile-override-url", provider: "cloudflare-turnstile", override: "https://custom.example.org/turnstile/verify", reply: valid },

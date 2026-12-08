@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,725 of 6,312 inventory entries are fully verified (59.0%).**
+**3,727 of 6,312 inventory entries are fully verified (59.0%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,725 |
-| Partially verified | 1,295 |
+| Fully verified | 3,727 |
+| Partially verified | 1,293 |
 | No linked test evidence | 1,292 |
 | Not applicable to a Go server | 713 |
 
@@ -96,7 +96,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Anonymous](plugins/anonymous.md) | 89 | 7 | 0 |
 | [API keys](plugins/api-key.md) | 568 | 81 | 1 |
 | [Bearer](plugins/bearer.md) | 30 | 0 | 0 |
-| [Captcha](plugins/captcha.md) | 184 | 12 | 0 |
+| [Captcha](plugins/captcha.md) | 186 | 10 | 0 |
 | [Client ID metadata documents](plugins/cimd.md) | 93 | 12 | 0 |
 | [Custom session](plugins/custom-session.md) | 23 | 3 | 0 |
 | [Device authorization](plugins/device-authorization.md) | 204 | 27 | 3 |

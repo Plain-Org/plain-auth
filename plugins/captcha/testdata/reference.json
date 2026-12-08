@@ -454,6 +454,54 @@
     }
   },
   {
+    "name": "turnstile-other-action",
+    "provider": "cloudflare-turnstile",
+    "reply": {
+      "success": true,
+      "action": "other",
+      "hostname": "app.example.org"
+    },
+    "sent": {
+      "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      "method": "POST",
+      "type": "application/json",
+      "fields": {
+        "secret": "fixture-secret",
+        "response": "fixture-token",
+        "remoteip": "203.0.113.4"
+      }
+    },
+    "expected": {
+      "status": 403,
+      "message": "Captcha verification failed",
+      "code": "VERIFICATION_FAILED"
+    }
+  },
+  {
+    "name": "turnstile-other-host",
+    "provider": "cloudflare-turnstile",
+    "reply": {
+      "success": true,
+      "action": "login",
+      "hostname": "other.example.org"
+    },
+    "sent": {
+      "url": "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      "method": "POST",
+      "type": "application/json",
+      "fields": {
+        "secret": "fixture-secret",
+        "response": "fixture-token",
+        "remoteip": "203.0.113.4"
+      }
+    },
+    "expected": {
+      "status": 403,
+      "message": "Captcha verification failed",
+      "code": "VERIFICATION_FAILED"
+    }
+  },
+  {
     "name": "override-url",
     "provider": "captchafox",
     "override": "https://custom.example.org/verify",
