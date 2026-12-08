@@ -126,6 +126,12 @@ func TestOAuthClientPrivileges(t *testing.T) {
 				}
 			}
 			deny = ""
+			mu.Lock()
+			configured := slices.Contains(seen, "configure-client-credentials-scopes "+confidential.ClientID)
+			mu.Unlock()
+			if !configured {
+				t.Fatal("the callback did not get the client whose machine scopes were set")
+			}
 			// Without ClientPrivileges every action is allowed except setting
 			// machine scopes.
 			plain := opts
@@ -139,6 +145,28 @@ func TestOAuthClientPrivileges(t *testing.T) {
 			}
 			if _, err := unguarded.SetClientCredentialsScopes(ctx, headers, confidential.ClientID, []string{"reports"}); !refused(err) {
 				t.Fatal("machine scopes were set without ClientPrivileges", err)
+			}
+			// A server without the callback also lets the owner read, list,
+			// rotate and delete.
+			openPlugin, err := op.New(plain)
+			must(err)
+			openHost, err := auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("v", 40), Store: s, EmailAndPassword: true, PasswordHash: testPasswordHash, PasswordVerify: testPasswordVerify, Plugins: []auth.Plugin{openPlugin}, RateLimit: &off})
+			must(err)
+			openOwner, err := client.New(origin, &http.Client{Transport: guestTransport{openHost}})
+			must(err)
+			_, err = openOwner.SignInEmail(ctx, client.SignInRequest{Email: "owner@privileges.test", Password: "local privilege test password"})
+			must(err)
+			if _, err := openOwner.OAuthClient(ctx, created.ClientID); err != nil {
+				t.Fatal("a read without ClientPrivileges was refused", err)
+			}
+			if list, err := openOwner.OAuthClients(ctx); err != nil || !slices.ContainsFunc(list, func(c op.ClientDetails) bool { return c.ClientID == created.ClientID }) {
+				t.Fatal("a listing without ClientPrivileges was refused", err)
+			}
+			if _, err := openOwner.RotateOAuthClientSecret(ctx, created.ClientID); err != nil {
+				t.Fatal("a rotation without ClientPrivileges was refused", err)
+			}
+			if err := openOwner.DeleteOAuthClient(ctx, created.ClientID); err != nil {
+				t.Fatal("a deletion without ClientPrivileges was refused", err)
 			}
 			// Another owner's machine scopes may be set when update and
 			// configure-client-credentials-scopes are both approved; any other

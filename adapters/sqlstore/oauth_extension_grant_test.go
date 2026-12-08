@@ -499,6 +499,8 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:api','app')`)
 			// changeUser renames the user while the tokens are made.
 			changeUser := false
+			// hostProfile makes the host's ID token claims name the user.
+			hostProfile := true
 			// Every contributor tries each protocol claim the issuer owns.
 			reserved := []string{"iss", "sub", "aud", "exp", "nbf", "iat", "jti", "nonce", "sid", "at_hash", "c_hash", "s_hash", "auth_time", "acr", "amr", "azp"}
 			forging := func(claims map[string]any) map[string]any {
@@ -520,7 +522,7 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 				params := op.TokenIssueParams{ClientID: client.ClientID, UserID: in.Form.Get("user"), SessionID: in.Form.Get("session"), Scopes: strings.Fields(in.Form.Get("scope")),
 					ReferenceID: in.Form.Get("reference"), AuthTime: authTime,
 					Resources: in.Form["resource"], Nonce: "n-1", RequestedUserInfoClaims: []string{"email", "bogus"},
-					IDTokenClaims: forging(map[string]any{"shared": "issue", "grant_claim": "yes", "email": "forged", "host": "issue", "family_name": "forged"})}
+					IDTokenClaims: forging(map[string]any{"shared": "issue", "grant_claim": "yes", "email": "forged", "name": "forged", "host": "issue", "family_name": "forged"})}
 				if v := in.Form.Get("x5t"); v != "" {
 					params.Confirmation = &op.Confirmation{X5TS256: v}
 				}
@@ -529,10 +531,14 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 			p, err := op.New(op.Options{Scopes: []string{"openid", "email", "reports", "offline_access"},
 				Extensions: []op.Extension{{Grants: map[string]op.GrantHandler{grant: handler},
 					IDTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
-						return forging(map[string]any{"shared": "extension", "wallet": "ext", "name": "forged", "picture": "forged", "given_name": "forged", "email_verified": "forged"}), nil
+						return forging(map[string]any{"shared": "extension", "wallet": "ext", "name": "forged", "email": "forged", "picture": "forged", "given_name": "forged", "email_verified": "forged"}), nil
 					}}},
 				Tokens: op.TokenOptions{CustomIDTokenClaims: func(context.Context, op.IDTokenClaimsInput) (map[string]any, error) {
-					return forging(map[string]any{"host": "custom", "name": "Custom", "email": "custom@example.test"}), nil
+					claims := map[string]any{"host": "custom"}
+					if hostProfile {
+						claims["name"], claims["email"] = "Custom", "custom@example.test"
+					}
+					return forging(claims), nil
 				}, CustomTokenResponseFields: func(_ context.Context, in op.TokenResponseInput) (map[string]any, error) {
 					if changeUser {
 						write(`UPDATE "user" SET "name"=? WHERE "id"='owner'`, "Renamed")
@@ -611,6 +617,20 @@ func TestExtensionGrantUserTokens(t *testing.T) {
 					t.Fatal("a contributor set a protocol claim", name, id)
 				}
 			}
+			// When the host names nobody, the contributors' profile and email
+			// claims are still left out.
+			hostProfile = false
+			if status, again := mint("app", url.Values{"session": {"sid"}, "scope": {"openid email reports offline_access"}}, ""); status != 200 {
+				t.Fatal("the user grant failed", status, again)
+			} else {
+				unnamed := payload(again["id_token"].(string))
+				for _, name := range []string{"name", "email", "picture", "given_name", "family_name", "email_verified"} {
+					if _, ok := unnamed[name]; ok {
+						t.Fatal("a contributor set a profile or email claim", name, unnamed)
+					}
+				}
+			}
+			hostProfile = true
 			user, session, claims, _ := row("oauthAccessToken", body["access_token"].(string))
 			if user != "owner" || session == nil || *session != "sid" || claims == nil || !sameJSON(*claims, `["email"]`) {
 				t.Fatal("the access token row was wrong", user, session, claims)
@@ -979,6 +999,8 @@ func TestProviderExtensionSurface(t *testing.T) {
 			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('api','urn:api','API')`)
 			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link','urn:api','app')`)
 			write(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('other','urn:other','Other')`)
+			write(`INSERT INTO "oauthResource" ("id","identifier","name","disabled") VALUES ('paused','urn:paused','Paused',?)`, true)
+			write(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('link-paused','urn:paused','app')`)
 			strategy := op.ClientAuthenticationStrategy{AssertionTypes: []string{assertionType}, Authenticate: func(_ context.Context, in op.ClientAuthenticationInput) (op.ClientAuthenticationResult, error) {
 				if in.ClientID == "" || in.Assertion != "assertion:"+in.ClientID {
 					return op.ClientAuthenticationResult{}, &auth.OAuthError{Status: 401, Code: "invalid_client", Description: "bad assertion"}
@@ -1145,9 +1167,12 @@ func TestProviderExtensionSurface(t *testing.T) {
 			} else if plain, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:api"}); err != nil || plain["cnf"] != nil {
 				t.Fatal("a contributor's cnf reached an unconfirmed token", plain, err)
 			}
-			// Issuance applies the resource policy: an unlinked resource is refused.
-			if status, body, _ := mintWith("assertion:app", url.Values{"target": {"urn:other"}}); status != 400 || body["error"] != "invalid_target" {
-				t.Fatal("an unlinked resource was issued", status, body)
+			// Issuance applies the resource policy: an unlinked, unknown or
+			// disabled resource is refused.
+			for _, target := range []string{"urn:other", "urn:missing", "urn:paused"} {
+				if status, body, _ := mintWith("assertion:app", url.Values{"target": {target}}); status != 400 || body["error"] != "invalid_target" {
+					t.Fatal("a resource outside the policy was issued", target, status, body)
+				}
 			}
 			id, err := h.VerifyJWT(ctx, body["id_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
 			must(err)
@@ -1204,13 +1229,46 @@ func TestProviderExtensionSurface(t *testing.T) {
 				}
 			}
 			logs.Reset()
-			second, err := host(ext, op.Extension{Metadata: func(op.MetadataInput) map[string]any { return map[string]any{"credential_issuer": "second"} }})
+			second, err := host(ext, op.Extension{Metadata: func(op.MetadataInput) map[string]any { return map[string]any{"credential_issuer": "second"} },
+				AccessTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"ext_access": "second"}, nil
+				},
+				IDTokenClaims: func(context.Context, op.TokenClaimsInput) (map[string]any, error) {
+					return map[string]any{"ext_id": "second"}, nil
+				},
+				UserInfoClaims: func(context.Context, op.UserInfoInput) (map[string]any, error) {
+					return map[string]any{"ext_userinfo": "second"}, nil
+				}})
 			must(err)
 			if doc := document(second); doc["credential_issuer"] != "https://vc.example.test" {
 				t.Fatal("a later extension replaced an earlier one's discovery field", doc["credential_issuer"])
 			}
 			if !strings.Contains(logs.String(), "credential_issuer") {
 				t.Fatal("the shared discovery field was not logged", logs.String())
+			}
+			// The first extension also wins each shared claim, with a warning.
+			h = second
+			status, body = mint("assertion:app")
+			if status != 200 {
+				t.Fatal("the grant failed with two extensions", status, body)
+			}
+			shared, err := h.VerifyJWT(ctx, body["access_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "urn:api"})
+			must(err)
+			sharedID, err := h.VerifyJWT(ctx, body["id_token"].(string), auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app"})
+			must(err)
+			req = httptest.NewRequest("GET", origin+"/api/auth/oauth2/userinfo", nil)
+			req.Header.Set("Authorization", "Bearer "+body["access_token"].(string))
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			var sharedInfo map[string]any
+			must(json.Unmarshal(out.Body.Bytes(), &sharedInfo))
+			if shared["ext_access"] != "yes" || sharedID["ext_id"] != "yes" || sharedInfo["ext_userinfo"] != "yes" {
+				t.Fatal("a later extension replaced an earlier one's claim", shared["ext_access"], sharedID["ext_id"], sharedInfo["ext_userinfo"])
+			}
+			for _, warning := range []string{"same access token claim", "same ID token claim", "UserInfo extensions supplied the same claim"} {
+				if !strings.Contains(logs.String(), warning) {
+					t.Fatal("a shared claim was not logged", warning, logs.String())
+				}
 			}
 		})
 	}

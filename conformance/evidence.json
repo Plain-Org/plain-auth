@@ -20133,7 +20133,7 @@
       "marker": "const sub = decodeJwt(issued.id_token).sub;"
     },
     {
-      "label": "Answer UserInfo over GET and POST with a Bearer header or a form field; refuse a token without openid with 400 invalid_scope and a missing, revoked or expired token, an ended session or a disabled client with 401; challenge a request without a token with both schemes and a refused token with invalid_token, exposing the challenge; refuse a DPoP-bound token sent as Bearer as invalid_token and a wrong proof as invalid_dpop_proof; and return requested supported claims, omitting unsupported or unset ones, on SQLite, PostgreSQL and MySQL",
+      "label": "Answer UserInfo over GET and POST with a Bearer header or a form field; refuse a token without openid with 400 invalid_scope and a missing, revoked or expired token, an ended session or a disabled client with 401; challenge a request without a token with both schemes and the proof algorithms and a refused token with an invalid_token Bearer challenge, exposing the challenge; check a DPoP-bound token before its proof, refusing it sent as Bearer or expired as invalid_token and without or with a wrong proof as invalid_dpop_proof; return requested claims it resolves, omitting others and unset ones; and give a signed access token only the claims its scopes cover, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_userinfo_test.go",
       "marker": "t.Fatal(\"a POST did not answer as a GET\", name, w.Code, posted)",
       "complete": true
@@ -21405,7 +21405,7 @@
       "marker": "assert.equal(Object.values(payload).includes(\"private-test-override\"), false);"
     },
     {
-      "label": "Pass the user, scopes and client metadata to the ID token claims callback, keep profile and email claims out of the ID token, drop and log custom values for protocol claims, stop issuance when the callback fails, always issue acr 0 even for other acr_values, deny an essential acr that does not allow 0 on the redirect with access_denied, and without the jwt plugin sign with HS256 keyed by a confidential client's secret, advertise HS256 without a key set and give a public client no ID token, on SQLite, PostgreSQL and MySQL",
+      "label": "Pass the user, scopes and client metadata to the ID token claims callback, keep profile and email claims out of the ID token even when those scopes are granted while UserInfo returns them, drop and log custom values for all sixteen protocol claims, stop issuance when the callback fails, advertise acr_values_supported 0 and always issue acr 0 even for other acr_values, deny an essential acr that does not allow 0 on the redirect with access_denied, and without the jwt plugin sign with HS256 keyed by a confidential client's secret, advertise HS256 without a key set and give a public client no ID token, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_id_token_test.go",
       "marker": "t.Fatal(\"a public client got an ID token without the jwt plugin\", public)",
       "complete": true
@@ -26990,7 +26990,7 @@
     {
       "label": "The OAuth ID-token warning passes the ignored reserved claim names to the host handler as a structured attribute, and the test checks that no private callback value appears in the output (SQLite, PostgreSQL, MySQL)",
       "test": "adapters/sqlstore/oauth_id_token_test.go",
-      "marker": "strings.Contains(warnings.String(), \"amr at_hash sid sub\")",
+      "marker": "strings.Contains(warnings.String(), strings.Join(protocolClaims, \" \"))",
       "complete": true
     }
   ],

@@ -31,7 +31,7 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 				}
 			}
 			ctx := t.Context()
-			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider"}, schema.Options{})
+			s, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"oauth-provider", "jwt"}, schema.Options{})
 			must(err)
 			t.Cleanup(func() { s.Close() })
 			write := func(q string, args ...any) {
@@ -151,7 +151,7 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 					t.Fatal("a POST did not answer as a GET", name, w.Code, posted)
 				}
 			}
-			// A requested claim that is not supported is left out, and an
+			// A requested claim UserInfo does not resolve is left out, and an
 			// unset picture is omitted rather than null.
 			write(`UPDATE "oauthAccessToken" SET "requestedUserInfoClaims"=? WHERE "id"='at'`, `["email_verified","locale"]`)
 			requested := get(plain, 200, bearer)
@@ -195,6 +195,20 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 					t.Fatal("a proof for another endpoint was accepted", target, status, challenge, answer)
 				}
 			}
+			// A bound token without a proof is refused for the proof; an
+			// expired one is refused as a token whatever the proof says.
+			noProof := httptest.NewRecorder()
+			unproved := httptest.NewRequest("GET", "https://internal.test/identity/oauth2/userinfo", nil)
+			unproved.Header.Set("Authorization", "DPoP grant")
+			plain.ServeHTTP(noProof, unproved)
+			if !strings.Contains(noProof.Body.String(), `"invalid_dpop_proof"`) || noProof.Code != 401 || !strings.HasPrefix(noProof.Header().Get("WWW-Authenticate"), "DPoP") {
+				t.Fatal("a bound token without a proof was not refused for the proof", noProof.Code, noProof.Body.String())
+			}
+			write(`UPDATE "oauthAccessToken" SET "expiresAt"=? WHERE "id"='at'`, s.date(now.Add(-time.Hour)))
+			if status, _, answer := bound("https://issuer.example.test/identity/oauth2/userinfo"); status != 401 || answer["error"] != "invalid_token" {
+				t.Fatal("an expired bound token was not refused as a token", status, answer)
+			}
+			write(`UPDATE "oauthAccessToken" SET "expiresAt"=? WHERE "id"='at'`, until)
 			// The bound token sent with the Bearer scheme is an invalid token.
 			if refused := get(plain, 401, bearer); refused["error"] != "invalid_token" {
 				t.Fatal("a DPoP-bound token was accepted with the Bearer scheme", refused)
@@ -203,8 +217,11 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 			// A request without a token gets both schemes, with no error code.
 			anonymous := httptest.NewRecorder()
 			plain.ServeHTTP(anonymous, httptest.NewRequest("GET", "https://internal.test/identity/oauth2/userinfo", nil))
-			if challenge := anonymous.Header().Get("WWW-Authenticate"); anonymous.Code != 401 || !strings.HasPrefix(challenge, "Bearer, DPoP algs=") || strings.Contains(challenge, "error=") {
-				t.Fatal("a request without a token was not challenged with both schemes", anonymous.Code, challenge)
+			metadata, err := op.GetAuthorizationServerConfig(plain)
+			must(err)
+			if challenge := anonymous.Header().Get("WWW-Authenticate"); anonymous.Code != 401 || len(metadata.DPoPSigningAlgorithms) == 0 ||
+				challenge != `Bearer, DPoP algs="`+strings.Join(metadata.DPoPSigningAlgorithms, " ")+`"` {
+				t.Fatal("a request without a token was not challenged with both schemes and the proof algorithms", anonymous.Code, challenge)
 			}
 			// A token whose session has ended is refused with a challenge.
 			write(`UPDATE "session" SET "expiresAt"=? WHERE "id"='sid'`, s.date(now.Add(-time.Minute)))
@@ -236,10 +253,23 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 			}
 			get(plain, 400, bearer, bearer)
 			get(plain, 401)
+			// A refused token gets the invalid_token Bearer challenge.
+			bearerChallenge := func(what string) {
+				t.Helper()
+				w := httptest.NewRecorder()
+				r := httptest.NewRequest("GET", "https://internal.test/identity/oauth2/userinfo", nil)
+				r.Header.Set("Authorization", bearer)
+				plain.ServeHTTP(w, r)
+				if w.Code != 401 || !strings.HasPrefix(w.Header().Get("WWW-Authenticate"), `Bearer error="invalid_token"`) {
+					t.Fatal("a refused token was not challenged as invalid", what, w.Code, w.Header().Get("WWW-Authenticate"))
+				}
+			}
 			write(`UPDATE "oauthAccessToken" SET "revoked"=? WHERE "id"='at'`, date)
 			get(plain, 401, bearer)
+			bearerChallenge("revoked")
 			write(`UPDATE "oauthAccessToken" SET "revoked"=NULL,"expiresAt"=? WHERE "id"='at'`, s.date(now.Add(-time.Hour)))
 			get(plain, 401, bearer)
+			bearerChallenge("expired")
 			write(`UPDATE "oauthAccessToken" SET "expiresAt"=?,"scopes"=? WHERE "id"='at'`, until, `["profile"]`)
 			if got := get(plain, 400, bearer); got["error"] != "invalid_scope" {
 				t.Fatal(got)
@@ -247,6 +277,21 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 			write(`UPDATE "oauthAccessToken" SET "userId"=NULL,"sessionId"=NULL,"scopes"=? WHERE "id"='at'`, `["openid"]`)
 			if got := get(plain, 400, bearer); got["error"] != "invalid_request" {
 				t.Fatal(got)
+			}
+			// A signed access token answers only for its scopes, whatever
+			// claims its authorization requested.
+			signing, err := auth.NewJWT(auth.JWTOptions{})
+			must(err)
+			signedPlug, err := op.New(op.Options{PairwiseSecret: opts.PairwiseSecret})
+			must(err)
+			off := false
+			signedHost, err := auth.New(auth.Options{Store: s, BaseURL: "https://issuer.example.test", BasePath: "/identity", Secret: strings.Repeat("s", 40), RateLimit: &off, Plugins: []auth.Plugin{signedPlug, signing}})
+			must(err)
+			jwt, err := signedHost.SignJWT(ctx, "user", auth.JWTSignOptions{Issuer: signedHost.OAuthIssuer(), Audience: []string{"https://issuer.example.test/identity/oauth2/userinfo"}, Type: "at+jwt",
+				ExpiresAt: time.Now().Add(time.Hour), Claims: map[string]any{"azp": "app", "scope": "openid", "sid": "sid"}})
+			must(err)
+			if signedClaims := get(signedHost, 200, "Bearer "+jwt); len(signedClaims) != 1 || signedClaims["sub"] == nil || signedClaims["sub"] == "user" {
+				t.Fatal("a signed access token got more than its scopes cover", signedClaims)
 			}
 			write(`UPDATE "oauthClient" SET "disabled"=? WHERE "clientId"='app'`, true)
 			get(plain, 401, bearer)

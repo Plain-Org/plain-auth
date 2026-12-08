@@ -259,8 +259,6 @@ func (opts Options) checkSecretStorage() error {
 	return nil
 }
 
-// New installs the OAuth consent, client management and dynamic registration endpoints.
-// Dynamic registration is disabled until the host explicitly enables it.
 // applicationTypeDefault makes web the default application type and
 // refuses any other than web, native or infer.
 func (r *RegistrationOptions) applicationTypeDefault() error {
@@ -274,6 +272,8 @@ func (r *RegistrationOptions) applicationTypeDefault() error {
 	return nil
 }
 
+// New installs the OAuth consent, client management and dynamic registration endpoints.
+// Dynamic registration is disabled until the host explicitly enables it.
 func New(opts Options) (auth.Plugin, error) {
 	opts = opts.clientManagementOptions()
 	opts.Extensions = slices.Clone(opts.Extensions)

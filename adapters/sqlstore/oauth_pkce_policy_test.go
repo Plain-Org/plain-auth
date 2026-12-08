@@ -107,6 +107,25 @@ func TestAuthorizationPKCERequirement(t *testing.T) {
 					t.Fatal("a client that needs PKCE got past authorize without it", id, q)
 				}
 			}
+			// With an S256 challenge they get a code that redeems with its
+			// verifier.
+			verifier := strings.Repeat("k", 64)
+			challenge := sha256.Sum256([]byte(verifier))
+			s256 := url.Values{"code_challenge": {base64.RawURLEncoding.EncodeToString(challenge[:])}, "code_challenge_method": {"S256"}}
+			for _, id := range []string{"strictconf", "pubopt"} {
+				code := authorize(h, id, s256).Get("code")
+				form := url.Values{"grant_type": {"authorization_code"}, "client_id": {id}, "code": {code}, "redirect_uri": {callback}, "code_verifier": {verifier}}
+				if id == "strictconf" {
+					form.Set("client_secret", secret)
+				}
+				req := httptest.NewRequest("POST", base+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				out := httptest.NewRecorder()
+				h.ServeHTTP(out, req)
+				if code == "" || out.Code != 200 || !strings.Contains(out.Body.String(), "access_token") {
+					t.Fatal("an S256 code did not redeem with its verifier", id, out.Code, out.Body.String())
+				}
+			}
 			// plain is never accepted.
 			for _, id := range []string{"legacy", "strictconf", "pubopt"} {
 				if q := authorize(h, id, url.Values{"code_challenge": {strings.Repeat("c", 43)}, "code_challenge_method": {"plain"}}); q.Get("error") != "invalid_request" || q.Has("code") {

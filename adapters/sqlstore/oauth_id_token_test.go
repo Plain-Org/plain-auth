@@ -53,7 +53,7 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	start := now.Add(-3 * time.Hour)
 	write(`INSERT INTO "user" ("id","email","name","emailVerified","createdAt","updatedAt") VALUES ('person','user@example.test','User',?,?,?)`, true, s.date(start), s.date(start))
 	write(`INSERT INTO "session" ("id","token","userId","createdAt","updatedAt","expiresAt") VALUES ('sid','browser','person',?,?,?)`, s.date(start), s.date(start), s.date(now.Add(time.Hour)))
-	write(`INSERT INTO "oauthClient" ("id","clientId","tokenEndpointAuthMethod","redirectUris","scopes","enableEndSession") VALUES ('app','app','none',?,?,?)`, `["https://reader.example.test/return"]`, `["openid","offline_access"]`, true)
+	write(`INSERT INTO "oauthClient" ("id","clientId","tokenEndpointAuthMethod","redirectUris","scopes","enableEndSession") VALUES ('app','app','none',?,?,?)`, `["https://reader.example.test/return"]`, `["openid","offline_access","profile","email"]`, true)
 	verifier := oauth2.GenerateVerifier()
 	// seed stores a code for app, or for the client named by a client_id
 	// pair among extra, with any other query pairs.
@@ -71,7 +71,7 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		write(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`, rand.Text(), oauth2.S256ChallengeFromVerifier(code), string(b), s.date(now), s.date(now), s.date(now.Add(time.Hour)))
 	}
 	var beforeRotation func()
-	issuer, err := op.New(op.Options{Scopes: []string{"openid", "offline_access"}, Tokens: op.TokenOptions{GenerateRefreshToken: func(context.Context) (string, error) {
+	issuer, err := op.New(op.Options{Scopes: []string{"openid", "offline_access", "profile", "email"}, Tokens: op.TokenOptions{GenerateRefreshToken: func(context.Context) (string, error) {
 		if beforeRotation != nil {
 			beforeRotation()
 		}
@@ -130,6 +130,8 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	var private string
 	must(s.db.QueryRowContext(ctx, s.bind(`SELECT "privateKey" FROM "jwks" WHERE "id"=?`), keyID).Scan(&private))
 	setKey := func(value string) { write(`UPDATE "jwks" SET "privateKey"=? WHERE "id"=?`, value, keyID) }
+	// The issuer owns every protocol claim.
+	protocolClaims := []string{"acr", "amr", "at_hash", "aud", "auth_time", "azp", "c_hash", "exp", "iat", "iss", "jti", "nbf", "nonce", "s_hash", "sid", "sub"}
 	// The ID token always says acr "0", and profile and email claims go to
 	// UserInfo rather than the ID token.
 	noProfile := func(claims map[string]any) {
@@ -160,15 +162,39 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	exchange(h, "authorization_code", "single", 500, "")
 	setKey(private)
 	verify(exchange(h, "authorization_code", "single", 200, ""), "first-nonce", "sid")
+	// Granted profile and email scopes still leave the ID token without
+	// profile or email claims, which UserInfo returns instead.
+	write(`UPDATE "user" SET "name"='Ada Lovelace',"image"='https://example.test/ada.png' WHERE "id"='person'`)
+	seed("profiled", "openid profile email", "")
+	profiled := exchange(h, "authorization_code", "profiled", 200, "")
+	verify(profiled, "first-nonce", "sid")
+	if granted, err := h.VerifyJWT(ctx, profiled.IDToken, auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app", Subject: "person"}); err != nil {
+		t.Fatal(err)
+	} else if _, ok := granted["email"]; ok {
+		t.Fatal("an email claim reached the ID token", granted)
+	}
+	req := httptest.NewRequest("GET", h.OAuthIssuer()+"/oauth2/userinfo", nil)
+	req.Header.Set("Authorization", "Bearer "+profiled.AccessToken)
+	out := httptest.NewRecorder()
+	h.ServeHTTP(out, req)
+	var profile map[string]any
+	must(json.Unmarshal(out.Body.Bytes(), &profile))
+	if out.Code != 200 || profile["name"] != "Ada Lovelace" || profile["given_name"] != "Ada" || profile["picture"] != "https://example.test/ada.png" || profile["email"] != "user@example.test" || profile["email_verified"] != true {
+		t.Fatal("UserInfo did not return the profile and email claims", out.Code, profile)
+	}
+	write(`UPDATE "user" SET "name"='User',"image"=NULL WHERE "id"='person'`)
+	if doc, err := op.GetOpenIDConfig(h); err != nil || !slices.Equal(doc.ACRValuesSupported, []string{"0"}) {
+		t.Fatal("discovery did not advertise acr 0 only", doc.ACRValuesSupported, err)
+	}
 	// Other acr_values still get acr "0"; an essential acr that does not
 	// allow "0" is refused on the redirect with access_denied.
 	seed("leveled", "openid", "", "acr_values", "1")
 	verify(exchange(h, "authorization_code", "leveled", 200, ""), "first-nonce", "sid")
 	essential := url.Values{"client_id": {"app"}, "response_type": {"code"}, "redirect_uri": {"https://reader.example.test/return"}, "scope": {"openid"}, "state": {"acr"},
 		"code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)}, "code_challenge_method": {"S256"}, "claims": {`{"id_token":{"acr":{"essential":true,"values":["1"]}}}`}}
-	req := httptest.NewRequest("GET", h.OAuthIssuer()+"/oauth2/authorize?"+essential.Encode(), nil)
+	req = httptest.NewRequest("GET", h.OAuthIssuer()+"/oauth2/authorize?"+essential.Encode(), nil)
 	req.AddCookie(h.SessionCookie("browser", true))
-	out := httptest.NewRecorder()
+	out = httptest.NewRecorder()
 	h.ServeHTTP(out, req)
 	denied, err := url.Parse(out.Header().Get("Location"))
 	must(err)
@@ -233,7 +259,10 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		if value, ok := in.User.AdditionalField("tier"); !ok || value == "" {
 			t.Fatal("missing logical profile field")
 		}
-		out := map[string]any{"https://app.example/tier": in.UserFields["tier"], "app_version": in.Metadata["version"], "custom": in.Metadata["custom"], "email": in.User.Email, "sub": "wrong", "sid": "wrong", "amr": "wrong", "at_hash": "wrong"}
+		out := map[string]any{"https://app.example/tier": in.UserFields["tier"], "app_version": in.Metadata["version"], "custom": in.Metadata["custom"], "email": in.User.Email}
+		for _, name := range protocolClaims {
+			out[name] = "wrong"
+		}
 		in.Scopes[0] = "mutated"
 		delete(in.Metadata, "version")
 		return out, nil
@@ -264,6 +293,11 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 			t.Fatal("the pairwise subject is not the HMAC of the sector and the account:", claims["sub"], pairwise)
 		}
 		noProfile(claims)
+		for _, name := range protocolClaims {
+			if claims[name] == "wrong" {
+				t.Fatal("the host set a protocol claim", name, claims)
+			}
+		}
 		if claims["https://app.example/tier"] != tier || claims["app_version"] != version || claims["email"] != "user@example.test" || claims["sub"] == "person" || claims["sub"] == "wrong" || claims["sid"] != "sid" || claims["at_hash"] == "wrong" || claims["amr"] != nil || claims["allowClaims"] != nil {
 			t.Fatal("incorrect custom or protected claim", claims)
 		}
@@ -298,7 +332,7 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		t.Fatal("enabled admin role missing from callback")
 	}
 
-	if !observedPolicy || !strings.Contains(warnings.String(), "amr at_hash sid sub") || strings.Contains(warnings.String(), "wrong") || strings.Contains(warnings.String(), "private membership policy") {
+	if !observedPolicy || !strings.Contains(warnings.String(), strings.Join(protocolClaims, " ")) || strings.Contains(warnings.String(), "wrong") || strings.Contains(warnings.String(), "private membership policy") {
 		t.Fatal("missing server diagnostics or private value in warning")
 	}
 
