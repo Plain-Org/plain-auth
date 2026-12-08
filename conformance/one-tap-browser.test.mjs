@@ -230,6 +230,28 @@ test("One Tap sends fetchOptions headers to both auth requests and runs onSucces
   assert.equal((await flow.result).user.name, "Owner");
 });
 
+test("a refused One Tap callback does not navigate, and a sign-in without a callbackURL stays on the page", async (t) => {
+  const { startOneTap } = await import(moduleURL.href + "?callback-url");
+  let config, refuse = true;
+  const navigations = [];
+  globalThis.window = { location: { href: "https://app.test/", origin: "https://app.test", assign: (u) => navigations.push(u) } };
+  globalThis.google = { accounts: { id: { initialize(o) { config = o; }, prompt() {}, cancel() {} } } };
+  t.after(() => { delete globalThis.window; delete globalThis.google; });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/nonce")) return Response.json({ nonce: "n", clientId: "id" });
+    return refuse ? Response.json({ code: "FORBIDDEN" }, { status: 403 }) : Response.json({ user: { name: "Owner" } });
+  });
+  const refused = await startOneTap({ callbackURL: "/home" });
+  await config.callback({ credential: "signed" });
+  await assert.rejects(refused.result, /HTTP 403/);
+  refuse = false;
+  const { startOneTap: startAgain } = await import(moduleURL.href + "?callback-url-default");
+  const stay = await startAgain();
+  await config.callback({ credential: "signed" });
+  assert.equal((await stay.result).user.name, "Owner");
+  assert.deepEqual(navigations, []);
+});
+
 test("a slow onSuccess after Google returns a credential still completes once the browser challenge deadline passes", async (t) => {
   const { startOneTap } = await import(moduleURL.href + "?slow-success");
   let config;

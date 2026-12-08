@@ -5569,6 +5569,12 @@
       "label": "Refuse an untrusted callbackURL on the One Tap callback with 403",
       "test": "adapters/sqlstore/onetap_test.go",
       "marker": "\"callbackURL\": \"https://other.example\"}, c), 403)"
+    },
+    {
+      "label": "A callback the server refuses with 403 rejects the flow without navigating to the callbackURL, and a sign-in without a callbackURL resolves without navigating",
+      "test": "conformance/one-tap-browser.test.mjs",
+      "marker": "test(\"a refused One Tap callback does not navigate, and a sign-in without a callbackURL stays on the page\"",
+      "complete": true
     }
   ],
   "plugin-symbol/one-tap/GoogleOneTapActionOptions/nonce": [
