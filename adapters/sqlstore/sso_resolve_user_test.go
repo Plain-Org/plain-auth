@@ -213,6 +213,12 @@ func TestEnterpriseOIDCResolveUser(t *testing.T) {
 			if count(`SELECT COUNT(*) FROM "account" WHERE "accountId"=?`, "stranger") != 0 || count(`SELECT COUNT(*) FROM "session"`) != sessions {
 				t.Fatal("a rejected enterprise sign-in stored an account or session")
 			}
+			// Without an error callback the rejection lands on the error page.
+			rejected, err := url.Parse(h.signIn(map[string]any{"providerId": "acme", "errorCallbackURL": nil}, "stranger@acme.example", "stranger", "client_secret_basic", "").Header().Get("Location"))
+			must(err)
+			if !strings.HasSuffix(rejected.Path, "/error") || rejected.Query().Get("error") != "PROVISIONED_USER_NOT_FOUND" {
+				t.Fatal("a rejected sign-in without an error callback went to", rejected)
+			}
 			set(link("missing", "preserve"))
 			if got := signIn("acme", "newcomer", "newcomer@acme.example", ""); !strings.Contains(got, "error=user_not_found") {
 				t.Fatal("a link to a missing user did not answer user_not_found", got)

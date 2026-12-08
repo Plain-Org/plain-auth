@@ -80,11 +80,16 @@ type ssoPending struct{ cookie, path string }
 
 // start posts /sign-in/sso with callbackURL /home and errorCallbackURL
 // /retry, and has the issuer grant a code for the returned authorization
-// request. A refused start returns its response and no pending sign-in.
+// request; a nil selector value leaves that field out. A refused start
+// returns its response and no pending sign-in.
 func (h *ssoHost) start(selector map[string]any, email, subject, style, mode string) (ssoPending, *httptest.ResponseRecorder) {
 	h.t.Helper()
 	body := map[string]any{"callbackURL": "/home", "errorCallbackURL": "/retry"}
 	for k, v := range selector {
+		if v == nil {
+			delete(body, k)
+			continue
+		}
 		body[k] = v
 	}
 	w := h.call("POST", "sign-in/sso", "", body)

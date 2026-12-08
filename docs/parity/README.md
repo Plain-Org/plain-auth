@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,823 of 6,312 inventory entries are fully verified (60.6%).**
+**3,824 of 6,312 inventory entries are fully verified (60.6%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,823 |
-| Partially verified | 1,219 |
+| Fully verified | 3,824 |
+| Partially verified | 1,218 |
 | No linked test evidence | 1,270 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,407 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,409 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -122,7 +122,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Phone number](plugins/phone-number.md) | 195 | 11 | 0 |
 | [SCIM provisioning](plugins/scim.md) | 739 | 31 | 6 |
 | [Sign in with Ethereum](plugins/siwe.md) | 126 | 7 | 0 |
-| [Single sign-on](plugins/sso.md) | 1032 | 65 | 10 |
+| [Single sign-on](plugins/sso.md) | 1035 | 64 | 10 |
 | [Stripe](plugins/stripe.md) | 564 | 74 | 4 |
 | [Test utils](plugins/test-utils.md) | 98 | 6 | 1 |
 | [Username](plugins/username.md) | 164 | 10 | 2 |

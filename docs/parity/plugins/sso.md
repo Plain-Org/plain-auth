@@ -812,9 +812,11 @@
     - [x] Update profiles on sign-in ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L180))
       - [x] Overwrite a returning user's name, email, image and mapped fields at each OIDC sign-in and store a changed email unverified ([test](../../../adapters/sqlstore/sso_profile_override_test.go#L135))
       - [x] Keep the selected user's profile on a preserving SAML resolver link and copy the assertion's name and email on an updating one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L180))
-  - [ ] Resolve SSO users
+  - [x] Resolve SSO users ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L220))
     - [x] Link a verified OIDC identity to a chosen user without email matching, and reject or continue it ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L163))
     - [x] Link a SAML identity to a chosen user and reject a sign-in from the resolver ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L135))
+    - [x] A resolver's rejection of a SAML portal sign-in lands on the directory's page with its code and message, sets no session and creates no user ([test](../../../adapters/sqlstore/sso_saml_mapping_test.go#L152))
+    - [x] A rejected OIDC sign-in without an error callback lands on the error page with the resolver's code, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L220))
     - [x] `accountKey.issuer` ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L94))
       - [x] Use the ID token issuer as the OIDC account key issuer ([test](../../../adapters/sqlstore/sso_resolve_user_test.go#L140))
       - [x] Use the IdP entity ID as the SAML account key issuer ([test](../../../adapters/sqlstore/sso_saml_resolve_user_test.go#L94))

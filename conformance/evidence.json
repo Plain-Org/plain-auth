@@ -51020,6 +51020,17 @@
       "label": "Link a SAML identity to a chosen user and reject a sign-in from the resolver",
       "test": "adapters/sqlstore/sso_saml_resolve_user_test.go",
       "marker": "t.Fatal(\"a rejected SAML sign-in did not reach the error callback\", location)"
+    },
+    {
+      "label": "A resolver's rejection of a SAML portal sign-in lands on the directory's page with its code and message, sets no session and creates no user",
+      "test": "adapters/sqlstore/sso_saml_mapping_test.go",
+      "marker": "t.Fatal(\"a rejected portal sign-in answered\", refused.Code, refused.Header())"
+    },
+    {
+      "label": "A rejected OIDC sign-in without an error callback lands on the error page with the resolver's code, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/sso_resolve_user_test.go",
+      "marker": "t.Fatal(\"a rejected sign-in without an error callback went to\", rejected)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/sso/provisioning.mdx#L108/`accountKey.issuer`": [

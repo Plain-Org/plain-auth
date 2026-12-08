@@ -138,6 +138,22 @@ func TestEnterpriseSAMLDirectoryMapping(t *testing.T) {
 			if _, _, found := user("unverified@mapped.example"); !found || verified {
 				t.Fatal("mapping.emailVerified verified the email without TrustEmailVerified", found, verified)
 			}
+			// A resolver's rejection of a portal sign-in lands on the
+			// directory's page with its code and message, and signs no one in.
+			rejecting, err := sso.New(sso.Options{SAML: &sso.SAMLOptions{AllowIDPInitiated: func(_ context.Context, d sso.SAMLDirectory) (bool, error) { return d.ProviderID == "mapped", nil }},
+				ResolveUser: func(context.Context, sso.UserResolutionInput) (sso.UserResolution, error) {
+					return sso.UserResolution{Action: sso.ResolveReject, Code: "NOT_PROVISIONED", Message: "Ask IT"}, nil
+				}})
+			must(err)
+			host, err = auth.New(auth.Options{BaseURL: "https://service.test", BasePath: "/identity", RateLimit: new(bool), Store: store, Secret: strings.Repeat("k", 32), EmailAndPassword: true, UserAdditionalFields: fields, Plugins: []auth.Plugin{rejecting}})
+			must(err)
+			refused := portal("refused-user", attr("mail", "refused@mapped.example"))
+			if refused.Code != 302 || refused.Header().Get("Location") != "https://service.test/directory-home?error=NOT_PROVISIONED&error_description=Ask+IT" || strings.Contains(strings.Join(refused.Header().Values("Set-Cookie"), ";"), "session_token=") {
+				t.Fatal("a rejected portal sign-in answered", refused.Code, refused.Header())
+			}
+			if _, _, found := user("refused@mapped.example"); found {
+				t.Fatal("a rejected portal sign-in created a user")
+			}
 		})
 	}
 }
