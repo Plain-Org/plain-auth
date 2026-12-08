@@ -683,7 +683,8 @@
     - [x] Match an explicit organization or a personal grant among more than 100 references, preferring NULL to the legacy empty string ([test](../../../adapters/sqlstore/oauth_post_login_test.go#L227))
   - [x] `searchParamsToQuery` ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L152))
     - [x] A signed consent query keeps a repeated resource parameter, so the accepted code and the recorded consent carry both resources, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L152))
-  - [ ] `isSessionFreshForSignedQuery`
+  - [x] `isSessionFreshForSignedQuery` ([test](../../../plugins/oauthprovider/browser_login_test.go#L19))
+    - [x] After a sign-in on the login page, prompt=login is dropped whatever the session's age, and max_age only for a session created at or after the signed query's issue time, not one a millisecond earlier ([test](../../../plugins/oauthprovider/browser_login_test.go#L19))
   - [x] `removePromptFromQuery` ([test](../../../conformance/oauth-browser-login.mjs#L73))
     - [x] Remove a satisfied prompt value and delete the parameter when none remain ([test](../../../conformance/oauth-browser-login.mjs#L73))
   - [x] `removeMaxAgeFromQuery` ([test](../../../conformance/oauth-browser-login.mjs#L72))

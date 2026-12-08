@@ -167,8 +167,11 @@ func (opts Options) prepareLogin(c auth.EndpointContext, raw string) (auth.OAuth
 		if err != nil {
 			return nil, registrationProblem(400, "invalid_signature", "missing login issue time")
 		}
+		// The sign-in on the login page satisfies prompt=login, as in another
+		// runtime; max_age is dropped only for a session created at or after
+		// the signed query was issued.
+		withoutPrompt(q, "login")
 		if session.CreatedAt.UnixMilli() >= issuedAt {
-			withoutPrompt(q, "login")
 			q.Del("max_age")
 		}
 		return accountAuthorizationRequest(c, q, false), nil

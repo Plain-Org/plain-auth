@@ -59913,5 +59913,13 @@
       "marker": "page := authorize(\"\", \"urn:audit\", \"urn:reports\")",
       "complete": true
     }
+  ],
+  "plugin-symbol/oauth-provider/isSessionFreshForSignedQuery": [
+    {
+      "label": "After a sign-in on the login page, prompt=login is dropped whatever the session's age, and max_age only for a session created at or after the signed query's issue time, not one a millisecond earlier",
+      "test": "plugins/oauthprovider/browser_login_test.go",
+      "marker": "func TestLoginContinuationFreshness(t *testing.T) {",
+      "complete": true
+    }
   ]
 }
