@@ -407,6 +407,11 @@ export async function compareClientRegistration(t, reference, goFixture) {
           const implicit = await exchange(credentials.client_secret, credentials.client_id, null);
           assert.equal(implicit.status, 200);
           assert.equal((await implicit.json()).scope, "extra");
+          // A request without a scope gets every machine scope.
+          await setMachineScopes(credentials.client_id, ["reports", "extra"]);
+          const everything = await exchange(credentials.client_secret, credentials.client_id, null);
+          assert.equal(everything.status, 200);
+          assert.equal((await everything.json()).scope, "reports extra", "an omitted scope did not grant every machine scope");
           assert.deepEqual((await setMachineScopes(credentials.client_id, ["reports"])).client_credentials_scopes, ["reports"]);
         });
         await issuer.api.adminUpdateOAuthClient({

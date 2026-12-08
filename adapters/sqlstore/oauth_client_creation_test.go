@@ -116,16 +116,20 @@ func TestOAuthClientCreation(t *testing.T) {
 			if _, err := owner.CreateOAuthClient(ctx, op.RegistrationMetadata{RedirectURIs: m.RedirectURIs, Scope: "write"}); !errors.As(err, &problem) || problem.Code != "invalid_scope" || problem.Message != "cannot request scope write" {
 				t.Fatal("a scope outside the issuer's was not refused", err)
 			}
-			w := post(cookie, map[string]any{"redirect_uris": m.RedirectURIs, "skip_consent": true, "subject_type": "pairwise", "resources": []string{"urn:x"}})
+			w := post(cookie, map[string]any{"redirect_uris": m.RedirectURIs, "skip_consent": true, "subject_type": "pairwise", "resources": []string{"urn:x"},
+				"grant_types": []string{"authorization_code", "client_credentials"}, "client_credentials_scopes": []string{"reports"}})
 			var dropped struct {
 				ClientID string `json:"client_id"`
 			}
 			must(json.Unmarshal(w.Body.Bytes(), &dropped))
 			var skip sql.NullBool
-			var subject sql.NullString
-			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "skipConsent","subjectType" FROM "oauthClient" WHERE "clientId"=?`), dropped.ClientID).Scan(&skip, &subject))
+			var subject, machineScopes, metadata sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "skipConsent","subjectType","clientCredentialsScopes","metadata" FROM "oauthClient" WHERE "clientId"=?`), dropped.ClientID).Scan(&skip, &subject, &machineScopes, &metadata))
 			if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || skip.Bool || subject.String == "pairwise" {
 				t.Fatal("owner-only fields were not dropped", w.Code, w.Body.String(), skip)
+			}
+			if (machineScopes.Valid && !sameJSON(machineScopes.String, `[]`)) || strings.Contains(metadata.String, "client_credentials_scopes") || strings.Contains(w.Body.String(), `"reports"`) {
+				t.Fatal("an owner chose machine scopes at creation", machineScopes, metadata, w.Body.String())
 			}
 			// A client reference makes the creator's team the owner.
 			reference = "team"

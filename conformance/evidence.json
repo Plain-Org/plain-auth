@@ -18891,6 +18891,32 @@
       "label": "Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines",
       "test": "adapters/sqlstore/oauth_client_scopes_test.go",
       "marker": "denied(defaultManager, operator, \"tenant\", nil, 401, \"\")"
+    },
+    {
+      "label": "A machine token request without a scope receives every allowed machine scope at both issuers",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "an omitted scope did not grant every machine scope",
+      "complete": true
+    },
+    {
+      "label": "Dynamic registration declares the machine grant but ignores a requested machine scope list at both issuers",
+      "test": "conformance/oauth-registration.mjs",
+      "marker": "assert.equal(app.client_credentials_scopes, undefined);"
+    },
+    {
+      "label": "create-client ignores a requested machine scope list on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_creation_test.go",
+      "marker": "t.Fatal(\"an owner chose machine scopes at creation\""
+    },
+    {
+      "label": "A client metadata document cannot set its own machine scopes",
+      "test": "plugins/cimd/validate_test.go",
+      "marker": "t.Fatal(\"a client credentials document was refused or kept its scopes\""
+    },
+    {
+      "label": "Server-side client creation refuses machine scopes for public clients, clients without the grant, user scopes and blank scopes",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"machine scopes were not checked\", tc.want, err)"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L329/`PATCH /admin/oauth2/update-client`": [
