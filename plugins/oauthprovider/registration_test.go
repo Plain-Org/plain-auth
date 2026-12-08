@@ -242,6 +242,15 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 	if err := unpaired.prepareMetadata(host, &pairwise, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "pairwise subject_type requires server pairwiseSecret configuration" {
 		t.Fatal("a pairwise registration without a secret was not refused:", err)
 	}
+	// A client states its keys inline or by URI, never both.
+	keyURI := "https://keys.example.test/keys"
+	both := RegistrationMetadata{GrantTypes: []string{"client_credentials"}, TokenEndpointAuthMethod: "private_key_jwt", JWKSURI: &keyURI,
+		JWKS: json.RawMessage(`{"keys":[{"kty":"EC","crv":"P-256","x":"f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU","y":"x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"}]}`)}
+	machine := options
+	machine.GrantTypes = []string{"client_credentials"}
+	if err := machine.prepareMetadata(host, &both, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "jwks and jwks_uri are mutually exclusive" {
+		t.Fatal("inline keys with a key URI were not refused:", err)
+	}
 	for _, tc := range []struct {
 		field, uri string
 		valid      bool

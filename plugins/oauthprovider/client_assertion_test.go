@@ -231,6 +231,14 @@ func TestRemoteAssertionKeyRotation(t *testing.T) {
 	if err := key(uri, "new"); err != nil || calls.Load() != before {
 		t.Fatal("a failed refresh was retried at once", err, calls.Load()-before)
 	}
+	// An assertion naming a key the failed refresh could not bring is
+	// refused, while the older keys still answer.
+	if err := key(uri, "absent"); err == nil {
+		t.Fatal("an unknown key was accepted while refreshes fail")
+	}
+	if err := key(uri, "new"); err != nil {
+		t.Fatal("the cached keys stopped answering after a failed refetch", err)
+	}
 	age(11 * time.Minute)
 	if err := key(uri, "new"); err == nil {
 		t.Fatal("used a key beyond the stale limit")
@@ -783,5 +791,63 @@ func TestConsumeClientAssertion(t *testing.T) {
 	var api *auth.APIError
 	if err := in.ConsumeClientAssertion(t.Context(), "urn:test", payload(map[string]any{"jti": "two"})); !errors.As(err, &api) || api.Status != 501 {
 		t.Fatal("a store without assertion replay support was not 501", err)
+	}
+}
+
+// A refetch for a key missing from the set never joins a fetch that
+// started before the assertion arrived, which may predate the key's
+// publication; it starts its own.
+func TestClientKeyRefetchSkipsEarlierFetch(t *testing.T) {
+	const uri = "https://keys.example.test/jwks"
+	set := func(kid string) string {
+		t.Helper()
+		pub, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: pub, KeyID: kid, Algorithm: "EdDSA"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(v)
+	}
+	old, newSet := set("old"), set("new")
+	started, release := make(chan struct{}), make(chan struct{})
+	var calls atomic.Int32
+	cache := newClientKeyCache(assertionTransport(func(r *http.Request) (*http.Response, error) {
+		document := newSet
+		if calls.Add(1) == 1 {
+			close(started)
+			<-release
+			document = old
+		}
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/jwk-set+json"}}, Body: io.NopCloser(strings.NewReader(document)), ContentLength: -1}, nil
+	}), nil)
+	src := keySource{key: "managed:" + uri, uri: uri, clientID: "machine", http: cache.http, logger: slog.New(slog.DiscardHandler)}
+	type result struct {
+		set *cachedClientKeys
+		err error
+	}
+	first, second := make(chan result, 1), make(chan result, 1)
+	go func() {
+		set, _, err := cache.load(t.Context(), src, nil, time.Time{})
+		first <- result{set, err}
+	}()
+	<-started
+	arrival := time.Now()
+	go func() {
+		set, _, err := cache.load(t.Context(), src, nil, arrival)
+		second <- result{set, err}
+	}()
+	close(release)
+	a, b := <-first, <-second
+	if a.err != nil || b.err != nil {
+		t.Fatal(a.err, b.err)
+	}
+	if _, n := a.set.keys.match(jose.Header{KeyID: "old", Algorithm: "EdDSA"}); n != 1 {
+		t.Fatal("the first fetch did not return its set", n)
+	}
+	if _, n := b.set.keys.match(jose.Header{KeyID: "new", Algorithm: "EdDSA"}); n != 1 || calls.Load() != 2 {
+		t.Fatal("a refetch joined a fetch that started before the assertion", n, calls.Load())
 	}
 }

@@ -19531,6 +19531,22 @@
       "label": "Keep a cached remote key set verifying for ten minutes after the last success through any refetch failure but an invalid key set, refetching at most once a minute, and extend it for a discovery's transient failures",
       "test": "plugins/oauthprovider/client_assertion_test.go",
       "marker": "// Within twice the lifetime, any failure but an invalid key set leaves"
+    },
+    {
+      "label": "Refuse a registration that states both inline keys and a key URI",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "t.Fatal(\"inline keys with a key URI were not refused:\", err)"
+    },
+    {
+      "label": "A refetch for a missing key starts its own fetch rather than joining one that began before the assertion arrived",
+      "test": "plugins/oauthprovider/client_assertion_test.go",
+      "marker": "func TestClientKeyRefetchSkipsEarlierFetch(",
+      "complete": true
+    },
+    {
+      "label": "Reject an assertion for a key a failed refetch could not bring while the older keys keep answering",
+      "test": "plugins/oauthprovider/client_assertion_test.go",
+      "marker": "t.Fatal(\"an unknown key was accepted while refreshes fail\")"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L16/`private_key_jwt`": [
