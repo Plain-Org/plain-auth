@@ -469,7 +469,7 @@
         - [x] Keep a committed grant available for resend after the creation callback fails ([test](../../../conformance/invitation-creation.mjs#L65))
         - [x] Apply the host’s recipient, role, team and deadline changes before sending the saved invitation ([test](../../../conformance/invitation-preparation.mjs#L54))
         - [x] Skip preparation for live renewals and preserve the pending grant when a replacement fails ([test](../../../adapters/sqlstore/organization_invitation_preparation_test.go#L52))
-      - [ ] Team Hooks
+      - [x] Team Hooks ([test](../../../conformance/organization-team-hooks.mjs#L13))
         - [x] Give the team creation hooks the proposed team, the creator and the organization, and save a returned name ([test](../../../adapters/sqlstore/organization_team_hooks_test.go#L93))
         - [x] Give the team update hooks the current team and the requested name, and save a returned name ([test](../../../adapters/sqlstore/organization_team_hooks_test.go#L108))
         - [x] Keep unpermitted, unknown and final-team changes away from the team hooks ([test](../../../adapters/sqlstore/organization_team_hooks_test.go#L118))
@@ -481,6 +481,7 @@
         - [x] Cancel a team member removal when the before hook fails and run both hooks for a completed removal ([test](../../../adapters/sqlstore/organization_team_member_hooks_test.go#L128))
         - [x] Run the team creation hooks for the default team between the member and organization hooks and save a returned name ([test](../../../adapters/sqlstore/organization_default_team_hooks_test.go#L72))
         - [x] Store no organization when the default team hook fails ([test](../../../adapters/sqlstore/organization_default_team_hooks_test.go#L92))
+        - [x] The ten team hooks see the same team, changes, account and organization at both runtimes for the default team, creation, renaming, team membership and deletion; a before hook's refusal changes nothing, its name replaces the requested one, an after hook's failure keeps the change, and re-adding a member runs the hooks only at the other runtime (documented difference) ([test](../../../conformance/organization-team-hooks.mjs#L13))
       - [x] Hook Error Handling ([test](../../../adapters/sqlstore/organization_contract_test.go#L133))
         - [x] Return a hook's API error to the caller with its status and code for organization and team creation ([test](../../../adapters/sqlstore/organization_contract_test.go#L133))
     - [x] List User's Organizations ([test](../../../conformance/core.test.mjs#L285))

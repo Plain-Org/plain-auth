@@ -2280,6 +2280,11 @@ test("trusted member grants retain normalized role labels and team membership", 
   await compareServerGrantRoles(t, { reference, goFixture, instrument, fixtureBinary: () => fixtureBuild });
 });
 
+test("organization team hooks see the same team, changes, account and organization at both runtimes", async t => {
+  const { compareOrganizationTeamHooks } = await import("./organization-team-hooks.mjs");
+  await compareOrganizationTeamHooks(t, { reference, goFixture, instrument, fixtureBinary: () => fixtureBuild });
+});
+
 test("organization member hooks see the same member, account and organization at both runtimes", async t => {
   const { compareOrganizationMemberHooks } = await import("./organization-member-hooks.mjs");
   await compareOrganizationMemberHooks(t, { reference, goFixture, instrument, fixtureBinary: () => fixtureBuild });

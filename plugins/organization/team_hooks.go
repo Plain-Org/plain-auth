@@ -18,7 +18,9 @@ type TeamChange struct {
 	Organization Organization
 }
 
-// TeamOverride replaces fields of a proposed team or a team update.
+// TeamOverride replaces fields of a proposed team or a team update. Only the
+// name is replaceable, where another runtime merges any team field its hook
+// returns (simplicity).
 type TeamOverride struct {
 	Name *string
 }

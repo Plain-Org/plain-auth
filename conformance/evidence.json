@@ -23904,6 +23904,12 @@
       "label": "Store no organization when the default team hook fails",
       "test": "adapters/sqlstore/organization_default_team_hooks_test.go",
       "marker": "// A failing default team hook stores no organization."
+    },
+    {
+      "label": "The ten team hooks see the same team, changes, account and organization at both runtimes for the default team, creation, renaming, team membership and deletion; a before hook's refusal changes nothing, its name replaces the requested one, an after hook's failure keeps the change, and re-adding a member runs the hooks only at the other runtime (documented difference)",
+      "test": "conformance/organization-team-hooks.mjs",
+      "marker": "export async function compareOrganizationTeamHooks(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/organization.mdx#L742/`GET /organization/get-organization`": [
