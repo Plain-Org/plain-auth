@@ -2,6 +2,8 @@ package goapi_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -16,6 +18,7 @@ import (
 	"github.com/Plain-Org/plain-auth/plugins/jwt"
 	"github.com/Plain-Org/plain-auth/plugins/mcp"
 	"github.com/Plain-Org/plain-auth/plugins/oauthprovider"
+	"github.com/Plain-Org/plain-auth/schema"
 	jose "github.com/go-jose/go-jose/v4"
 	libjwt "github.com/golang-jwt/jwt/v5"
 )
@@ -289,5 +292,71 @@ func TestJWTKeyStoreInProcessVerifiers(t *testing.T) {
 		if w.Code != step.status {
 			t.Fatal("the MCP guard verified with another tenant's keys", i, w.Code)
 		}
+	}
+	// Introspection, revocation and end-session read the request's tenant
+	// keys too.
+	issuerStore, err := sqlstore.OpenWithOptions(ctx, "sqlite", ":memory:", []string{"oauth-provider"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer issuerStore.Close()
+	provider, err := oauthprovider.New(oauthprovider.Options{Scopes: []string{"openid", "reports"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := jwt.New(jwt.Options{KeyStore: ring})
+	if err != nil {
+		t.Fatal(err)
+	}
+	issuer, err := authn.New(authn.Options{Store: issuerStore, BaseURL: base, Secret: strings.Repeat("k", 32), Plugins: []authn.Plugin{provider, keys}, RateLimit: new(bool)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const secret = "tenant-client-secret"
+	digest := sha256.Sum256([]byte(secret))
+	now := time.Now()
+	enabled := true
+	if err := issuerStore.CreateRegisteredClient(ctx, oauthprovider.ClientRegistrationRecord{ID: "app", ClientID: "app", StoredSecret: base64.RawURLEncoding.EncodeToString(digest[:]), CreatedAt: now,
+		EnableEndSession: &enabled, Metadata: oauthprovider.RegistrationMetadata{RedirectURIs: []string{"https://app.example/cb"}, TokenEndpointAuthMethod: "client_secret_post", GrantTypes: []string{"authorization_code"}}}); err != nil {
+		t.Fatal(err)
+	}
+	userInfo := issuer.PublicURL() + "/oauth2/userinfo"
+	access, err := issuer.SignJWT(alpha, "user-1", authn.JWTSignOptions{Type: "at+jwt", Issuer: issuer.OAuthIssuer(), Audience: []string{userInfo}, IssuedAt: now, ExpiresAt: now.Add(time.Minute),
+		Claims: map[string]any{"azp": "app", "scope": "openid"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hint, err := issuer.SignJWT(alpha, "user-1", authn.JWTSignOptions{Issuer: issuer.OAuthIssuer(), Audience: []string{"app"}, IssuedAt: now, ExpiresAt: now.Add(time.Minute), Claims: map[string]any{"sid": "gone"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func(tenant context.Context, path, contentType, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", base+"/api/auth"+path, strings.NewReader(body)).WithContext(tenant)
+		r.Header.Set("Content-Type", contentType)
+		r.Header.Set("Accept", "application/json")
+		w := httptest.NewRecorder()
+		issuer.ServeHTTP(w, r)
+		return w
+	}
+	form := "application/x-www-form-urlencoded"
+	credentials := "client_id=app&client_secret=" + secret + "&token=" + access
+	if w := post(alpha, "/oauth2/introspect", form, credentials); !strings.Contains(w.Body.String(), `"active":true`) {
+		t.Fatal("introspection did not verify with the request's tenant keys", w.Code, w.Body.String())
+	}
+	if w := post(beta, "/oauth2/introspect", form, credentials); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"active":false}` {
+		t.Fatal("introspection verified with another tenant's keys", w.Code, w.Body.String())
+	}
+	if w := post(alpha, "/oauth2/revoke", form, credentials); w.Code != 400 || !strings.Contains(w.Body.String(), "unsupported_token_type") {
+		t.Fatal("revocation did not recognize the tenant's signed token", w.Code, w.Body.String())
+	}
+	if w := post(beta, "/oauth2/revoke", form, credentials); w.Code != 200 {
+		t.Fatal("revocation verified with another tenant's keys", w.Code, w.Body.String())
+	}
+	endSession := `{"id_token_hint":"` + hint + `","client_id":"app"}`
+	if w := post(beta, "/oauth2/end-session", "application/json", endSession); w.Code != 401 || !strings.Contains(w.Body.String(), "The id_token_hint is invalid") {
+		t.Fatal("end-session verified a hint with another tenant's keys", w.Code, w.Body.String())
+	}
+	if w := post(alpha, "/oauth2/end-session", "application/json", endSession); strings.Contains(w.Body.String(), "The id_token_hint is invalid") {
+		t.Fatal("end-session refused a hint signed with the request's tenant keys", w.Code, w.Body.String())
 	}
 }

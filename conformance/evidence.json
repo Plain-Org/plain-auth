@@ -45805,7 +45805,7 @@
       "marker": "tenant key was generated more than once"
     },
     {
-      "label": "With a host key store, the in-process access token verifier and the MCP guard read the request's tenant keys on every verification and cache nothing, so one tenant's token never verifies on another tenant's request",
+      "label": "With a host key store, introspection, revocation, end-session, the in-process access token verifier and the MCP guard read the request's tenant keys on every verification and cache nothing, so one tenant's token never verifies on another tenant's request",
       "test": "conformance/goapi/jwt_key_store_test.go",
       "marker": "func TestJWTKeyStoreInProcessVerifiers(",
       "complete": true
