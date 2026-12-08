@@ -19718,6 +19718,12 @@
       "label": "Accept EdDSA, ES256, ES512, PS256 and RS256 proofs by default and refuse the 384-bit algorithms",
       "test": "plugins/oauthprovider/dpop_test.go",
       "marker": "the default algorithms refused"
+    },
+    {
+      "label": "Discovery publishes EdDSA, ES256, ES512, PS256 and RS256 as the DPoP proof algorithms by default, and the configured list when one is set",
+      "test": "plugins/oauthprovider/issuer_metadata_test.go",
+      "marker": "func TestDiscoveryDPoPAlgorithms(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin/oauth-provider/GET / POST /oauth2/userinfo": [

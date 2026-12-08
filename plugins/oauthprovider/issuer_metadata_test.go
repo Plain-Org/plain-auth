@@ -379,6 +379,38 @@ func TestExtensionMetadata(t *testing.T) {
 // clients unless the methods are set explicitly. New refuses an empty or
 // repeated discovery ID and a discovery without Matches or Resolve, and a
 // store that cannot hold discovered clients is refused.
+// Discovery publishes the DPoP proof algorithms the issuer accepts: EdDSA,
+// ES256, ES512, PS256 and RS256 by default, or the configured list.
+func TestDiscoveryDPoPAlgorithms(t *testing.T) {
+	s, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"oauth-provider"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	for _, tc := range []struct {
+		configured, want []string
+	}{
+		{nil, []string{"EdDSA", "ES256", "ES512", "PS256", "RS256"}},
+		{[]string{"ES256", "RS256"}, []string{"ES256", "RS256"}},
+	} {
+		p, err := op.New(op.Options{Scopes: []string{"read"}, DPoP: op.DPoPOptions{SigningAlgorithms: tc.configured}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		a, err := auth.New(auth.Options{BaseURL: "https://dpop-discovery.example.test", Secret: strings.Repeat("d", 48), Store: s, Plugins: []auth.Plugin{p}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, ok := a.WellKnownJSON("/.well-known/oauth-authorization-server/api/auth")
+		var doc struct {
+			Algorithms []string `json:"dpop_signing_alg_values_supported"`
+		}
+		if !ok || json.Unmarshal(raw, &doc) != nil || !slices.Equal(doc.Algorithms, tc.want) {
+			t.Fatal("discovery published", doc.Algorithms, "for", tc.configured)
+		}
+	}
+}
+
 func TestDiscoveryMetadata(t *testing.T) {
 	s, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"oauth-provider"}, schema.Options{})
 	if err != nil {

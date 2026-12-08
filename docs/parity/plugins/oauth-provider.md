@@ -31,11 +31,11 @@
   - [ ] `OAuthDeviceAuthorizationOptions`
   - [ ] `oauthDeviceAuthorization`
   - [ ] `extendOAuthProvider`
-    - [x] Install extensions through Options.Extensions, since a Go plugin cannot change another's options from its init, as a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
-  - [x] `authServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L518))
+    - [x] Install extensions through Options.Extensions, since a Go plugin cannot change another's options from its init, as a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L414))
+  - [x] `authServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L550))
     - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
     - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
-    - [x] Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L518))
+    - [x] Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L550))
   - [x] `metadataResponse` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
     - [x] Serialize the value once, preserve independent multi-value headers, honor custom cache rules and serve JSON ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
   - [ ] `oauthAuthorizationServerMetadata`
@@ -437,7 +437,7 @@
     - [x] `validateInitialAccessToken` ([test](../../../conformance/oauth-registration.mjs#L162))
       - [x] Check initial bearer tokens, preserve session precedence and return challenges or callback failures ([test](../../../conformance/oauth-registration.mjs#L162))
     - [ ] `extensions`
-      - [x] Refuse empty or repeated client discovery IDs across extensions and discoveries without Matches or Resolve, and a store that cannot hold discovered clients ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L449))
+      - [x] Refuse empty or repeated client discovery IDs across extensions and discoveries without Matches or Resolve, and a store that cannot hold discovered clients ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L481))
       - [x] Register an extension's metadata contributor and grant through the provider's extensions option, adding discovery fields without replacing the provider's own, dispatching the grant at the token endpoint and listing it in discovery, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L96))
     - [x] `clientRegistrationDefaultScopes` ([test](../../../adapters/sqlstore/oauth_registration_defaults_test.go#L70))
       - [x] Apply the host registration ceiling even when a client requests a narrower subset ([test](../../../conformance/oauth-registration.mjs#L216))
@@ -545,11 +545,12 @@
     - [x] `requestUriResolver` ([test](../../../adapters/sqlstore/oauth_request_uri_test.go#L24))
       - [x] Resolve a pushed request through the host callback with only client_id kept from the URL, sign the resolved request for the login page, and send an unknown URI, a missing client or a failing resolver nowhere near the client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_request_uri_test.go#L24))
       - [x] Carry a resolved pushed request to the login page and refuse an unknown URI or a missing client on the error page, on both runtimes ([test](../../../conformance/oauth-request-uri.mjs#L40))
-    - [ ] `dpop`
+    - [x] `dpop` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L384))
       - [x] Enforce issuer proof algorithms and shared replay storage during machine issuance on all three SQL engines ([test](../../../adapters/sqlstore/oauth_dpop_issuance_test.go#L39))
       - [x] Keep replay records with the verification records in the shared database when SecondaryStorage holds sessions, so a second issuer refuses a replay and the storage receives no reservation ([test](../../../adapters/sqlstore/dpop_secondary_storage_test.go#L26))
       - [x] Bound the accepted DPoP proof age with ProofMaxAge, refusing a proof 61 seconds old under a one-minute limit and accepting one 59 seconds old ([test](../../../plugins/oauthprovider/dpop_test.go#L146))
       - [x] Accept EdDSA, ES256, ES512, PS256 and RS256 proofs by default and refuse the 384-bit algorithms ([test](../../../plugins/oauthprovider/dpop_test.go#L259))
+      - [x] Discovery publishes EdDSA, ES256, ES512, PS256 and RS256 as the DPoP proof algorithms by default, and the configured list when one is set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L384))
   - [ ] `OAuthAuthorizationQuery`
     - [x] Accept resource indicators, up to 64 and without repeats, and a dpop_jkt in thumbprint form, refusing malformed ones with invalid_request ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L54))
     - [x] Refuse a request object, an unsupported request_uri, a non-code response type, unknown scopes and prompts, prompt=none with others, a negative max_age, plain PKCE, a claims request without openid, a resource with a fragment and a malformed dpop_jkt, and keep resource indicators, prompt lists and a thumbprint dpop_jkt ([test](../../../plugins/oauthprovider/browser_authorization_test.go#L51))
@@ -636,8 +637,8 @@
   - [x] `getClient` ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
     - [x] Resolve a client through the provider: a local row as is, a discovered one through its own discovery and hidden when that is gone, at the token, introspection, revocation, authorize, directory, prelogin, management and end-session endpoints and behind tokens and consents, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
     - [x] Resolve a local client from its row and a discovered one through its own discovery, hiding it when that discovery is removed, no longer matches or resolves nothing, and trying each discovery in order for an unknown ID, at authorize, the client directory, the token, revocation, introspection, UserInfo, consent and end-session endpoints and the client manager, on SQLite, PostgreSQL and MySQL; no trusted-client cache precedes the read, a documented deviation (docs/oauth-client-directory.md, Trusted clients) ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L440))
-  - [x] `mergeDiscoveryMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
-    - [x] Merge client discoveries' discovery fields in order under the provider's, a later discovery winning, keeping every field the provider declares except the metadata document flag, which an extension cannot replace ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L382))
+  - [x] `mergeDiscoveryMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L414))
+    - [x] Merge client discoveries' discovery fields in order under the provider's, a later discovery winning, keeping every field the provider declares except the metadata document flag, which an extension cannot replace ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L414))
   - [ ] `decryptStoredClientSecret`
     - [x] Read an encrypted client secret back with the auth secret, or with the host's decrypt function, and authenticate it exactly, on SQLite, PostgreSQL and MySQL; the envelope format is this library's own, as documented ([test](../../../adapters/sqlstore/oauth_secret_storage_test.go#L77))
   - [ ] `storeClientSecret`
@@ -687,8 +688,8 @@
     - [x] Send a callback that fails the HTTPS policy to the error page with invalid_request and the insecure redirect message, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_redirect_transport_test.go#L111))
   - [x] `isInsecureRedirectUriAllowed` ([test](../../../plugins/oauthprovider/registration_test.go#L76))
     - [x] Refuse an HTTP callback with credentials even on an approved host, and accept an approved HTTP web callback ([test](../../../plugins/oauthprovider/registration_test.go#L76))
-  - [x] `getAuthEndpointUrl` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L507))
-    - [x] Publish every endpoint under the mount without a doubled slash when the base URL path ends in slashes ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L507))
+  - [x] `getAuthEndpointUrl` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L539))
+    - [x] Publish every endpoint under the mount without a doubled slash when the base URL path ends in slashes ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L539))
   - [x] `isLocalCapacityRefusal` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
     - [x] Treat a transport refusal wrapping ErrFetchCapacity as saying nothing about the host: cached keys keep answering it within five minutes of a transient failure and are never discarded ([test](../../../plugins/oauthprovider/client_assertion_test.go#L473))
   - [x] `isTransientAbort` ([test](../../../plugins/oauthprovider/client_assertion_test.go#L615))
