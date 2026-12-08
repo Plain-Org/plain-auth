@@ -59616,6 +59616,22 @@
       "label": "Recompute contributed claims at opaque introspection",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "func TestOpaqueIntrospectionClaims("
+    },
+    {
+      "label": "A changed host or resource claim appears on the next introspection of the same opaque token, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
+      "marker": "t.Fatal(\"introspection kept the claims of an earlier check\", claims)",
+      "complete": true
+    },
+    {
+      "label": "A signed access token keeps the claims it was signed with at introspection after the host's value changes, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
+      "marker": "t.Fatal(\"introspection replaced a signed token's claims\", status, info)"
+    },
+    {
+      "label": "Introspecting a signed token after its resource's claims change returns the claims it was signed with at both issuers",
+      "test": "conformance/oauth-signed-introspection.mjs",
+      "marker": "db.prepare(\"UPDATE oauthResource SET disabled=1,customClaims=? WHERE id=?\").run('{\"tier\":\"changed\"}', resource);"
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L226": [
@@ -59628,6 +59644,12 @@
       "label": "A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500",
       "test": "adapters/sqlstore/oauth_introspection_claims_test.go",
       "marker": "a refusing callback left the token active at introspection"
+    },
+    {
+      "label": "Put the host's claims in signed user access tokens from code and refresh exchanges, keep issuer claims, and fail an exchange whose callback fails while leaving the code or refresh token usable, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
+      "marker": "func TestCustomAccessTokenClaimsIssuance(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L241": [

@@ -28,7 +28,9 @@ type TokenClaimsInput struct {
 }
 
 // TokenClaimsFunc contributes application claims to an access token. It runs
-// outside store transactions; an error aborts issuance. It runs again for an
+// outside store transactions; an error aborts issuance and leaves the code or
+// refresh token usable, where another runtime has already spent the code
+// (safety). It runs again for an
 // opaque access token at introspection, validation and UserInfo, where an
 // *auth.APIError reports the token inactive and any other error fails the
 // request.

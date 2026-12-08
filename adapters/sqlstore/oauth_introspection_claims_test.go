@@ -57,6 +57,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 			var mu sync.Mutex
 			var inputs []op.TokenClaimsInput
 			var refuse error
+			label := "first"
 			p, err := op.New(op.Options{Scopes: []string{"reports", "offline_access"},
 				Tokens: op.TokenOptions{CustomAccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
 					mu.Lock()
@@ -65,7 +66,7 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 					if refuse != nil {
 						return nil, refuse
 					}
-					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test"}, nil
+					return map[string]any{"plan": "host", "user_email": in.User.Email, "iss": "https://forged.example.test", "label": label}, nil
 				}},
 				Extensions: []op.Extension{{AccessTokenClaims: func(_ context.Context, in op.TokenClaimsInput) (map[string]any, error) {
 					return map[string]any{"tier": string(in.Metadata["tier"]), "client_id": "forged"}, nil
@@ -156,6 +157,15 @@ func TestOpaqueIntrospectionClaims(t *testing.T) {
 					!slices.Equal(ran[0].Resources, []string{"urn:reports"}) || !slices.Contains(ran[0].Scopes, "reports") {
 					t.Fatalf("ValidateAccessToken for %q gave the callback %+v", caller, ran)
 				}
+			}
+			// The next introspection of the same opaque token carries changed
+			// values from the host and the resource.
+			mu.Lock()
+			label = "second"
+			mu.Unlock()
+			write(`UPDATE "oauthResource" SET "customClaims"=? WHERE "id"='urn:reports'`, `{"plan":"changed"}`)
+			if claims := post("/oauth2/introspect", url.Values{"token": {access}}); claims["active"] != true || claims["label"] != "second" || claims["plan"] != "changed" {
+				t.Fatal("introspection kept the claims of an earlier check", claims)
 			}
 			mu.Lock()
 			refuse = &auth.APIError{Status: 403, Code: "LEFT_TENANT", Message: "The user left the tenant"}

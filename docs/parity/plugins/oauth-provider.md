@@ -345,9 +345,9 @@
   - [x] `OAuthMetadataExtensionInput` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L295))
     - [x] Pass each served discovery document's type and assembled fields to an extension, add its fields without replacing the provider's, keep the first extension's value for a shared field with a warning, and fail the host for a field that cannot be encoded; the static input is a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L295))
     - [x] Add an extension's discovery field to the OpenID configuration without replacing the issuer or token endpoint, on both runtimes ([test](../../../conformance/oauth-extensions.mjs#L14))
-  - [x] `OAuthClaimExtensionInput` ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L112))
+  - [x] `OAuthClaimExtensionInput` ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L113))
     - [x] Add an extension's ID token claims only where the token has none and never as protocol or standard profile claims, pass the account and grant type for code and refresh exchanges, and add its UserInfo claims under the standard ones, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L137))
-    - [x] Pass access and ID token contributors the client, scopes, grant type, resources, metadata, consent tenant and session for code and refresh exchanges, and neither tenant nor session for client tokens ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L112))
+    - [x] Pass access and ID token contributors the client, scopes, grant type, resources, metadata, consent tenant and session for code and refresh exchanges, and neither tenant nor session for client tokens ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L113))
   - [ ] `OAuthUserInfoExtensionInput`
   - [ ] `OAuthProviderExtension`
     - [x] Carry client discoveries on a provider extension, consulted in extension order with the first match winning, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_discovery_test.go#L85))
@@ -513,9 +513,9 @@
       - [x] Verify host-provided profile and application claims while protecting all sixteen issuer-owned names on code and refresh exchanges ([test](../../../conformance/oauth-id-tokens.mjs#L104))
       - [x] Use the current user, registered client metadata and narrowed scopes without invoking the hook for an exchange that drops OpenID ([test](../../../conformance/oauth-id-tokens.mjs#L156))
       - [x] Retry after callback failure and recheck the profile and metadata on three databases, including hidden fields and active-plugin isolation ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L185))
-    - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L127))
+    - [x] `customAccessTokenClaims` ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L128))
       - [x] Layer extension and host claims into signed resource access tokens below the issuer's own claims, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_machine_resources_test.go#L163))
-      - [x] Run the host's access-token claims for an opaque token at introspection and ValidateAccessToken with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L127))
+      - [x] Run the host's access-token claims for an opaque token at introspection and ValidateAccessToken with the stored user, scopes, resources, metadata and tenant, below resource and issuer claims ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L128))
     - [x] `customTokenResponseFields` ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
       - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, pass the account, client metadata and code value, run outside the grant transaction even without a refresh token, and leave the code or refresh token usable when it fails, on SQLite, PostgreSQL and MySQL; the scope recheck and the usable code are documented deviations ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
     - [x] `advertisedMetadata` ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L297))
@@ -865,8 +865,8 @@
   - [ ] Organizations
     - [x] Make a client registered with a session owned by the owner reference clientReference returns, so every user mapped to it can read, list and delete it and others cannot, and make the user the owner when it returns nothing, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L123))
     - [ ] An organization uses the client
-      - [x] Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L118))
-      - [x] Give CustomAccessTokenClaims the consent tenant at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L137))
+      - [x] Pass the consent's tenant to CustomAccessTokenClaims on code and refresh exchanges ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L119))
+      - [x] Give CustomAccessTokenClaims the consent tenant at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L138))
     - [x] An organization owns the client ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
       - [x] Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L118))
       - [x] Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_privileges_test.go#L148))
@@ -1156,7 +1156,7 @@
     - [x] Client authentication obligations ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
       - [x] A strategy proves the client, the provider loads and authorizes its registration, and ConsumeClientAssertion binds the audience, bounds the lifetime and refuses a replayed jti, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_auth_test.go#L168))
     - [ ] Claim precedence
-      - [x] Recompute extension and host access-token claims when an opaque access token is introspected, without a grant type or session ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L137))
+      - [x] Recompute extension and host access-token claims when an opaque access token is introspected, without a grant type or session ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L138))
       - [x] Access token ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L374))
         - [x] Order access token claims from the extensions, a grant's per-issuance claims, the host and the resource, with the issuer's client_id and cnf kept, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L374))
       - [ ] ID token
@@ -1206,9 +1206,12 @@
       - [x] Verify a signed token locally with the issuer keys and then by introspection, and an opaque token by introspection alone ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L343))
     - [x] Cost per request ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L467))
       - [x] Make exactly one introspection call per remote verification, for an opaque token and for a JWT, and none with only a key set ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L467))
-    - [ ] Claims
+    - [x] Claims ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L168))
       - [x] Recompute contributed claims at opaque introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L29))
-  - [x] Introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L141))
+      - [x] A changed host or resource claim appears on the next introspection of the same opaque token, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L168))
+      - [x] A signed access token keeps the claims it was signed with at introspection after the host's value changes, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L236))
+      - [x] Introspecting a signed token after its resource's claims change returns the claims it was signed with at both issuers ([test](../../../conformance/oauth-signed-introspection.mjs#L56))
+  - [x] Introspection ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L142))
     - [x] Authenticate the issuing application and hide unbound machine token details from another registered client ([test](../../../conformance/oauth-introspection.mjs#L48))
     - [x] Inspect a refresh token issued by an independent authorization-code exchange and compare expiry, issuer, binding, subject and session across runtimes ([test](../../../conformance/oauth-refresh-introspection.mjs#L6))
     - [x] Apply offline and session-bound grants across session expiry, deletion and revocation while preserving the issuing application’s ownership ([test](../../../conformance/oauth-refresh-introspection.mjs#L44))
@@ -1218,7 +1221,7 @@
     - [x] Introspect a resource-bound JWT minted by an independent issuer and preserve the claims originally signed for the grant ([test](../../../conformance/oauth-signed-introspection.mjs#L49))
     - [x] Distinguish an expired or malformed signed JWT from an unrecognized token that still matches an independently stored refresh grant ([test](../../../conformance/oauth-signed-introspection.mjs#L84))
     - [x] Recheck current credentials, session and resource state and surface key-store failures on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_signed_introspection_test.go#L41))
-    - [x] Add contributed claims to an opaque access token's introspection below resource and issuer claims, and none to a refresh token's ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L141))
+    - [x] Add contributed claims to an opaque access token's introspection below resource and issuer claims, and none to a refresh token's ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L142))
   - [x] Scopes and permissions ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L186))
     - [x] Match required scopes exactly or with a host matcher over the de-duplicated granted scopes, reporting every missing scope as insufficient_scope ([test](../../../plugins/oauthprovider/access_token_verifier_test.go#L186))
   - [x] Protected resource metadata ([test](../../../conformance/resource-discovery.mjs#L7))
@@ -1443,8 +1446,9 @@
     - [x] Issue a sender-bound machine token, enforce its key on an independent resource verifier, introspect it and revoke it ([test](../../../conformance/dpop-machine-tokens.mjs#L43))
     - [x] Bind delegated tokens for a dpop_jkt code, a DPoP-required client or resource, and a proof on the exchange, keeping the family's key on refresh, on SQLite, PostgreSQL and MySQL; reserving the proof before the code is spent is a documented deviation ([test](../../../adapters/sqlstore/oauth_dpop_grants_test.go#L64))
   - [ ] Custom claims
-    - [x] Run CustomAccessTokenClaims at opaque introspection with the consent tenant and the user ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L131))
-    - [x] A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500 ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L164))
+    - [x] Run CustomAccessTokenClaims at opaque introspection with the consent tenant and the user ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L132))
+    - [x] A host callback that refuses with an APIError ends an opaque token: introspection and ValidateAccessToken report it inactive, and any other error fails introspection with 500 ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L174))
+    - [x] Put the host's claims in signed user access tokens from code and refresh exchanges, keep issuer claims, and fail an exchange whose callback fails while leaving the code or refresh token usable, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_claim_inputs_test.go#L139))
     - [ ] Client-specific access token claims
       - [x] Run extension AccessTokenClaims at opaque introspection with the client's metadata ([test](../../../adapters/sqlstore/oauth_introspection_claims_test.go#L29))
     - [ ] Custom token response fields
