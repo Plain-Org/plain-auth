@@ -100,7 +100,9 @@ func OpenIDConnectWithOptions(ctx context.Context, o OpenIDConnectOptions) (auth
 		}
 		// A verified ID token without an email is completed from the
 		// discovered UserInfo endpoint, whose subject must match, as
-		// another runtime does.
+		// another runtime does. A token response without an ID token has
+		// already failed, where another runtime reads UserInfo instead
+		// (safety: identity comes from a verified ID token).
 		if profile.Email == "" && userInfo != "" && token != nil && token.AccessToken != "" {
 			if profile, err = withUserInfo(ctx, fetch, userInfo, token.AccessToken, profile); err != nil {
 				return profile, err
