@@ -10,6 +10,62 @@ permissions:
   contents: read
 
 jobs:
+  # The SQL store suite runs on all three engines and is the longest; three
+  # jobs split it by test name, and the verify job runs everything else.
+  store:
+    name: store (shard ${{ matrix.shard }} of 3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: auth_test
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: auth_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U auth_test -d auth_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: auth_test
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pfixture"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: go.sum
+      - name: Create isolated authenticator databases
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U auth_test auth_factor_test
+          docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture -e 'CREATE DATABASE auth_factor_test'
+      - name: Test the SQL store on SQLite, PostgreSQL and MySQL
+        env:
+          AUTH_TEST_POSTGRES_DSN: postgres://auth_test:fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/auth_test?sslmode=disable
+          AUTH_FACTOR_POSTGRES_DSN: postgres://auth_test:fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/auth_factor_test?sslmode=disable
+          AUTH_TEST_MYSQL_DSN: root:fixture@tcp(127.0.0.1:${{ job.services.mysql.ports[3306] }})/auth_test
+          AUTH_FACTOR_MYSQL_DSN: root:fixture@tcp(127.0.0.1:${{ job.services.mysql.ports[3306] }})/auth_factor_test
+        run: make test-store STORE_SHARD=${{ matrix.shard }} STORE_SHARDS=3
+
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -66,7 +122,7 @@ jobs:
         run: |
           docker exec "$POSTGRES_CONTAINER" createdb -U auth_test auth_factor_test
           docker exec "$MYSQL_CONTAINER" mysql -uroot -pfixture -e 'CREATE DATABASE auth_factor_test'
-      - name: Test routers, databases, clients and schema profiles
+      - name: Test routers, clients, conformance and schema profiles
         env:
           CHROME_BIN: /usr/bin/google-chrome
           AUTH_TEST_REDIS_URL: redis://127.0.0.1:${{ job.services.valkey.ports[6379] }}/0
@@ -74,4 +130,4 @@ jobs:
           AUTH_FACTOR_POSTGRES_DSN: postgres://auth_test:fixture@127.0.0.1:${{ job.services.postgres.ports[5432] }}/auth_factor_test?sslmode=disable
           AUTH_TEST_MYSQL_DSN: root:fixture@tcp(127.0.0.1:${{ job.services.mysql.ports[3306] }})/auth_test
           AUTH_FACTOR_MYSQL_DSN: root:fixture@tcp(127.0.0.1:${{ job.services.mysql.ports[3306] }})/auth_factor_test
-        run: make verify
+        run: make verify-rest

@@ -1,9 +1,24 @@
-.PHONY: test test-routers test-redis test-polar test-conformance vet verify verify-commit
+.PHONY: test test-store test-rest test-routers test-redis test-polar test-conformance vet verify verify-rest verify-commit
 
 # Go applies this deadline to the entire package. The three-engine SQL race
 # suite can exceed 30 minutes on a hosted runner. The workflow has a 60-minute limit.
 test:
 	go test -race -count=1 -timeout=45m ./...
+
+# CI splits the long SQL store suite across jobs: shard STORE_SHARD of
+# STORE_SHARDS runs every STORE_SHARDS-th store test by name, and test-rest
+# runs every other package.
+STORE_SHARDS ?= 1
+STORE_SHARD ?= 0
+
+test-store:
+	@set -eu; \
+	tests=$$(go test -race -list '^Test' ./adapters/sqlstore | grep '^Test' | awk -v i=$(STORE_SHARD) -v n=$(STORE_SHARDS) '(NR - 1) % n == i' | paste -sd'|' -); \
+	test -n "$$tests"; \
+	go test -race -count=1 -timeout=45m -run "^($$tests)$$" ./adapters/sqlstore
+
+test-rest:
+	go test -race -count=1 -timeout=45m $$(go list ./... | grep -v '/adapters/sqlstore$$')
 
 test-routers:
 	cd integrations/routers && go test -race -count=1 ./...
@@ -28,6 +43,8 @@ vet:
 	cd integrations/polar && go vet ./...
 
 verify: test test-routers test-redis test-polar vet test-conformance
+
+verify-rest: test-rest test-routers test-redis test-polar vet test-conformance
 
 # Run from the files a clean clone will receive, including the nested Go modules.
 verify-commit:
