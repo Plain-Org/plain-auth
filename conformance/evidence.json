@@ -5124,6 +5124,12 @@
       "label": "Build the plugin with hashed, encrypted and plain storage, a custom generator, reuse resends, closed registration, sign-up delivery, the verification override, code length and rate limits, and use its routes",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "func TestEmailOTPDeliveryAndProof("
+    },
+    {
+      "label": "The plugin serves its nine POST routes, each limited to three requests a minute per peer by default, and no create or get verification route",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "the route stayed limited after its window:",
+      "complete": true
     }
   ],
   "plugin-symbol/email-otp/EmailOTPOptions/sendVerificationOTP": [
@@ -39577,6 +39583,12 @@
       "label": "Answer the second send request with 429 when the budget is set to one",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "custom email OTP rate limit was ignored"
+    },
+    {
+      "label": "Under the default budget each of the nine email OTP routes refuses the fourth request in a minute from one peer with 429, and a custom budget's window frees the route once it passes",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPRouteRateLimits(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx": [
@@ -59324,6 +59336,12 @@
       "label": "With only Send set, a code is six digits, stored as the raw code with its attempt count, valid for five minutes, replaced by a resend, and refused after three wrong guesses",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPDefaults(t *testing.T) {"
+    },
+    {
+      "label": "The default rate limit allows three requests a minute per peer on every email OTP route",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "t.Fatalf(\"request %d to %s answered %d\", i+1, path, status)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/scim/index.mdx#L179": [

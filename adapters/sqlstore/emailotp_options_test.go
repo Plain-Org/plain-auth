@@ -170,6 +170,70 @@ func TestEmailOTPDefaults(t *testing.T) {
 	}
 }
 
+// Under the default budget each of the nine email OTP routes answers three
+// requests a minute from one peer and refuses the fourth with 429, and the
+// plugin serves no other route; a custom budget's window frees the route
+// again once it passes.
+func TestEmailOTPRouteRateLimits(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite"} {
+		t.Run(dialect, func(t *testing.T) {
+			build := func(rule *auth.RateLimitRule) *auth.Auth {
+				t.Helper()
+				var store auth.Store = memory.New()
+				if dialect == "sqlite" {
+					s, err := Open(t.Context(), dialect, organizationTestDSN(t, dialect))
+					if err != nil {
+						t.Fatal(err)
+					}
+					t.Cleanup(func() { s.Close() })
+					store = s
+				}
+				p, err := emailotp.New(emailotp.Options{Send: func(context.Context, emailotp.Message) error { return nil }, RateLimit: rule})
+				if err != nil {
+					t.Fatal(err)
+				}
+				on := true
+				a, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("o", 40), BaseURL: emailOTPOrigin, RateLimit: &on, EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return a
+			}
+			post := func(a *auth.Auth, path string) int {
+				t.Helper()
+				r := httptest.NewRequest("POST", emailOTPOrigin+"/api/auth"+path, strings.NewReader(`{"email":"limits@example.test","type":"sign-in","otp":"000000","newEmail":"next@example.test","password":"a new password here"}`))
+				r.Header.Set("Content-Type", "application/json")
+				r.Header.Set("Origin", emailOTPOrigin)
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				return w.Code
+			}
+			a := build(nil)
+			for _, path := range []string{"/email-otp/send-verification-otp", "/email-otp/check-verification-otp", "/email-otp/verify-email", "/sign-in/email-otp", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password", "/email-otp/request-email-change", "/email-otp/change-email"} {
+				for i := range 4 {
+					status := post(a, path)
+					if status == 404 || i < 3 && status == 429 || i == 3 && status != 429 {
+						t.Fatalf("request %d to %s answered %d", i+1, path, status)
+					}
+				}
+			}
+			for _, path := range []string{"/email-otp/create-verification-otp", "/email-otp/get-verification-otp"} {
+				if status := post(a, path); status != 404 {
+					t.Fatal(path, "answered", status)
+				}
+			}
+			short := build(&auth.RateLimitRule{Max: 1, Window: 2 * time.Second})
+			if first, second := post(short, "/email-otp/send-verification-otp"), post(short, "/email-otp/send-verification-otp"); first != 200 || second != 429 {
+				t.Fatal("the custom budget answered", first, second)
+			}
+			time.Sleep(2100 * time.Millisecond)
+			if status := post(short, "/email-otp/send-verification-otp"); status != 200 {
+				t.Fatal("the route stayed limited after its window:", status)
+			}
+		})
+	}
+}
+
 // With AllowedAttempts 5, every route that judges a code takes five wrong
 // guesses, then refuses the right code with TOO_MANY_ATTEMPTS and treats it
 // as spent; an expired code answers OTP_EXPIRED on each.
