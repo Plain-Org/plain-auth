@@ -142,6 +142,9 @@ func (s *Store) removeMembershipTx(ctx context.Context, userID, token, group, ta
 			return nil, err
 		}
 	}
+	if member.AdditionalFields, err = s.orgFieldValue(ctx, tx, org.MemberModel, member.ID); err != nil {
+		return nil, err
+	}
 	if proceed, err := write(tx, group, member); err != nil || !proceed {
 		return member, err
 	}

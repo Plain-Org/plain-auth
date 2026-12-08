@@ -63,7 +63,9 @@ func OpenWithOptions(ctx context.Context, dialect, dsn string, profiles []string
 			model string
 			defs  map[string]auth.SessionField
 			fresh *map[string]auth.SessionField
-		}{{"user", fields.User, &fresh.User}, {"session", fields.Session, &fresh.Session}, {"account", fields.Account, &fresh.Account}, {"organizationRole", fields.OrganizationRole, &fresh.OrganizationRole}} {
+		}{{"user", fields.User, &fresh.User}, {"session", fields.Session, &fresh.Session}, {"account", fields.Account, &fresh.Account}, {"organizationRole", fields.OrganizationRole, &fresh.OrganizationRole},
+			{"organization", fields.Organization, &fresh.Organization}, {"member", fields.Member, &fresh.Member},
+			{"invitation", fields.Invitation, &fresh.Invitation}, {"team", fields.Team, &fresh.Team}} {
 			if len(entry.defs) == 0 {
 				continue
 			}
@@ -113,6 +115,11 @@ func OpenWithOptions(ctx context.Context, dialect, dsn string, profiles []string
 	}
 	if err == nil {
 		err = s.validateModelFields("organizationRole", fields.OrganizationRole)
+	}
+	for model, defs := range map[string]map[string]auth.SessionField{"organization": fields.Organization, "member": fields.Member, "invitation": fields.Invitation, "team": fields.Team} {
+		if err == nil {
+			err = s.validateModelFields(model, defs)
+		}
 	}
 	if err != nil {
 		s.Close()

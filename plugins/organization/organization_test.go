@@ -88,10 +88,7 @@ func TestMemberScopedOrganizationLifecycle(t *testing.T) {
 			t.Fatalf("got %v, expected %s", err, code)
 		}
 	}
-	var created struct {
-		organization.Organization
-		Members []organization.Member `json:"members"`
-	}
+	var created organization.CreatedOrganization
 	must(request(owner, "POST", "create", map[string]any{"name": "Engineering", "slug": "eng", "metadata": map[string]string{"region": "west"}}, &created))
 	if len(created.Members) != 1 || created.Members[0].Role != "owner" || created.ID == "" {
 		t.Fatalf("invalid owner membership: %+v", created)

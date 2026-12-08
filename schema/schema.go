@@ -115,6 +115,10 @@ type RoleField = sessionfields.Field
 // SSOProviderField declares an additional column on an SSO provider.
 type SSOProviderField = sessionfields.Field
 
+// OrganizationField declares an additional column on an organization, a
+// member, an invitation or a team.
+type OrganizationField = sessionfields.Field
+
 // AdditionalFields declares additional columns independently for each model.
 type AdditionalFields struct {
 	User             map[string]UserField
@@ -122,6 +126,10 @@ type AdditionalFields struct {
 	Account          map[string]AccountField
 	OrganizationRole map[string]RoleField
 	SSOProvider      map[string]SSOProviderField
+	Organization     map[string]OrganizationField
+	Member           map[string]OrganizationField
+	Invitation       map[string]OrganizationField
+	Team             map[string]OrganizationField
 }
 
 // forTable returns the normalized fields that extend table, or nil.
@@ -137,6 +145,14 @@ func (f AdditionalFields) forTable(table string) map[string]sessionfields.Field 
 		return f.OrganizationRole
 	case "ssoProvider":
 		return f.SSOProvider
+	case "organization":
+		return f.Organization
+	case "member":
+		return f.Member
+	case "invitation":
+		return f.Invitation
+	case "team":
+		return f.Team
 	}
 	return nil
 }
@@ -177,6 +193,19 @@ func (f AdditionalFields) Normalize() (AdditionalFields, error) {
 		return AdditionalFields{}, err
 	}
 	f.SSOProvider, err = sessionfields.NormalizeSSOProvider(f.SSOProvider)
+	if err != nil {
+		return AdditionalFields{}, err
+	}
+	if f.Organization, err = sessionfields.NormalizeOrganization(f.Organization); err != nil {
+		return AdditionalFields{}, err
+	}
+	if f.Member, err = sessionfields.NormalizeMember(f.Member); err != nil {
+		return AdditionalFields{}, err
+	}
+	if f.Invitation, err = sessionfields.NormalizeInvitation(f.Invitation); err != nil {
+		return AdditionalFields{}, err
+	}
+	f.Team, err = sessionfields.NormalizeTeam(f.Team)
 	return f, err
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"time"
 
 	auth "github.com/Plain-Org/plain-auth"
@@ -72,7 +73,11 @@ func (change ProfileUpdate) Snapshot() (ProfileUpdate, error) {
 	if err = decoder.Decode(&fields); err != nil {
 		return ProfileUpdate{}, err
 	}
-	return profileUpdate(fields)
+	out, err := profileUpdate(fields)
+	if err == nil && change.AdditionalFields != nil {
+		out.AdditionalFields = cloneFieldValues(change.AdditionalFields)
+	}
+	return out, err
 }
 
 func mergeProfileChange(input, result ProfileUpdate) ProfileUpdate {
@@ -87,6 +92,13 @@ func mergeProfileChange(input, result ProfileUpdate) ProfileUpdate {
 	}
 	if result.Metadata != nil {
 		input.Metadata = result.Metadata
+	}
+	if result.AdditionalFields != nil {
+		input.AdditionalFields = maps.Clone(input.AdditionalFields)
+		if input.AdditionalFields == nil {
+			input.AdditionalFields = make(map[string]any, len(result.AdditionalFields))
+		}
+		maps.Copy(input.AdditionalFields, result.AdditionalFields)
 	}
 	return input
 }
@@ -135,6 +147,9 @@ func (s *Service) observedProfileUpdate(ctx context.Context, session auth.Sessio
 		if result != nil {
 			override, err := result.Snapshot()
 			if err != nil {
+				return nil, err
+			}
+			if override.AdditionalFields, err = s.options.fieldValues(OrganizationModel, override.AdditionalFields, "data.", true, true); err != nil {
 				return nil, err
 			}
 			original = mergeProfileChange(original, override)

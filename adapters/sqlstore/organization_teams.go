@@ -179,7 +179,12 @@ func (s *Store) insertTeam(ctx context.Context, tx *sql.Tx, orgID, name string, 
 		t.UpdatedAt = &now
 		date = s.date(now)
 	}
-	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO "team" ("id","name","organizationId","memberCount","createdAt","updatedAt") VALUES(?,?,?,0,?,?)`), t.ID, name, orgID, s.date(now), date)
+	extraColumns, extraArgs, err := s.orgFieldInsert(org.TeamModel, org.ModelFieldValues(ctx, org.TeamModel))
+	if err != nil {
+		return nil, err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO "team" ("id","name","organizationId","memberCount","createdAt","updatedAt"`+extraColumns+`) VALUES(?,?,?,0,?,?`+strings.Repeat(",?", len(extraArgs))+`)`),
+		append([]any{t.ID, name, orgID, s.date(now), date}, extraArgs...)...)
 	return &t, err
 }
 func (s *Store) UpdateTeam(ctx context.Context, a org.TeamActor, explicit, id string, name *string) (result *org.Team, err error) {
@@ -197,7 +202,9 @@ func (s *Store) UpdateTeam(ctx context.Context, a org.TeamActor, explicit, id st
 		}
 		now := time.Now().UTC().Truncate(time.Millisecond)
 		result.UpdatedAt = &now
-		_, err = t.tx.ExecContext(ctx, s.bind(`UPDATE "team" SET "name"=?,"updatedAt"=? WHERE "id"=? AND "organizationId"=?`), result.Name, s.date(now), id, group)
+		terms, args := s.orgFieldUpdate(org.TeamModel, org.ModelFieldValues(ctx, org.TeamModel))
+		args = append(append([]any{result.Name, s.date(now)}, args...), id, group)
+		_, err = t.tx.ExecContext(ctx, s.bind(`UPDATE "team" SET "name"=?,"updatedAt"=?`+terms+` WHERE "id"=? AND "organizationId"=?`), args...)
 		return err
 	})
 	return

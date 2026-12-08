@@ -21,6 +21,10 @@ type TeamLimitInput struct {
 type CreateTeamRequest struct {
 	OrganizationID string
 	Name           string
+	// AdditionalFields sets declared team fields by name. Server code may
+	// set every declared field; the route accepts the writable ones. A
+	// missing field takes its default.
+	AdditionalFields map[string]any
 }
 
 // TeamCreationStore supports both authenticated HTTP and trusted server creation.
@@ -36,7 +40,8 @@ func (s *Service) CreateTeam(ctx context.Context, input CreateTeamRequest) (*Tea
 	if _, ok := s.options.teamStore.(TeamCreationStore); !ok {
 		return nil, errors.New("organization: trusted team creation requires a TeamCreationStore")
 	}
-	return s.options.createTeam(ctx, nil, input, nil)
+	team, err := s.options.createTeam(ctx, nil, input, nil)
+	return filled(ctx, s.options.filler, team, err)
 }
 
 func (o Options) teamCreationEndpoint() auth.Endpoint {
@@ -53,9 +58,12 @@ func (o Options) teamCreationEndpoint() auth.Endpoint {
 				issues = append(issues, bodyTypeIssue("organizationId", "string", value, true))
 			}
 		}
+		fields, fieldIssues := o.fieldIssues(TeamModel, c.Body, "", false, false)
+		issues = append(issues, fieldIssues...)
 		if len(issues) > 0 {
 			return nil, problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
 		}
+		input.AdditionalFields = fields
 		session, err := endpointSession(c, http.MethodPost, "create-team")
 		if err != nil {
 			return nil, err
@@ -64,6 +72,10 @@ func (o Options) teamCreationEndpoint() auth.Endpoint {
 		if _, ok := o.teamStore.(TeamCreationStore); ok {
 			return o.createTeam(c.Request.Context(), &actor, input, c.Request)
 		}
-		return o.teamStore.CreateTeam(c.Request.Context(), actor, input.OrganizationID, input.Name)
+		values, err := o.newFieldValues(TeamModel, input.AdditionalFields)
+		if err != nil {
+			return nil, err
+		}
+		return o.teamStore.CreateTeam(WithModelFieldValues(c.Request.Context(), TeamModel, values), actor, input.OrganizationID, input.Name)
 	}}
 }

@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"time"
 
@@ -21,6 +22,9 @@ type CreateOrganizationRequest struct {
 	Slug     string
 	Logo     *string
 	Metadata map[string]any
+	// AdditionalFields sets declared organization fields by name, including
+	// those clients cannot write. A missing field takes its default.
+	AdditionalFields map[string]any
 }
 
 // CreatedOrganization is a new organization with its creator's membership.
@@ -65,6 +69,9 @@ func (s *Service) CreateOrganization(ctx context.Context, request CreateOrganiza
 	if err != nil {
 		return nil, err
 	}
+	if group.AdditionalFields, err = o.newRowValues(OrganizationModel, request.AdditionalFields, true); err != nil {
+		return nil, err
+	}
 	user := authn.User{ID: request.UserID}
 	if lookup, ok := o.Store.(OrganizationCreatorStore); ok {
 		if user, err = lookup.OrganizationCreator(ctx, request.UserID); err != nil {
@@ -76,7 +83,8 @@ func (s *Service) CreateOrganization(ctx context.Context, request CreateOrganiza
 	if err = o.checkOrganizationLimit(ctx, user); err != nil {
 		return nil, err
 	}
-	return o.createOrganization(ctx, user, group, nil, nil, true)
+	created, err := o.createOrganization(ctx, user, group, nil, nil, true)
+	return filled(ctx, o.filler, created, err)
 }
 
 func newOrganization(name, slug string, logo *string, metadata map[string]any) (Organization, error) {
@@ -114,14 +122,25 @@ func (o Options) createOrganization(ctx context.Context, user authn.User, group 
 			return nil, err
 		}
 		if override != nil {
-			if group, err = applyCreationOverride(group, *override); err != nil {
+			if group, err = o.applyCreationOverride(group, *override); err != nil {
 				return nil, err
 			}
 		}
 	}
 	member := Member{ID: rand.Text(), OrganizationID: group.ID, UserID: user.ID, Role: o.rolePolicy.CreatorRole(), CreatedAt: group.CreatedAt}
+	var err error
+	if member.AdditionalFields, err = o.newFieldValues(MemberModel, nil); err != nil {
+		return nil, err
+	}
 	if err := o.beforeAddMember(ctx, &member, user, group); err != nil {
 		return nil, err
+	}
+	if o.teamStore != nil && o.Teams != nil && !o.Teams.DisableDefaultTeam {
+		values, err := o.newFieldValues(TeamModel, nil)
+		if err != nil {
+			return nil, err
+		}
+		ctx = WithModelFieldValues(ctx, TeamModel, values)
 	}
 	var defaultTeam *Team
 	if o.defaultTeamHooks() {
@@ -162,10 +181,21 @@ func (o Options) createOrganization(ctx context.Context, user authn.User, group 
 	return &CreatedOrganization{Organization: group, Members: []Member{member}}, nil
 }
 
-func applyCreationOverride(group Organization, override ProfileUpdate) (Organization, error) {
+func (o Options) applyCreationOverride(group Organization, override ProfileUpdate) (Organization, error) {
 	change, err := override.Snapshot()
 	if err != nil {
 		return group, err
+	}
+	if change.AdditionalFields != nil {
+		values, err := o.fieldValues(OrganizationModel, change.AdditionalFields, "", true, true)
+		if err != nil {
+			return group, err
+		}
+		group.AdditionalFields = maps.Clone(group.AdditionalFields)
+		if group.AdditionalFields == nil {
+			group.AdditionalFields = make(map[string]any, len(values))
+		}
+		maps.Copy(group.AdditionalFields, values)
 	}
 	if change.Name != nil {
 		group.Name = *change.Name
@@ -191,7 +221,7 @@ func applyCreationOverride(group Organization, override ProfileUpdate) (Organiza
 // to BeforeCreateTeam and then to Teams.CreateDefaultTeam, each of which may
 // rename it.
 func (o Options) beforeDefaultTeam(ctx context.Context, user authn.User, group Organization, session *authn.SessionResult, r *http.Request) (Team, error) {
-	team := Team{Name: group.Name, OrganizationID: group.ID}
+	team := Team{Name: group.Name, OrganizationID: group.ID, AdditionalFields: ModelFieldValues(ctx, TeamModel)}
 	if before := o.BeforeCreateTeam; before != nil {
 		in, err := detachedTeamChange(TeamChange{Team: team, User: &user, Organization: group})
 		if err != nil {

@@ -70,6 +70,16 @@ authctl check schema --dialect postgres --plugins organization-roles --organizat
 
 Role fields also accept types `json`, `string[]`, and `number[]`. Their defaults can be JSON objects or arrays. For a populated table, supply a static default when adding a required column, or backfill it explicitly. A successful migration preserves existing values and can be rerun. In Go, read the file with `schema.ReadRoleFields` and pass the result as `schema.AdditionalFields.OrganizationRole` and `organization.Options.RoleAdditionalFields`. [Role field configuration](organizations.md#add-fields-to-organization-roles) · [Three-dialect migration tests](../cmd/authctl/organization_role_fields_test.go)
 
+## Organization, member, invitation and team fields
+
+Pass `--organization-fields FILE`, `--member-fields FILE`, `--invitation-fields FILE` and `--team-fields FILE` to `authctl generate`, `check schema` and `migrate`, with the same JSON format as role fields. Use the same declarations in `organization.Options.AdditionalFields`. In Go, read the files with `schema.ReadOrganizationFields`, `ReadMemberFields`, `ReadInvitationFields` and `ReadTeamFields`, and pass the results as `schema.AdditionalFields`.
+
+```sh
+authctl migrate --dialect postgres --plugins organization-teams --organization-fields organization-fields.json --team-fields team-fields.json
+```
+
+A fresh schema creates the columns without database defaults, and Plain Auth writes each field's default with every new row. `migrate` adds a missing column with its static default, so existing rows get it. [Field configuration](organizations.md#add-fields-to-organizations-members-invitations-and-teams) · [Three-dialect command tests](../cmd/authctl/organization_model_fields_test.go)
+
 ## Configure user, session and account fields
 
 Pass `--user-fields FILE`, `--session-fields FILE` and `--account-fields FILE` in any combination to `authctl generate`, `check schema` and `migrate`. Each file is a JSON object keyed by the logical name your app uses. Each model has its own field names. A `column` value selects a physical column on that model. The file can use application names while preserving an existing database column name.

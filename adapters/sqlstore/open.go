@@ -29,6 +29,7 @@ type Store struct {
 	dynamicOrganizationRoles bool
 	roleFields               map[string]org.RoleField
 	ssoFields                map[string]auth.SessionField
+	orgModelFields           map[string]map[string]auth.SessionField
 	roleReadNames            []string
 	roleReadColumns          string
 	invitationLimit          *org.InvitationLimit

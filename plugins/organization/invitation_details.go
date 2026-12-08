@@ -44,9 +44,6 @@ func (o Options) invitationDetailsEndpoint(store InvitationDetailsStore) auth.En
 		if err != nil || o.Teams == nil {
 			return result, err
 		}
-		return struct {
-			*InvitationDetails
-			TeamID *string `json:"teamId"`
-		}{result, result.TeamID}, nil
+		return teamInvitationDetails{result}, nil
 	}}
 }

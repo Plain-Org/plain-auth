@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/Plain-Org/plain-auth/internal/sessionfields"
 	org "github.com/Plain-Org/plain-auth/plugins/organization"
 )
 
@@ -30,6 +31,9 @@ type CreateOrganizationRequest struct {
 	Logo                          *string
 	Metadata                      map[string]any
 	KeepCurrentActiveOrganization bool
+	// AdditionalFields sends the server's declared organization fields by
+	// name, beside the fields above.
+	AdditionalFields map[string]any
 }
 
 // CreatedOrganization is the new organization with its creator's membership.
@@ -37,7 +41,13 @@ type CreatedOrganization = org.CreatedOrganization
 
 // CreateOrganization creates an organization owned by the signed-in user.
 func (c *Client) CreateOrganization(ctx context.Context, request CreateOrganizationRequest) (*CreatedOrganization, error) {
-	body := map[string]any{"name": request.Name, "slug": request.Slug}
+	body := make(map[string]any, len(request.AdditionalFields)+5)
+	for name, value := range request.AdditionalFields {
+		if sessionfields.OrganizationNameOK(name) {
+			body[name] = value
+		}
+	}
+	body["name"], body["slug"] = request.Name, request.Slug
 	if request.Logo != nil {
 		body["logo"] = *request.Logo
 	}

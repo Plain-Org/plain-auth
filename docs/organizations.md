@@ -924,6 +924,45 @@ Invitation IDs are case-sensitive on all three SQL engines. Use the original ID 
 
 Every node clears the session's active team when the user switches to a different organization or clears the active organization. Selecting the same organization preserves its current team. These rules also apply when a plain node was already running when the database gained team tables. [Mixed-node HTTP and storage tests](../adapters/sqlstore/organization_topology_test.go)
 
+## Add fields to organizations, members, invitations and teams
+
+To store application data on these records, such as a billing tier or a member's title, declare the fields once and pass the same declarations to the schema and to the plugin. Each model has its own field names, and `Column` can keep an existing column name.
+
+```go
+fields := organization.ModelFields{
+    Organization: map[string]organization.ModelField{
+        "tier":  {Type: plainauth.FieldString, Column: "org_tier", Required: true, Default: "free"},
+        "seats": {Type: plainauth.FieldNumber, ServerOnly: true, Default: func() int { return 5 }},
+    },
+    Member:     map[string]organization.ModelField{"title": {Type: plainauth.FieldString, Default: "staff"}},
+    Invitation: map[string]organization.ModelField{"note": {Type: plainauth.FieldString}},
+    Team:       map[string]organization.ModelField{"color": {Type: plainauth.FieldString}},
+}
+store, err := sqlstore.OpenWithAdditionalFields(ctx, "postgres", dsn, []string{"organization-teams"},
+    schema.AdditionalFields{Organization: fields.Organization, Member: fields.Member,
+        Invitation: fields.Invitation, Team: fields.Team})
+if err != nil {
+    return err
+}
+groups, err := organization.New(organization.Options{Store: store, Teams: &organization.TeamOptions{}, AdditionalFields: fields})
+```
+
+Clients send the fields beside the model's own: at the top level of `create`, `invite-member` and `create-team`, and under `data` for `update` and `update-team`. A new membership created by `accept-invitation` or with a new organization takes each field's default. Fields accept the types and rules of [role fields](#add-fields-to-organization-roles), including `json`, `string[]` and `number[]`. A required field must be sent, even when it has a default. An invalid value answers HTTP 400 with `VALIDATION_ERROR`, naming the body path.
+
+Every response that carries one of these records returns its fields beside its own, including lists, the full organization, the active member, invitations, a removed member and a deleted organization. `ServerOnly` fields are ignored in client input, and `Hidden` fields are stored but never returned. The Go client sends `client.CreateOrganizationRequest.AdditionalFields` and `organization.ProfileUpdate.AdditionalFields`. It decodes the returned values into `AdditionalFields` on `organization.Organization`, `Member`, `Invitation` and `Team`.
+
+Server code sets every declared field, including `ServerOnly` ones, through `AdditionalFields` on `organization.CreateOrganizationRequest`, `AddMemberRequest`, `CreateTeamRequest` and `ProfileUpdate`. The results carry the stored values. A `BeforeCreateOrganization` or `BeforeUpdateOrganization` hook can return `ProfileUpdate.AdditionalFields` to change them. Every hook receives the records with their current fields. A record that is not saved yet carries the values about to be written.
+
+These are the differences from another runtime:
+
+- Member, team and invitation hooks cannot change these fields, because `MemberOverride`, `TeamOverride` and `InvitationChanges` do not carry them (simplicity).
+- A computed default runs once, before the database transaction, as host code always does in Plain Auth (safety).
+- A row that another plugin creates, such as a membership from SSO provisioning, does not set these columns. Declare a member field that such rows need as optional.
+- The generated OpenAPI description does not list these fields yet.
+- A Go type that embeds `Organization`, `Member`, `Invitation` or `Team` takes the embedded type's JSON methods, as with `plainauth.User`. Give such a type its own `MarshalJSON`, or use a named field.
+
+[Three-engine HTTP, client and hook tests](../adapters/sqlstore/organization_fields_test.go) · [Schema command tests](../cmd/authctl/organization_model_fields_test.go)
+
 ## Error codes
 
 Organization errors answer with the same status, code and message as another runtime's organization error table. A role change that names an unknown role adds the names to the message, as `ROLE_NOT_FOUND: ghost`, as another runtime does. Five codes of that table are never returned, because neither runtime throws them: `YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_TEAM`, `TEAM_ALREADY_EXISTS`, `FAILED_TO_RETRIEVE_INVITATION`, `YOU_CAN_NOT_ACCESS_THE_MEMBERS_OF_THIS_TEAM` and `YOU_ARE_NOT_ALLOWED_TO_GET_A_ROLE`. `list-team-members` answers an outsider with 403, as described under [Teams](#teams). [Error table test](../adapters/sqlstore/organization_errors_test.go)

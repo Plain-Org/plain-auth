@@ -143,6 +143,14 @@ func readSchema(ctx context.Context, dialect, dsn string, tables []schema.Table,
 			extras = fields.Account
 		case "organizationRole":
 			extras = fields.OrganizationRole
+		case "organization":
+			extras = fields.Organization
+		case "member":
+			extras = fields.Member
+		case "invitation":
+			extras = fields.Invitation
+		case "team":
+			extras = fields.Team
 		}
 		if len(extras) > 0 {
 			store := Store{dialect: dialect}

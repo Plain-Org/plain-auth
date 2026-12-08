@@ -31,7 +31,8 @@ func (s *Service) ListInvitationsForEmail(ctx context.Context, email string) ([]
 	if !ok {
 		return nil, errors.New("organization: store does not support recipient invitation lookup")
 	}
-	return store.ListInvitationsForEmail(ctx, email, s.options.Teams != nil)
+	invitations, err := store.ListInvitationsForEmail(ctx, email, s.options.Teams != nil)
+	return filled(ctx, s.options.filler, invitations, err)
 }
 
 func (o Options) receivedInvitationsEndpoint(store ReceivedInvitationStore) auth.Endpoint {
@@ -54,13 +55,9 @@ func (o Options) receivedInvitationsEndpoint(store ReceivedInvitationStore) auth
 		if err != nil || o.Teams == nil {
 			return items, err
 		}
-		type row struct {
-			teamInvitationRow
-			OrganizationName string `json:"organizationName"`
-		}
-		out := make([]row, len(items))
+		out := make([]receivedTeamInvitation, len(items))
 		for i, inv := range items {
-			out[i] = row{teamInvitationRow{inv.Invitation, inv.TeamID}, inv.OrganizationName}
+			out[i] = receivedTeamInvitation{inv}
 		}
 		return out, nil
 	}}

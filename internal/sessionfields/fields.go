@@ -115,6 +115,56 @@ func NormalizeAccount(fields map[string]Field) (map[string]Field, error) {
 	return normalize(fields, "account", AccountNameOK)
 }
 
+// reservedName reports a name a model's columns or request keys already use.
+func reservedName(name string, reserved ...string) bool {
+	lower := strings.ToLower(name)
+	for _, r := range append(reserved, "id", "createdat", "additionalfields", "constructor", "prototype") {
+		if lower == r {
+			return true
+		}
+	}
+	return false
+}
+
+// OrganizationNameOK reserves the organization's columns and the keys of
+// its create and update requests and responses.
+func OrganizationNameOK(name string) bool {
+	return !reservedName(name, "name", "slug", "logo", "metadata", "members", "invitations", "teams", "userid", "organizationid",
+		"keepcurrentactiveorganization", "data") && identifier.MatchString(name)
+}
+
+// MemberNameOK reserves the member's columns and response keys.
+func MemberNameOK(name string) bool {
+	return !reservedName(name, "organizationid", "userid", "role", "user", "teamid") && identifier.MatchString(name)
+}
+
+// InvitationNameOK reserves the invitation's columns and request keys.
+func InvitationNameOK(name string) bool {
+	return !reservedName(name, "organizationid", "email", "role", "status", "expiresat", "inviterid", "teamid", "organizationname", "resend") &&
+		identifier.MatchString(name)
+}
+
+// TeamNameOK reserves the team's columns and request keys.
+func TeamNameOK(name string) bool {
+	return !reservedName(name, "name", "organizationid", "updatedat", "membercount", "teamid", "data") && identifier.MatchString(name)
+}
+
+func NormalizeOrganization(fields map[string]Field) (map[string]Field, error) {
+	return normalize(fields, "organization", OrganizationNameOK)
+}
+
+func NormalizeMember(fields map[string]Field) (map[string]Field, error) {
+	return normalize(fields, "member", MemberNameOK)
+}
+
+func NormalizeInvitation(fields map[string]Field) (map[string]Field, error) {
+	return normalize(fields, "invitation", InvitationNameOK)
+}
+
+func NormalizeTeam(fields map[string]Field) (map[string]Field, error) {
+	return normalize(fields, "team", TeamNameOK)
+}
+
 func normalize(fields map[string]Field, model string, validName func(string) bool) (map[string]Field, error) {
 	if len(fields) == 0 {
 		return nil, nil
@@ -139,7 +189,9 @@ func normalize(fields map[string]Field, model string, validName func(string) boo
 		switch f.Type {
 		case String, Number, Boolean, Date:
 		case JSON, StringArray, NumberArray:
-			if model != "organization role" {
+			switch model {
+			case "organization role", "organization", "member", "invitation", "team":
+			default:
 				return nil, fmt.Errorf("unsupported type %q for %s field %q", f.Type, model, name)
 			}
 		default:

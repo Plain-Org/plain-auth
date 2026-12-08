@@ -123,6 +123,11 @@ type ObservedMemberRoleStore interface {
 // UpdateMemberRole authorizes an authenticated actor against the current
 // session and membership inside the same transaction as the update.
 func (service *Service) UpdateMemberRole(ctx context.Context, session auth.Session, request UpdateMemberRoleRequest) (*Member, error) {
+	member, err := service.updateMemberRole(ctx, session, request)
+	return filled(ctx, service.options.filler, member, err)
+}
+
+func (service *Service) updateMemberRole(ctx context.Context, session auth.Session, request UpdateMemberRoleRequest) (*Member, error) {
 	store, ok := service.options.Store.(MemberRoleStore)
 	if !ok {
 		return nil, errors.New("organization: store does not support member role updates")

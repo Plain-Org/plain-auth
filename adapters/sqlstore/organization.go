@@ -73,7 +73,11 @@ func (s *Store) createOrganization(ctx context.Context, o org.Organization, owne
 			return org.ErrOrganizationLimit
 		}
 	}
-	query := `INSERT INTO "organization" ("id","name","slug","logo","metadata","createdAt") VALUES(?,?,?,?,?,?)`
+	extraColumns, extraArgs, err := s.orgFieldInsert(org.OrganizationModel, o.AdditionalFields)
+	if err != nil {
+		return err
+	}
+	query := `INSERT INTO "organization" ("id","name","slug","logo","metadata","createdAt"` + extraColumns + `) VALUES(?,?,?,?,?,?` + strings.Repeat(",?", len(extraArgs)) + `)`
 	if s.dialect != "mysql" {
 		query += ` ON CONFLICT ("slug") DO NOTHING`
 	}
@@ -81,7 +85,7 @@ func (s *Store) createOrganization(ctx context.Context, o org.Organization, owne
 	if len(o.Metadata) > 0 {
 		metadata = string(o.Metadata)
 	}
-	r, err := tx.ExecContext(ctx, s.bind(query), o.ID, o.Name, o.Slug, o.Logo, metadata, s.date(o.CreatedAt))
+	r, err := tx.ExecContext(ctx, s.bind(query), append([]any{o.ID, o.Name, o.Slug, o.Logo, metadata, s.date(o.CreatedAt)}, extraArgs...)...)
 	if err != nil {
 		var duplicate *mysql.MySQLError
 		if errors.As(err, &duplicate) && duplicate.Number == 1062 {
@@ -126,7 +130,12 @@ func (s *Store) createOrganization(ctx context.Context, o org.Organization, owne
 }
 
 func (s *Store) addMember(ctx context.Context, tx *sql.Tx, m org.Member) error {
-	_, err := tx.ExecContext(ctx, s.bind(`INSERT INTO "member" ("id","userId","organizationId","role","createdAt") VALUES(?,?,?,?,?)`), m.ID, m.UserID, m.OrganizationID, m.Role, s.date(m.CreatedAt))
+	extraColumns, extraArgs, err := s.orgFieldInsert(org.MemberModel, m.AdditionalFields)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO "member" ("id","userId","organizationId","role","createdAt"`+extraColumns+`) VALUES(?,?,?,?,?`+strings.Repeat(",?", len(extraArgs))+`)`),
+		append([]any{m.ID, m.UserID, m.OrganizationID, m.Role, s.date(m.CreatedAt)}, extraArgs...)...)
 	if err != nil {
 		return err
 	}
@@ -369,8 +378,13 @@ func (s *Store) issueInvitationTx(ctx context.Context, inv org.Invitation, issue
 	if teamField {
 		args = append(args, inv.TeamID)
 	}
+	extraColumns, extraArgs, err := s.orgFieldInsert(org.InvitationModel, inv.AdditionalFields)
+	if err != nil {
+		return org.Invitation{}, err
+	}
+	args = append(args, extraArgs...)
 	params := strings.TrimSuffix(strings.Repeat("?,", len(args)), ",")
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO "invitation" (`+invitationColumns(teamField)+`) VALUES(`+params+`)`), args...)
+	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO "invitation" (`+invitationColumns(teamField)+extraColumns+`) VALUES(`+params+`)`), args...)
 	if err != nil {
 		return org.Invitation{}, err
 	}
@@ -438,7 +452,8 @@ func (s *Store) grantInvitedMembership(ctx context.Context, tx *sql.Tx, inv *org
 	if err := s.updateInvitationStatus(ctx, tx, inv, "accepted"); err != nil {
 		return org.Member{}, err
 	}
-	m := org.Member{ID: rand.Text(), OrganizationID: inv.OrganizationID, UserID: userID, Role: strings.Join(org.NormalizeRoles(inv.Role), ","), CreatedAt: now}
+	m := org.Member{ID: rand.Text(), OrganizationID: inv.OrganizationID, UserID: userID, Role: strings.Join(org.NormalizeRoles(inv.Role), ","), CreatedAt: now,
+		AdditionalFields: org.ModelFieldValues(ctx, org.MemberModel)}
 	if err := s.addMember(ctx, tx, m); err != nil {
 		return org.Member{}, err
 	}

@@ -60404,5 +60404,23 @@
       "test": "conformance/oauth-machine-tokens.mjs",
       "marker": "await error({ ...grant, client_id: defaulted.client_id }, 400, \"invalid_client\");"
     }
+  ],
+  "docs/content/docs/plugins/organization.mdx#L2483": [
+    {
+      "label": "Organization, member, invitation and team fields declared on both runtimes are accepted by create, update, invite-member, create-team and update-team and returned by the other runtime's reads, with input-less fields ignored and a wrong type refused alike",
+      "test": "conformance/organization-fields.mjs",
+      "marker": "export async function compareOrganizationFields",
+      "complete": true
+    },
+    {
+      "label": "Every route that carries an organization, member, invitation or team returns its readable fields, including lists, invitation details, a removed member and a deleted organization; server code and the Go client set and read them, and hooks receive them, on three SQL engines",
+      "test": "adapters/sqlstore/organization_fields_test.go",
+      "marker": "func TestOrganizationAdditionalFields"
+    },
+    {
+      "label": "authctl generate, migrate and check schema take organization, member, invitation and team field files on three SQL engines",
+      "test": "cmd/authctl/organization_model_fields_test.go",
+      "marker": "func TestOrganizationModelFieldCommands"
+    }
   ]
 }

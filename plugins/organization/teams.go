@@ -60,11 +60,13 @@ type TeamMemberLimitInput struct {
 }
 
 type Team struct {
-	ID             string     `json:"id"`
-	Name           string     `json:"name"`
-	OrganizationID string     `json:"organizationId"`
-	CreatedAt      time.Time  `json:"createdAt"`
-	UpdatedAt      *time.Time `json:"updatedAt"`
+	// AdditionalFields holds the declared additional fields.
+	AdditionalFields map[string]any `json:"-"`
+	ID               string         `json:"id"`
+	Name             string         `json:"name"`
+	OrganizationID   string         `json:"organizationId"`
+	CreatedAt        time.Time      `json:"createdAt"`
+	UpdatedAt        *time.Time     `json:"updatedAt"`
 }
 
 type TeamMember struct {
@@ -280,7 +282,11 @@ func (o Options) teamRequest(c authn.EndpointContext, actor TeamActor, session a
 			}
 			name = &value
 		}
-		return o.updateTeam(ctx, actor, orgID, id, name)
+		values, err := o.fieldValues(TeamModel, data, "data.", true, false)
+		if err != nil {
+			return nil, err
+		}
+		return o.updateTeam(WithModelFieldValues(ctx, TeamModel, values), actor, orgID, id, name)
 	case "remove-team":
 		if err := o.removeTeam(ctx, actor, orgID, id); err != nil {
 			return nil, err

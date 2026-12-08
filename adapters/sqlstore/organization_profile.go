@@ -101,7 +101,9 @@ func (s *Store) applyOrganizationProfile(ctx context.Context, tx *sql.Tx, userID
 	if len(row.Metadata) > 0 {
 		data = string(row.Metadata)
 	}
-	_, err := tx.ExecContext(ctx, s.bind(`UPDATE "organization" SET "name"=?,"slug"=?,"logo"=?,"metadata"=? WHERE "id"=?`), row.Name, row.Slug, row.Logo, data, row.ID)
+	terms, args := s.orgFieldUpdate(org.OrganizationModel, change.AdditionalFields)
+	args = append(append([]any{row.Name, row.Slug, row.Logo, data}, args...), row.ID)
+	_, err := tx.ExecContext(ctx, s.bind(`UPDATE "organization" SET "name"=?,"slug"=?,"logo"=?,"metadata"=?`+terms+` WHERE "id"=?`), args...)
 	if duplicateConstraint(err) {
 		return org.ErrSlugTaken
 	}

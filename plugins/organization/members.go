@@ -32,6 +32,9 @@ type AddMemberRequest struct {
 	// with no role actions. A nil slice omits the required role input.
 	Roles  []string
 	TeamID string
+	// AdditionalFields sets declared member fields by name, including those
+	// clients cannot write. A missing field takes its default.
+	AdditionalFields map[string]any
 }
 
 // MemberWriter commits the organization membership and optional team membership together.
@@ -58,11 +61,16 @@ func (service *Service) AddMember(ctx context.Context, request AddMemberRequest)
 	if request.Roles == nil {
 		return nil, validation("role")
 	}
+	o := service.options
+	fields, err := o.newRowValues(MemberModel, request.AdditionalFields, true)
+	if err != nil {
+		return nil, err
+	}
 	member := &Member{
 		ID: rand.Text(), OrganizationID: request.OrganizationID, UserID: request.UserID,
 		Role: strings.Join(NormalizeRoles(request.Roles...), ","), CreatedAt: time.Now().UTC().Truncate(time.Millisecond),
+		AdditionalFields: fields,
 	}
-	o := service.options
 	var candidate MemberCandidate
 	if o.BeforeAddMember != nil || o.AfterAddMember != nil {
 		prepared, ok := o.Store.(MemberAdditionStore)
@@ -83,7 +91,7 @@ func (service *Service) AddMember(ctx context.Context, request AddMemberRequest)
 	if err := o.afterAddMember(ctx, *member, candidate.User, candidate.Organization); err != nil {
 		return nil, err
 	}
-	return member, nil
+	return filled(ctx, o.filler, member, nil)
 }
 
 // Store returns the adapter used for membership, including its configured team policy.

@@ -52,6 +52,34 @@ func ReadRoleFields(r io.Reader) (map[string]RoleField, error) {
 	return sessionfields.NormalizeRole(fields)
 }
 
+// ReadOrganizationFields reads column declarations for organizations.
+func ReadOrganizationFields(r io.Reader) (map[string]OrganizationField, error) {
+	return readModelFields(r, "organization", sessionfields.NormalizeOrganization)
+}
+
+// ReadMemberFields reads column declarations for organization members.
+func ReadMemberFields(r io.Reader) (map[string]OrganizationField, error) {
+	return readModelFields(r, "member", sessionfields.NormalizeMember)
+}
+
+// ReadInvitationFields reads column declarations for organization invitations.
+func ReadInvitationFields(r io.Reader) (map[string]OrganizationField, error) {
+	return readModelFields(r, "invitation", sessionfields.NormalizeInvitation)
+}
+
+// ReadTeamFields reads column declarations for organization teams.
+func ReadTeamFields(r io.Reader) (map[string]OrganizationField, error) {
+	return readModelFields(r, "team", sessionfields.NormalizeTeam)
+}
+
+func readModelFields(r io.Reader, model string, normalize func(map[string]sessionfields.Field) (map[string]sessionfields.Field, error)) (map[string]sessionfields.Field, error) {
+	fields, err := readFields(r, model)
+	if err != nil {
+		return nil, err
+	}
+	return normalize(fields)
+}
+
 func readFields(r io.Reader, model string) (map[string]sessionfields.Field, error) {
 	d := json.NewDecoder(r)
 	d.UseNumber()

@@ -60,9 +60,6 @@ func (o Options) fullOrganizationEndpoint(store FullOrganizationStore) auth.Endp
 		if err != nil || full == nil || o.Teams == nil {
 			return full, err
 		}
-		return struct {
-			*FullOrganization
-			Invitations []teamInvitationRow `json:"invitations"`
-		}{full, teamInvitationRows(full.Invitations)}, nil
+		return fullTeamOrganization{full, teamInvitationRows(full.Invitations)}, nil
 	}}
 }

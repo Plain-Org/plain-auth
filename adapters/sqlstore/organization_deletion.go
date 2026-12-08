@@ -67,6 +67,9 @@ func (s *Store) organizationDeletion(ctx context.Context, actor auth.Session, or
 	if err != nil {
 		return deleted, err
 	}
+	if group.AdditionalFields, err = s.orgFieldValue(ctx, tx, org.OrganizationModel, group.ID); err != nil {
+		return deleted, err
+	}
 	deleted = org.OrganizationDeletion{Organization: *group, User: account.user}
 	if !commit {
 		return deleted, tx.Commit()

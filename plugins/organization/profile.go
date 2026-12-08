@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	auth "github.com/Plain-Org/plain-auth"
+	"github.com/Plain-Org/plain-auth/internal/sessionfields"
 )
 
 // ProfileUpdate contains the organization fields to replace. Set ClearLogo to
@@ -15,6 +16,10 @@ type ProfileUpdate struct {
 	Name, Slug, Logo *string
 	ClearLogo        bool
 	Metadata         map[string]any
+	// AdditionalFields sets declared organization fields by name. Server code
+	// may set every declared field; the update route accepts the writable
+	// ones under data.
+	AdditionalFields map[string]any
 }
 
 // MarshalJSON preserves the difference between omitting logo and clearing it.
@@ -36,6 +41,11 @@ func (p ProfileUpdate) MarshalJSON() ([]byte, error) {
 	}
 	if p.Metadata != nil {
 		values["metadata"] = p.Metadata
+	}
+	for name, value := range p.AdditionalFields {
+		if sessionfields.OrganizationNameOK(name) {
+			values[name] = value
+		}
 	}
 	return json.Marshal(values)
 }
@@ -81,7 +91,8 @@ var ErrUpdateDenied = problem(403, "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZAT
 var ErrUpdateNotMember = problem(400, "USER_IS_NOT_A_MEMBER_OF_THE_ORGANIZATION", "User is not a member of the organization")
 
 func (s *Service) UpdateOrganization(ctx context.Context, session auth.Session, id string, change ProfileUpdate) (*Organization, error) {
-	return s.updateOrganization(ctx, session, nil, id, change)
+	updated, err := s.updateOrganization(ctx, session, nil, id, change)
+	return filled(ctx, s.options.filler, updated, err)
 }
 
 func (s *Service) updateOrganization(ctx context.Context, session auth.Session, actor *auth.User, id string, change ProfileUpdate) (*Organization, error) {
@@ -98,6 +109,11 @@ func (s *Service) updateOrganization(ctx context.Context, session auth.Session, 
 	if err := validateProfileChange(change); err != nil {
 		return nil, err
 	}
+	fields, err := s.options.fieldValues(OrganizationModel, change.AdditionalFields, "data.", true, true)
+	if err != nil {
+		return nil, err
+	}
+	change.AdditionalFields = fields
 	if s.options.BeforeUpdateOrganization != nil || s.options.AfterUpdateOrganization != nil {
 		return s.observedProfileUpdate(ctx, session, actor, id, change)
 	}
@@ -118,6 +134,9 @@ func (s *Service) profileEndpoints(store ProfileStore) []auth.Endpoint {
 			}
 			changes, err := profileUpdate(data)
 			if err != nil {
+				return nil, err
+			}
+			if changes.AdditionalFields, err = o.fieldValues(OrganizationModel, data, "data.", true, false); err != nil {
 				return nil, err
 			}
 			return s.updateOrganization(c.Request.Context(), actor.Session, &actor.User, id, changes)

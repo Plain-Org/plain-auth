@@ -34,7 +34,9 @@ const usage = `Usage: authctl <command>
   init, check, generate, migrate and create-admin accept -c/--cwd DIR to run in DIR.
 
   check, generate and migrate accept --plugins with comma-separated schema profiles.
-  check, generate and migrate accept --user-fields FILE, --session-fields FILE, --account-fields FILE and --organization-role-fields FILE with JSON field definitions; repeat a flag to combine files, such as a plugin's.
+  check, generate and migrate accept --user-fields FILE, --session-fields FILE, --account-fields FILE, --organization-role-fields FILE,
+  --organization-fields FILE, --member-fields FILE, --invitation-fields FILE and --team-fields FILE with JSON field definitions;
+  repeat a flag to combine files, such as a plugin's.
   With the siwe plugin, --wallet-schema FILE selects the physical wallet table and columns.
   migrate --api-key-ledger includes the API-key schema and reserves existing key digests.
 `
@@ -80,6 +82,10 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		sessionFiles := schemaPathsFlag(fs, "session-fields", "session fields")
 		accountFiles := schemaPathsFlag(fs, "account-fields", "account fields")
 		roleFiles := schemaPathsFlag(fs, "organization-role-fields", "organization role fields")
+		organizationFiles := schemaPathsFlag(fs, "organization-fields", "organization fields")
+		memberFiles := schemaPathsFlag(fs, "member-fields", "organization member fields")
+		invitationFiles := schemaPathsFlag(fs, "invitation-fields", "organization invitation fields")
+		teamFiles := schemaPathsFlag(fs, "team-fields", "organization team fields")
 		walletFile := schemaPathFlag(fs, "wallet-schema", "wallet schema")
 		dir := workDirFlag(fs)
 		var output string
@@ -135,7 +141,23 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 		if err != nil {
 			return err
 		}
-		options := schema.Options{AdditionalFields: schema.AdditionalFields{User: users, Session: sessions, Account: accounts, OrganizationRole: roles}, Wallet: wallet}
+		var models [4]map[string]schema.OrganizationField
+		for i, f := range []struct {
+			paths *[]string
+			name  string
+			read  func(io.Reader) (map[string]schema.OrganizationField, error)
+		}{
+			{organizationFiles, "organization fields", schema.ReadOrganizationFields},
+			{memberFiles, "organization member fields", schema.ReadMemberFields},
+			{invitationFiles, "organization invitation fields", schema.ReadInvitationFields},
+			{teamFiles, "organization team fields", schema.ReadTeamFields},
+		} {
+			if models[i], err = loadFieldFiles(*f.paths, f.name, f.read); err != nil {
+				return err
+			}
+		}
+		options := schema.Options{AdditionalFields: schema.AdditionalFields{User: users, Session: sessions, Account: accounts, OrganizationRole: roles,
+			Organization: models[0], Member: models[1], Invitation: models[2], Team: models[3]}, Wallet: wallet}
 		if args[0] == "check" {
 			return checkDatabase(ctx, *dialect, profiles, options, asJSON, out)
 		}
@@ -171,7 +193,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) error {
 			return err
 		}
 		var store *sqlstore.Store
-		if len(users)+len(sessions)+len(accounts)+len(roles) > 0 || *walletFile != "" {
+		if len(users)+len(sessions)+len(accounts)+len(roles)+len(models[0])+len(models[1])+len(models[2])+len(models[3]) > 0 || *walletFile != "" {
 			store, err = sqlstore.OpenWithOptions(ctx, *dialect, dsn, profiles, options)
 		} else {
 			store, err = sqlstore.OpenWithSchema(ctx, *dialect, dsn, ddl)

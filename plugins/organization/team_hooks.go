@@ -113,6 +113,11 @@ func detachedTeamChange(in TeamChange) (TeamChange, error) {
 
 func (o Options) createTeam(ctx context.Context, actor *TeamActor, input CreateTeamRequest, request *http.Request) (*Team, error) {
 	creator := o.teamStore.(TeamCreationStore)
+	values, err := o.newRowValues(TeamModel, input.AdditionalFields, true)
+	if err != nil {
+		return nil, err
+	}
+	ctx = WithModelFieldValues(ctx, TeamModel, values)
 	if o.BeforeCreateTeam == nil && o.AfterCreateTeam == nil {
 		return creator.CreateOrganizationTeam(ctx, actor, input, request)
 	}
@@ -123,6 +128,7 @@ func (o Options) createTeam(ctx context.Context, actor *TeamActor, input CreateT
 	if scope, err = detachedTeamChange(scope); err != nil {
 		return nil, err
 	}
+	scope.Team.AdditionalFields = values
 	input.OrganizationID = scope.Organization.ID
 	if before := o.BeforeCreateTeam; before != nil {
 		override, err := before(ctx, scope)

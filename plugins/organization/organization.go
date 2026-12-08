@@ -17,32 +17,38 @@ import (
 )
 
 type Organization struct {
-	ID        string          `json:"id"`
-	Name      string          `json:"name"`
-	Slug      string          `json:"slug"`
-	Logo      *string         `json:"logo"`
-	Metadata  json.RawMessage `json:"metadata,omitempty"`
-	CreatedAt time.Time       `json:"createdAt"`
+	// AdditionalFields holds the declared additional fields.
+	AdditionalFields map[string]any  `json:"-"`
+	ID               string          `json:"id"`
+	Name             string          `json:"name"`
+	Slug             string          `json:"slug"`
+	Logo             *string         `json:"logo"`
+	Metadata         json.RawMessage `json:"metadata,omitempty"`
+	CreatedAt        time.Time       `json:"createdAt"`
 }
 
 type Member struct {
-	ID             string    `json:"id"`
-	OrganizationID string    `json:"organizationId"`
-	UserID         string    `json:"userId"`
-	Role           string    `json:"role"`
-	CreatedAt      time.Time `json:"createdAt"`
+	// AdditionalFields holds the declared additional fields.
+	AdditionalFields map[string]any `json:"-"`
+	ID               string         `json:"id"`
+	OrganizationID   string         `json:"organizationId"`
+	UserID           string         `json:"userId"`
+	Role             string         `json:"role"`
+	CreatedAt        time.Time      `json:"createdAt"`
 }
 
 type Invitation struct {
-	TeamID         *string   `json:"teamId,omitempty"`
-	ID             string    `json:"id"`
-	OrganizationID string    `json:"organizationId"`
-	InviterID      string    `json:"inviterId"`
-	Email          string    `json:"email"`
-	Role           string    `json:"role"`
-	Status         string    `json:"status"`
-	ExpiresAt      time.Time `json:"expiresAt"`
-	CreatedAt      time.Time `json:"createdAt"`
+	// AdditionalFields holds the declared additional fields.
+	AdditionalFields map[string]any `json:"-"`
+	TeamID           *string        `json:"teamId,omitempty"`
+	ID               string         `json:"id"`
+	OrganizationID   string         `json:"organizationId"`
+	InviterID        string         `json:"inviterId"`
+	Email            string         `json:"email"`
+	Role             string         `json:"role"`
+	Status           string         `json:"status"`
+	ExpiresAt        time.Time      `json:"expiresAt"`
+	CreatedAt        time.Time      `json:"createdAt"`
 }
 
 // Store implements membership-scoped reads and transactional organization mutations.
@@ -81,6 +87,10 @@ type Options struct {
 	RoleControl *access.Control
 	// RoleAdditionalFields declares the stored role's application-defined columns.
 	RoleAdditionalFields map[string]RoleField
+	// AdditionalFields declares application-defined columns on
+	// organizations, members, invitations and teams.
+	AdditionalFields ModelFields
+	filler           *fieldFiller
 	// RoleLimit optionally bounds the number of stored roles in each organization.
 	RoleLimit       *RoleLimit
 	rolePolicy      RolePolicy
@@ -336,6 +346,9 @@ func NewService(o Options) (*Service, error) {
 		}
 		o.Store = store
 	}
+	if err := o.configureModelFields(); err != nil {
+		return nil, err
+	}
 	if err := o.configureTeams(); err != nil {
 		return nil, err
 	}
@@ -480,6 +493,18 @@ func (service *Service) Plugin() authn.Plugin {
 	if o.teamStore != nil {
 		plugin.Endpoints = append(plugin.Endpoints, o.teamEndpoints()...)
 	}
+	if f := o.filler; f != nil {
+		for i, e := range plugin.Endpoints {
+			handler := e.Handler
+			plugin.Endpoints[i].Handler = func(c authn.EndpointContext) (any, error) {
+				result, err := handler(c)
+				if err != nil {
+					return result, err
+				}
+				return f.fill(c.Request.Context(), result)
+			}
+		}
+	}
 	return plugin
 }
 
@@ -529,10 +554,15 @@ func (o Options) create(c authn.EndpointContext, s *authn.SessionResult) (any, e
 	if c.Body["keepCurrentActiveOrganization"] != nil && !ok {
 		return nil, validation("keepCurrentActiveOrganization")
 	}
+	fields, err := o.newRowValues(OrganizationModel, c.Body, false)
+	if err != nil {
+		return nil, err
+	}
 	group, err := newOrganization(name, slug, logo, metadata)
 	if err != nil {
 		return nil, err
 	}
+	group.AdditionalFields = fields
 	ctx := c.Request.Context()
 	if err := o.checkCreationPolicy(ctx, s.User); err != nil {
 		return nil, err
@@ -568,7 +598,7 @@ type DeniedSelectionStore interface {
 }
 
 func (o Options) invite(c authn.EndpointContext) (any, error) {
-	input, err := readInvitationInput(c.Body)
+	input, err := o.readInvitationInput(c.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -601,7 +631,11 @@ func (o Options) invite(c authn.EndpointContext) (any, error) {
 	if validFor == 0 {
 		validFor = 48 * time.Hour
 	}
-	inv := Invitation{ID: rand.Text(), OrganizationID: id, InviterID: s.User.ID, Email: email, Role: role, Status: "pending", CreatedAt: now, ExpiresAt: now.Add(validFor).Truncate(time.Millisecond)}
+	fields, err := o.newFieldValues(InvitationModel, input.fields)
+	if err != nil {
+		return nil, err
+	}
+	inv := Invitation{ID: rand.Text(), OrganizationID: id, InviterID: s.User.ID, Email: email, Role: role, Status: "pending", CreatedAt: now, ExpiresAt: now.Add(validFor).Truncate(time.Millisecond), AdditionalFields: fields}
 	how := InvitationIssueOptions{Resend: resend, Replace: o.CancelPendingInvitationsOnReInvite && !resend, UseActiveOrganization: input.organizationID == ""}
 	if input.teamIDs != nil {
 		_, single := c.Body["teamId"].(string)
@@ -641,10 +675,16 @@ func (o Options) accept(c authn.EndpointContext) (any, error) {
 	}
 	var inv Invitation
 	var member Member
+	// The new membership takes each declared field's default.
+	values, err := o.newFieldValues(MemberModel, nil)
+	if err != nil {
+		return nil, err
+	}
+	ctx := WithModelFieldValues(c.Request.Context(), MemberModel, values)
 	if store, ok := o.Store.(ObservedInvitationAcceptanceStore); ok {
-		inv, member, err = o.acceptWithHooks(c.Request.Context(), store, s, id)
+		inv, member, err = o.acceptWithHooks(ctx, store, s, id)
 	} else {
-		inv, member, err = o.Store.AcceptOrganizationInvitation(c.Request.Context(), id, s.Session.ID, s.User, time.Now().UTC().Truncate(time.Millisecond), o.RequireVerifiedEmail)
+		inv, member, err = o.Store.AcceptOrganizationInvitation(ctx, id, s.Session.ID, s.User, time.Now().UTC().Truncate(time.Millisecond), o.RequireVerifiedEmail)
 	}
 	if err != nil {
 		return nil, err

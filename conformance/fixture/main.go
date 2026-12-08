@@ -109,6 +109,7 @@ func main() {
 			"weights":  {Type: organization.RoleNumberArray, Column: "role_weights"},
 		}
 	}
+	orgFields := fixtureOrganizationFields()
 	if os.Getenv("CONFORMANCE_ACCOUNT_FIELDS") == "1" {
 		accountFields = fixtureAccountFields()
 	}
@@ -142,9 +143,11 @@ func main() {
 		additionalSessionFields = map[string]authn.SessionField{"remindAt": {Type: authn.FieldDate, Column: "session_remind_at"}}
 	}
 	if os.Getenv("CONFORMANCE_WALLET_SCHEMA") == "1" {
-		store, err = sqlstore.OpenWithOptions(context.Background(), "sqlite", os.Args[1], os.Args[2:], schema.Options{Wallet: walletFixtureOptions().Schema, AdditionalFields: schema.AdditionalFields{Session: additionalSessionFields, User: additionalUserFields, Account: accountFields, OrganizationRole: roleFields}})
-	} else if len(additionalSessionFields)+len(additionalUserFields)+len(accountFields)+len(roleFields) > 0 {
-		store, err = sqlstore.OpenWithAdditionalFields(context.Background(), "sqlite", os.Args[1], os.Args[2:], schema.AdditionalFields{Session: additionalSessionFields, User: additionalUserFields, Account: accountFields, OrganizationRole: roleFields})
+		store, err = sqlstore.OpenWithOptions(context.Background(), "sqlite", os.Args[1], os.Args[2:], schema.Options{Wallet: walletFixtureOptions().Schema, AdditionalFields: schema.AdditionalFields{Session: additionalSessionFields, User: additionalUserFields, Account: accountFields, OrganizationRole: roleFields,
+			Organization: orgFields.Organization, Member: orgFields.Member, Invitation: orgFields.Invitation, Team: orgFields.Team}})
+	} else if len(additionalSessionFields)+len(additionalUserFields)+len(accountFields)+len(roleFields)+len(orgFields.Organization) > 0 {
+		store, err = sqlstore.OpenWithAdditionalFields(context.Background(), "sqlite", os.Args[1], os.Args[2:], schema.AdditionalFields{Session: additionalSessionFields, User: additionalUserFields, Account: accountFields, OrganizationRole: roleFields,
+			Organization: orgFields.Organization, Member: orgFields.Member, Invitation: orgFields.Invitation, Team: orgFields.Team})
 	} else {
 		store, err = sqlstore.OpenWithSchema(context.Background(), "sqlite", os.Args[1], ddl)
 	}
@@ -311,6 +314,7 @@ func main() {
 			}
 			options := organization.Options{Store: store, MembershipLimit: fixtureMembershipLimit(), RequireVerifiedEmail: os.Getenv("CONFORMANCE_VERIFY_INVITATION_EMAIL") == "1"}
 			options.RoleAdditionalFields = roleFields
+			options.AdditionalFields = orgFields
 			options.DynamicAccessControl = slices.Contains(os.Args[2:], "organization-roles")
 			if options.DynamicAccessControl && os.Getenv("CONFORMANCE_ROLE_CONTROL") != "none" {
 				options.RoleControl = organization.DefaultRoleControl()

@@ -15,6 +15,7 @@ type invitationInput struct {
 	organizationID string
 	resend         bool
 	teamIDs        []string
+	fields         map[string]any
 }
 
 func invitationStrings(value any) ([]string, bool) {
@@ -38,7 +39,7 @@ func invitationStrings(value any) ([]string, bool) {
 	}
 }
 
-func readInvitationInput(body map[string]any) (invitationInput, error) {
+func (o Options) readInvitationInput(body map[string]any) (invitationInput, error) {
 	var input invitationInput
 	var issues []string
 	typeIssue := func(field, want string) string {
@@ -70,6 +71,9 @@ func readInvitationInput(body map[string]any) (invitationInput, error) {
 			issues = append(issues, "[body.teamId] Invalid input")
 		}
 	}
+	fields, fieldIssues := o.fieldIssues(InvitationModel, body, "", false, false)
+	issues = append(issues, fieldIssues...)
+	input.fields = fields
 	if len(issues) > 0 {
 		return invitationInput{}, problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
 	}

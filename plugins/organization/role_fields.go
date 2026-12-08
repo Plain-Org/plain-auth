@@ -32,8 +32,22 @@ func ParseRoleFieldInput(defs map[string]RoleField, input map[string]any, patch 
 	if patch {
 		path = "data."
 	}
-	var values map[string]any
-	var issues []string
+	return parseFieldInput(defs, input, path, patch)
+}
+
+// parseFieldInput collects declared writable fields from input, reporting
+// each problem under its body path.
+func parseFieldInput(defs map[string]RoleField, input map[string]any, path string, patch bool) (map[string]any, error) {
+	values, issues := fieldInputIssues(defs, input, path, patch)
+	if len(issues) != 0 {
+		return nil, problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
+	}
+	return values, nil
+}
+
+// fieldInputIssues reads the declared fields from input and lists each
+// invalid value as a validation issue.
+func fieldInputIssues(defs map[string]RoleField, input map[string]any, path string, patch bool) (values map[string]any, issues []string) {
 	for _, name := range sessionfields.Names(defs) {
 		f := defs[name]
 		if f.ServerOnly {
@@ -70,7 +84,7 @@ func ParseRoleFieldInput(defs map[string]RoleField, input map[string]any, patch 
 		values[name] = v
 	}
 	if len(issues) != 0 {
-		return nil, problem(400, "VALIDATION_ERROR", strings.Join(issues, "; "))
+		return nil, issues
 	}
 	return values, nil
 }
