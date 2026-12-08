@@ -33,13 +33,14 @@
   - [ ] `extendOAuthProvider`
     - [x] Install extensions through Options.Extensions, since a Go plugin cannot change another's options from its init, as a documented deviation ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L414))
   - [x] `authServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L550))
-    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
-    - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
+    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
+    - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L78))
     - [x] Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L550))
   - [x] `metadataResponse` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
     - [x] Serialize the value once, preserve independent multi-value headers, honor custom cache rules and serve JSON ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
   - [ ] `oauthAuthorizationServerMetadata`
-    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
+    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
+    - [x] The machine issuer's whole RFC 8414 document matches the other runtime's after mapping base URLs, except the authorization fields a machine-only issuer leaves out ([test](../../../conformance/oauth-issuer-metadata.mjs#L46))
   - [x] `oauthProviderAuthServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L268))
     - [x] Mount both issuer discovery paths through ServeMux, chi, Gorilla Mux, Gin, Echo and Fiber and read them with GET and HEAD ([test](../../../integrations/routers/routers_test.go#L169))
     - [x] Retrieve the native issuer document, preserve escaped issuer paths and omit disabled endpoints and unavailable store capabilities ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L67))
@@ -75,7 +76,7 @@
     - [x] A visit that opens the consent page runs no code hooks ([test](../../../adapters/sqlstore/oauth_code_hooks_test.go#L259))
     - [x] Accept resource indicators checked against the registry and a dpop_jkt at authorize, carried into the code, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_browser_resources_test.go#L26))
   - [x] `GET /.well-known/oauth-authorization-server` (server API only) ([test](../../../conformance/oauth-id-tokens.mjs#L57))
-    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
+    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
     - [x] Mount both issuer discovery paths through ServeMux, chi, Gorilla Mux, Gin, Echo and Fiber and read them with GET and HEAD ([test](../../../integrations/routers/routers_test.go#L169))
     - [x] Serve the OpenID document at both authorization-server discovery paths when openid is configured, on both runtimes ([test](../../../conformance/oauth-id-tokens.mjs#L57))
   - [ ] `GET /.well-known/openid-configuration` (server API only)
@@ -510,7 +511,7 @@
     - [x] `customTokenResponseFields` ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
       - [x] Merge host fields under the standard fields of code, refresh and client_credentials responses, pass the account, client metadata and code value, run outside the grant transaction even without a refresh token, and leave the code or refresh token usable when it fails, on SQLite, PostgreSQL and MySQL; the scope recheck and the usable code are documented deviations ([test](../../../adapters/sqlstore/oauth_token_response_test.go#L27))
     - [x] `advertisedMetadata` ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L297))
-      - [x] Preserve configured discovery scope and authentication method order independently of introspection and revocation ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
+      - [x] Preserve configured discovery scope and authentication method order independently of introspection and revocation ([test](../../../conformance/oauth-issuer-metadata.mjs#L78))
       - [x] Reject unknown scopes, unsupported machine authentication, duplicate methods and an explicitly empty method list ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L20))
       - [x] Explicitly advertise pre-provisioned public clients, preserve protected introspection and publish only supported delegated grants ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L158))
       - [x] Advertise exactly the configured UserInfo claims ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L237))
@@ -585,8 +586,9 @@
   - [x] `ResourceServerMetadata` ([test](../../../conformance/resource-discovery.mjs#L28))
     - [x] Compare every resource metadata field, including identity, algorithms, scopes, localized names and boolean overrides ([test](../../../conformance/resource-discovery.mjs#L28))
   - `AuthMethod` — *not applicable: JavaScript only*
-  - [ ] `AuthServerMetadata`
-    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
+  - [x] `AuthServerMetadata` ([test](../../../conformance/oauth-issuer-metadata.mjs#L45))
+    - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
+    - [x] The whole machine issuer document matches the other runtime's after mapping base URLs, except the authorization fields a machine-only issuer leaves out (documented difference); the browser issuer serves its OpenID document at the RFC 8414 paths, compared whole in the OpenID test ([test](../../../conformance/oauth-issuer-metadata.mjs#L45))
   - `BearerMethodsSupported` — *not applicable: TypeScript type only*
   - [ ] `Confirmation`
     - [x] Report a jkt or x5t#S256 confirmation stored on a refresh token as its cnf in introspection, locally and at an independent issuer, on both runtimes ([test](../../../conformance/oauth-refresh-introspection.mjs#L35))
@@ -954,9 +956,9 @@
     - [ ] Other
   - [ ] Endpoints
     - [x] `GET /.well-known/oauth-authorization-server` (server API only) ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L114))
-      - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L97))
+      - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
       - [x] Retrieve the native issuer document, preserve escaped issuer paths and omit disabled endpoints and unavailable store capabilities ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L67))
-      - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L67))
+      - [x] Publish the same grant, response type, scope, authentication method, DPoP and back-channel logout fields as another runtime for a machine-only issuer ([test](../../../conformance/oauth-issuer-metadata.mjs#L78))
       - [x] Publish the authorization server document at the RFC 8414 paths derived from each issuer form and through GetAuthorizationServerConfig ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L114))
     - [x] `GET /.well-known/openid-configuration` (server API only) ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L72))
       - [x] Start from a custom issuer URL, discover the endpoints, complete PKCE sign-in and verify the ID token, access-token hash and UserInfo subject using an independent Go client ([test](../../../plugins/oauthprovider/openid_metadata_test.go#L23))

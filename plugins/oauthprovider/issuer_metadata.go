@@ -212,6 +212,8 @@ func (opts Options) issuerDocuments(a *auth.Auth, store auth.Store) (map[string]
 		ScopesSupported: scopes, TokenEndpointAuthMethods: tokenMethods,
 		TokenEndpointAuthSigningAlgorithms: algorithms,
 	}
+	// Only an issuer that can authorize lists the authorization fields;
+	// another runtime lists them for a machine-only issuer too.
 	if canAuthorize {
 		doc.AuthorizationEndpoint = authorizeURL
 		doc.ResponseTypesSupported = []string{"code"}

@@ -17,6 +17,8 @@ export async function compareIssuerMetadata(t, { reference, goFixture }) {
     validateInitialAccessToken: ({ initialAccessToken }) => initialAccessToken === "initial" && { referenceId: "workspace" },
   };
   let expected;
+  // Each runtime's whole document, with its base URL replaced.
+  const documents = {};
   for (const runtime of ["reference", "Go"]) {
     await t.test(runtime, async t => {
       const server = runtime === "reference" ? await reference(t, [
@@ -34,6 +36,15 @@ export async function compareIssuerMetadata(t, { reference, goFixture }) {
       assert.equal(first.headers.get("content-type"), "application/json");
       assert.equal(first.headers.get("cache-control"), "public, max-age=15, stale-while-revalidate=15, stale-if-error=86400");
       const doc = await first.json();
+      documents[runtime] = JSON.parse(JSON.stringify(doc).replaceAll(server.baseURL, "BASE"));
+      if (runtime === "Go") {
+        // A machine-only issuer cannot authorize: Go leaves out the
+        // authorization fields the other runtime still lists.
+        const browserOnly = ["authorization_endpoint", "authorization_response_iss_parameter_supported", "code_challenge_methods_supported", "response_modes_supported"];
+        const without = document => Object.fromEntries(Object.entries(document).filter(([key]) => !browserOnly.includes(key)));
+        assert.deepEqual(without(documents.Go), without(documents.reference));
+        assert.ok(browserOnly.every(key => key in documents.reference && !(key in documents.Go)));
+      }
       for (const path of [primary, alternate]) {
         const r = await fetch(server.baseURL + path);
         assert.deepEqual(await r.json(), doc);
