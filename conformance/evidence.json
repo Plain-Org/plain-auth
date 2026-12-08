@@ -18214,6 +18214,12 @@
       "label": "Refuse an undeclared default registration resource when the provider is built",
       "test": "adapters/sqlstore/oauth_provider_seed_test.go",
       "marker": "t.Fatal(\"an undeclared registration resource was accepted\", err)"
+    },
+    {
+      "label": "A registration that names no resources gets exactly the default resources, in the response and the stored links",
+      "test": "adapters/sqlstore/oauth_registration_test.go",
+      "marker": "t.Fatal(\"a registration without resources did not get the defaults\", defaulted.Resources)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/clientRegistrationAllowedResources": [
@@ -18226,6 +18232,12 @@
       "label": "Refuse an undeclared allowed registration resource when the provider is built",
       "test": "adapters/sqlstore/oauth_provider_seed_test.go",
       "marker": "t.Fatal(\"an undeclared registration resource was accepted\", err)"
+    },
+    {
+      "label": "Without registration resources, a registration naming a declared resource answers 400 invalid_target \"requested resource urn:reports is not allowed for client registration\" and stores nothing",
+      "test": "adapters/sqlstore/oauth_registration_test.go",
+      "marker": "t.Fatal(\"a resource was registered without registration resources:\", err)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/clientRegistrationRequirePKCE": [

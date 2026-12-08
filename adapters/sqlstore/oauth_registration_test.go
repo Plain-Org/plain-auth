@@ -133,9 +133,31 @@ func TestDynamicOAuthRegistration(t *testing.T) {
 				_, err = owner.RegisterOAuthClient(ctx, bad)
 				expect(err, 400, "invalid_target")
 			}
+			// Without registration resources, a registration may name none.
+			unlisted := configured
+			unlisted.Registration.DefaultResources, unlisted.Registration.AllowedResources = nil, nil
+			_, bare := newHost(s, unlisted)
+			_, err = bare.SignInEmail(ctx, client.SignInRequest{Email: "operator@registration.test", Password: "safe local test password"})
+			must(err)
+			named := m
+			named.Resources = []string{"urn:reports"}
+			_, err = bare.RegisterOAuthClient(ctx, named)
+			var refusal *auth.APIError
+			if !errors.As(err, &refusal) || refusal.Status != 400 || refusal.Code != "invalid_target" || refusal.Message != "requested resource urn:reports is not allowed for client registration" {
+				t.Fatal("a resource was registered without registration resources:", err)
+			}
 			if count(`SELECT COUNT(*) FROM "oauthClient"`) != 2 || count(`SELECT COUNT(*) FROM "oauthClientResource"`) != 4 {
 				t.Fatal("rejected registrations changed the database")
 			}
+			// A registration that names no resources gets the defaults.
+			plain := m
+			plain.Resources = nil
+			defaulted, err := owner.RegisterOAuthClient(ctx, plain)
+			must(err)
+			if !slices.Equal(defaulted.Resources, []string{"urn:reports"}) || count(`SELECT COUNT(*) FROM "oauthClientResource" WHERE "clientId"=?`, defaulted.ClientID) != 1 {
+				t.Fatal("a registration without resources did not get the defaults", defaulted.Resources)
+			}
+			must(owner.DeleteOAuthClient(ctx, defaulted.ClientID))
 
 			// A failure after the client and its first grant were inserted must roll back both.
 			record := op.ClientRegistrationRecord{ID: "rollback", ClientID: "rollback", CreatedAt: time.Now().UTC(), Metadata: op.RegistrationMetadata{RedirectURIs: []string{}, Resources: []string{"urn:billing", "urn:billing"}}}
