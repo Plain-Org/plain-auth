@@ -493,6 +493,13 @@ func TestEmailOTPSendRoute(t *testing.T) {
 			expectOTPAnswer(t, "change-email type", send("send@example.test", "change-email"), 400, "", "Invalid OTP type")
 			expectOTPAnswer(t, "unknown type", send("not-an-email", "bogus"), 400, "VALIDATION_ERROR", `[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`)
 			expectOTPAnswer(t, "malformed address", send("not-an-email", "sign-in"), 400, "INVALID_EMAIL", "Invalid email")
+			// A missing or non-string type gets the enum's message too, and the
+			// body's issues are reported together.
+			const typeIssue = `[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`
+			expectOTPAnswer(t, "missing type", h.post("/email-otp/send-verification-otp", map[string]any{"email": "send@example.test"}, ""), 400, "VALIDATION_ERROR", typeIssue)
+			expectOTPAnswer(t, "numeric type", h.post("/email-otp/send-verification-otp", map[string]any{"email": "send@example.test", "type": 5}, ""), 400, "VALIDATION_ERROR", typeIssue)
+			expectOTPAnswer(t, "empty body", h.post("/email-otp/send-verification-otp", map[string]any{}, ""), 400, "VALIDATION_ERROR", "[body.email] Invalid input: expected string, received undefined; "+typeIssue)
+			expectOTPAnswer(t, "check without a code", h.post("/email-otp/check-verification-otp", map[string]any{"email": "send@example.test", "type": "sign-in"}, ""), 400, "VALIDATION_ERROR", "[body.otp] Invalid input: expected string, received undefined")
 			if h.mailed() != before {
 				t.Fatal("a refused request mailed a code")
 			}

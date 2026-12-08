@@ -55541,7 +55541,7 @@
       "marker": "// A private_key_jwt client's keys on its own origin authenticate."
     },
     {
-      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, never about a key set on a trusted origin or the document's own origin at any of them, and never about one the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget; only an exact trusted origin counts, where another runtime also honours a wildcard entry (documented difference), on SQLite, PostgreSQL and MySQL",
+      "label": "A discovered client's jwks_uri off its origin is refused unless trusted or allowed by the hook, which is asked at registration, each refresh, an administrator's machine scope update and each assertion, never about a key set on a trusted origin or the document's own origin at any of them, and never about one the HTTPS, credential, fragment and public-host checks refuse first; a refused refresh or update changes nothing, a refused assertion fetches no keys, and key fetches bypass the document URL check and fetch budget; only an exact trusted origin counts, configured or added for the request, where another runtime also honours a wildcard entry (documented difference), and a wildcard origin leaves the key set to the hook at registration, assertion and update, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "func TestCIMDCrossOriginKeys(t *testing.T) {",
       "complete": true
@@ -59184,6 +59184,12 @@
       "label": "Read a client's stored metadata JSON and return its application keys to the owner, never on the public view, on both runtimes",
       "test": "conformance/oauth-client-directory.mjs",
       "marker": "const expected = { ...personal, billing: { tier: \"trial\" } };"
+    },
+    {
+      "label": "Give the ID token claims callback a client's stored metadata as an object whether the column holds a JSON object or a JSON string wrapping one, and no metadata when it is NULL, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_id_token_test.go",
+      "marker": "t.Fatal(\"wrong metadata presence\", in.Metadata)",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/resolveSubjectIdentifier": [

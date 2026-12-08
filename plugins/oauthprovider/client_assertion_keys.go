@@ -213,7 +213,7 @@ func (cache *clientKeyCache) verificationKey(c auth.EndpointContext, client Mach
 		// where its discovery allows, and are fetched through the discovery.
 		d := cache.discoveries[id]
 		if d == nil || publicServerURI("jwks_uri", uri, c.Auth) != nil ||
-			!c.Auth.ExplicitlyTrustedOrigin(uri) && !sameOrigin(client.ClientID, uri) && !d.allowsJWKSURI(ctx, c.Auth, client.ClientID, uri) {
+			!c.Auth.ExplicitlyTrustedOriginFor(ctx, uri) && !sameOrigin(client.ClientID, uri) && !d.allowsJWKSURI(ctx, c.Auth, client.ClientID, uri) {
 			return nil, invalidClient("client jwks_uri is not trusted")
 		}
 		if d.Transport == nil {

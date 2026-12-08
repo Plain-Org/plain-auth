@@ -92,7 +92,7 @@ func (opts Options) registerMetadataDocument(ctx context.Context, a *auth.Auth, 
 	if err := opts.prepareMetadata(a, &m, metadataDocument); err != nil {
 		return ClientRegistrationResult{}, err
 	}
-	if m.JWKSURI != nil && !a.ExplicitlyTrustedOrigin(*m.JWKSURI) && !sameOrigin(clientID, *m.JWKSURI) && !d.allowsJWKSURI(ctx, a, clientID, *m.JWKSURI) {
+	if m.JWKSURI != nil && !a.ExplicitlyTrustedOriginFor(ctx, *m.JWKSURI) && !sameOrigin(clientID, *m.JWKSURI) && !d.allowsJWKSURI(ctx, a, clientID, *m.JWKSURI) {
 		return ClientRegistrationResult{}, jwksURIOriginProblem()
 	}
 	client, created, err := store.SaveDiscoveredClient(ctx, DiscoveredClientRecord{
@@ -119,7 +119,7 @@ func (opts Options) checkDiscoveredJWKSURI(ctx context.Context, a *auth.Auth, c 
 	if err := publicServerURI("jwks_uri", uri, a); err != nil {
 		return err
 	}
-	if a.ExplicitlyTrustedOrigin(uri) || sameOrigin(c.ClientID, uri) {
+	if a.ExplicitlyTrustedOriginFor(ctx, uri) || sameOrigin(c.ClientID, uri) {
 		return nil
 	}
 	for _, d := range opts.discoveries {

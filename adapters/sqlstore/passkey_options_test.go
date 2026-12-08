@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -290,7 +292,16 @@ func TestPasskeyCeremonyOptionsAcrossEngines(t *testing.T) {
 						map[string]any{"type": "public-key", "id": row["credentialID"], "transports": []any{"internal"}},
 						map[string]any{"type": "public-key", "id": other["credentialID"], "transports": []any{"internal"}},
 					}
-					if !reflect.DeepEqual(allowed, wantAllowed) {
+					// Keys registered in the same millisecond list in either order.
+					byID := func(list any) []any {
+						items, _ := list.([]any)
+						items = slices.Clone(items)
+						slices.SortFunc(items, func(a, b any) int {
+							return strings.Compare(fmt.Sprint(a.(map[string]any)["id"]), fmt.Sprint(b.(map[string]any)["id"]))
+						})
+						return items
+					}
+					if !reflect.DeepEqual(byID(allowed), byID(wantAllowed)) {
 						t.Fatalf("the signed-in caller's keys were not listed: %v", allowed)
 					}
 				} else if listed {

@@ -682,8 +682,9 @@
     - [x] Refuse a requested scope outside the client's registered scopes with invalid_scope naming that scope, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_extension_grant_test.go#L171))
   - [ ] `validateClientCredentials`
     - [x] Refuse an unknown client, a wrong or unprefixed secret and a client registered for another method with invalid_client, answering 401 with a Basic challenge only for Basic authentication, on both runtimes ([test](../../../conformance/oauth-machine-tokens.mjs#L92))
-  - [ ] `parseClientMetadata`
+  - [x] `parseClientMetadata` ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L191))
     - [x] Read a client's stored metadata JSON and return its application keys to the owner, never on the public view, on both runtimes ([test](../../../conformance/oauth-client-directory.mjs#L115))
+    - [x] Give the ID token claims callback a client's stored metadata as an object whether the column holds a JSON object or a JSON string wrapping one, and no metadata when it is NULL, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_id_token_test.go#L191))
   - `ExtractedCredentials` — *not applicable: JavaScript only*
   - `destructureCredentials` — *not applicable: JavaScript only*
   - [ ] `extractClientCredentials`

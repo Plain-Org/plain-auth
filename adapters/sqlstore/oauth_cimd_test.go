@@ -320,6 +320,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			const base = "https://issuer.example.test"
 			n := 0
 			trustedOrigins := []string{"https://keystore.example.test"}
+			var forRequest func(*http.Request) ([]string, error)
 			introspectWith := func(opts cimd.Options, client string) (int, map[string]any) {
 				t.Helper()
 				opts.Transport = docs
@@ -330,7 +331,7 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 				signing, err := auth.NewJWT(auth.JWTOptions{})
 				must(err)
 				h, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("d", 40), Plugins: []auth.Plugin{p, signing}, Store: s, RateLimit: new(bool),
-					TrustedOrigins: trustedOrigins})
+					TrustedOrigins: trustedOrigins, TrustedOriginsForRequest: forRequest})
 				must(err)
 				n++
 				claims, _ := json.Marshal(map[string]any{"iss": client, "sub": client, "aud": base + "/api/auth", "exp": time.Now().Unix() + 60, "jti": "cross-" + strconv.Itoa(n)})
@@ -547,10 +548,43 @@ func TestCIMDCrossOriginKeys(t *testing.T) {
 			if status, body := introspect(hook(true, nil), wild); status != 200 {
 				t.Fatal("the hook could not allow a key set under a wildcard origin", status, body)
 			}
+			// Registration and the assertion both ask.
+			mu.Lock()
+			if len(asked) != 2 || asked[1] != wild+" https://keys.wild.example.test/jwks" {
+				t.Fatal("the hook was not asked at registration and assertion under a wildcard origin", asked)
+			}
+			mu.Unlock()
+			// A hook that allows the refresh and refuses the assertion keeps
+			// the keys unfetched.
+			fetched := docs.count("https://keys.wild.example.test/jwks")
+			answers = 0
+			status, body = introspect(func(context.Context, string, string) (bool, error) { answers++; return answers == 1, nil }, wild)
+			if status != 400 || body["error"] != "invalid_client" || body["error_description"] != "client jwks_uri is not trusted" || docs.count("https://keys.wild.example.test/jwks") != fetched {
+				t.Fatal("an assertion under a wildcard origin skipped the hook", status, body)
+			}
+			// So does an administrator's update.
+			questions = 0
+			if err := manage(refuseUpdate, wild, []string{"read"}); !errors.As(err, &problem) || problem.Code != "invalid_client_metadata" || questions != 2 {
+				t.Fatal("an update under a wildcard origin skipped the hook", err, questions)
+			}
+			var wildScopes sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), wild).Scan(&wildScopes))
+			if wildScopes.Valid && !sameJSON(wildScopes.String, `[]`) {
+				t.Fatal("a refused update set machine scopes", wildScopes.String)
+			}
+			// An exact origin the request's trusted origins add counts like a
+			// configured one.
+			forRequest = func(*http.Request) ([]string, error) { return []string{"https://keys.wild.example.test"}, nil }
+			mu.Lock()
+			asked = nil
+			mu.Unlock()
+			if status, body := introspect(hook(false, nil), wild); status != 200 {
+				t.Fatal("a key set on a per-request trusted origin did not authenticate", status, body)
+			}
 			mu.Lock()
 			defer mu.Unlock()
-			if len(asked) == 0 {
-				t.Fatal("the hook was not asked about a key set under a wildcard origin")
+			if len(asked) != 0 {
+				t.Fatal("the hook was asked about a per-request trusted origin", asked)
 			}
 		})
 	}

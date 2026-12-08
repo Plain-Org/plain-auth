@@ -451,33 +451,38 @@ func (a *Auth) serveEmailOTP(c EndpointContext, path string) (any, error) {
 	if path == "/email-otp/request-email-change" || path == "/email-otp/change-email" {
 		return a.serveEmailOTPChange(c, path)
 	}
-	email, err := requiredString(c.Body, "email")
-	if err != nil {
-		return nil, err
-	}
 	success := map[string]bool{"success": true}
-	switch path {
-	case "/email-otp/send-verification-otp", "/email-otp/check-verification-otp":
-		purpose, err := requiredString(c.Body, "type")
-		if err != nil {
-			return nil, err
+	if path == "/email-otp/send-verification-otp" || path == "/email-otp/check-verification-otp" {
+		// The body is checked as another runtime's schema checks it, every
+		// issue at once and the type as an enum, before the address.
+		var issues []string
+		email, ok := c.Body["email"].(string)
+		if !ok {
+			issues = append(issues, fieldTypeError("email", "string", c.Body).Message)
 		}
-		// The type is refused before the address is checked, as another
-		// runtime's body schema does.
+		purpose, _ := c.Body["type"].(string)
 		switch EmailOTPPurpose(purpose) {
 		case OTPVerifyEmail, OTPSignIn, OTPResetPassword, OTPChangeEmail:
 		default:
-			return nil, validationError(`[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`)
+			issues = append(issues, `[body.type] Invalid option: expected one of "email-verification"|"sign-in"|"forget-password"|"change-email"`)
+		}
+		code, ok := c.Body["otp"].(string)
+		if path == "/email-otp/check-verification-otp" && !ok {
+			issues = append(issues, fieldTypeError("otp", "string", c.Body).Message)
+		}
+		if len(issues) > 0 {
+			return nil, validationError(strings.Join(issues, "; "))
 		}
 		if path == "/email-otp/send-verification-otp" {
 			return success, a.SendEmailOTP(ctx, email, EmailOTPPurpose(purpose))
 		}
-		code, err := requiredString(c.Body, "otp")
-		if err != nil {
-			return nil, err
-		}
 		return success, a.CheckEmailOTP(ctx, email, code, EmailOTPPurpose(purpose))
-	case "/email-otp/request-password-reset", "/forget-password/email-otp":
+	}
+	email, err := requiredString(c.Body, "email")
+	if err != nil {
+		return nil, err
+	}
+	if path == "/email-otp/request-password-reset" || path == "/forget-password/email-otp" {
 		return success, a.SendEmailOTP(ctx, email, OTPResetPassword)
 	}
 	code, err := requiredString(c.Body, "otp")
