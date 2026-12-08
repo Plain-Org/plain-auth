@@ -12,9 +12,10 @@
     - [x] Resolve known authenticator AAGUIDs to provider names, ignoring case and surrounding spaces, and return no name for an unknown, empty or all-zero AAGUID ([test](../../../plugins/passkey/passkey_test.go#L59))
     - [x] Label a passkey registered without a name from its authenticator in the registration callback, on three SQL engines ([test](../../../adapters/sqlstore/passkey_naming_test.go#L30))
   - `getPasskeyActions` — *not applicable: JavaScript only*
-  - [ ] `passkeyClient`
+  - [x] `passkeyClient` ([test](../../../conformance/passkey-first-browser.mjs#L90))
     - [x] Use the published client to register a discoverable credential and authenticate in a local Chrome virtual authenticator on both servers ([test](../../../conformance/passkey-first-browser.mjs#L70))
     - [x] Fetch registration options through the published client from both servers after an email sign-up ([test](../../../conformance/core.test.mjs#L449))
+    - [x] Use the published client in a local Chrome virtual authenticator to enroll, sign in, list, rename and delete a passkey on both servers, with the stored record's fields and the not-found answer after deletion ([test](../../../conformance/passkey-first-browser.mjs#L90))
   - [x] `PASSKEY_ERROR_CODES` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Answer every server passkey error with its status, code and message from the passkey endpoints, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L32))
     - [x] Refuse a configuration without browser origins when the plugin is built, so no request finds its origin unconfigured ([test](../../../plugins/passkey/passkey_test.go#L21))

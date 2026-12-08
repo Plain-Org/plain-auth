@@ -70,6 +70,24 @@ export async function comparePasskeyFirst(t,{goFixture,instrument}) {
     const signed=await client.signIn.passkey();
     assert.equal(signed.error,null,JSON.stringify(signed.error));
     assert.equal((await client.getSession()).data.user.id,user.id);
+    // The client lists, renames and deletes the stored passkey.
+    const listed=await client.passkey.listUserPasskeys();
+    assert.equal(listed.error,null,JSON.stringify(listed.error));
+    assert.equal(listed.data.length,1);
+    const [stored]=listed.data;
+    assert.equal(stored.credentialID,credentialID);
+    assert.equal(stored.name,"Local authenticator");
+    assert.equal(stored.userId,user.id);
+    const renamed=await client.passkey.updatePasskey({id:stored.id,name:"Renamed"});
+    assert.equal(renamed.error,null,JSON.stringify(renamed.error));
+    assert.equal(renamed.data.passkey.id,stored.id);
+    assert.equal(renamed.data.passkey.name,"Renamed");
+    assert.equal((await client.passkey.listUserPasskeys()).data[0].name,"Renamed");
+    assert.equal((await client.passkey.deletePasskey({id:stored.id})).data.status,true);
+    assert.deepEqual((await client.passkey.listUserPasskeys()).data,[]);
+    const missing=await client.passkey.deletePasskey({id:stored.id});
+    assert.equal(missing.error?.status,404);
+    assert.equal(missing.error?.code,"PASSKEY_NOT_FOUND","a deleted passkey was deleted again");
     await reset();
   }
 }

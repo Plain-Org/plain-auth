@@ -11893,6 +11893,12 @@
       "label": "Fetch registration options through the published client from both servers after an email sign-up",
       "test": "conformance/core.test.mjs",
       "marker": "const creation = await client.passkey.generateRegisterOptions();"
+    },
+    {
+      "label": "Use the published client in a local Chrome virtual authenticator to enroll, sign in, list, rename and delete a passkey on both servers, with the stored record's fields and the not-found answer after deletion",
+      "test": "conformance/passkey-first-browser.mjs",
+      "marker": "a deleted passkey was deleted again",
+      "complete": true
     }
   ],
   "plugin-symbol/passkey/PasskeyRegistrationOptions/requireSession": [
