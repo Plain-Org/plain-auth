@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,786 of 6,312 inventory entries are fully verified (60.0%).**
+**3,787 of 6,312 inventory entries are fully verified (60.0%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,786 |
-| Partially verified | 1,255 |
+| Fully verified | 3,787 |
+| Partially verified | 1,254 |
 | No linked test evidence | 1,271 |
 | Not applicable to a Go server | 713 |
 
@@ -119,7 +119,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [OpenAPI](plugins/open-api.md) | 62 | 3 | 5 |
 | [Organization](plugins/organization.md) | 1082 | 63 | 42 |
 | [Passkey](plugins/passkey.md) | 201 | 33 | 10 |
-| [Phone number](plugins/phone-number.md) | 187 | 15 | 0 |
+| [Phone number](plugins/phone-number.md) | 188 | 14 | 0 |
 | [SCIM provisioning](plugins/scim.md) | 737 | 32 | 6 |
 | [Sign in with Ethereum](plugins/siwe.md) | 126 | 7 | 0 |
 | [Single sign-on](plugins/sso.md) | 1028 | 67 | 10 |

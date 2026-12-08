@@ -11398,9 +11398,10 @@
       "marker": "func TestPhoneVerifierOnPasswordReset(t *testing.T) {"
     },
     {
-      "label": "A reset whose credential write fails answers 500 and leaves the code unspent with no attempt counted, and the same code resets once the store recovers",
+      "label": "A reset whose credential write fails answers 500 and leaves the code unspent with no attempt counted, and the same code resets once the store recovers; a custom verifier's checks, refused passwords and wrong guesses are covered by their own cases",
       "test": "adapters/sqlstore/phone_branches_test.go",
-      "marker": "func TestPhoneResetFailureKeepsCode(t *testing.T) {"
+      "marker": "func TestPhoneResetFailureKeepsCode(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L346": [
