@@ -55237,6 +55237,12 @@
       "label": "Generate the optional user Stripe customer column identical to another runtime's migrations on three SQL dialects",
       "test": "conformance/schema.test.mjs",
       "marker": "the CLI emits the pinned plugin schema across exhaustive base combinations"
+    },
+    {
+      "label": "A stripeCustomerId sent by the browser never reaches the user's column, at sign-up or on a profile update, while the server links the customer it created, on SQLite, PostgreSQL and MySQL; the organization column is covered by the organization case",
+      "test": "adapters/sqlstore/stripe_signup_customer_test.go",
+      "marker": "a browser's customer ID was stored at sign-up",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/stripe.mdx#L704": [

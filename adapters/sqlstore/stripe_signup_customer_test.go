@@ -331,6 +331,43 @@ func TestSignUpStripeCustomer(t *testing.T) {
 					t.Fatal("a failed link handled the created customer wrongly", maybe, removed, logged())
 				}
 			}
+			// A customer ID sent by the browser never reaches the user row,
+			// at sign-up or on a profile update.
+			reset()
+			post := func(path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {
+				r := httptest.NewRequest("POST", origin+"/api/auth"+path, strings.NewReader(body))
+				r.Header.Set("Origin", origin)
+				r.Header.Set("Content-Type", "application/json")
+				if cookie != nil {
+					r.AddCookie(cookie)
+				}
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				return w
+			}
+			field := post("/sign-up/email", `{"name":"verified client","email":"client-field@example.test","password":"local fixture password","stripeCustomerId":"cus_client"}`, nil)
+			var signed struct {
+				User struct{ ID string }
+			}
+			_ = json.Unmarshal(field.Body.Bytes(), &signed)
+			if field.Code == 200 {
+				if got := customerOf(signed.User.ID); got == "cus_client" {
+					t.Fatal("a browser's customer ID was stored at sign-up")
+				}
+				var session *http.Cookie
+				for _, c := range field.Result().Cookies() {
+					if strings.HasSuffix(c.Name, ".session_token") {
+						session = c
+					}
+				}
+				before := customerOf(signed.User.ID)
+				post("/update-user", `{"stripeCustomerId":"cus_client"}`, session)
+				if got := customerOf(signed.User.ID); got != before {
+					t.Fatal("a profile update replaced the customer ID with", got)
+				}
+			} else if field.Code != 400 {
+				t.Fatal("a sign-up with a customer ID answered", field.Code, field.Body.String())
+			}
 		})
 	}
 }

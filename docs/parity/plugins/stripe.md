@@ -14,7 +14,7 @@
     - [x] Deleting an organization with a billing subscription answers 400 ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION "Cannot delete organization with active subscription" ([test](../../../adapters/sqlstore/stripe_organization_hooks_test.go#L208))
   - [ ] `stripe`
     - [x] Create a user's customer at sign-up and keep an organization's customer in step with renames and deletion through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L504))
-    - [x] Copy a user's changed email to their Stripe customer once stored with SyncEmail, change nothing when the email is kept, and leave the update intact for a deleted or unreachable customer, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L495))
+    - [x] Copy a user's changed email to their Stripe customer once stored with SyncEmail, change nothing when the email is kept, and leave the update intact for a deleted or unreachable customer, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L532))
   - `StripePlugin` — *not applicable: JavaScript only*
   - [ ] `POST /subscription/upgrade`
     - [x] Reserve an owner-scoped checkout, send the configured recurring price and return the same checkout on retries ([test](../../../adapters/sqlstore/subscriptions_test.go#L208))
@@ -173,7 +173,7 @@
       - [x] Verify deliveries with the configured signing secret, reject another secret's signature and answer 500 when none is set, before calling the application ([test](../../../plugins/stripe/stripe_test.go#L82))
     - [x] `createCustomerOnSignUp` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
       - [x] Create or link each new user's Stripe customer after sign-up, from HTTP and Go calls, reusing a verified email's unowned match through search or list, and never failing the sign-up, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L32))
-      - [x] Refuse sign-up customer options without a client or the user's customer column at startup, and call Stripe for nothing when sign-up creation is off ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L362))
+      - [x] Refuse sign-up customer options without a client or the user's customer column at startup, and call Stripe for nothing when sign-up creation is off ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L399))
       - [x] Create the user's customer once at sign-up with the user's email, name and metadata, and reuse it for a personal purchase, through the browser client on both runtimes ([test](../../../conformance/stripe-organization-fixture.mjs#L517))
     - [x] `onCustomerCreate` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L273))
       - [x] Report a created or linked sign-up customer with the user and the endpoint call once it is stored, and keep the link when the callback fails or panics, on three SQL engines ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L273))
@@ -427,10 +427,11 @@
     - [x] Generate and migrate the subscriptions schema and customer ID field ([test](../../../conformance/schema.test.mjs#L129))
     - [x] Upgrade existing PostgreSQL and MySQL schemas with combined team, billing and factor profiles ([test](../../../adapters/sqlstore/profiles_test.go#L14))
     - [x] Generate the subscription, user and organization billing columns identical to another runtime's migrations on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
-    - [ ] User
+    - [x] User ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Add the optional user customer column with the subscription profiles, matching another runtime's migrations on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
-      - [ ] `stripeUserTableFields.stripeCustomerId`
+      - [x] `stripeUserTableFields.stripeCustomerId` ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L355))
         - [x] Generate the optional user Stripe customer column identical to another runtime's migrations on three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))
+        - [x] A stripeCustomerId sent by the browser never reaches the user's column, at sign-up or on a profile update, while the server links the customer it created, on SQLite, PostgreSQL and MySQL; the organization column is covered by the organization case ([test](../../../adapters/sqlstore/stripe_signup_customer_test.go#L355))
     - [ ] Organization
       - [x] Generate the optional organization customer column with organization and subscription tables on three SQL dialects ([test](../../../conformance/schema.test.mjs#L190))
       - [ ] `stripeOrganizationTableFields.stripeCustomerId`
