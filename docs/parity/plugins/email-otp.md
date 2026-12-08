@@ -18,9 +18,9 @@
   - [x] `createVerificationOTP (server API only)` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L91))
     - [x] Generate a fresh proof directly from Go without invoking the mail sender ([test](../../../adapters/sqlstore/emailotp_management_test.go#L91))
     - [x] Create a six-digit code from Go when the custom generator returns no code ([test](../../../adapters/sqlstore/emailotp_management_test.go#L83))
-  - [x] `getVerificationOTP (server API only)` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L245))
-    - [x] Read recoverable proofs inside Go, reject hashed records and return nil after expiry ([test](../../../adapters/sqlstore/emailotp_management_test.go#L238))
-    - [x] Keep the trusted read operation inaccessible over HTTP ([test](../../../adapters/sqlstore/emailotp_management_test.go#L245))
+  - [x] `getVerificationOTP (server API only)` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L257))
+    - [x] Read recoverable proofs inside Go, reject hashed records and return nil after expiry ([test](../../../adapters/sqlstore/emailotp_management_test.go#L250))
+    - [x] Keep the trusted read operation inaccessible over HTTP ([test](../../../adapters/sqlstore/emailotp_management_test.go#L257))
   - [ ] `POST /email-otp/send-verification-otp`
     - [x] Deliver a purpose-bound sign-in code privately to the normalized mailbox ([test](../../../adapters/sqlstore/emailotp_test.go#L112))
     - [x] Answer success without mailing when an unknown address asks for an email-verification code ([test](../../../adapters/sqlstore/emailotp_test.go#L101))
@@ -30,7 +30,7 @@
     - [x] Check codes over HTTP and from Go without spending a correct one, counting wrong guesses across instances, and refusing another purpose's code, an address without an account, an expired code and a spent budget ([test](../../../adapters/sqlstore/emailotp_test.go#L278))
   - [x] `POST /email-otp/verify-email` ([test](../../../adapters/sqlstore/emailotp_session_cookie_test.go#L121))
     - [x] Verify an address while preserving its registered password ([test](../../../adapters/sqlstore/emailotp_test.go#L339))
-    - [x] Issue a session atomically when auto-sign-in is enabled ([test](../../../adapters/sqlstore/emailotp_management_test.go#L207))
+    - [x] Issue a session atomically when auto-sign-in is enabled ([test](../../../adapters/sqlstore/emailotp_management_test.go#L219))
     - [x] Answer an HTTP verification with a null token and no session cookie when automatic sign-in is off ([test](../../../adapters/sqlstore/emailotp_test.go#L248))
     - [x] Refresh the signed-in owner's cached session after verification, leave another user's session alone, and return the auto sign-in session's token ([test](../../../adapters/sqlstore/emailotp_session_cookie_test.go#L121))
   - [ ] `POST /sign-in/email-otp`
@@ -59,7 +59,7 @@
     - [x] Require one current mailbox proof for a new destination across concurrent requests ([test](../../../adapters/sqlstore/emailotp_management_test.go#L151))
     - [x] Refuse an address change without a session, without the required current-address code, or to the same address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L116))
   - [ ] `POST /email-otp/change-email`
-    - [x] Reject stale sessions and preserve the account when verifying its new address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L191))
+    - [x] Reject stale sessions and preserve the account when verifying its new address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L203))
     - [x] Refuse a change to an address registered after the code was sent with Email already in use and spend the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L565))
   - [ ] `EmailOTPOptions`
     - [x] Configure storage, generation, resend, lifetime, registration, sign-up delivery, verification override, length and rate-limit settings and observe each one, along with the default attempt budget ([test](../../../adapters/sqlstore/emailotp_test.go#L24))
@@ -87,7 +87,7 @@
       - [x] Serialize competing guesses so the configured budget is exhausted once ([test](../../../adapters/sqlstore/emailotp_test.go#L218))
       - [x] Run verification update after hooks for each counted wrong guess, and remove a code that ran out with its delete hooks ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L218))
     - [x] `storeOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
-      - [x] Verify plain, hashed and encrypted proofs and honor application-provided transformations ([test](../../../adapters/sqlstore/emailotp_management_test.go#L232))
+      - [x] Verify plain, hashed and encrypted proofs and honor application-provided transformations ([test](../../../adapters/sqlstore/emailotp_management_test.go#L244))
       - [x] Store a hashed code as its SHA-256 digest with a zero attempt count while mailing the raw code ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
       - [x] Store an encrypted code without the raw value and keep its attempt count across a reuse resend ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
     - [x] `resendStrategy` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L306))
@@ -97,7 +97,7 @@
       - [x] A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case ([test](../../../adapters/sqlstore/emailotp_options_test.go#L306))
     - [x] `changeEmail` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
       - [x] Verify both mailboxes and keep the existing user and session after the change ([test](../../../client/emailotp_test.go#L93))
-      - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L181))
+      - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L193))
       - [x] With current-address confirmation, refuse a change request that omits the current-address code ([test](../../../adapters/sqlstore/emailotp_management_test.go#L116))
       - [x] Email change by code is off by default: a signed-in request-email-change and change-email answer 400 "Change email with OTP is disabled" and mail nothing ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
     - [ ] `overrideDefaultEmailVerification`
@@ -137,7 +137,7 @@
     - [x] `storeOTP` ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
       - [x] Store a hashed code as its SHA-256 digest with a zero attempt count while mailing the raw code ([test](../../../adapters/sqlstore/emailotp_test.go#L116))
       - [x] Store an encrypted code without the raw value and keep its attempt count across a reuse resend ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
-      - [x] Read back a default-stored code from Go, refuse to read a custom-hashed one and reuse a custom-encrypted one ([test](../../../adapters/sqlstore/emailotp_management_test.go#L232))
+      - [x] Read back a default-stored code from Go, refuse to read a custom-hashed one and reuse a custom-encrypted one ([test](../../../adapters/sqlstore/emailotp_management_test.go#L244))
     - [x] `resendStrategy` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L306))
       - [x] Resend the same encrypted code without resetting its attempt count when reuse is configured ([test](../../../adapters/sqlstore/emailotp_test.go#L241))
       - [x] Mail a new code on resend when reuse is configured with hashed storage, and refuse the earlier code ([test](../../../adapters/sqlstore/emailotp_test.go#L262))
@@ -145,7 +145,7 @@
       - [x] A reuse resend mails the same code and keeps the attempt budget, and once its wrong guesses are spent a resend mails a fresh code that works while the old one is refused, for plain and encrypted storage on memory, SQLite, PostgreSQL and MySQL; on the SQL stores a reuse resend also extends the code to a full lifetime, and a resend after expiry mails a fresh code; the rotate default is covered by its own case ([test](../../../adapters/sqlstore/emailotp_options_test.go#L306))
     - [x] `changeEmail` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
       - [x] Confirm the current and new addresses and keep the existing user and session after the change ([test](../../../client/emailotp_test.go#L93))
-      - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L181))
+      - [x] Without current-address confirmation, request changes without a code and refuse a pending code once the account has moved to another address ([test](../../../adapters/sqlstore/emailotp_management_test.go#L193))
       - [x] Without ChangeEmail, a signed-in request-email-change and change-email each answer 400 "Change email with OTP is disabled" and mail nothing; the enabled cases are covered with and without VerifyCurrentEmail ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
     - [ ] `overrideDefaultEmailVerification`
       - [x] Mail an eight-digit code to a new account's address at sign-up when verification is required and the override is on ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
@@ -253,6 +253,7 @@
     - [ ] Change Email with OTP
       - [x] Move the signed-in account to the new address with the code sent there, keeping its user ID, marking the address verified and releasing the old one ([test](../../../adapters/sqlstore/emailotp_management_test.go#L165))
       - [x] With ChangeEmail at its zero value, request-email-change and change-email answer 400 "Change email with OTP is disabled" ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
+      - [x] Without current-address proof a change request mails one change code, to the new address only, and the account keeps its address until the code is used ([test](../../../adapters/sqlstore/emailotp_management_test.go#L181))
       - [x] Usage ([test](../../../adapters/sqlstore/emailotp_management_test.go#L158))
         - [x] Send a change-email code to the new address for the signed-in account and accept it to complete the change ([test](../../../adapters/sqlstore/emailotp_management_test.go#L158))
         - [x] `POST /email-otp/request-email-change` ([test](../../../adapters/sqlstore/emailotp_management_test.go#L113))
@@ -326,6 +327,6 @@
       - [x] Keep an encrypted code out of the stored value ([test](../../../adapters/sqlstore/emailotp_test.go#L240))
       - [x] With StoreOTP unset a code is stored plainly, as the raw code followed by its attempt count, on SQLite, PostgreSQL and MySQL; encrypted and hashed storage are covered by their own cases ([test](../../../adapters/sqlstore/emailotp_options_test.go#L148))
     - [ ] Custom encryptor
-      - [x] Read back and resend the same code while application encrypt and decrypt functions are configured ([test](../../../adapters/sqlstore/emailotp_management_test.go#L231))
+      - [x] Read back and resend the same code while application encrypt and decrypt functions are configured ([test](../../../adapters/sqlstore/emailotp_management_test.go#L243))
     - [ ] Custom hasher
-      - [x] Refuse to read back a code while an application hash function is configured, and accept the code for verification ([test](../../../adapters/sqlstore/emailotp_management_test.go#L203))
+      - [x] Refuse to read back a code while an application hash function is configured, and accept the code for verification ([test](../../../adapters/sqlstore/emailotp_management_test.go#L215))

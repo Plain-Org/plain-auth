@@ -40275,6 +40275,12 @@
       "label": "With ChangeEmail at its zero value, request-email-change and change-email answer 400 \"Change email with OTP is disabled\"",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPChangeEmailDisabledByDefault(t *testing.T) {"
+    },
+    {
+      "label": "Without current-address proof a change request mails one change code, to the new address only, and the account keeps its address until the code is used",
+      "test": "adapters/sqlstore/emailotp_management_test.go",
+      "marker": "a requested change moved the account before its code",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L272": [

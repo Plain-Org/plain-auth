@@ -167,10 +167,22 @@ func TestEmailOTPAddressChangeAndTrustedOperations(t *testing.T) {
 			plain := cfg
 			plain.ChangeEmail.VerifyCurrentEmail = false
 			simple := makeAuth(s, plain)
+			before := len(sent)
 			if err = simple.RequestEmailChangeOTP(ctx, h, "stale-"+email, ""); err != nil {
 				t.Fatal(err)
 			}
 			pending := sent[len(sent)-1].OTP
+			// Without current-address proof the one code goes to the new
+			// address, and the account keeps its address until the change.
+			if last := sent[len(sent)-1]; len(sent) != before+1 || last.Email != "stale-"+email || last.Type != emailotp.ChangeEmail {
+				t.Fatal("the change request mailed", sent[before:])
+			}
+			if kept, err := s.FindAccountUser(ctx, newEmail); err != nil || kept.ID != user.ID {
+				t.Fatal("a requested change moved the account before its code", err)
+			}
+			if _, err := s.FindAccountUser(ctx, "stale-"+email); !errors.Is(err, auth.ErrNotFound) {
+				t.Fatal("the requested address belongs to an account before its code", err)
+			}
 			if err = simple.RequestEmailChangeOTP(ctx, h, "alternative-"+email, ""); err != nil {
 				t.Fatal(err)
 			}
