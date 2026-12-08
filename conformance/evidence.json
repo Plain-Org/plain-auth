@@ -53347,9 +53347,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L283": [
     {
-      "label": "Sign ID tokens with the client secret, give a public client no ID token and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL",
+      "label": "Without the JWT plugin, keep resource access tokens opaque and bound to the resource at introspection, sign ID tokens with the client secret, give a public client no ID token but UserInfo, and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_secret_id_token_test.go",
-      "marker": "func TestSecretSignedIDTokens("
+      "marker": "func TestSecretSignedIDTokens(",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/customTokenResponseFields": [

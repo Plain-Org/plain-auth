@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -87,13 +88,17 @@ func TestSecretSignedIDTokens(t *testing.T) {
 			}
 			verifier := strings.Repeat("v", 64)
 			sum := sha256.Sum256([]byte(verifier))
-			code := func(clientID string) string {
+			code := func(clientID string, resources ...string) string {
 				t.Helper()
 				raw := rand.Text()
 				digest := sha256.Sum256([]byte(raw))
 				now := time.Now().UTC()
-				value, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": signed.User.ID, "sessionId": sid, "authTime": now.UnixMilli(),
-					"query": map[string]any{"client_id": clientID, "scope": "openid reports offline_access", "code_challenge_method": "S256", "code_challenge": base64.RawURLEncoding.EncodeToString(sum[:])}})
+				fields := map[string]any{"type": "authorization_code", "userId": signed.User.ID, "sessionId": sid, "authTime": now.UnixMilli(),
+					"query": map[string]any{"client_id": clientID, "scope": "openid reports offline_access", "code_challenge_method": "S256", "code_challenge": base64.RawURLEncoding.EncodeToString(sum[:])}}
+				if resources != nil {
+					fields["resource"] = resources
+				}
+				value, err := json.Marshal(fields)
 				must(err)
 				_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`),
 					rand.Text(), base64.RawURLEncoding.EncodeToString(digest[:]), string(value), s.date(now), s.date(now), s.date(now.Add(time.Minute)))
@@ -169,9 +174,48 @@ func TestSecretSignedIDTokens(t *testing.T) {
 			if out.Code != 200 || profile["team"] != "blue" || profile["sub"] == "forged" {
 				t.Fatal("UserInfo did not add the extension's claims", out.Code, profile)
 			}
+			// A requested resource still gets an opaque access token, which
+			// carries the resource and names it at introspection.
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthResource" ("id","identifier","name") VALUES ('reports-api','urn:reports','Reports')`))
+			must(err)
+			_, err = s.db.ExecContext(ctx, s.bind(`INSERT INTO "oauthClientResource" ("id","resourceId","clientId") VALUES ('reports-link','urn:reports',?)`), confidential.ClientID)
+			must(err)
+			targeted := exchange(url.Values{"grant_type": {"authorization_code"}, "client_id": {confidential.ClientID}, "client_secret": {confidential.ClientSecret}, "code": {code(confidential.ClientID, "urn:reports")},
+				"code_verifier": {verifier}, "resource": {"urn:reports"}})
+			opaque, _ := targeted["access_token"].(string)
+			opaqueDigest := sha256.Sum256([]byte(opaque))
+			var resources string
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "resources" FROM "oauthAccessToken" WHERE "token"=?`), base64.RawURLEncoding.EncodeToString(opaqueDigest[:])).Scan(&resources))
+			if opaque == "" || strings.Contains(opaque, ".") || !sameJSON(resources, `["urn:reports"]`) {
+				t.Fatal("a resource request did not get an opaque access token bound to the resource", opaque, resources)
+			}
+			check(targeted, confidential)
+			req = httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(url.Values{"token": {opaque}, "client_id": {confidential.ClientID}, "client_secret": {confidential.ClientSecret}}.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			var introspected struct {
+				Active bool `json:"active"`
+				Aud    any  `json:"aud"`
+			}
+			must(json.Unmarshal(out.Body.Bytes(), &introspected))
+			if audiences, _ := introspected.Aud.([]any); !introspected.Active || !slices.Contains(audiences, any("urn:reports")) {
+				t.Fatal("introspection did not name the requested resource", out.Body.String())
+			}
+			// A public client gets no ID token but may call UserInfo.
 			public := register("none")
-			if body := exchange(url.Values{"grant_type": {"authorization_code"}, "client_id": {public.ClientID}, "code": {code(public.ClientID)}, "code_verifier": {verifier}}); body["access_token"] == nil || body["id_token"] != nil {
+			body := exchange(url.Values{"grant_type": {"authorization_code"}, "client_id": {public.ClientID}, "code": {code(public.ClientID)}, "code_verifier": {verifier}})
+			if body["access_token"] == nil || body["id_token"] != nil {
 				t.Fatal("a public client received a secret-signed ID token", body)
+			}
+			req = httptest.NewRequest("GET", origin+"/api/auth/oauth2/userinfo", nil)
+			req.Header.Set("Authorization", "Bearer "+body["access_token"].(string))
+			out = httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			profile = nil
+			must(json.Unmarshal(out.Body.Bytes(), &profile))
+			if out.Code != 200 || profile["sub"] == nil || profile["sub"] == "" {
+				t.Fatal("a public client could not call UserInfo", out.Code, out.Body.String())
 			}
 			// A secret-signed ID token is a logout hint, checked with the
 			// client's stored secret; a forged signature is refused.
