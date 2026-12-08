@@ -79,15 +79,29 @@ func (s *Store) ActiveJWTKey(ctx context.Context, alg string, now time.Time, gen
 	if err != nil {
 		return row, err
 	}
+	if err = s.insertJWTKey(ctx, tx, row); err != nil {
+		return row, err
+	}
+	return row, end.commit()
+}
+
+var _ auth.JWTKeyCreator = (*Store)(nil)
+
+// CreateJWTKey stores a new signing key even while another is live; the
+// newest live key signs from then on.
+func (s *Store) CreateJWTKey(ctx context.Context, row auth.StoredJWTKey) error {
+	return s.insertJWTKey(ctx, s.db, row)
+}
+
+func (s *Store) insertJWTKey(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, row auth.StoredJWTKey) error {
 	var expires any
 	if row.ExpiresAt != nil {
 		expires = s.date(*row.ExpiresAt)
 	}
-	_, err = tx.ExecContext(ctx, s.bind(`INSERT INTO "jwks" ("id","publicKey","privateKey","alg","crv","createdAt","expiresAt") VALUES (?,?,?,?,?,?,?)`), row.ID, row.PublicKey, row.EncryptedPrivateKey, row.Algorithm, row.Curve, s.date(row.CreatedAt), expires)
-	if err != nil {
-		return row, err
-	}
-	return row, end.commit()
+	_, err := db.ExecContext(ctx, s.bind(`INSERT INTO "jwks" ("id","publicKey","privateKey","alg","crv","createdAt","expiresAt") VALUES (?,?,?,?,?,?,?)`), row.ID, row.PublicKey, row.EncryptedPrivateKey, row.Algorithm, row.Curve, s.date(row.CreatedAt), expires)
+	return err
 }
 
 // JWTKeyByID resolves an explicit signing key and never generates a replacement.

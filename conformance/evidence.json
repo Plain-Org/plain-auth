@@ -3778,6 +3778,21 @@
       "marker": "New accepted %+v"
     },
     {
+      "label": "With encryption disabled the private key is stored as plain JWK and signs verifiable tokens",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTUnencryptedPrivateKey(t *testing.T) {"
+    },
+    {
+      "label": "RS256 and PS256 keys use the configured modulus length, publish that size and verify their tokens",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "func TestJWTRSAModulusLength(t *testing.T) {"
+    },
+    {
+      "label": "With a remote key set the local key route is gone, discovery advertises the remote address and algorithm, and issued tokens verify with the exported keys",
+      "test": "conformance/goapi/jwt_remote_keys_test.go",
+      "marker": "func TestJWTRemoteKeySet(t *testing.T) {"
+    },
+    {
       "label": "With a one-hour grace period, a key expired 30 minutes ago stays published and verifies its tokens, and one expired two hours ago leaves the set and its tokens fail, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "t.Fatal(\"a key past the grace period was kept:\", err)",
@@ -43144,9 +43159,9 @@
       "marker": "func TestJWTSignTimesAndGracePeriod(t *testing.T) {"
     },
     {
-      "label": "A token signed with another issuer and a jti verifies with that issuer and not under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime",
+      "label": "SignJWT refuses an empty subject, an expiry at or before issuance or activation and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
-      "marker": "t.Fatal(\"the other issuer's token verified under the default issuer:\", err)",
+      "marker": "t.Errorf(\"%s was signed\", name)",
       "complete": true
     }
   ],
@@ -43220,7 +43235,12 @@
     {
       "label": "Each algorithm's first key row records the algorithm, the curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
-      "marker": "t.Fatalf(\"%s key row is alg %q crv %q created %v expires %v\", algorithm, storedAlg, curve.String, created, expires)",
+      "marker": "t.Fatalf(\"%s key row is alg %q crv %q created %v expires %v\", algorithm, storedAlg, curve.String, created, expires)"
+    },
+    {
+      "label": "CreateJWTKey stores a new key for the configured or an enabled algorithm while another is live; the new key signs from then on, the older key's tokens keep verifying, both are published, a RotationInterval sets its expiry and an algorithm the plugin does not enable is refused, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/jwt_test.go",
+      "marker": "t.Fatal(\"the created key does not sign:\", kid(next), created.ID)",
       "complete": true
     }
   ],

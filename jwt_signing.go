@@ -111,6 +111,9 @@ func (o *JWTOptions) enablesAlgorithm(alg string) bool {
 
 // SignJWT signs an assertion for a server-chosen subject. Only trusted host
 // code should decide who can obtain an assertion and which claims to include.
+// Unlike another runtime, it refuses an empty subject and an expiration at
+// or before the issuance or activation time (safety): such a token names no
+// one or can never be used.
 func (a *Auth) SignJWT(ctx context.Context, subject string, settings JWTSignOptions) (string, error) {
 	opts := a.serviceJWT
 	if opts == nil {

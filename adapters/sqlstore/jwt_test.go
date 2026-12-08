@@ -1008,3 +1008,105 @@ func TestJWTSignTimesAndGracePeriod(t *testing.T) {
 		})
 	}
 }
+
+// CreateJWTKey stores a new signing key while another is live; the new key
+// signs from then on, an older key's tokens keep verifying, and an
+// algorithm the plugin does not enable is refused. SignJWT refuses an empty
+// subject, an expiry at or before issuance or activation, and a pinned key
+// that has expired.
+func TestJWTCreateKeyAndSigningRefusals(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx := t.Context()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			ddl, err := schema.Generate(dialect, []string{"jwt"})
+			must(err)
+			store, err := OpenWithSchema(ctx, dialect, organizationTestDSN(t, dialect), ddl)
+			must(err)
+			defer store.Close()
+			build := func(o jwtplugin.Options) *auth.Auth {
+				t.Helper()
+				o.Issuer, o.Audience = "https://keys.test", "keys"
+				plugin, err := jwtplugin.New(o)
+				must(err)
+				a, err := auth.New(auth.Options{BaseURL: "https://keys.test", Secret: strings.Repeat("k", 32), Store: store, Plugins: []auth.Plugin{plugin}})
+				must(err)
+				return a
+			}
+			a := build(jwtplugin.Options{AdditionalAlgorithms: []string{"ES256"}})
+			kid := func(raw string) string {
+				t.Helper()
+				parsed, _, err := libjwt.NewParser().ParseUnverified(raw, libjwt.MapClaims{})
+				must(err)
+				return parsed.Header["kid"].(string)
+			}
+			first, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{})
+			must(err)
+			created, err := a.CreateJWTKey(ctx, "")
+			must(err)
+			if created.Algorithm != "EdDSA" || created.ID == kid(first) || created.ExpiresAt != nil {
+				t.Fatal("the created key is", created)
+			}
+			next, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{})
+			must(err)
+			if kid(next) != created.ID {
+				t.Fatal("the created key does not sign:", kid(next), created.ID)
+			}
+			if _, err := a.VerifyJWT(ctx, first, auth.JWTVerifyOptions{}); err != nil {
+				t.Fatal("the older key's token stopped verifying:", err)
+			}
+			set, err := a.PublicJWKS(ctx)
+			must(err)
+			published := map[string]bool{}
+			for _, k := range set.Keys {
+				published[k.KeyID] = true
+			}
+			if !published[kid(first)] || !published[created.ID] {
+				t.Fatal("both keys are not published", published)
+			}
+			ec, err := a.CreateJWTKey(ctx, "ES256")
+			must(err)
+			signed, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{Algorithm: "ES256"})
+			must(err)
+			if ec.Algorithm != "ES256" || ec.Curve != "P-256" || kid(signed) != ec.ID {
+				t.Fatal("the created ES256 key does not sign ES256 tokens", ec)
+			}
+			if _, err := a.CreateJWTKey(ctx, "RS256"); err == nil {
+				t.Fatal("a key was created for an algorithm the plugin does not enable")
+			}
+			// With RotationInterval the created key expires after it.
+			rotating, err := build(jwtplugin.Options{RotationInterval: 24 * time.Hour}).CreateJWTKey(ctx, "")
+			must(err)
+			if rotating.ExpiresAt == nil || time.Until(*rotating.ExpiresAt) < 23*time.Hour {
+				t.Fatal("the created key does not expire after the rotation interval", rotating.ExpiresAt)
+			}
+
+			// Signing refusals (deviation: another runtime signs these).
+			now := time.Now()
+			for name, tc := range map[string]struct {
+				subject string
+				opts    auth.JWTSignOptions
+			}{
+				"an empty subject":             {"", auth.JWTSignOptions{}},
+				"an expiry before issuance":    {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now.Add(-time.Minute)}},
+				"an expiry at issuance":        {"svc", auth.JWTSignOptions{IssuedAt: now, ExpiresAt: now}},
+				"an expiry before activation":  {"svc", auth.JWTSignOptions{NotBefore: now.Add(time.Hour), ExpiresAt: now.Add(time.Minute)}},
+				"an already expired assertion": {"svc", auth.JWTSignOptions{ExpiresAt: now.Add(-time.Minute)}},
+			} {
+				if _, err := a.SignJWT(ctx, tc.subject, tc.opts); err == nil {
+					t.Errorf("%s was signed", name)
+				}
+			}
+			_, err = store.db.ExecContext(ctx, store.bind(`UPDATE "jwks" SET "expiresAt"=? WHERE "id"=?`), store.date(now.Add(-time.Minute)), kid(first))
+			must(err)
+			if _, err := a.SignJWT(ctx, "svc", auth.JWTSignOptions{KeyID: kid(first)}); err == nil {
+				t.Fatal("an expired pinned key signed")
+			}
+		})
+	}
+}

@@ -35,10 +35,10 @@
     - [x] Refuse a key path without a leading slash or with '..', a negative rotation interval or grace period, and a lifetime under a second ([test](../../../plugins/jwt/jwt_test.go#L30))
   - [ ] `resolveSigningKey`
     - [x] Sign with a pinned key ID or algorithm, and refuse a pinned key ID that does not exist or does not match the requested algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L321))
-  - [x] `signJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L953))
+  - [x] `signJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L1102))
     - [x] Sign trusted claims with extra type and content-type header values under each configured algorithm, keeping the server-chosen subject ([test](../../../adapters/sqlstore/jwt_test.go#L260))
     - [x] A token signed with another issuer and a jti carries both, verifies with that issuer only, and its exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L911))
-    - [x] A token signed with another issuer and a jti verifies with that issuer and not under the default one, given iat and exp are kept, and exp defaults to iat plus the configured lifetime ([test](../../../adapters/sqlstore/jwt_test.go#L953))
+    - [x] SignJWT refuses an empty subject, an expiry at or before issuance or activation and a pinned key that has expired (deviation: another runtime signs the first two), on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1102))
   - [x] `getJwtToken` ([test](../../../adapters/sqlstore/jwt_test.go#L799))
     - [x] Build the token from a host payload function while keeping the authenticated user as subject ([test](../../../adapters/sqlstore/jwt_test.go#L224))
     - [x] Take the session token subject from the configured Subject function, defaulting to the user ID, on /token and the Set-Auth-Jwt header ([test](../../../adapters/sqlstore/jwt_test.go#L799))
@@ -52,6 +52,9 @@
       - [x] Generate ES256 keys and validate their signatures with a separate verifier ([test](../../../adapters/sqlstore/jwt_test.go#L207))
       - [x] Mint a new key after the current one expires, and keep the previous public key published during the default grace period ([test](../../../adapters/sqlstore/jwt_test.go#L167))
       - [x] Refuse an invalid key path and a negative grace period ([test](../../../plugins/jwt/jwt_test.go#L40))
+      - [x] With encryption disabled the private key is stored as plain JWK and signs verifiable tokens ([test](../../../adapters/sqlstore/jwt_test.go#L422))
+      - [x] RS256 and PS256 keys use the configured modulus length, publish that size and verify their tokens ([test](../../../adapters/sqlstore/jwt_test.go#L360))
+      - [x] With a remote key set the local key route is gone, discovery advertises the remote address and algorithm, and issued tokens verify with the exported keys ([test](../../../conformance/goapi/jwt_remote_keys_test.go#L21))
       - [x] With a one-hour grace period, a key expired 30 minutes ago stays published and verifies its tokens, and one expired two hours ago leaves the set and its tokens fail, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1006))
     - [ ] `jwt`
       - [x] Use custom application claims while binding the token subject to the authenticated user ([test](../../../adapters/sqlstore/jwt_test.go#L224))
@@ -82,9 +85,10 @@
     - [x] Read a stored key without an algorithm as the configured algorithm ([test](../../../adapters/sqlstore/jwt_test.go#L832))
     - [x] Store each key with its algorithm, its curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation ([test](../../../adapters/sqlstore/jwt_test.go#L297))
   - `ResolvedSigningKey` — *not applicable: TypeScript type*
-  - [x] `createJwk` ([test](../../../adapters/sqlstore/jwt_test.go#L297))
+  - [x] `createJwk` ([test](../../../adapters/sqlstore/jwt_test.go#L1058))
     - [x] Create the first signing key on demand and store its private half encrypted ([test](../../../adapters/sqlstore/jwt_test.go#L108))
     - [x] Each algorithm's first key row records the algorithm, the curve for EdDSA, ES256 and ES512 and none for RSA, a creation time and no expiry without rotation, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L297))
+    - [x] CreateJWTKey stores a new key for the configured or an enabled algorithm while another is live; the new key signs from then on, the older key's tokens keep verifying, both are published, a RotationInterval sets its expiry and an algorithm the plugin does not enable is refused, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/jwt_test.go#L1058))
   - [ ] `generateExportedKeyPair`
     - [x] Generate a key pair for each supported algorithm, publish the public half and verify tokens signed with the private half ([test](../../../adapters/sqlstore/jwt_test.go#L278))
   - [x] `toExpJWT` ([test](../../../adapters/sqlstore/jwt_test.go#L969))

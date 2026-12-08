@@ -266,56 +266,103 @@ func (a *Auth) PublicJWKS(ctx context.Context) (jose.JSONWebKeySet, error) {
 }
 
 func (a *Auth) activeSigningKey(ctx context.Context, now time.Time, algorithm string) (StoredJWTKey, error) {
+	return a.jwtKeys().ActiveJWTKey(ctx, algorithm, now, func() (StoredJWTKey, error) { return a.newJWTKey(now, algorithm) })
+}
+
+// newJWTKey generates a signing key for algorithm, its private half sealed
+// unless DisablePrivateKeyEncryption is set, expiring after RotationInterval
+// when one is set.
+func (a *Auth) newJWTKey(now time.Time, algorithm string) (StoredJWTKey, error) {
 	opts := a.serviceJWT
-	return a.jwtKeys().ActiveJWTKey(ctx, algorithm, now, func() (StoredJWTKey, error) {
-		var private crypto.Signer
-		var err error
-		var curve string
-		switch jose.SignatureAlgorithm(algorithm) {
-		case jose.EdDSA:
-			curve = "Ed25519"
-			_, private, err = ed25519.GenerateKey(rand.Reader)
-		case jose.ES256:
-			curve = "P-256"
-			private, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		case jose.ES512:
-			curve = "P-521"
-			private, err = ecdsa.GenerateKey(elliptic.P521(), rand.Reader)
-		case jose.RS256, jose.PS256:
-			private, err = rsa.GenerateKey(rand.Reader, opts.RSAModulusBits)
-		default:
-			return StoredJWTKey{}, errors.New("jwt: unsupported signing algorithm")
-		}
+	var private crypto.Signer
+	var err error
+	var curve string
+	switch jose.SignatureAlgorithm(algorithm) {
+	case jose.EdDSA:
+		curve = "Ed25519"
+		_, private, err = ed25519.GenerateKey(rand.Reader)
+	case jose.ES256:
+		curve = "P-256"
+		private, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	case jose.ES512:
+		curve = "P-521"
+		private, err = ecdsa.GenerateKey(elliptic.P521(), rand.Reader)
+	case jose.RS256, jose.PS256:
+		private, err = rsa.GenerateKey(rand.Reader, opts.RSAModulusBits)
+	default:
+		return StoredJWTKey{}, errors.New("jwt: unsupported signing algorithm")
+	}
+	if err != nil {
+		return StoredJWTKey{}, err
+	}
+	public, err := json.Marshal(jose.JSONWebKey{Key: private.Public()})
+	if err != nil {
+		return StoredJWTKey{}, err
+	}
+	secret, err := json.Marshal(jose.JSONWebKey{Key: private})
+	if err != nil {
+		return StoredJWTKey{}, err
+	}
+	stored := string(secret)
+	if !opts.DisablePrivateKeyEncryption {
+		encrypted, err := a.sealRecord("jwk", secret)
 		if err != nil {
 			return StoredJWTKey{}, err
 		}
-		public, err := json.Marshal(jose.JSONWebKey{Key: private.Public()})
+		envelope, err := json.Marshal(encrypted)
 		if err != nil {
 			return StoredJWTKey{}, err
 		}
-		secret, err := json.Marshal(jose.JSONWebKey{Key: private})
-		if err != nil {
-			return StoredJWTKey{}, err
-		}
-		stored := string(secret)
-		if !opts.DisablePrivateKeyEncryption {
-			encrypted, err := a.sealRecord("jwk", secret)
-			if err != nil {
-				return StoredJWTKey{}, err
-			}
-			envelope, err := json.Marshal(encrypted)
-			if err != nil {
-				return StoredJWTKey{}, err
-			}
-			stored = string(envelope)
-		}
-		row := StoredJWTKey{PublicJWTKey: PublicJWTKey{ID: randomID(), Algorithm: algorithm, Curve: curve, PublicKey: string(public), CreatedAt: now}, EncryptedPrivateKey: stored}
-		if opts.RotationInterval > 0 {
-			ends := now.Add(opts.RotationInterval)
-			row.ExpiresAt = &ends
-		}
-		return row, nil
-	})
+		stored = string(envelope)
+	}
+	row := StoredJWTKey{PublicJWTKey: PublicJWTKey{ID: randomID(), Algorithm: algorithm, Curve: curve, PublicKey: string(public), CreatedAt: now}, EncryptedPrivateKey: stored}
+	if opts.RotationInterval > 0 {
+		ends := now.Add(opts.RotationInterval)
+		row.ExpiresAt = &ends
+	}
+	return row, nil
+}
+
+// JWTKeyCreator stores a new signing key even while another is live; the
+// newest live key then signs. Auth.CreateJWTKey needs it, and
+// adapters/sqlstore implements it.
+type JWTKeyCreator interface {
+	CreateJWTKey(ctx context.Context, key StoredJWTKey) error
+}
+
+// CreateJWTKey creates and stores a new signing key for algorithm, or for
+// the configured Algorithm when it is empty, as another runtime's createJwk
+// does. The new key signs from then on, while older keys stay published
+// until they expire, so tokens they signed keep verifying. Use it to rotate a
+// key on demand, for example one that may have been exposed. It needs a key
+// store implementing JWTKeyCreator, and is refused when a Sign callback or a
+// RemoteJWKSURL holds the keys elsewhere.
+func (a *Auth) CreateJWTKey(ctx context.Context, algorithm string) (PublicJWTKey, error) {
+	opts := a.serviceJWT
+	if opts == nil {
+		return PublicJWTKey{}, &APIError{404, "NOT_FOUND", "JWT plugin is not enabled"}
+	}
+	if opts.Sign != nil || opts.RemoteJWKSURL != "" {
+		return PublicJWTKey{}, errors.New("jwt: signing keys are held outside this server")
+	}
+	if algorithm == "" {
+		algorithm = opts.Algorithm
+	}
+	if !opts.enablesAlgorithm(algorithm) {
+		return PublicJWTKey{}, errors.New("jwt: algorithm is not configured")
+	}
+	creator, ok := a.jwtKeys().(JWTKeyCreator)
+	if !ok {
+		return PublicJWTKey{}, errors.New("jwt: the key store cannot create keys")
+	}
+	key, err := a.newJWTKey(a.now().UTC().Truncate(time.Millisecond), algorithm)
+	if err != nil {
+		return PublicJWTKey{}, err
+	}
+	if err := creator.CreateJWTKey(ctx, key); err != nil {
+		return PublicJWTKey{}, err
+	}
+	return key.PublicJWTKey, nil
 }
 
 // IssueJWT creates an audience-bound assertion from an active authenticated session.
