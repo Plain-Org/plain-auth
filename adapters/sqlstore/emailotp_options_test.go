@@ -354,3 +354,25 @@ func TestEmailOTPResetFailureKeepsPassword(t *testing.T) {
 		t.Fatal("the new password did not sign in", got)
 	}
 }
+
+// Checking a sign-in code leaves it usable: the same code then signs in
+// once, and a second sign-in with it is refused.
+func TestEmailOTPCheckThenSignIn(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			h := newEmailOTPHarness(t, dialect, emailotp.Options{})
+			const email = "check@example.test"
+			if got := h.post("/sign-up/email", map[string]any{"name": "Check", "email": email, "password": "check password here"}, ""); got.Status != 200 {
+				t.Fatal("sign-up answered", got)
+			}
+			code := h.send(email, "sign-in")
+			if got := h.post("/email-otp/check-verification-otp", map[string]any{"email": email, "type": "sign-in", "otp": code}, ""); got.Status != 200 {
+				t.Fatal("the check answered", got)
+			}
+			if got := h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": code}, ""); got.Status != 200 || got.Cookie == "" {
+				t.Fatal("the checked code did not sign in", got)
+			}
+			expectOTPAnswer(t, "a second sign-in with the code", h.post("/sign-in/email-otp", map[string]any{"email": email, "otp": code}, ""), 400, "INVALID_OTP", "Invalid OTP")
+		})
+	}
+}

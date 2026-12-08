@@ -39636,6 +39636,12 @@
       "label": "Count three wrong checks against a sign-in code so the correct code is then refused with TOO_MANY_ATTEMPTS",
       "test": "adapters/sqlstore/emailotp_test.go",
       "marker": "want(first.CheckEmailOTP(ctx, email, delivery.OTP, emailotp.SignIn), \"TOO_MANY_ATTEMPTS\")"
+    },
+    {
+      "label": "Checking a sign-in code leaves it usable: the same code then signs in once with a session cookie, and a second sign-in with it answers INVALID_OTP, on every store; the email-verification and password-reset follow-ups and wrong-guess counting are covered by their own cases",
+      "test": "adapters/sqlstore/emailotp_options_test.go",
+      "marker": "func TestEmailOTPCheckThenSignIn(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L81/`POST /email-otp/check-verification-otp`": [
