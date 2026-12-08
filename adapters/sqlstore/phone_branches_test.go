@@ -333,3 +333,39 @@ func TestPhoneConsumeChangesNoAccount(t *testing.T) {
 		})
 	}
 }
+
+// A phone reset whose credential write fails answers 500 and leaves the
+// code unspent, so the same code resets the password once the store
+// recovers.
+func TestPhoneResetFailureKeepsCode(t *testing.T) {
+	store, _ := phoneStores(t, "sqlite")
+	sql := store.(*Store)
+	h := newPhoneHarness(t, store, phonenumber.Options{SignUpOnVerification: &phonenumber.SignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.test" }}})
+	const number = "+12025550151"
+	if got := h.post("/phone-number/send-otp", map[string]any{"phoneNumber": number}); got.Status != 200 {
+		t.Fatal("send-otp answered", got)
+	}
+	if got := h.post("/phone-number/verify", map[string]any{"phoneNumber": number, "code": h.sms().Code}); got.Status != 200 {
+		t.Fatal("verify answered", got)
+	}
+	if got := h.post("/phone-number/request-password-reset", map[string]any{"phoneNumber": number}); got.Status != 200 {
+		t.Fatal("request-password-reset answered", got)
+	}
+	code := h.sms().Code
+	ctx := t.Context()
+	if _, err := sql.db.ExecContext(ctx, `CREATE TRIGGER block_credentials BEFORE INSERT ON "account" WHEN NEW."providerId"='credential' BEGIN SELECT RAISE(ABORT, 'blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": code, "newPassword": "a brand new password"}); got.Status != 500 {
+		t.Fatal("a reset whose write failed answered", got)
+	}
+	if r := h.stored(number, auth.PhonePasswordReset); r.Code != code || r.Attempts != 0 {
+		t.Fatalf("a failed reset spent or counted the code: %+v", r)
+	}
+	if _, err := sql.db.ExecContext(ctx, `DROP TRIGGER block_credentials`); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.post("/phone-number/reset-password", map[string]any{"phoneNumber": number, "otp": code, "newPassword": "a brand new password"}); got.Status != 200 {
+		t.Fatal("the kept code did not reset", got)
+	}
+}

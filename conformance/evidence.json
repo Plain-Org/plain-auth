@@ -11396,6 +11396,11 @@
       "label": "With a custom verifier, a too short new password answers 400 PASSWORD_TOO_SHORT before the verifier is asked, and an accepted code resets the password",
       "test": "adapters/sqlstore/phone_branches_test.go",
       "marker": "func TestPhoneVerifierOnPasswordReset(t *testing.T) {"
+    },
+    {
+      "label": "A reset whose credential write fails answers 500 and leaves the code unspent with no attempt counted, and the same code resets once the store recovers",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneResetFailureKeepsCode(t *testing.T) {"
     }
   ],
   "docs/content/docs/plugins/phone-number.mdx#L346": [

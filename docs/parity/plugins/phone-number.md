@@ -151,6 +151,7 @@
       - [x] Count a wrong phone reset code as an attempt and refuse it before hashing the new password ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L894))
       - [x] Refuse a phone reset whose new password the breach screen rejects, then accept the same code with another password, on both servers ([test](../../../conformance/password-screening.mjs#L95))
       - [x] With a custom verifier, a too short new password answers 400 PASSWORD_TOO_SHORT before the verifier is asked, and an accepted code resets the password ([test](../../../adapters/sqlstore/phone_branches_test.go#L243))
+      - [x] A reset whose credential write fails answers 500 and leaves the code unspent with no attempt counted, and the same code resets once the store recovers ([test](../../../adapters/sqlstore/phone_branches_test.go#L340))
       - [x] `POST /phone-number/request-password-reset` ([test](../../../conformance/phone-contract.mjs#L45))
         - [x] Answer a phone reset request with status true and text a six-digit reset code to the number, on both servers ([test](../../../conformance/phone-contract.mjs#L45))
         - [x] Parameter `phoneNumber` ([test](../../../adapters/sqlstore/phone_accounts_test.go#L55))
