@@ -188,6 +188,20 @@ func TestSCIMGroupNullAttributesOverHTTP(t *testing.T) {
 				t.Fatal("PUT kept Group members it sent as null", got["members"])
 			}
 			call("POST", "Groups", map[string]any{"schemas": []string{scim.GroupSchema}, "displayName": nil}, 400, "a null Group displayName was accepted")
+			// A null displayName in a PATCH is a removal, refused as one,
+			// with or without a path, and the name stays.
+			patch := func(op map[string]any) map[string]any {
+				return call("PATCH", "Groups/"+id, map[string]any{"schemas": []string{scim.PatchSchema}, "Operations": []any{op}}, 400, "a displayName removal was accepted")
+			}
+			removal := patch(map[string]any{"op": "remove", "path": "displayName"})
+			for _, op := range []map[string]any{{"op": "replace", "path": "displayName", "value": nil}, {"op": "replace", "value": map[string]any{"displayName": nil}}} {
+				if got := patch(op); got["scimType"] != removal["scimType"] || got["scimType"] == nil {
+					t.Fatal("a null displayName answered", got, "where a removal answers", removal)
+				}
+			}
+			if got := call("GET", "Groups/"+id, nil, 200, "GET failed"); got["displayName"] != "Engineering" {
+				t.Fatal("a refused removal changed the name", got["displayName"])
+			}
 		})
 	}
 }
