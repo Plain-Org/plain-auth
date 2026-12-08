@@ -35,6 +35,9 @@ func TestAdminRefusalsAndDefaultsAcrossEngines(t *testing.T) {
 				if !errors.As(err, &api) || api.Status != status || api.Code != code {
 					t.Fatalf("expected %d %q, got %v", status, code, err)
 				}
+				if want, ok := adminErrorMessages[code]; ok && api.Message != want {
+					t.Fatalf("%s answered %q, want %q", code, api.Message, want)
+				}
 			}
 			ddl, err := schema.Generate(dialect, []string{"admin"})
 			must(err)

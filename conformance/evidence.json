@@ -42339,6 +42339,12 @@
       "label": "Return YOU_ARE_NOT_ALLOWED_TO_SET_USERS_PHONE_NUMBER and YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS for phone edits without the grants",
       "test": "adapters/sqlstore/phone_admin_test.go",
       "marker": "phoneError(t, err, 403, \"YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS\")"
+    },
+    {
+      "label": "Every reachable admin refusal the tests expect is checked against the code-to-message table, on SQLite, PostgreSQL and MySQL; FAILED_TO_CREATE_USER and USER_ALREADY_EXISTS cannot be reached",
+      "test": "adapters/sqlstore/admin_errors_test.go",
+      "marker": "var adminErrorMessages = map[string]string{",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/admin.mdx#L70": [

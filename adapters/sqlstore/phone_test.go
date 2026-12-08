@@ -46,6 +46,9 @@ func phoneError(t *testing.T, err error, status int, code string) {
 	if !errors.As(err, &p) || p.Status != status || p.Code != code {
 		t.Fatalf("expected %d %s, got %v", status, code, err)
 	}
+	if want, ok := adminErrorMessages[code]; ok && p.Message != want {
+		t.Fatalf("%s answered %q, want %q", code, p.Message, want)
+	}
 }
 
 func TestPhoneNumberProof(t *testing.T) {

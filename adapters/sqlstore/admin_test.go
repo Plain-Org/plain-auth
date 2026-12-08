@@ -34,6 +34,9 @@ func TestAdminLifecycleAcrossEngines(t *testing.T) {
 				if !errors.As(err, &api) || api.Code != code {
 					t.Fatalf("expected %s, got %v", code, err)
 				}
+				if want, ok := adminErrorMessages[code]; ok && api.Message != want {
+					t.Fatalf("%s answered %q, want %q", code, api.Message, want)
+				}
 			}
 			dsn := organizationTestDSN(t, dialect)
 			ddl, err := schema.Generate(dialect, []string{"admin"})

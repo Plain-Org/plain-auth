@@ -368,7 +368,7 @@
       - [x] `{ input: false, returned: false }` ([test](../../conformance/user-fields.mjs#L32))
         - [x] On both runtimes a server-owned hidden field starts at its default in storage and is omitted from responses ([test](../../conformance/user-fields.mjs#L32))
         - [x] On both runtimes provider mapping cannot set a server-owned hidden field, which keeps its default in storage and stays out of responses ([test](../../conformance/social-user-fields.mjs#L110))
-        - [x] An administrator's API request supplying a server-owned hidden field is refused with FIELD_NOT_ALLOWED and stores nothing ([test](../../adapters/sqlstore/admin_user_fields_test.go#L119))
+        - [x] An administrator's API request supplying a server-owned hidden field is refused with FIELD_NOT_ALLOWED and stores nothing ([test](../../adapters/sqlstore/admin_user_fields_test.go#L122))
       - [x] Example: Mapping Profile to User For `firstName` and `lastName` ([test](../../conformance/social-user-fields.mjs#L110))
         - [x] On both runtimes a provider resolver maps profile values into declared user fields at registration ([test](../../conformance/social-user-fields.mjs#L110))
         - [x] A provider resolver's AdditionalFields populate declared user fields at social registration on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/oauth_user_fields_test.go#L112))

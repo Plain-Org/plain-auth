@@ -660,7 +660,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - `--config <config>` — *not applicable: path to the JavaScript auth configuration that supplies the database and admin plugin. authctl targets the database named by --dialect and AUTH_DSN and checks that its admin schema is installed.*
     - [x] `--email <email>` ([test](../../cmd/authctl/admin_test.go#L98))
       - [x] Create the administrator under the --email address and sign in with that address ([test](../../cmd/authctl/admin_test.go#L78))
-      - [x] Refuse to bootstrap with an email an existing account already uses, instead of promoting that account, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/admin_test.go#L347))
+      - [x] Refuse to bootstrap with an email an existing account already uses, instead of promoting that account, on SQLite, PostgreSQL and MySQL ([test](../../adapters/sqlstore/admin_test.go#L350))
       - [x] Create the administrator under the --email address, and refuse an address another account already uses, on three SQL engines ([test](../../cmd/authctl/admin_test.go#L98))
     - [x] `--password <password>` ([test](../../cmd/authctl/admin_test.go#L64))
       - [x] Accept the administrator password on standard input with --password-stdin, including a trailing CRLF, and keep it out of command output ([test](../../cmd/authctl/admin_test.go#L54))

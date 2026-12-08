@@ -50,6 +50,9 @@ func TestAdminCreateProfileFields(t *testing.T) {
 				if !errors.As(err, &api) || api.Code != code {
 					t.Fatalf("got %v, want %s", err, code)
 				}
+				if want, ok := adminErrorMessages[code]; ok && api.Message != want {
+					t.Fatalf("%s answered %q, want %q", code, api.Message, want)
+				}
 			}
 			absent := func(email string) {
 				t.Helper()

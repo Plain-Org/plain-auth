@@ -154,7 +154,7 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
   - [ ] Plugin interface for open api (`./plugins/open-api`)
     - [x] Generate the mounted schema with enabled core, plugin and custom routes, credential alternatives, required fields, error responses and public models, leaving out disabled routes and private fields ([test](../../plugins/openapi/openapi_test.go#L76))
   - [ ] Plugin interface for phone number (`./plugins/phone-number`)
-    - [x] Deliver phone codes, consume each once across instances with attempt limits, expiry and purpose separation, and refuse invalid numbers on memory and three SQL engines ([test](../../adapters/sqlstore/phone_test.go#L51))
+    - [x] Deliver phone codes, consume each once across instances with attempt limits, expiry and purpose separation, and refuse invalid numbers on memory and three SQL engines ([test](../../adapters/sqlstore/phone_test.go#L54))
   - [ ] Plugin interface for two factor (`./plugins/two-factor`)
     - [x] Enroll an authenticator, require and verify the second factor at sign-in, regenerate backup codes and disable the factor across separate instances on three SQL engines ([test](../../adapters/sqlstore/twofactor_test.go#L26))
   - [ ] Plugin interface for username (`./plugins/username`)
