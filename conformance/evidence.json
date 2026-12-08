@@ -59890,9 +59890,10 @@
       "marker": "t.Fatal(\"a disabled client's token was active\", body)"
     },
     {
-      "label": "Access and ID token contributors receive the client record naming its owner at every grant, distinct from the consent tenant, on SQLite, PostgreSQL and MySQL",
+      "label": "Access token contributors receive the client record naming its owner, distinct from the consent tenant, with the user, scopes, resources and metadata; minting a JWT at each grant adds the grant type and, for a session-backed grant, the session, and introspecting an opaque token re-runs them without either, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_claim_inputs_test.go",
-      "marker": "t.Fatalf(\"%s claims for %s got client %+v\", kind, grant, in.Client)"
+      "marker": "t.Fatalf(\"%s claims for %s got client %+v\", kind, grant, in.Client)",
+      "complete": true
     },
     {
       "label": "A contributor reading the client's owner adds the same organization claim at both issuers",

@@ -98,7 +98,12 @@ func TestTokenClaimInputs(t *testing.T) {
 			}
 			first := exchange(url.Values{"grant_type": {"authorization_code"}, "code": {raw}, "code_verifier": {verifier}, "resource": {"urn:reports"}})
 			second := exchange(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}})
-			exchange(url.Values{"grant_type": {"client_credentials"}, "scope": {"reports"}, "resource": {"urn:reports"}})
+			machine := exchange(url.Values{"grant_type": {"client_credentials"}, "scope": {"reports"}, "resource": {"urn:reports"}})
+			for _, minted := range []map[string]any{first, second, machine} {
+				if strings.Count(minted["access_token"].(string), ".") != 2 {
+					t.Fatal("a resource token was not a signed JWT", minted)
+				}
+			}
 			// After the session expires, an offline refresh names no session.
 			write(`UPDATE "session" SET "expiresAt"=? WHERE "id"='sid'`, s.date(now.Add(-time.Minute)))
 			exchange(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {second["refresh_token"].(string)}})
@@ -133,6 +138,42 @@ func TestTokenClaimInputs(t *testing.T) {
 			check("id", 0, "authorization_code", "tenant-a", "sid", true)
 			check("id", 1, "refresh_token", "tenant-a", "sid", true)
 			check("id", 2, "refresh_token", "tenant-a", "", true)
+
+			// A code without a resource gets an opaque access token, whose
+			// introspection runs the contributors again without a grant type
+			// or session.
+			write(`INSERT INTO "session" ("id","userId","token","createdAt","updatedAt","expiresAt") VALUES ('sid2','owner','browser2',?,?,?)`, s.date(now), s.date(now), s.date(now.Add(time.Hour)))
+			raw = rand.Text()
+			digest = sha256.Sum256([]byte(raw))
+			value, err = json.Marshal(map[string]any{"type": "authorization_code", "userId": "owner", "sessionId": "sid2", "referenceId": "tenant-a", "authTime": now.UnixMilli(),
+				"query": map[string]any{"client_id": "app", "scope": "reports", "code_challenge_method": "S256", "code_challenge": base64.RawURLEncoding.EncodeToString(sum[:])}})
+			must(err)
+			write(`INSERT INTO "verification" ("id","identifier","value","createdAt","updatedAt","expiresAt") VALUES (?,?,?,?,?,?)`,
+				rand.Text(), base64.RawURLEncoding.EncodeToString(digest[:]), string(value), s.date(now), s.date(now), s.date(now.Add(time.Minute)))
+			opaque := exchange(url.Values{"grant_type": {"authorization_code"}, "code": {raw}, "code_verifier": {verifier}})["access_token"].(string)
+			if strings.Count(opaque, ".") == 2 {
+				t.Fatal("a token without a resource was signed")
+			}
+			mu.Lock()
+			issued := len(inputs["access"])
+			mu.Unlock()
+			form := url.Values{"token": {opaque}, "client_id": {"app"}, "client_secret": {secret}}
+			req := httptest.NewRequest("POST", origin+"/api/auth/oauth2/introspect", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			out := httptest.NewRecorder()
+			h.ServeHTTP(out, req)
+			if out.Code != 200 || !strings.Contains(out.Body.String(), `"active":true`) {
+				t.Fatal("the opaque token was not active", out.Code, out.Body.String())
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			for _, kind := range []string{"host", "access"} {
+				rerun := inputs[kind][len(inputs[kind])-1]
+				if len(inputs["access"]) != issued+1 || rerun.GrantType != "" || rerun.SessionID != "" || rerun.ReferenceID != "tenant-a" || rerun.User == nil || rerun.User.ID != "owner" ||
+					!slices.Contains(rerun.Scopes, "reports") || string(rerun.Metadata["tier"]) != `"gold"` || rerun.Client == nil || *rerun.Client.ReferenceID != "org-owner" {
+					t.Fatalf("introspection gave the %s contributor %+v", kind, rerun)
+				}
+			}
 		})
 	}
 }
