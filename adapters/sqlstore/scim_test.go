@@ -140,6 +140,12 @@ func TestSCIMDirectoryLifecycle(t *testing.T) {
 			if account.Name != "Rae Doe" || account.EmailVerified {
 				t.Fatalf("account %+v", account)
 			}
+			// Provisioning gives the account no sign-in method of its own.
+			var methods int
+			must(first.db.QueryRowContext(ctx, first.bind(`SELECT COUNT(*) FROM "account" WHERE "userId"=?`), account.ID).Scan(&methods))
+			if methods != 0 {
+				t.Fatal("a provisioned account got a sign-in method:", methods)
+			}
 			call(b, "GET", path, "reader", nil, 200)
 			call(b, "GET", path, "other", nil, 404)
 			call(b, "PUT", path, "other", req("wrong@example.test", "ID01"), 404)

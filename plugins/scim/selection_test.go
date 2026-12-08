@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -80,6 +81,33 @@ func TestUnsupportedFilterOperators(t *testing.T) {
 	}
 	if q, err := query(url.Values{"filter": {`userName eq "a" and externalId eq "b"`}}, equality); err != nil || len(q.Filters) != 2 {
 		t.Fatal("an and of equalities was refused", err)
+	}
+}
+
+// A filter joins at most ten equalities with and; operators and attribute
+// names, the core schema prefix included, are case-insensitive; a page
+// defaults to the first hundred results.
+func TestFilterGrammar(t *testing.T) {
+	join := func(n int) string {
+		parts := make([]string, n)
+		for i := range parts {
+			parts[i] = `userName eq "a"`
+		}
+		return strings.Join(parts, " and ")
+	}
+	if q, err := query(url.Values{"filter": {join(10)}}, equality); err != nil || len(q.Filters) != 10 {
+		t.Fatal("ten equalities were refused", err)
+	}
+	var e *Error
+	if _, err := query(url.Values{"filter": {join(11)}}, equality); !errors.As(err, &e) || e.Status != 400 || e.Type != "invalidFilter" {
+		t.Fatal("eleven equalities were accepted", err)
+	}
+	q, err := query(url.Values{"filter": {`USERNAME EQ "a" AND urn:ietf:params:scim:schemas:core:2.0:User:externalId Eq "b"`}}, equality)
+	if err != nil || len(q.Filters) != 2 || q.Filters[0] != (Filter{"username", "a"}) || q.Filters[1] != (Filter{"externalid", "b"}) {
+		t.Fatal("case-insensitive names and operators were not read", q.Filters, err)
+	}
+	if q, err := query(url.Values{}, equality); err != nil || q.Offset != 0 || q.Count != 100 {
+		t.Fatal("the default page is", q.Offset, q.Count, err)
 	}
 }
 

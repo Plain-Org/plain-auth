@@ -49149,6 +49149,12 @@
       "label": "Return an empty Group page past the last result with the requested startIndex on both runtimes",
       "test": "conformance/scim-contract.mjs",
       "marker": "const beyond=await call(\"GET\",\"Groups?startIndex=2&count=1\",200);"
+    },
+    {
+      "label": "A filter joins one to ten equalities with and, eleven answer 400 invalidFilter, operators and attribute names are case-insensitive with the core schema prefix allowed, and a page defaults to the first hundred results; each attribute's matching is covered by the directory cases",
+      "test": "plugins/scim/selection_test.go",
+      "marker": "func TestFilterGrammar(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/scim/reference.mdx#L326/User": [
@@ -59043,6 +59049,14 @@
       "label": "With only Send set, a code is six digits, stored as the raw code with its attempt count, valid for five minutes, replaced by a resend, and refused after three wrong guesses",
       "test": "adapters/sqlstore/emailotp_options_test.go",
       "marker": "func TestEmailOTPDefaults(t *testing.T) {"
+    }
+  ],
+  "docs/content/docs/plugins/scim/index.mdx#L179": [
+    {
+      "label": "A provisioned User is unverified, managed by the source and has no sign-in method of its own, and a POST whose email belongs to an unrelated account is refused with 409 rather than linked, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/scim_test.go",
+      "marker": "a provisioned account got a sign-in method:",
+      "complete": true
     }
   ]
 }
