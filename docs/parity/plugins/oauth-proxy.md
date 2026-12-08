@@ -8,12 +8,12 @@
   - [x] Use one registered callback with independent deployments and session stores ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L46))
   - [x] `GET /callback/:id/oauth-proxy` ([test](../../../oauth_proxy_test.go#L109))
     - [x] Consume the originating browser state once and verify the provider before creating the preview session ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L242))
-    - [x] Complete a popup across sites and return its session to the trusted opener ([test](../../../conformance/core.test.mjs#L1828))
+    - [x] Complete a popup across sites and return its session to the trusted opener ([test](../../../conformance/core.test.mjs#L1841))
     - [x] Enforce verification required by the production provider when completing sign-in on a separately configured preview ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L390))
     - [x] A proxied preview's state cookie lasts the flow's ten minutes, since its completion needs the cookie, on three engines ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L189))
     - [x] Refuse a completion with an untrusted or different callback, two profiles, or a record sealed for another mount, production origin or preview, setting no cookie, and let the bound record proceed ([test](../../../oauth_proxy_test.go#L109))
   - [ ] `GET /oauth-proxy-callback`
-    - [x] Accept the unqualified return path for a returning account through the released browser client ([test](../../../conformance/core.test.mjs#L1818))
+    - [x] Accept the unqualified return path for a returning account through the released browser client ([test](../../../conformance/core.test.mjs#L1831))
   - [x] `OAuthProxyOptions` ([test](../../../oauth_proxy_test.go#L16))
     - [x] Configure the registered origin, current origin, lifetime and shared key ([test](../../../oauth_proxy_test.go#L16))
     - [x] `currentURL` ([test](../../../oauth_proxy_test.go#L159))
@@ -32,8 +32,8 @@
 - [ ] OAuth Proxy
   - [x] Exchange the code on production without storing the user, create the user and session only on the preview, and leave production's own sign-in unproxied ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L282))
   - Upgrading existing deployments — *not applicable: cutover notes for the other runtime's earlier releases and their proxy state format; this library has no earlier proxy format to upgrade from*
-  - [x] How it works ([test](../../../conformance/core.test.mjs#L1823))
-    - [x] Follow the complete production-to-preview return with host-scoped cookies in Chrome ([test](../../../conformance/core.test.mjs#L1823))
+  - [x] How it works ([test](../../../conformance/core.test.mjs#L1836))
+    - [x] Follow the complete production-to-preview return with host-scoped cookies in Chrome ([test](../../../conformance/core.test.mjs#L1836))
   - [ ] Options
     - [x] productionURL ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L228))
       - [x] Send the production redirect URI and bypass the proxy on production itself ([test](../../../adapters/sqlstore/oauth_proxy_test.go#L228))

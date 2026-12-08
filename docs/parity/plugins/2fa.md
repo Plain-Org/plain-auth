@@ -62,9 +62,9 @@
     - [x] Answer ViewBackupCodes without a record with BACKUP_CODES_NOT_ENABLED ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L113))
     - [x] Read enrolled backup codes back through ViewBackupCodes, spend each code once at sign-in and replace the set through /two-factor/generate-backup-codes across two instances ([test](../../../adapters/sqlstore/twofactor_test.go#L142))
   - [ ] `twoFactorClient`
-    - [x] Complete delivered second-factor enrollment, code verification and remembered sign-in through the pinned browser client ([test](../../../conformance/core.test.mjs#L725))
+    - [x] Complete delivered second-factor enrollment, code verification and remembered sign-in through the pinned browser client ([test](../../../conformance/core.test.mjs#L738))
     - [x] Enroll an authenticator, verify it, sign in and spend backup codes through the pinned browser client on both servers ([test](../../../conformance/core.test.mjs#L292))
-    - [x] Read the provisioning URI through the pinned browser client after an imported authenticator signs in, on both servers ([test](../../../conformance/core.test.mjs#L1203))
+    - [x] Read the provisioning URI through the pinned browser client after an imported authenticator signs in, on both servers ([test](../../../conformance/core.test.mjs#L1216))
   - [x] `TWO_FACTOR_ERROR_CODES` ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L21))
     - [x] Answer the two-factor errors with their error-table status, code and message from the factor routes, sign-in and the Go calls, apart from the documented deviations, on three SQL engines ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L21))
     - [x] Refuse send-otp without a sender with OTP_NOT_CONFIGURED before reading the challenge ([test](../../../adapters/sqlstore/twofactor_errors_test.go#L118))
@@ -246,10 +246,10 @@
       - [x] Accept a six-digit, 30-second code from a standard generator under the default settings ([test](../../../adapters/sqlstore/twofactor_test.go#L131))
       - [x] Getting TOTP URI ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
         - [x] Reread the same provisioning URI after validating the password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
-        - [x] Read the provisioning URI through the pinned browser client on both servers ([test](../../../conformance/core.test.mjs#L1203))
+        - [x] Read the provisioning URI through the pinned browser client on both servers ([test](../../../conformance/core.test.mjs#L1216))
         - [x] `POST /two-factor/get-totp-uri` ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Return the enrollment's provisioning URI to the signed-in owner who supplies the account password ([test](../../../adapters/sqlstore/twofactor_test.go#L128))
-          - [x] Return the imported seed in the provisioning URI through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L1204))
+          - [x] Return the imported seed in the provisioning URI through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L1217))
           - [x] Return the provisioning URI with the configured issuer, as an enrollment without a body issuer names ([test](../../../conformance/goapi/freshness_test.go#L136))
           - [x] Parameter `password` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L117))
             - [x] Answer INVALID_PASSWORD to a URI read from an account with a password that leaves it out under a passwordless switch or sends a wrong one, return the URI to a passwordless account that sends none, and answer VALIDATION_ERROR to a password that is missing without a switch or is not a string ([test](../../../adapters/sqlstore/twofactor_options_test.go#L117))
@@ -267,15 +267,15 @@
             - [x] Set the remembered-browser cookie for an authenticator code sent with trustDevice, and skip the challenge at the next sign-in from that browser ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L274))
             - [x] Refuse a trustDevice that is not a boolean; for one that is, remember the browser for thirty days in the cookie and the store, drop its don't-remember marker, and skip the challenge at the next sign-in, which renews the cookie for thirty days ([test](../../../adapters/sqlstore/twofactor_options_test.go#L354))
       - [x] Importing Existing TOTP Secrets ([test](../../../adapters/sqlstore/twofactor_import_test.go#L18))
-        - [x] Sign in through the released client using the same external Base32 seed enrolled through each server's trusted provisioning process ([test](../../../conformance/core.test.mjs#L1174))
+        - [x] Sign in through the released client using the same external Base32 seed enrolled through each server's trusted provisioning process ([test](../../../conformance/core.test.mjs#L1187))
         - [x] Read the normalized imported key with the configured eight-digit, 45-second authenticator settings on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/twofactor_import_test.go#L97))
         - [x] Import a Base32 seed for an existing account, store it encrypted, require it at the next sign-in and accept eight-digit, 45-second codes from it on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/twofactor_import_test.go#L18))
     - [ ] OTP
       - [x] Call the configured sender with the challenged account and a numeric code ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L65))
-      - [x] Complete a delivered-code challenge through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L725))
+      - [x] Complete a delivered-code challenge through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L738))
       - [ ] Sending OTP
         - [x] Trigger the configured sender for the challenged account from /two-factor/send-otp without returning the code ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L65))
-        - [x] Request a delivered code through the released client and receive status true on both runtimes ([test](../../../conformance/core.test.mjs#L738))
+        - [x] Request a delivered code through the released client and receive status true on both runtimes ([test](../../../conformance/core.test.mjs#L751))
         - [x] Request a delivered code through the Go client and deliver it to the signed-up account ([test](../../../client/twofactor_delivery_test.go#L61))
         - [ ] `POST /two-factor/send-otp`
           - [x] Store the delivered code with an attempt counter and the configured expiry ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L79))
@@ -283,7 +283,7 @@
           - [x] Parameter `trustDevice` (optional) ([test](../../../adapters/sqlstore/twofactor_options_test.go#L329))
             - [x] Answer VALIDATION_ERROR to a trustDevice that is not a boolean, before reading the challenge and without sending a code, and accept a boolean without remembering the browser at the send or at a later verification that leaves it out ([test](../../../adapters/sqlstore/twofactor_options_test.go#L329))
       - [ ] Verifying OTP
-        - [x] Complete a delivered-code challenge through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L744))
+        - [x] Complete a delivered-code challenge through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L757))
         - [ ] `POST /two-factor/verify-otp`
           - [x] Refuse further guesses with TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE once a code's attempt budget is spent ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L88))
           - [x] Refuse an expired delivered code with OTP_HAS_EXPIRED ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L95))
@@ -293,7 +293,7 @@
           - [ ] Parameter `trustDevice` (optional)
             - [x] Set the session and trust_device cookies when a delivered code is verified with trustDevice ([test](../../../adapters/sqlstore/twofactor_delivery_test.go#L120))
             - [x] Skip the challenge at the next Go client sign-in after a delivered code is verified with trustDevice ([test](../../../client/twofactor_delivery_test.go#L73))
-            - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L747))
+            - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L760))
     - [ ] Backup Codes
       - [x] Complete a sign-in challenge with a backup code issued at enrollment and refuse that code a second time, through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L292))
       - [ ] Generating Backup Codes
@@ -331,7 +331,7 @@
     - [ ] Trusted Devices
       - [x] Skip the second-factor prompt for a remembered browser and rotate its trust cookie on that sign-in ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L218))
       - [x] Refuse remembered grants that belong to another account, are tampered with, expired or predate a password reset, and still require the password ([test](../../../adapters/sqlstore/twofactor_trust_test.go#L154))
-      - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L747))
+      - [x] Sign in without a challenge after a delivered code is verified with trustDevice through the released client on both runtimes ([test](../../../conformance/core.test.mjs#L760))
       - [x] Set the trust_device cookie after an authenticator code with trustDevice, and issue a session without a challenge at the next sign-in from that browser ([test](../../../adapters/sqlstore/twofactor_hooks_test.go#L274))
       - [x] Remember the browser for thirty days in the cookie and the store after an authenticator code with trustDevice, skip the challenge at the next sign-in, and renew the cookie for thirty days ([test](../../../adapters/sqlstore/twofactor_options_test.go#L354))
     - [x] Issuer ([test](../../../conformance/goapi/freshness_test.go#L96))

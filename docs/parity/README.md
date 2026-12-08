@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,804 of 6,312 inventory entries are fully verified (60.3%).**
+**3,806 of 6,312 inventory entries are fully verified (60.3%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,804 |
-| Partially verified | 1,237 |
+| Fully verified | 3,806 |
+| Partially verified | 1,235 |
 | No linked test evidence | 1,271 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,381 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,383 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -106,7 +106,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Generic OAuth](plugins/generic-oauth.md) | 608 | 74 | 0 |
 | [Have I Been Pwned](plugins/have-i-been-pwned.md) | 46 | 0 | 0 |
 | [Internationalization](plugins/i18n.md) | 191 | 3 | 0 |
-| [JSON Web Tokens](plugins/jwt.md) | 167 | 29 | 2 |
+| [JSON Web Tokens](plugins/jwt.md) | 171 | 27 | 2 |
 | [Last login method](plugins/last-login-method.md) | 108 | 14 | 2 |
 | [Magic link](plugins/magic-link.md) | 110 | 5 | 0 |
 | [Model Context Protocol](plugins/mcp.md) | 218 | 23 | 0 |

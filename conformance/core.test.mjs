@@ -436,8 +436,9 @@ test("the official client reads the configured custom session response", async (
 });
 
 test("isolated issuers publish public keys and issue verifiable service tokens", async (t) => {
-  const { createLocalJWKSet, jwtVerify } = await import("jose");
+  const { createLocalJWKSet, createRemoteJWKSet, customFetch, jwtVerify } = await import("jose");
   const issued = [];
+  const payloads = [];
   for (const target of [await reference(t, [jwt()]), await goFixture(t, ["jwt"])]) {
     const { client } = instrument(target, [jwtClient()]);
     const keys = (await client.jwks()).data;
@@ -455,8 +456,20 @@ test("isolated issuers publish public keys and issue verifiable service tokens",
     assert.equal(payload.sub, registration.data.user.id);
     assert.equal(payload.exp - payload.iat, 900);
     assert.equal(protectedHeader.kid, keys.keys[0].kid);
+    // A verifier that fetches the key set from the server accepts it too.
+    const remote = createRemoteJWKSet(new URL(target.baseURL + "/api/auth/jwks"), { [customFetch]: (url, options) => target.send(new Request(url, options)) });
+    const fetched = await jwtVerify(token, remote, { issuer: target.baseURL, audience: target.baseURL });
+    assert.equal(fetched.payload.sub, registration.data.user.id);
+    assert.equal(fetched.protectedHeader.kid, keys.keys[0].kid);
+    // The default payload is the whole user.
+    const user = registration.data.user;
+    assert.deepEqual([payload.id, payload.name, payload.email, payload.emailVerified, payload.image ?? null], [user.id, user.name, user.email, user.emailVerified, user.image ?? null]);
+    const claims = Object.keys(payload).filter((name) => !["iat", "exp", "iss", "aud", "sub"].includes(name)).sort();
+    payloads.push(Object.fromEntries(claims.map((name) => [name, payload[name] === null ? "null" : typeof payload[name]])));
     issued.push({ token, jwks });
   }
+  assert.deepEqual(payloads[1], payloads[0]);
+  assert.deepEqual(Object.keys(payloads[0]), ["createdAt", "email", "emailVerified", "id", "image", "name", "updatedAt"]);
   await assert.rejects(jwtVerify(issued[0].token, issued[1].jwks));
   await assert.rejects(jwtVerify(issued[1].token, issued[0].jwks));
 });

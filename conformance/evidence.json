@@ -43144,6 +43144,12 @@
       "label": "Verify a token against keys fetched from the key endpoint by the client, with the server URL as issuer and audience",
       "test": "conformance/core.test.mjs",
       "marker": "algorithms: [\"EdDSA\"], issuer: target.baseURL, audience: target.baseURL,"
+    },
+    {
+      "label": "A jose verifier that fetches the key set from the server's /jwks endpoint accepts the token with the server URL as issuer and audience, and the key ID matches, on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "const fetched = await jwtVerify(token, remote, { issuer: target.baseURL, audience: target.baseURL });",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/jwt.mdx#L190": [
@@ -43339,6 +43345,12 @@
       "label": "By default the /token payload is the whole user: id, name, email, emailVerified and timestamps, with sub the user ID, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/jwt_test.go",
       "marker": "the default payload is not the user:"
+    },
+    {
+      "label": "The default /token payload is the whole user, with its ID, name, email, verification and image, and the same claims of the same types on both runtimes",
+      "test": "conformance/core.test.mjs",
+      "marker": "assert.deepEqual(Object.keys(payloads[0]), [\"createdAt\", \"email\", \"emailVerified\", \"id\", \"image\", \"name\", \"updatedAt\"]);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/jwt.mdx#L556": [

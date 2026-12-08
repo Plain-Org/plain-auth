@@ -322,7 +322,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
   - [x] `disableIdTokenSignIn` ([test](../../conformance/apple-native.mjs#L51))
     - [x] Decline signed client ID tokens for sign-in and account linking while preserving browser authorization ([test](../../conformance/apple-native.mjs#L51))
     - [x] Finish the browser code exchange with direct grants disabled and keep other providers available ([test](../../conformance/goapi/oauth_signup_test.go#L162))
-    - [x] Complete a separately enabled Google One Tap challenge with the direct social grant disabled ([test](../../conformance/core.test.mjs#L666))
+    - [x] Complete a separately enabled Google One Tap challenge with the direct social grant disabled ([test](../../conformance/core.test.mjs#L679))
   - [ ] `verifyIdToken`
     - [x] A custom VerifyIDToken on a preset receives the raw token and nonce and decides the sign-in; its error answers INVALID_TOKEN without a session ([test](../../conformance/goapi/provider_contract_test.go#L94))
     - [x] On /link-social, a custom VerifyIDToken decides ID-token links: a token it refuses answers INVALID_TOKEN, a profile without an email USER_EMAIL_NOT_FOUND and one with a blank subject FAILED_TO_GET_USER_INFO, and nothing is linked ([test](../../conformance/goapi/provider_contract_test.go#L238))
@@ -339,7 +339,7 @@ Each entry groups the configured endpoint’s behaviors. A checked child records
     - [x] Map signed provider account fields across both servers, preserve credentials and explicitly reauthorize an existing link ([test](../../conformance/apple-native.mjs#L87))
     - [x] Map browser grants on first links and verified email linking, keep identity bindings and reject invalid updates atomically ([test](../../conformance/account-fields.mjs#L25))
     - [x] Keep provider credentials separate from native input, transform fields once and expose only owned public account fields on three SQL engines ([test](../../adapters/sqlstore/account_fields_test.go#L17))
-    - [x] Use creation defaults while completing the separately verified One Tap challenge ([test](../../conformance/core.test.mjs#L1882))
+    - [x] Use creation defaults while completing the separately verified One Tap challenge ([test](../../conformance/core.test.mjs#L1895))
     - [x] Complete proxy sign-in across two deployments without invoking provider account mapping on either host ([test](../../adapters/sqlstore/oauth_proxy_test.go#L90))
   - [x] `disableImplicitSignUp` ([test](../../conformance/goapi/oauth_signup_test.go#L121))
     - [x] With DisableImplicitSignUp, a new account is refused unless requestSignUp is sent, for both browser and ID-token sign-in ([test](../../conformance/goapi/oauth_signup_test.go#L121))
