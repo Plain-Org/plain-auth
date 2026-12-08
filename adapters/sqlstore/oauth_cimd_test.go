@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -91,7 +92,7 @@ func TestCIMDClients(t *testing.T) {
 			discovery, err := cimd.NewClientDiscovery(cimd.Options{Transport: docs})
 			must(err)
 			p, err := op.New(op.Options{Scopes: []string{"openid", "offline_access", "read"}, Extensions: []op.Extension{{ClientDiscoveries: []op.ClientDiscovery{discovery}}},
-				Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}})
+				Authorization: op.BrowserAuthorizationOptions{LoginPage: "/login", ConsentPage: "/consent"}, PairwiseSecret: strings.Repeat("p", 32)})
 			must(err)
 			signing, err := auth.NewJWT(auth.JWTOptions{})
 			must(err)
@@ -162,6 +163,91 @@ func TestCIMDClients(t *testing.T) {
 			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "name","skipConsent","clientCredentialsScopes" FROM "oauthClient" WHERE "clientId"=?`), app).Scan(&name, &skip, &ceiling))
 			if name != "Renamed" || !skip || !strings.Contains(string(ceiling), "read") {
 				t.Fatal("a refetch did not replace the document fields alone", name, skip, string(ceiling))
+			}
+			// A refetch clears what the document no longer states, applies the
+			// defaults again and keeps the server's settings; a refused
+			// document leaves the row unchanged.
+			const fields = "https://fields.example.test/client.json"
+			docs.set(fields, `{"client_id":"`+fields+`","client_name":"Fields","client_uri":"https://fields.example.test","contacts":["ops@fields.example.test"],`+
+				`"post_logout_redirect_uris":["https://fields.example.test/out"],"subject_type":"pairwise","token_endpoint_auth_method":"none",`+
+				`"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"dpop_bound_access_tokens":true,"redirect_uris":["http://127.0.0.1:41234/cb"]}`)
+			if code, got := authorize(fields); code != 302 || got.Get("error") != "consent_required" {
+				t.Fatal("the fields client was not resolved", code, got)
+			}
+			type row struct {
+				name, uri, contacts, postLogout, method, grants, responses, subject, machine, source sql.NullString
+				dpop, skip, endSession, pkce                                                         sql.NullBool
+				updated                                                                              time.Time
+			}
+			read := func(clientID string) row {
+				t.Helper()
+				var r row
+				must(s.db.QueryRowContext(ctx, s.bind(`SELECT "name","uri","contacts","postLogoutRedirectUris","tokenEndpointAuthMethod","grantTypes","responseTypes","subjectType",`+
+					`"clientCredentialsScopes","clientDiscoveryId","dpopBoundAccessTokens","skipConsent","enableEndSession","requirePKCE","updatedAt" FROM "oauthClient" WHERE "clientId"=?`), clientID).
+					Scan(&r.name, &r.uri, &r.contacts, &r.postLogout, &r.method, &r.grants, &r.responses, &r.subject, &r.machine, &r.source, &r.dpop, &r.skip, &r.endSession, &r.pkce, &r.updated))
+				return r
+			}
+			if first := read(fields); !sameJSON(first.machine.String, `[]`) || first.source.String != cimd.DiscoveryID || first.subject.String != "pairwise" || !first.dpop.Bool {
+				t.Fatal("the fields client was stored wrongly", first)
+			}
+			hourAgo := time.Now().Add(-time.Hour).UTC().Truncate(time.Second)
+			write(`UPDATE "oauthClient" SET "skipConsent"=?,"enableEndSession"=?,"requirePKCE"=?,"clientCredentialsScopes"=?,"updatedAt"=? WHERE "clientId"=?`, true, true, true, `["read"]`, s.date(hourAgo), fields)
+			docs.set(fields, `{"client_id":"`+fields+`","redirect_uris":["http://127.0.0.1:41234/cb"]}`)
+			authorize(fields)
+			refreshed := read(fields)
+			if refreshed.name.Valid || refreshed.uri.Valid || refreshed.dpop.Valid || !sameJSON(refreshed.contacts.String, `[]`) || !sameJSON(refreshed.postLogout.String, `[]`) ||
+				refreshed.method.String != "none" || !sameJSON(refreshed.grants.String, `["authorization_code"]`) || !sameJSON(refreshed.responses.String, `["code"]`) {
+				t.Fatal("a refetch did not clear omitted fields and apply the defaults", refreshed)
+			}
+			if refreshed.subject.String != "pairwise" || !refreshed.skip.Bool || !refreshed.endSession.Bool || !refreshed.pkce.Bool || !sameJSON(refreshed.machine.String, `["read"]`) ||
+				refreshed.source.String != cimd.DiscoveryID || !refreshed.updated.After(hourAgo) {
+				t.Fatal("a refetch changed a server-owned field or did not advance updatedAt", refreshed)
+			}
+			docs.set(fields, `{"client_id":"https://elsewhere.example.test/client.json","client_name":"Elsewhere","redirect_uris":["http://127.0.0.1:41234/cb"]}`)
+			if code, got := authorize(fields); code == 302 && got.Get("code") != "" {
+				t.Fatal("a mismatched refetch was accepted", code, got)
+			}
+			if after := read(fields); after.name.Valid || !after.updated.Equal(refreshed.updated) {
+				t.Fatal("a refused refetch changed the row", after)
+			}
+			// Moving a client's keys from inline to a key URI retires the
+			// inline key, and dropping authorization_code clears the response
+			// types.
+			moved := "https://moved.example.test/client.json"
+			keyA, keyB := newEd25519(t), newEd25519(t)
+			jwks := func(key ed25519.PrivateKey) string {
+				set, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: key.Public(), Algorithm: "EdDSA", Use: "sig", KeyID: "k"}}})
+				must(err)
+				return string(set)
+			}
+			docs.set(moved, `{"client_id":"`+moved+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks":`+jwks(keyA)+`}`)
+			jti := 0
+			introspect := func(key ed25519.PrivateKey) (int, map[string]any) {
+				t.Helper()
+				signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: key}, (&jose.SignerOptions{}).WithHeader("kid", "k"))
+				must(err)
+				jti++
+				claims, _ := json.Marshal(map[string]any{"iss": moved, "sub": moved, "aud": base + "/api/auth", "exp": time.Now().Unix() + 60, "jti": fmt.Sprint("moved-", jti)})
+				signed, err := signer.Sign(claims)
+				must(err)
+				compact, _ := signed.CompactSerialize()
+				return post("/oauth2/introspect", url.Values{"client_assertion": {compact}, "client_assertion_type": {op.ClientAssertionType}, "token": {"unknown"}})
+			}
+			if status, body := introspect(keyA); status != 200 {
+				t.Fatal("the inline key did not authenticate", status, body)
+			}
+			docs.set(moved, `{"client_id":"`+moved+`","grant_types":["client_credentials"],"token_endpoint_auth_method":"private_key_jwt","jwks_uri":"https://moved.example.test/jwks"}`)
+			docs.set("https://moved.example.test/jwks", jwks(keyB))
+			if status, body := introspect(keyA); status != 401 || body["error"] != "invalid_client" {
+				t.Fatal("a key removed from the document still authenticated", status, body)
+			}
+			if status, body := introspect(keyB); status != 200 {
+				t.Fatal("the key URI's key did not authenticate", status, body)
+			}
+			var inline, keyURI, responses sql.NullString
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "jwks","jwksUri","responseTypes" FROM "oauthClient" WHERE "clientId"=?`), moved).Scan(&inline, &keyURI, &responses))
+			if inline.Valid || keyURI.String != "https://moved.example.test/jwks" || !sameJSON(responses.String, `[]`) {
+				t.Fatal("the moved keys or response types were stored wrongly", inline, keyURI, responses)
 			}
 			// A private_key_jwt client's keys on its own origin authenticate.
 			pub, priv, err := ed25519.GenerateKey(rand.Reader)
@@ -410,4 +496,13 @@ func TestCIMDFetchLimits(t *testing.T) {
 			t.Fatal("the key set of", client, "answered", out.Code, out.Body.String())
 		}
 	}
+}
+
+func newEd25519(t *testing.T) ed25519.PrivateKey {
+	t.Helper()
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
 }

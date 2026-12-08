@@ -55344,6 +55344,22 @@
       "label": "Store discovered clients with their discovery ID, never take over a local client, replace document fields on a refetch and keep server-owned settings, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_cimd_test.go",
       "marker": "// A refetched document replaces its fields and keeps the server-owned ones."
+    },
+    {
+      "label": "A refetched document clears fields it no longer states, applies the defaults again, keeps the server's settings and pairwise subject, advances updatedAt, retires a key it no longer names and leaves the row unchanged when refused, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_cimd_test.go",
+      "marker": "t.Fatal(\"a key removed from the document still authenticated\", status, body)",
+      "complete": true
+    },
+    {
+      "label": "A refresh clears document-owned fields, keeps server-owned ones, and a local registration racing a discovered save leaves one row, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_discovered_client_test.go",
+      "marker": "func TestDiscoveredOAuthClients("
+    },
+    {
+      "label": "A conditional revalidation saves the client again",
+      "test": "plugins/cimd/resolver_test.go",
+      "marker": "t.Fatal(\"a revalidated document was not saved\", h.register.Load())"
     }
   ],
   "docs/content/docs/plugins/cimd.mdx#L297": [

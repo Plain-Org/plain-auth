@@ -375,6 +375,10 @@ func TestResolverCache(t *testing.T) {
 	if got, err := h.resolve(t.Context(), &existing); err != nil || got.ClientID != id || h.fetches.Load() != 2 || sent.Load() != `"v1"` || gate.Load() != 2 {
 		t.Fatal("an expired entry was not revalidated", err, h.fetches.Load(), sent.Load())
 	}
+	// A revalidation saves the client, which advances its updatedAt.
+	if h.register.Load() != 3 {
+		t.Fatal("a revalidated document was not saved", h.register.Load())
+	}
 	// A 304 with nothing cached is refused.
 	h.r.cache.remove(id)
 	h.respond = func(*http.Request) (*http.Response, error) { return answer(304, "", ""), nil }

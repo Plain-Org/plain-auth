@@ -54,10 +54,15 @@ func TestDiscoveredOAuthClients(t *testing.T) {
 			}
 			const id = "https://app.example.test/client.json"
 			name, contacts := "App", []string{"ops@example.test"}
+			text := func(v string) *string { return &v }
+			yes := true
 			t0 := time.Now().UTC().Truncate(time.Second)
 			record := op.DiscoveredClientRecord{ID: "row-1", ClientID: id, DiscoveryID: "cimd", Scopes: []string{"openid"}, Now: t0,
 				Metadata: op.RegistrationMetadata{RedirectURIs: []string{"https://app.example.test/cb"}, TokenEndpointAuthMethod: "none", GrantTypes: []string{"authorization_code"},
-					ResponseTypes: []string{"code"}, Name: &name, Contacts: contacts, SubjectType: "pairwise", ApplicationType: "web", Resources: []string{"urn:default"}}}
+					ResponseTypes: []string{"code"}, Name: &name, Contacts: contacts, SubjectType: "pairwise", ApplicationType: "web", Resources: []string{"urn:default"},
+					URI: text("https://app.example.test"), LogoURI: text("https://app.example.test/logo.png"), TermsURI: text("https://app.example.test/tos"),
+					PolicyURI: text("https://app.example.test/policy"), SoftwareID: text("app"), SoftwareVersion: text("1.0"), SoftwareStatement: text("statement"),
+					JWKSURI: text("https://app.example.test/jwks"), PostLogoutRedirectURIs: []string{"https://app.example.test/out"}, DPoPBoundAccessTokens: &yes}}
 			c, created, err := s.SaveDiscoveredClient(ctx, record)
 			must(err)
 			if !created || c.RowID != "row-1" || c.DiscoveryID != "cimd" || c.UserID != nil || c.ReferenceID != nil || c.SecretExpiresAt != nil ||
@@ -99,6 +104,10 @@ func TestDiscoveredOAuthClients(t *testing.T) {
 			must(err)
 			if created || c.RowID != "row-1" || c.Name != nil || c.Contacts == nil || len(c.Contacts) != 0 || c.ResponseTypes == nil || len(c.ResponseTypes) != 0 || c.ApplicationType != nil || *c.SubjectType != "pairwise" {
 				t.Fatal("the refresh did not replace the document fields", created, c)
+			}
+			if c.URI != nil || c.LogoURI != nil || c.TermsURI != nil || c.PolicyURI != nil || c.SoftwareID != nil || c.SoftwareVersion != nil || c.SoftwareStatement != nil ||
+				c.JWKSURI != nil || len(c.JWKS) != 0 || c.DPoPBoundAccessTokens != nil || c.PostLogoutRedirectURIs == nil || len(c.PostLogoutRedirectURIs) != 0 {
+				t.Fatal("the refresh kept a document field the document no longer states", c.URI, c.LogoURI, c.TermsURI, c.PolicyURI, c.SoftwareID, c.JWKSURI, c.DPoPBoundAccessTokens, c.PostLogoutRedirectURIs)
 			}
 			if !*c.Disabled || !*c.SkipConsent || !*c.EnableEndSession || !*c.RequirePKCE || !slices.Equal(c.ClientCredentialsScopes, []string{"machine"}) || !c.CreatedAt.Equal(t0) || !c.UpdatedAt.Equal(t1) {
 				t.Fatal("the refresh changed a server-owned field", c.Disabled, c.SkipConsent, c.EnableEndSession, c.RequirePKCE, c.ClientCredentialsScopes, c.CreatedAt, c.UpdatedAt)
@@ -168,6 +177,34 @@ func TestDiscoveredOAuthClients(t *testing.T) {
 			}
 			if raced, err := s.LookupDiscoveredClient(ctx, racer); err != nil || raced.ApplicationType != nil {
 				t.Fatal("an empty application type was stored", raced.ApplicationType, err)
+			}
+			// A local registration racing a discovered save of the same ID
+			// leaves one row: the loser is refused.
+			const fixed = "https://fixed.example.test/app"
+			var createErr, saveErr error
+			var race sync.WaitGroup
+			race.Go(func() {
+				createErr = peer.CreateRegisteredClient(ctx, op.ClientRegistrationRecord{ID: "fixed-local", ClientID: fixed, CreatedAt: t0,
+					Metadata: op.RegistrationMetadata{RedirectURIs: []string{"https://fixed.example.test/cb"}, TokenEndpointAuthMethod: "none"}})
+			})
+			race.Go(func() {
+				save := record
+				save.ClientID, save.ID, save.Metadata.Resources = fixed, "fixed-discovered", nil
+				_, _, saveErr = s.SaveDiscoveredClient(ctx, save)
+			})
+			race.Wait()
+			var source *string
+			if n := count(`SELECT COUNT(*) FROM "oauthClient" WHERE "clientId"=?`, fixed); n != 1 {
+				t.Fatal("a racing registration and discovery left rows", n)
+			}
+			must(s.db.QueryRowContext(ctx, s.bind(`SELECT "clientDiscoveryId" FROM "oauthClient" WHERE "clientId"=?`), fixed).Scan(&source))
+			if source == nil {
+				if createErr != nil {
+					t.Fatal("the local registration won but failed", createErr)
+				}
+				refused(saveErr, "invalid_client", "client_id is already owned by a different registration source")
+			} else if *source != "cimd" || saveErr != nil || createErr == nil {
+				t.Fatal("the discovered save won but the registration did not fail", *source, saveErr, createErr)
 			}
 		})
 	}
