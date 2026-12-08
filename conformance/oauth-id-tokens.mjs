@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createHash, randomUUID} from "node:crypto";
+import {createHash, createHmac, randomUUID} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
 import {createLocalJWKSet, jwtVerify} from "jose";
 import {jwt} from "better-auth/plugins";
@@ -91,6 +91,9 @@ export async function compareIDTokens(t, reference, goFixture, customClaims = fa
         assert.equal(payload.auth_time, Math.floor(new Date(session.createdAt).getTime() / 1000));
         assert.equal(payload.nonce, fresh ? nonce : undefined);
         assert.equal(payload.sid, pairwise && live ? session.id : undefined);
+        // A pairwise subject is the HMAC-SHA256 of the redirect host and the
+        // user ID under the pairwise secret, the same on both runtimes.
+        assert.equal(payload.sub, pairwise ? createHmac("sha256", "p".repeat(32)).update("reader.example.test." + user.id).digest("base64") : user.id);
         const digest = createHash(["EdDSA", "ES512"].includes(alg) ? "sha512" : "sha256").update(tokens.access_token).digest();
         assert.equal(payload.at_hash, digest.subarray(0, digest.length / 2).toString("base64url"));
         for (const name of ["name", "email_verified", "picture", "scope", "azp", "nbf", "jti", "amr", "c_hash", "s_hash"]) assert.equal(payload[name], undefined);

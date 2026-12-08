@@ -234,6 +234,14 @@ func TestRegistrationMetadataPolicy(t *testing.T) {
 			t.Errorf("pairwise %v: %v", pair.uris, err)
 		}
 	}
+	// Without a pairwise secret, a pairwise registration is refused.
+	unpaired := options
+	unpaired.PairwiseSecret = ""
+	pairwise := RegistrationMetadata{RedirectURIs: []string{"https://example.test/a"}, ApplicationType: "native", SubjectType: "pairwise"}
+	var refused *auth.OAuthError
+	if err := unpaired.prepareMetadata(host, &pairwise, authenticatedRegistration); !errors.As(err, &refused) || refused.Status != 400 || refused.Code != "invalid_client_metadata" || refused.Description != "pairwise subject_type requires server pairwiseSecret configuration" {
+		t.Fatal("a pairwise registration without a secret was not refused:", err)
+	}
 	for _, tc := range []struct {
 		field, uri string
 		valid      bool

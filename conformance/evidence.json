@@ -19673,6 +19673,17 @@
       "label": "A pairwise client's ID token sub is the base64 HMAC-SHA256, under the pairwise secret, of its first redirect host and the account ID, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_id_token_test.go",
       "marker": "the pairwise subject is not the HMAC of the sector and the account:"
+    },
+    {
+      "label": "Without a pairwise secret a pairwise registration answers 400 invalid_client_metadata",
+      "test": "plugins/oauthprovider/registration_test.go",
+      "marker": "t.Fatal(\"a pairwise registration without a secret was not refused:\", err)"
+    },
+    {
+      "label": "A pairwise ID token's subject is the HMAC-SHA256 of the redirect host and the user ID under the pairwise secret, the same value on both runtimes",
+      "test": "conformance/oauth-id-tokens.mjs",
+      "marker": "assert.equal(payload.sub, pairwise ? createHmac(\"sha256\", \"p\".repeat(32)).update(\"reader.example.test.\" + user.id).digest(\"base64\") : user.id);",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/openid-connect.mdx#L181": [

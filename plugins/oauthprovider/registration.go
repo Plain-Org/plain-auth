@@ -314,6 +314,8 @@ func New(opts Options) (auth.Plugin, error) {
 	if slices.Contains(opts.GrantTypes, "refresh_token") && !slices.Contains(opts.GrantTypes, "authorization_code") {
 		return auth.Plugin{}, errors.New("oauthprovider: refresh_token requires authorization_code")
 	}
+	// The minimum counts bytes, the HMAC key's size, where another runtime
+	// counts UTF-16 characters.
 	if opts.PairwiseSecret != "" && len(opts.PairwiseSecret) < 32 {
 		return auth.Plugin{}, errors.New("oauthprovider: pairwise secret must contain at least 32 bytes")
 	}
