@@ -325,8 +325,8 @@ Each row tracks the behavior exposed by a published entry point. The Go implemen
 
 - [ ] Passkeys
   - [ ] Default interface (`.`)
-    - [x] List only credentials owned by the authenticated account ([test](../../adapters/sqlstore/passkey_test.go#L315))
-    - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../adapters/sqlstore/passkey_test.go#L326))
+    - [x] List only credentials owned by the authenticated account ([test](../../adapters/sqlstore/passkey_test.go#L327))
+    - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../adapters/sqlstore/passkey_test.go#L338))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../adapters/sqlstore/passkey_test.go#L97))
     - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../adapters/sqlstore/passkey_errors_test.go#L241))
   - [ ] Client integration (`./client`)

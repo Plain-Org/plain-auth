@@ -207,7 +207,12 @@ func TestPasskeySoftwareAuthenticator(t *testing.T) {
 			// single-device credential that is not backed up, its
 			// transports, a creation time and the all-zero AAGUID, and the
 			// owner's list shows the same.
-			cose, err := cbor.Marshal(map[int]any{1: 2, 3: -7, -1: 1, -2: key.key.X.FillBytes(make([]byte, 32)), -3: key.key.Y.FillBytes(make([]byte, 32))})
+			// CBOR map order is free, so both keys compare in canonical form.
+			canonical, err := cbor.EncOptions{Sort: cbor.SortCanonical}.EncMode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			cose, err := canonical.Marshal(map[int]any{1: 2, 3: -7, -1: 1, -2: key.key.X.FillBytes(make([]byte, 32)), -3: key.key.Y.FillBytes(make([]byte, 32))})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -215,6 +220,13 @@ func TestPasskeySoftwareAuthenticator(t *testing.T) {
 			decoded, err := base64.StdEncoding.DecodeString(stored)
 			if err != nil {
 				decoded, err = base64.RawURLEncoding.DecodeString(stored)
+			}
+			var fields map[int]any
+			if err == nil {
+				err = cbor.Unmarshal(decoded, &fields)
+			}
+			if err == nil {
+				decoded, err = canonical.Marshal(fields)
 			}
 			if err != nil || !bytes.Equal(decoded, cose) {
 				t.Fatal("the stored public key is not the attested COSE key:", stored)

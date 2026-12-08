@@ -35,6 +35,12 @@ func scanPasskey(row rowScanner) (pk.Record, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, pk.ErrMissing
 	}
+	// PostgreSQL returns times in the session's zone; answer in UTC on every
+	// engine, as registration does.
+	if r.CreatedAt != nil {
+		created := r.CreatedAt.UTC()
+		r.CreatedAt = &created
+	}
 	return r, err
 }
 func (s *Store) SavePasskeyChallenge(ctx context.Context, key string, body []byte, now, expiry time.Time) error {

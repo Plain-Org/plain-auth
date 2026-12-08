@@ -25,11 +25,11 @@
     - [x] Use the public client to request options with the configured relying-party name, ID and public-key algorithms ([test](../../../conformance/core.test.mjs#L408))
     - [x] Resolve a provisional enrollment identity and bind its display name and context to the ceremony ([test](../../../adapters/sqlstore/passkey_first_test.go#L93))
     - [x] Run the challenge's verification create hooks; a declined challenge is never stored and its options redeem nothing ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L264))
-    - [x] Exclude the account's enrolled credential, with its transports, from later registration options on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L252))
+    - [x] Exclude the account's enrolled credential, with its transports, from later registration options on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L264))
     - [x] Refuse an unknown authenticator attachment with a validation error before the session is read, and issue no challenge cookie ([test](../../../adapters/sqlstore/passkey_options_test.go#L178))
     - [x] Ask for credProps in registration options when no extension resolver is configured ([test](../../../adapters/sqlstore/passkey_options_test.go#L151))
   - [ ] `GET /passkey/generate-authenticate-options`
-    - [x] Generate discoverable options and allow the current account’s enrolled credentials ([test](../../../adapters/sqlstore/passkey_test.go#L337))
+    - [x] Generate discoverable options and allow the current account’s enrolled credentials ([test](../../../adapters/sqlstore/passkey_test.go#L349))
     - [x] Run the challenge's verification create hooks for a signed-out caller, naming no owner ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L314))
     - [x] Return a challenge of at least 22 characters in sign-in options requested through the published client, on both servers ([test](../../../conformance/core.test.mjs#L416))
   - [x] `POST /passkey/verify-registration` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L142))
@@ -45,32 +45,32 @@
     - [x] A non-string name or non-boolean createSession answers 400 VALIDATION_ERROR before the registration challenge is spent, and the challenge then still registers the passkey ([test](../../../adapters/sqlstore/passkey_errors_test.go#L144))
     - [x] Name every malformed body field with 400 VALIDATION_ERROR before the challenge is spent, and finish with that challenge afterwards ([test](../../../adapters/sqlstore/passkey_errors_test.go#L142))
   - [x] `POST /passkey/verify-authentication` ([test](../../../adapters/sqlstore/passkey_errors_test.go#L153))
-    - [x] Verify a signed assertion and atomically persist its counter and session ([test](../../../adapters/sqlstore/passkey_test.go#L296))
+    - [x] Verify a signed assertion and atomically persist its counter and session ([test](../../../adapters/sqlstore/passkey_test.go#L308))
     - [x] Authenticate a real assertion after the trusted callback chooses a different final account ID ([test](../../../adapters/sqlstore/passkey_first_test.go#L123))
     - [x] Spend the challenge with its verification delete hooks before the assertion is verified and before the session hooks ([test](../../../adapters/sqlstore/passkey_hooks_test.go#L325))
-    - [x] Refuse an assertion whose signature counter did not advance ([test](../../../adapters/sqlstore/passkey_test.go#L304))
-    - [x] Refuse an assertion whose challenge has expired ([test](../../../adapters/sqlstore/passkey_test.go#L312))
+    - [x] Refuse an assertion whose signature counter did not advance ([test](../../../adapters/sqlstore/passkey_test.go#L316))
+    - [x] Refuse an assertion whose challenge has expired ([test](../../../adapters/sqlstore/passkey_test.go#L324))
     - [x] Refuse a verified sign-in that the application callback refuses, keeping the counter and issuing no session ([test](../../../adapters/sqlstore/passkey_options_test.go#L319))
     - [x] Answer 401 for an assertion whose signature does not verify and 400 for another refused assertion, and 500 UNABLE_TO_CREATE_SESSION when a session hook skips the session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L217))
     - [x] Refuse a malformed signature or a stored key that does not parse with 400 AUTHENTICATION_FAILED, keeping 401 for a well-formed signature that does not verify ([test](../../../adapters/sqlstore/passkey_errors_test.go#L226))
     - [x] A missing or non-object response answers 400 VALIDATION_ERROR before the authentication challenge is spent ([test](../../../adapters/sqlstore/passkey_errors_test.go#L155))
     - [x] Answer a missing or non-object response with 400 VALIDATION_ERROR and keep the challenge ([test](../../../adapters/sqlstore/passkey_errors_test.go#L153))
   - [ ] `GET /passkey/list-user-passkeys`
-    - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L315))
-    - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L326))
+    - [x] List only credentials owned by the authenticated account ([test](../../../adapters/sqlstore/passkey_test.go#L327))
+    - [x] List the signed-in owner's passkey with its stored signature counter ([test](../../../adapters/sqlstore/passkey_test.go#L338))
     - [x] Register, sign in, list, rename and delete passkeys through the plugin's endpoints on three SQL engines ([test](../../../adapters/sqlstore/passkey_test.go#L97))
     - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L241))
   - [ ] `POST /passkey/delete-passkey`
-    - [x] Remove an owned key and reject subsequent assertions ([test](../../../adapters/sqlstore/passkey_test.go#L340))
-    - [x] Refuse to delete another account's passkey ([test](../../../adapters/sqlstore/passkey_test.go#L319))
+    - [x] Remove an owned key and reject subsequent assertions ([test](../../../adapters/sqlstore/passkey_test.go#L352))
+    - [x] Refuse to delete another account's passkey ([test](../../../adapters/sqlstore/passkey_test.go#L331))
   - [ ] `POST /passkey/update-passkey`
-    - [x] Rename an owned credential and refuse changes from another account ([test](../../../adapters/sqlstore/passkey_test.go#L318))
-    - [x] Return the renamed passkey under passkey in the update response ([test](../../../adapters/sqlstore/passkey_test.go#L322))
+    - [x] Rename an owned credential and refuse changes from another account ([test](../../../adapters/sqlstore/passkey_test.go#L330))
+    - [x] Return the renamed passkey under passkey in the update response ([test](../../../adapters/sqlstore/passkey_test.go#L334))
     - [x] Answer 404 PASSKEY_NOT_FOUND alike for an unknown ID and another account's, and 401 UNAUTHORIZED without a session ([test](../../../adapters/sqlstore/passkey_errors_test.go#L258))
     - [x] Answer VALIDATION_ERROR to an update or delete whose id is missing or not a string, and 404 PASSKEY_NOT_FOUND to an empty one ([test](../../../adapters/sqlstore/passkey_errors_test.go#L255))
-  - [x] `Passkey` ([test](../../../adapters/sqlstore/passkey_test.go#L220))
+  - [x] `Passkey` ([test](../../../adapters/sqlstore/passkey_test.go#L232))
     - [x] Return a registered passkey with its own record ID, the base64url credential ID and the owner's user ID ([test](../../../adapters/sqlstore/passkey_test.go#L204))
-    - [x] A registered passkey's record holds the attested COSE public key, a zero counter, deviceType singleDevice, backedUp false, the transports, a creation time and the all-zero AAGUID, and the owner's list shows the same values, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/passkey_test.go#L220))
+    - [x] A registered passkey's record holds the attested COSE public key, a zero counter, deviceType singleDevice, backedUp false, the transports, a creation time and the all-zero AAGUID, and the owner's list shows the same values, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/passkey_test.go#L232))
   - [ ] `PasskeyOptions`
     - [x] `rpID` ([test](../../../adapters/sqlstore/passkey_options_test.go#L478))
       - [x] Return the configured relying-party ID in sign-in options, on both servers ([test](../../../conformance/core.test.mjs#L414))
@@ -80,7 +80,7 @@
       - [x] Require the relying-party name rather than defaulting to the app name, a documented deviation ([test](../../../adapters/sqlstore/passkey_options_test.go#L454))
     - [ ] `origin`
       - [x] Require explicitly configured secure origins within the relying-party ID ([test](../../../plugins/passkey/passkey_test.go#L14))
-      - [x] Refuse a signed assertion whose client data names an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L305))
+      - [x] Refuse a signed assertion whose client data names an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L317))
     - [x] `authenticatorSelection` ([test](../../../adapters/sqlstore/passkey_options_test.go#L409))
       - [x] Require user verification in sign-in options when configured, on both servers ([test](../../../conformance/core.test.mjs#L415))
       - [x] Advertise the configured authenticator attachment and resident-key requirement in registration options ([test](../../../adapters/sqlstore/passkey_options_test.go#L112))
@@ -132,7 +132,7 @@
       - [x] Start a registration without a session using a context that ResolveUser checks, create the account in AfterVerification, return and set a session when createSession is true, and refuse a signed-in ceremony finished after sign-out, on three SQL backends ([test](../../../adapters/sqlstore/passkey_first_test.go#L19))
   - [ ] Usage
     - [ ] Add/Register a passkey
-      - [x] Enroll two independent public-key credentials from a fresh session ([test](../../../adapters/sqlstore/passkey_test.go#L332))
+      - [x] Enroll two independent public-key credentials from a fresh session ([test](../../../adapters/sqlstore/passkey_test.go#L344))
       - [x] Use the public addPasskey action with application context, createSession and the real WebAuthn result ([test](../../../conformance/passkey-first-browser.mjs#L68))
       - [x] Refuse registration options without a session, then enroll a credential for the signed-in account ([test](../../../adapters/sqlstore/passkey_test.go#L200))
       - [ ] Browser client action `passkey.addPasskey`
@@ -149,40 +149,40 @@
         - [x] Parameter `createSession` (optional) ([test](../../../adapters/sqlstore/passkey_first_test.go#L106))
           - [x] Return the new session and user, with a cookie that authenticates, when createSession is true, and return neither when it is false ([test](../../../adapters/sqlstore/passkey_first_test.go#L106))
     - [x] Sign in with a passkey ([test](../../../conformance/passkey-first-browser.mjs#L72))
-      - [x] Sign in with a locally generated software authenticator and honor counter progression ([test](../../../adapters/sqlstore/passkey_test.go#L326))
+      - [x] Sign in with a locally generated software authenticator and honor counter progression ([test](../../../adapters/sqlstore/passkey_test.go#L338))
       - [x] Sign in using the passkey the browser enrolled before login ([test](../../../conformance/passkey-first-browser.mjs#L72))
-      - [x] Sign in with a software authenticator's assertion and get a session that another instance accepts ([test](../../../adapters/sqlstore/passkey_test.go#L296))
+      - [x] Sign in with a software authenticator's assertion and get a session that another instance accepts ([test](../../../adapters/sqlstore/passkey_test.go#L308))
       - [x] Browser client action `signIn.passkey` ([test](../../../conformance/passkey-first-browser.mjs#L71))
         - [x] Sign in with the published client's signIn.passkey action on both servers through a Chrome virtual authenticator ([test](../../../conformance/passkey-first-browser.mjs#L71))
         - Parameter `autoFill` (optional) — *not applicable: browser WebAuthn client behaviour*
         - Parameter `returnWebAuthnResponse` (optional) — *not applicable: browser WebAuthn client behaviour*
     - Extensions — *not applicable: browser WebAuthn client behaviour*
     - [ ] List passkeys
-      - [x] Keep another user’s keys out of the results ([test](../../../adapters/sqlstore/passkey_test.go#L315))
-      - [x] List the signed-in owner's passkey with its stored counter, while another account lists none ([test](../../../adapters/sqlstore/passkey_test.go#L324))
+      - [x] Keep another user’s keys out of the results ([test](../../../adapters/sqlstore/passkey_test.go#L327))
+      - [x] List the signed-in owner's passkey with its stored counter, while another account lists none ([test](../../../adapters/sqlstore/passkey_test.go#L336))
       - [ ] `GET /passkey/list-user-passkeys`
         - [x] List no passkeys through the published client for a newly signed-up account on both servers ([test](../../../conformance/core.test.mjs#L423))
-        - [x] Keep another account's passkeys out of the signed-in caller's list ([test](../../../adapters/sqlstore/passkey_test.go#L315))
+        - [x] Keep another account's passkeys out of the signed-in caller's list ([test](../../../adapters/sqlstore/passkey_test.go#L327))
         - [x] Answer 401 UNAUTHORIZED to a passkey list request without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L241))
     - [x] Naming passkeys by authenticator ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
       - [x] Store each authenticator's AAGUID at registration, pass it to the registration callback and return it from the passkey list, set a default label from it in the callback while a client-supplied name wins, and resolve a label when reading, on three SQL engines ([test](../../../adapters/sqlstore/passkey_naming_test.go#L14))
     - [ ] Deleting passkeys
-      - [x] Delete a credential through an owner-authorized request ([test](../../../adapters/sqlstore/passkey_test.go#L340))
-      - [x] Refuse another account's request to delete a passkey by ID, then delete it for its owner ([test](../../../adapters/sqlstore/passkey_test.go#L319))
+      - [x] Delete a credential through an owner-authorized request ([test](../../../adapters/sqlstore/passkey_test.go#L352))
+      - [x] Refuse another account's request to delete a passkey by ID, then delete it for its owner ([test](../../../adapters/sqlstore/passkey_test.go#L331))
       - [ ] `POST /passkey/delete-passkey`
-        - [x] Delete the owner's passkey through another instance, after which the same credential can be registered again ([test](../../../adapters/sqlstore/passkey_test.go#L340))
-        - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L317))
-          - [x] Delete and rename a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L317))
+        - [x] Delete the owner's passkey through another instance, after which the same credential can be registered again ([test](../../../adapters/sqlstore/passkey_test.go#L352))
+        - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L329))
+          - [x] Delete and rename a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L329))
     - [ ] Updating passkey names
-      - [x] Persist the new name on the current account’s credential ([test](../../../adapters/sqlstore/passkey_test.go#L322))
-      - [x] Refuse another account's rename, and rename the owner's passkey, returning the new name ([test](../../../adapters/sqlstore/passkey_test.go#L318))
+      - [x] Persist the new name on the current account’s credential ([test](../../../adapters/sqlstore/passkey_test.go#L334))
+      - [x] Refuse another account's rename, and rename the owner's passkey, returning the new name ([test](../../../adapters/sqlstore/passkey_test.go#L330))
       - [ ] `POST /passkey/update-passkey`
-        - [x] Return the renamed passkey to its signed-in owner ([test](../../../adapters/sqlstore/passkey_test.go#L320))
+        - [x] Return the renamed passkey to its signed-in owner ([test](../../../adapters/sqlstore/passkey_test.go#L332))
         - [x] Answer 401 UNAUTHORIZED to a rename or delete without a session, on three SQL engines ([test](../../../adapters/sqlstore/passkey_errors_test.go#L239))
-        - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L317))
-          - [x] Rename and delete a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L317))
+        - [x] Parameter `id` ([test](../../../adapters/sqlstore/passkey_test.go#L329))
+          - [x] Rename and delete a passkey by the stored record ID that registration returned ([test](../../../adapters/sqlstore/passkey_test.go#L329))
         - [ ] Parameter `name`
-          - [x] Return the passkey with the requested new name ([test](../../../adapters/sqlstore/passkey_test.go#L321))
+          - [x] Return the passkey with the requested new name ([test](../../../adapters/sqlstore/passkey_test.go#L333))
     - Conditional UI — *not applicable: browser WebAuthn client behaviour*
       - Update input fields
       - Preload the passkeys
@@ -213,13 +213,13 @@
     - [x] `passkeyTableFields.aaguid` ([test](../../../conformance/schema.test.mjs#L106))
       - [x] Generate the nullable passkey aaguid column with the same SQL as the other runtime's migration on SQLite, PostgreSQL and MySQL ([test](../../../conformance/schema.test.mjs#L106))
   - [ ] Options
-    - [x] rpID ([test](../../../adapters/sqlstore/passkey_test.go#L243))
+    - [x] rpID ([test](../../../adapters/sqlstore/passkey_test.go#L255))
       - [x] Return the configured relying-party ID in the sign-in options from both servers ([test](../../../conformance/core.test.mjs#L414))
-      - [x] Authenticator data hashed for another RP ID is refused: registration with 400 FAILED_TO_VERIFY_REGISTRATION and sign-in with 400 AUTHENTICATION_FAILED; RPID is required with no default, localhost and origins outside the RP ID are covered by their own cases ([test](../../../adapters/sqlstore/passkey_test.go#L243))
+      - [x] Authenticator data hashed for another RP ID is refused: registration with 400 FAILED_TO_VERIFY_REGISTRATION and sign-in with 400 AUTHENTICATION_FAILED; RPID is required with no default, localhost and origins outside the RP ID are covered by their own cases ([test](../../../adapters/sqlstore/passkey_test.go#L255))
     - [x] rpName ([test](../../../conformance/core.test.mjs#L420))
       - [x] Return the configured relying-party ID and name in the registration options from both servers ([test](../../../conformance/core.test.mjs#L420))
     - [ ] origin
-      - [x] Refuse an assertion whose client data reports an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L305))
+      - [x] Refuse an assertion whose client data reports an origin outside the configured list ([test](../../../adapters/sqlstore/passkey_test.go#L317))
       - [x] Refuse wildcard, foreign, insecure, path-bearing and credential-bearing origins when the plugin is built ([test](../../../plugins/passkey/passkey_test.go#L14))
     - [ ] authenticatorSelection
       - [x] Advertise the configured authenticator attachment, resident-key requirement and user verification in registration options, and the defaults when they are unset ([test](../../../adapters/sqlstore/passkey_options_test.go#L112))
