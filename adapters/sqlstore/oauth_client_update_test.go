@@ -115,6 +115,21 @@ func TestOAuthClientUpdate(t *testing.T) {
 			if w := post(cookie, map[string]any{"client_id": app.ClientID, "update": map[string]any{"disabled": true}}); w.Code != 200 || stored("disabled") == "1" || stored("disabled") == "true" {
 				t.Fatal("an update of ignored fields changed the client", w.Code, w.Body.String())
 			}
+			// Adding the machine grant back does not restore its scopes.
+			if w := post(cookie, map[string]any{"client_id": app.ClientID, "update": map[string]any{"grant_types": []string{"authorization_code", "client_credentials"}}}); w.Code != 200 || !sameJSON(stored("clientCredentialsScopes"), `[]`) {
+				t.Fatal("adding the machine grant back restored its scopes", w.Code, w.Body.String(), stored("clientCredentialsScopes"))
+			}
+			// Keys, the subject type, DPoP binding and the secret are ignored,
+			// and fields an update omits keep their values.
+			secret, jwksURI, subject, dpop := stored("clientSecret"), stored("jwksUri"), stored("subjectType"), stored("dpopBoundAccessTokens")
+			if w := post(cookie, map[string]any{"client_id": app.ClientID, "update": map[string]any{"client_name": "Renamed",
+				"jwks": map[string]any{"keys": []any{}}, "jwks_uri": "https://keys.example.test/jwks", "subject_type": "pairwise", "dpop_bound_access_tokens": true, "client_secret": "chosen"}}); w.Code != 200 {
+				t.Fatal("an update with ignored fields was refused", w.Code, w.Body.String())
+			}
+			if stored("name") != "Renamed" || stored("clientSecret") != secret || stored("jwksUri") != jwksURI || stored("subjectType") != subject || stored("dpopBoundAccessTokens") != dpop ||
+				!sameJSON(stored("redirectUris"), `["https://app.example.test/new"]`) || !sameJSON(stored("scopes"), `["reports","extra"]`) {
+				t.Fatal("an update changed an ignored or omitted field", stored("clientSecret") != secret, stored("jwksUri"), stored("subjectType"), stored("dpopBoundAccessTokens"), stored("redirectUris"), stored("scopes"))
+			}
 		})
 	}
 }

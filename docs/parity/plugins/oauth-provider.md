@@ -220,9 +220,9 @@
     - [x] Require separate update and machine-scope privileges and reject user-delegated scopes, public clients and impersonation sessions on three SQL engines ([test](../../../adapters/sqlstore/oauth_client_scopes_test.go#L132))
     - [x] Update a client from server code: change owner fields, consent skipping and metadata, disable and enable it with tokens refused meanwhile, and clear machine scopes through the scopes-only path, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L163))
     - [x] UpdateClient stores the admin-only end-session and DPoP settings, and a client bound to DPoP is then refused a token without a proof and given a DPoP token with one, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L228))
-  - [x] `updateOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L126))
+  - [x] `updateOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L141))
     - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
-    - [x] A team-owned client is updated by any member of that team and refused with 401 for another team; a ClientPrivileges refusal of update answers 401 and an impersonated session 403 OWNER_SESSION_REQUIRED, both changing nothing, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L126))
+    - [x] A team-owned client is updated by any member of that team and refused with 401 for another team; a ClientPrivileges refusal of update answers 401 and an impersonated session 403 OWNER_SESSION_REQUIRED, both changing nothing, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L141))
   - [x] `rotateClientSecret` ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
     - [x] Replace a shared secret for its owner and immediately authenticate only the replacement at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L486))
     - [x] Refuse to rotate a client without an owner with 401 and keep its secret, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_rotation_test.go#L171))
@@ -745,8 +745,9 @@
       - [x] Read the client's public fields from the login page's signed query and refuse another client, an altered query and a missing one, on both runtimes ([test](../../../conformance/oauth-browser-login.mjs#L52))
     - [x] `getOAuthClients` ([test](../../../conformance/oauth-client-directory.mjs#L132))
       - [x] List personally or tenant-owned registrations with filtered metadata and return an empty list for a new owner ([test](../../../conformance/oauth-client-directory.mjs#L132))
-    - [ ] `updateOAuthClient`
+    - [x] `updateOAuthClient` ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L131))
       - [x] Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L23))
+      - [x] An owner update ignores keys, the subject type, DPoP binding and a chosen secret, keeps the fields it omits, and adding the machine grant back after dropping it leaves the machine scopes empty, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_update_test.go#L131))
     - [ ] `adminUpdateOAuthClient`
       - [x] Grant, narrow and revoke machine access from server code and verify the changed scope ceiling at an independent issuer ([test](../../../conformance/oauth-registration.mjs#L407))
       - [x] Change a client's name, consent skipping, metadata and disabled state from server code, refusing tokens while it is disabled, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_client_admin_test.go#L174))

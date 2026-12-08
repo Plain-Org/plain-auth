@@ -53432,6 +53432,12 @@
       "label": "Replace an owner's registration fields through the creation rules, ignore fields an owner cannot change, refuse another owner, trusted and unknown clients, and clear machine scopes without the machine grant, on SQLite, PostgreSQL and MySQL; the 409 on a concurrent change is a documented deviation",
       "test": "adapters/sqlstore/oauth_client_update_test.go",
       "marker": "func TestOAuthClientUpdate("
+    },
+    {
+      "label": "An owner update ignores keys, the subject type, DPoP binding and a chosen secret, keeps the fields it omits, and adding the machine grant back after dropping it leaves the machine scopes empty, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_update_test.go",
+      "marker": "t.Fatal(\"an update changed an ignored or omitted field\", stored(\"clientSecret\") != secret, stored(\"jwksUri\"), stored(\"subjectType\"), stored(\"dpopBoundAccessTokens\"), stored(\"redirectUris\"), stored(\"scopes\"))",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L335/`POST /oauth2/update-client`": [
