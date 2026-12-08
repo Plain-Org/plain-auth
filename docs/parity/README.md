@@ -2,16 +2,16 @@
 
 ## Verification progress
 
-**3,878 of 6,312 inventory entries are fully verified (61.4%).**
+**3,879 of 6,312 inventory entries are fully verified (61.5%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,878 |
+| Fully verified | 3,879 |
 | Partially verified | 1,169 |
-| No linked test evidence | 1,265 |
+| No linked test evidence | 1,264 |
 | Not applicable to a Go server | 713 |
 
-The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,497 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
+The inventory covers features, options, integrations and documentation topics. Partial verification means an open entry has a passing case somewhere beneath it. The checklists also contain 9,498 links from passing scenarios to tests. Adding a scenario leaves the inventory denominator unchanged.
 
 Entries that exist only for JavaScript clients, frameworks or runtimes are listed as not applicable, with the reason, and are left out of the totals. Backlog entries stay open on the roadmap but are not scheduled.
 
@@ -117,7 +117,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [One tap](plugins/one-tap.md) | 88 | 6 | 0 |
 | [One time token](plugins/one-time-token.md) | 76 | 0 | 0 |
 | [OpenAPI](plugins/open-api.md) | 62 | 3 | 5 |
-| [Organization](plugins/organization.md) | 1088 | 60 | 42 |
+| [Organization](plugins/organization.md) | 1090 | 59 | 42 |
 | [Passkey](plugins/passkey.md) | 206 | 31 | 10 |
 | [Phone number](plugins/phone-number.md) | 195 | 11 | 0 |
 | [SCIM provisioning](plugins/scim.md) | 741 | 30 | 6 |

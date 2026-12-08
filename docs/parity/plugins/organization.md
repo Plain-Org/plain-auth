@@ -31,7 +31,8 @@
     - `dynamicAccessControl` — *not applicable: JavaScript only*
   - `organizationClient` — *not applicable: JavaScript only*
   - `inferOrgAdditionalFields` — *not applicable: JavaScript only*
-  - [ ] `ORGANIZATION_ERROR_CODES`
+  - [x] `ORGANIZATION_ERROR_CODES` ([test](../../../adapters/sqlstore/organization_errors_test.go#L81))
+    - [x] Answer each organization error with its error-table status, code and message over HTTP and Go calls on SQLite, PostgreSQL and MySQL, apart from the five codes neither runtime throws and the documented list-team-members status ([test](../../../adapters/sqlstore/organization_errors_test.go#L81))
   - [x] `hasPermission` ([test](../../../adapters/sqlstore/organization_role_check_test.go#L16))
     - [x] Evaluate every built-in role and resource action with the signed-in organization member ([test](../../../conformance/organization-permissions.mjs#L47))
     - [x] Check an active or explicit organization with the Go client on three SQL engines ([test](../../../adapters/sqlstore/organization_selection_http_test.go#L167))

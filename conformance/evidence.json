@@ -60258,5 +60258,13 @@
       "marker": "func TestStoragePrefixes(",
       "complete": true
     }
+  ],
+  "plugin-symbol/organization/ORGANIZATION_ERROR_CODES": [
+    {
+      "label": "Answer each organization error with its error-table status, code and message over HTTP and Go calls on SQLite, PostgreSQL and MySQL, apart from the five codes neither runtime throws and the documented list-team-members status",
+      "test": "adapters/sqlstore/organization_errors_test.go",
+      "marker": "func TestOrganizationErrorCodesAcrossEngines(",
+      "complete": true
+    }
   ]
 }
