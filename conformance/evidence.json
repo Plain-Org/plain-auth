@@ -58494,9 +58494,10 @@
   ],
   "docs/content/docs/reference/errors/oauth_provider_not_found.mdx#L16": [
     {
-      "label": "A callback without a provider segment is not a route and answers 404 without a redirect",
+      "label": "A request to the callback route without a provider segment, with or without a trailing slash and with either SkipTrailingSlashes setting, is not a route and answers 404 without a redirect",
       "test": "conformance/goapi/oauth_state_rotation_test.go",
-      "marker": "t.Errorf(\"%s answered %d %q\", path, res.StatusCode, res.Header.Get(\"Location\"))"
+      "marker": "t.Errorf(\"%s answered %d %q\", path, res.StatusCode, res.Header.Get(\"Location\"))",
+      "complete": true
     }
   ],
   "docs/content/docs/reference/security.mdx#L205": [

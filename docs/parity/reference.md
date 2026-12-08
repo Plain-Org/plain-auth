@@ -116,8 +116,8 @@
   - [x] What is it? ([test](../../conformance/goapi/oauth_state_rotation_test.go#L398))
     - [x] A callback for a provider that is no longer configured, by GET or form post, settles its flow and returns to the flow's errorCallbackURL with oauth_provider_not_found, and the settled flow cannot be used again with its original state cookie ([test](../../conformance/goapi/oauth_state_rotation_test.go#L398))
     - [x] A callback for an unconfigured provider without a state goes to the error page with state_not_found ([test](../../conformance/goapi/oauth_state_rotation_test.go#L418))
-  - [ ] Common Causes
-    - [x] A callback without a provider segment is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L197))
+  - [x] Common Causes ([test](../../conformance/goapi/oauth_state_rotation_test.go#L197))
+    - [x] A request to the callback route without a provider segment, with or without a trailing slash and with either SkipTrailingSlashes setting, is not a route and answers 404 without a redirect ([test](../../conformance/goapi/oauth_state_rotation_test.go#L197))
   - [ ] How to resolve
     - [x] Use the correct callback route shape ([test](../../providers/line_test.go#L252))
       - [x] Each registration's authorization request names its own callback route, {base}/api/auth/callback/{registration}, and the provider's return there completes that registration's sign-in ([test](../../providers/line_test.go#L252))

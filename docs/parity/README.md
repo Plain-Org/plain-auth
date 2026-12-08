@@ -2,12 +2,12 @@
 
 ## Verification progress
 
-**3,887 of 6,312 inventory entries are fully verified (61.6%).**
+**3,888 of 6,312 inventory entries are fully verified (61.6%).**
 
 | Inventory status | Entries |
 | --- | ---: |
-| Fully verified | 3,887 |
-| Partially verified | 1,163 |
+| Fully verified | 3,888 |
+| Partially verified | 1,162 |
 | No linked test evidence | 1,262 |
 | Not applicable to a Go server | 713 |
 
@@ -83,7 +83,7 @@ Browse [authentication, storage and tools](#authentication-storage-and-tools), [
 | [Core concepts](concepts.md) | 955 | 150 | 60 |
 | [Managed infrastructure](infrastructure.md) | 0 | 528 | 0 |
 | [Framework integrations](integrations.md) | 49 | 3 | 202 |
-| [Reference and configuration](reference.md) | 603 | 169 | 13 |
+| [Reference and configuration](reference.md) | 604 | 168 | 13 |
 
 ## Plugins and integrations
 
