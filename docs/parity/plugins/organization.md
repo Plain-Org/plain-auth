@@ -367,7 +367,7 @@
     - [ ] `schema`
     - [x] `disableOrganizationDeletion` ([test](../../../adapters/sqlstore/organization_deletion_test.go#L175))
       - [x] Answer 404 ORGANIZATION_DELETION_DISABLED before authentication when deletion is disabled ([test](../../../adapters/sqlstore/organization_deletion_test.go#L175))
-    - [ ] `organizationHooks`
+    - [x] `organizationHooks` ([test](../../../adapters/sqlstore/organization_hooks_lifecycle_test.go#L22))
       - [x] Run profile callbacks in released-client order with supplied fields, selective overrides, committed data and distinct failure outcomes ([test](../../../conformance/organization-profile-hooks.mjs#L7))
       - [x] Recheck the original tenant, member, active selection and session across unlocked host callbacks on three database engines ([test](../../../adapters/sqlstore/organization_profile_hooks_test.go#L16))
       - [x] Require transactional reauthorization from custom stores only when profile hooks are enabled ([test](../../../adapters/sqlstore/organization_profile_hooks_test.go#L176))
@@ -395,6 +395,7 @@
       - [x] Cancel a team member removal when the before hook fails and run both hooks for a completed removal ([test](../../../adapters/sqlstore/organization_team_member_hooks_test.go#L128))
       - [x] Run the team creation hooks for the default team between the member and organization hooks and save a returned name ([test](../../../adapters/sqlstore/organization_default_team_hooks_test.go#L72))
       - [x] Run the default team hooks for trusted creation with the named user ([test](../../../adapters/sqlstore/organization_default_team_hooks_test.go#L85))
+      - [x] One service with all thirty organization hooks runs each in order through creation with its default team, profile update, invitation acceptance, rejection and cancellation, a trusted grant, a role change, a team's life, a member's removal and deletion, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/organization_hooks_lifecycle_test.go#L22))
 
 ## Organization
 

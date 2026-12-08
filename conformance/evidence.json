@@ -16495,6 +16495,12 @@
       "label": "Run the default team hooks for trusted creation with the named user",
       "test": "adapters/sqlstore/organization_default_team_hooks_test.go",
       "marker": "// Trusted creation runs the same hooks for the named user."
+    },
+    {
+      "label": "One service with all thirty organization hooks runs each in order through creation with its default team, profile update, invitation acceptance, rejection and cancellation, a trusted grant, a role change, a team's life, a member's removal and deletion, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/organization_hooks_lifecycle_test.go",
+      "marker": "func TestOrganizationHooksLifecycle(",
+      "complete": true
     }
   ],
   "plugin-symbol/siwe/SIWEPluginOptions/getNonce": [

@@ -102,7 +102,7 @@ groups, err := organization.NewService(organization.Options{
 })
 ```
 
-`plans.Default` and `audit.Record` are application functions. An override is validated like a profile update, and a returned slug that is already taken fails with `400 ORGANIZATION_ALREADY_EXISTS`.
+`plans.Default` and `audit.Record` are application functions. An override is validated like a profile update, and a returned slug that is already taken fails with `400 ORGANIZATION_ALREADY_EXISTS`. Creation runs `BeforeCreateOrganization`, the creator's `BeforeAddMember` and the default team's `BeforeCreateTeam` first, then stores the organization, the membership, the default team and the session's selection in one transaction, and then runs `AfterAddMember`, `AfterCreateTeam` and `AfterCreateOrganization`. So the default team's before hook runs ahead of `AfterAddMember`, and a failing before hook stores nothing. Another runtime writes between its hooks, so there a failing member hook leaves an organization without members and a failing team hook leaves it without a team (safety). [Hook lifecycle test](../adapters/sqlstore/organization_hooks_lifecycle_test.go)
 
 ### Create an organization from server code
 

@@ -90,8 +90,12 @@ func newOrganization(name, slug string, logo *string, metadata map[string]any) (
 	return group, nil
 }
 
-// createOrganization runs the creation hooks around one store write. An
-// empty sessionID marks a trusted creation that selects nothing.
+// createOrganization runs the creation hooks around one store write: every
+// before hook first, then the organization, membership, default team and
+// selection together, then the after hooks. Another runtime writes between
+// its hooks, so a failing member or team hook there leaves a partial
+// organization (safety). An empty sessionID marks a trusted creation that
+// selects nothing.
 func (o Options) createOrganization(ctx context.Context, user authn.User, group Organization, sessionID string, keep bool) (*CreatedOrganization, error) {
 	if before := o.BeforeCreateOrganization; before != nil {
 		proposed := group
