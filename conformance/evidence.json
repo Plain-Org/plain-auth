@@ -41895,6 +41895,12 @@
       "label": "An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused",
       "test": "adapters/sqlstore/deviceauthorization_options_test.go",
       "marker": "func TestDeviceAuthorizationConfiguredOptions(t *testing.T) {"
+    },
+    {
+      "label": "Without a configured verification URI, verification_uri is /device on the server's origin and verification_uri_complete appends the user code",
+      "test": "client/deviceauthorization_test.go",
+      "marker": "grant.VerificationURI != origin+\"/device\"",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L751/expiresIn": [

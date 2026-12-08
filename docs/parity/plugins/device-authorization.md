@@ -65,8 +65,8 @@
   - [ ] How It Works
     - [x] Device requests codes ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L104))
       - [x] POST /device/code returns a device code and a user code ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L104))
-    - [x] User authorizes ([test](../../../client/deviceauthorization_test.go#L76))
-      - [x] A signed-in browser looks up the displayed user code at GET /device and approves it through the Go client ([test](../../../client/deviceauthorization_test.go#L76))
+    - [x] User authorizes ([test](../../../client/deviceauthorization_test.go#L80))
+      - [x] A signed-in browser looks up the displayed user code at GET /device and approves it through the Go client ([test](../../../client/deviceauthorization_test.go#L80))
     - [x] Device polls for token ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L143))
       - [x] A poll before approval returns authorization_pending and the poll after approval returns the token ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L143))
     - [ ] Access granted
@@ -75,8 +75,8 @@
       - [x] GET /device returns the requesting client and scopes to the signed-in owner so an approval page can show them ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L162))
       - [x] The owner's lookup discloses the client and scope of a pending request without deciding it, leaving the decision to an explicit approve or deny ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L168))
   - [ ] Choose the token your device needs
-    - [x] Sign your own device into the same authentication application ([test](../../../client/deviceauthorization_test.go#L87))
-      - [x] An approved code exchanged at /device/token yields a session token that authenticates the approving user as a bearer credential ([test](../../../client/deviceauthorization_test.go#L87))
+    - [x] Sign your own device into the same authentication application ([test](../../../client/deviceauthorization_test.go#L91))
+      - [x] An approved code exchanged at /device/token yields a session token that authenticates the approving user as a bearer credential ([test](../../../client/deviceauthorization_test.go#L91))
     - [ ] Let a registered CLI, TV app, or other public client call an OAuth-protected API
     - [ ] Authorize a CLI to call an API
   - [ ] First-party session flow
@@ -131,7 +131,7 @@
         - [x] Consume denied grants and refuse a second decision ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L212))
         - [x] A denial without a session returns 401 unauthorized ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L147))
         - [x] `POST /device/deny` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L209))
-          - [x] Denying a claimed code through the Go client makes the next poll return access_denied ([test](../../../client/deviceauthorization_test.go#L66))
+          - [x] Denying a claimed code through the Go client makes the next poll return access_denied ([test](../../../client/deviceauthorization_test.go#L70))
           - [x] The owner's POST /device/deny with userCode succeeds and the next poll gets access_denied; no session, an unknown, unclaimed, expired or already decided code, or another account is refused ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L209))
           - [x] Parameter `userCode` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L209))
             - [x] The bound user denies a pre-bound code by posting its userCode ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L209))
@@ -146,7 +146,7 @@
       - [x] Issuance makes three attempts for colliding generated codes, then returns server_error ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L277))
       - [x] Default user codes come from the documented alphabet ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L253))
   - [x] Error Handling ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L85))
-    - [x] Return OAuth status, error code and description to the Go client ([test](../../../client/deviceauthorization_test.go#L72))
+    - [x] Return OAuth status, error code and description to the Go client ([test](../../../client/deviceauthorization_test.go#L76))
     - [x] Each listed error comes with an error_description: authorization_pending, slow_down, expired_token, access_denied, invalid_client and invalid_grant ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L85))
     - [x] `authorization_pending` ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L143))
       - [x] A poll for an undecided code returns authorization_pending ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L143))
@@ -170,8 +170,8 @@
       - [x] Codes default to an 1800-second lifetime, and an expired code returns expired_token at GET /device and when polled ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L218))
     - [x] Client Validation ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L141))
       - [x] With a validator configured, an unregistered client ID is rejected when polling with invalid_client ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L141))
-    - [x] HTTPS and approval UI ([test](../../../client/deviceauthorization_test.go#L62))
-      - [x] A code stays pending after lookup until the user explicitly approves or denies it ([test](../../../client/deviceauthorization_test.go#L62))
+    - [x] HTTPS and approval UI ([test](../../../client/deviceauthorization_test.go#L66))
+      - [x] A code stays pending after lookup until the user explicitly approves or denies it ([test](../../../client/deviceauthorization_test.go#L66))
     - [x] User Code Format ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L253))
       - [x] Default user codes use only ABCDEFGHJKLMNPQRSTUVWXYZ23456789, leaving out 0, O, 1 and I ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L253))
     - [x] Authentication Required ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L155))
@@ -180,9 +180,10 @@
       - [x] Another signed-in user cannot see a pre-bound code's details or approve it, and the bound user denies it without claiming ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L206))
   - [ ] Options
     - [ ] Server
-      - [ ] verificationUri
+      - [x] verificationUri ([test](../../../client/deviceauthorization_test.go#L62))
         - [x] A relative verification path with a query is resolved against the base URL in verification_uri_complete ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
         - [x] An absolute verification URI is returned unchanged with the user code appended for verification_uri_complete, and an ftp URI is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
+        - [x] Without a configured verification URI, verification_uri is /device on the server's origin and verification_uri_complete appends the user code ([test](../../../client/deviceauthorization_test.go#L62))
       - [x] expiresIn ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
         - [x] The default lifetime is reported as expires_in 1800 ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L103))
         - [x] ExpiresIn ten minutes answers expires_in 600, stores the grant for ten minutes and answers expired_token once past it; 500ms is refused ([test](../../../adapters/sqlstore/deviceauthorization_options_test.go#L48))
@@ -219,7 +220,7 @@
         - [x] The browser client's device.approve() returns success for the signed-in claimant on either server ([test](../../../conformance/core.test.mjs#L502))
         - [x] An approval without a session returns 401 unauthorized ([test](../../../adapters/sqlstore/deviceauthorization_test.go#L145))
       - [ ] device.deny()
-        - [x] The Go client denies a reviewed device code from the signed-in browser session, and the device's next poll fails with 400 access_denied ([test](../../../client/deviceauthorization_test.go#L66))
+        - [x] The Go client denies a reviewed device code from the signed-in browser session, and the device's next poll fails with 400 access_denied ([test](../../../client/deviceauthorization_test.go#L70))
         - [x] The browser client's device.deny() succeeds for the signed-in owner on either server, and the device's next poll gets access_denied ([test](../../../conformance/core.test.mjs#L513))
   - [ ] Schema
     - [x] Compare canonical device fields and unique indexes on all three SQL dialects ([test](../../../conformance/schema.test.mjs#L106))

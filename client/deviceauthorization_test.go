@@ -58,6 +58,10 @@ func TestNativeDeviceClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// The default verification page is /device on the server's origin.
+		if grant.VerificationURI != origin+"/device" || grant.VerificationURIComplete != origin+"/device?user_code="+grant.UserCode {
+			t.Fatal("the default verification URIs are", grant.VerificationURI, grant.VerificationURIComplete)
+		}
 		review, err := browser.VerifyDeviceCode(ctx, grant.UserCode)
 		if err != nil || review.Status != "pending" || review.ClientID != "cli" {
 			t.Fatalf("device review: %v", err)
