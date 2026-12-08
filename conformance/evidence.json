@@ -40117,6 +40117,11 @@
       "label": "Pass the resolved user's ID and display name to the post-verification callback",
       "test": "adapters/sqlstore/passkey_first_test.go",
       "marker": "proof.User.DisplayName != \"New owner\""
+    },
+    {
+      "label": "A first-use registration without a name in the request gives the WebAuthn user the resolver's name and display name",
+      "test": "adapters/sqlstore/passkey_first_test.go",
+      "marker": "a registration without a name did not use the resolver's labels:"
     }
   ],
   "docs/content/docs/plugins/email-otp.mdx#L244/Parameter `password`": [

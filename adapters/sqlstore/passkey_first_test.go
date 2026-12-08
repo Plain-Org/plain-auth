@@ -76,6 +76,14 @@ func TestPasskeyFirstRegistrationAcrossEngines(t *testing.T) {
 			srv.Start()
 			defer srv.Close()
 			browser := func() *client.Client { c, err := client.New(origin, nil); must(err); return c }
+			// Without a name in the request, the WebAuthn user takes the
+			// resolver's name, with its display name beside it.
+			unnamedIntent := "fixture-unnamed"
+			unnamed, err := browser().BeginPasskeyRegistration(ctx, client.PasskeyRegistrationRequest{Context: &unnamedIntent})
+			must(err)
+			if unnamed.User.Name != "registration" || unnamed.User.DisplayName != "New owner" {
+				t.Fatal("a registration without a name did not use the resolver's labels:", unnamed.User.Name, unnamed.User.DisplayName)
+			}
 			begin := func(c *client.Client, key *softwareKey, id string) json.RawMessage {
 				t.Helper()
 				intent := "fixture-" + id
