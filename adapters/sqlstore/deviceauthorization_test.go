@@ -167,6 +167,12 @@ func TestDeviceAuthorizationFlow(t *testing.T) {
 			if len(mine.data) != 4 || mine.data["status"] != "pending" || mine.data["user_code"] == nil {
 				t.Fatal("the owner's lookup answered", mine.data)
 			}
+			if _, err := stores[0].db.ExecContext(ctx, stores[0].bind(`UPDATE "deviceCode" SET "lastPolledAt"=? WHERE "deviceCode"=?`), stores[0].date(time.Now().Add(-time.Minute)), d); err != nil {
+				t.Fatal(err)
+			}
+			if pending := poll(first, d, "tv"); pending.status != 400 || pending.data["error"] != "authorization_pending" {
+				t.Fatal("a looked-up code did not stay pending", pending.status, pending.data)
+			}
 			stranger := verify(first, u, other)
 			check(stranger, 200, "")
 			if len(stranger.data) != 2 {

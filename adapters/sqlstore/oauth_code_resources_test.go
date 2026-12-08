@@ -320,7 +320,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			off := false
 			h, err = auth.New(auth.Options{BaseURL: origin, Secret: strings.Repeat("c", 40), Store: s, Plugins: []auth.Plugin{paired, pairedSigning}, RateLimit: &off})
 			must(err)
-			write(`UPDATE "oauthClient" SET "subjectType"='pairwise',"redirectUris"='["https://sector.example.test/return"]' WHERE "clientId"='app'`)
+			write(`UPDATE "oauthClient" SET "subjectType"='pairwise',"redirectUris"=? WHERE "clientId"='app'`, `["https://sector.example.test/return"]`)
 			status, body = exchange(code("openid reports", map[string]any{"resource": []string{"urn:reports"}}))
 			if status != 200 {
 				t.Fatal("the pairwise exchange failed", status, body)
@@ -333,7 +333,7 @@ func TestAuthorizationCodeResources(t *testing.T) {
 			if pairedID["sub"] == "owner" || pairedID["sub"] == "" {
 				t.Fatal("the pairwise ID token carried", pairedID["sub"])
 			}
-			write(`UPDATE "oauthClient" SET "subjectType"=NULL,"redirectUris"='[]' WHERE "clientId"='app'`)
+			write(`UPDATE "oauthClient" SET "subjectType"=NULL,"redirectUris"=? WHERE "clientId"='app'`, `[]`)
 			h = newHost(true)
 			// A code without resources may name any linked resource, and a
 			// legacy query.resource is read.

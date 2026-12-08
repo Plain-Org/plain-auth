@@ -41809,6 +41809,12 @@
       "label": "The owner's lookup discloses the client and scope of a pending request without deciding it, leaving the decision to an explicit approve or deny",
       "test": "adapters/sqlstore/deviceauthorization_test.go",
       "marker": "the owner's lookup answered"
+    },
+    {
+      "label": "The owner's lookup shows only the code, its pending status, the client and the scope, and the device keeps getting authorization_pending until an explicit approval, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/deviceauthorization_test.go",
+      "marker": "t.Fatal(\"the owner's lookup answered\", mine.data)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/device-authorization.mdx#L121/Sign your own device into the same Better Auth application": [
