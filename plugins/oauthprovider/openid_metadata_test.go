@@ -136,6 +136,33 @@ func TestRelyingPartyDiscoversOpenIDIssuer(t *testing.T) {
 	if info.Subject != identity.Subject || info.Email != "reader@example.test" {
 		t.Fatal("wrong UserInfo", info)
 	}
+	// An authorization error sent to the checked redirect URI, here for an
+	// unknown scope, names the issuer too.
+	unregistered := config
+	unregistered.Scopes = []string{"unknown"}
+	req, err = http.NewRequestWithContext(ctx, "GET", unregistered.AuthCodeURL("refused", oauth2.S256ChallengeOption(verifier)), nil)
+	must(err)
+	refusal, err := browser.Do(req)
+	must(err)
+	refusal.Body.Close()
+	refused, err := url.Parse(refusal.Header.Get("Location"))
+	must(err)
+	if refused.Scheme+"://"+refused.Host+refused.Path != redirect || refused.Query().Get("error") != "invalid_scope" || refused.Query().Get("iss") != issuer || refused.Query().Get("state") != "refused" {
+		t.Fatal("an authorization error did not name the issuer", refusal.StatusCode, refused)
+	}
+	// A protected resource's metadata names the same issuer as both
+	// documents.
+	resource, err := op.NewResourceDiscovery(op.ResourceMetadata{Resource: "https://api.example.test"}, op.DiscoveryOptions{Auth: api})
+	must(err)
+	out := httptest.NewRecorder()
+	resource.ServeHTTP(out, httptest.NewRequest("GET", resource.URL(), nil))
+	var published op.ResourceMetadata
+	must(json.Unmarshal(out.Body.Bytes(), &published))
+	metadata, err := op.GetAuthorizationServerConfig(api)
+	must(err)
+	if out.Code != 200 || !slices.Equal(published.AuthorizationServers, []string{issuer}) || metadata.Issuer != issuer {
+		t.Fatal("the resource and authorization server documents name different issuers", out.Code, published.AuthorizationServers, metadata.Issuer)
+	}
 }
 
 func TestOpenIDMetadataCapabilities(t *testing.T) {

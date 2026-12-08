@@ -55,11 +55,16 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	write(`INSERT INTO "session" ("id","token","userId","createdAt","updatedAt","expiresAt") VALUES ('sid','browser','person',?,?,?)`, s.date(start), s.date(start), s.date(now.Add(time.Hour)))
 	write(`INSERT INTO "oauthClient" ("id","clientId","tokenEndpointAuthMethod","redirectUris","scopes","enableEndSession") VALUES ('app','app','none',?,?,?)`, `["https://reader.example.test/return"]`, `["openid","offline_access"]`, true)
 	verifier := oauth2.GenerateVerifier()
-	seed := func(code, scopes, claims string) {
+	// seed stores a code for app, or for the client named by a client_id
+	// pair among extra, with any other query pairs.
+	seed := func(code, scopes, claims string, extra ...string) {
 		t.Helper()
 		query := map[string]string{"client_id": "app", "scope": scopes, "code_challenge": oauth2.S256ChallengeFromVerifier(verifier), "code_challenge_method": "S256", "nonce": "first-nonce"}
 		if claims != "" {
 			query["claims"] = claims
+		}
+		for i := 0; i+1 < len(extra); i += 2 {
+			query[extra[i]] = extra[i+1]
 		}
 		b, err := json.Marshal(map[string]any{"type": "authorization_code", "userId": "person", "sessionId": "sid", "query": query})
 		must(err)
@@ -125,6 +130,19 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	var private string
 	must(s.db.QueryRowContext(ctx, s.bind(`SELECT "privateKey" FROM "jwks" WHERE "id"=?`), keyID).Scan(&private))
 	setKey := func(value string) { write(`UPDATE "jwks" SET "privateKey"=? WHERE "id"=?`, value, keyID) }
+	// The ID token always says acr "0", and profile and email claims go to
+	// UserInfo rather than the ID token.
+	noProfile := func(claims map[string]any) {
+		t.Helper()
+		if claims["acr"] != "0" {
+			t.Fatal("the ID token did not say acr 0", claims["acr"])
+		}
+		for _, name := range []string{"name", "picture", "given_name", "family_name", "email_verified"} {
+			if _, ok := claims[name]; ok {
+				t.Fatal("a profile claim reached the ID token", name, claims)
+			}
+		}
+	}
 	verify := func(tokens op.DelegatedToken, nonce, sid any) {
 		t.Helper()
 		claims, err := h.VerifyJWT(ctx, tokens.IDToken, auth.JWTVerifyOptions{Issuer: h.OAuthIssuer(), Audience: "app", Subject: "person"})
@@ -132,6 +150,7 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		if claims["auth_time"] != float64(start.Unix()) || claims["nonce"] != nonce || claims["sid"] != sid || tokens.AccessToken == "" {
 			t.Fatal("wrong session or original authentication time on ID token", claims)
 		}
+		noProfile(claims)
 	}
 	seed("impossible", "openid", `{"id_token":{"acr":{"essential":true,"value":"2"}}}`)
 	exchange(h, "authorization_code", "impossible", 400, "invalid_grant")
@@ -141,6 +160,21 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 	exchange(h, "authorization_code", "single", 500, "")
 	setKey(private)
 	verify(exchange(h, "authorization_code", "single", 200, ""), "first-nonce", "sid")
+	// Other acr_values still get acr "0"; an essential acr that does not
+	// allow "0" is refused on the redirect with access_denied.
+	seed("leveled", "openid", "", "acr_values", "1")
+	verify(exchange(h, "authorization_code", "leveled", 200, ""), "first-nonce", "sid")
+	essential := url.Values{"client_id": {"app"}, "response_type": {"code"}, "redirect_uri": {"https://reader.example.test/return"}, "scope": {"openid"}, "state": {"acr"},
+		"code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)}, "code_challenge_method": {"S256"}, "claims": {`{"id_token":{"acr":{"essential":true,"values":["1"]}}}`}}
+	req := httptest.NewRequest("GET", h.OAuthIssuer()+"/oauth2/authorize?"+essential.Encode(), nil)
+	req.AddCookie(h.SessionCookie("browser", true))
+	out := httptest.NewRecorder()
+	h.ServeHTTP(out, req)
+	denied, err := url.Parse(out.Header().Get("Location"))
+	must(err)
+	if out.Code != 302 || denied.Host != "reader.example.test" || denied.Query().Get("error") != "access_denied" || denied.Query().Get("state") != "acr" {
+		t.Fatal("an essential acr other than 0 was not denied on the redirect", out.Code, out.Body.String(), denied)
+	}
 
 	// A change to the client's logout policy invalidates the prepared ID token.
 	seed("offline", "openid offline_access", "")
@@ -229,6 +263,7 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		if claims["sub"] != pairwise {
 			t.Fatal("the pairwise subject is not the HMAC of the sector and the account:", claims["sub"], pairwise)
 		}
+		noProfile(claims)
 		if claims["https://app.example/tier"] != tier || claims["app_version"] != version || claims["email"] != "user@example.test" || claims["sub"] == "person" || claims["sub"] == "wrong" || claims["sid"] != "sid" || claims["at_hash"] == "wrong" || claims["amr"] != nil || claims["allowClaims"] != nil {
 			t.Fatal("incorrect custom or protected claim", claims)
 		}
@@ -267,4 +302,42 @@ func testOpenIDGrantRetry(t *testing.T, dialect string) {
 		t.Fatal("missing server diagnostics or private value in warning")
 	}
 
+	// Without the jwt plugin, a confidential client's ID token is signed
+	// with HS256 keyed by its secret, discovery lists HS256 without a key
+	// set, and a public client gets no ID token.
+	unsigned := op.Options{Scopes: []string{"openid", "offline_access"}, PairwiseSecret: strings.Repeat("p", 32), DisableJWTPlugin: true}
+	secretIssuer, err := op.New(unsigned)
+	must(err)
+	secretHost := host(secretIssuer)
+	doc, err := op.GetOpenIDConfig(secretHost)
+	must(err)
+	if !slices.Equal(doc.IDTokenSigningAlgorithms, []string{"HS256"}) || doc.JWKSURI != "" {
+		t.Fatal("discovery did not advertise HS256 without a key set", doc.IDTokenSigningAlgorithms, doc.JWKSURI)
+	}
+	manager, err := op.NewClientManager(secretHost, s, unsigned)
+	must(err)
+	confidential, err := manager.CreateClient(ctx, map[string][]string{"Cookie": {secretHost.SessionCookie("browser", true).String()}},
+		op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{"https://reader.example.test/return"}, TokenEndpointAuthMethod: "client_secret_post", Scope: "openid"}})
+	must(err)
+	seed("secret-signed", "openid", "", "client_id", confidential.ClientID)
+	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {confidential.ClientID}, "client_secret": {confidential.ClientSecret}, "code": {"secret-signed"}, "code_verifier": {verifier}}
+	req = httptest.NewRequest("POST", secretHost.OAuthIssuer()+"/oauth2/token", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	out = httptest.NewRecorder()
+	secretHost.ServeHTTP(out, req)
+	var signed op.DelegatedToken
+	must(json.Unmarshal(out.Body.Bytes(), &signed))
+	parts := strings.Split(signed.IDToken, ".")
+	if out.Code != 200 || len(parts) != 3 {
+		t.Fatal("a confidential client got no secret-signed ID token", out.Code, out.Body.String())
+	}
+	keyed := hmac.New(sha256.New, []byte(confidential.ClientSecret))
+	keyed.Write([]byte(parts[0] + "." + parts[1]))
+	if header, _ := base64.RawURLEncoding.DecodeString(parts[0]); string(header) != `{"alg":"HS256"}` || base64.RawURLEncoding.EncodeToString(keyed.Sum(nil)) != parts[2] {
+		t.Fatal("the ID token was not signed with the client secret", string(header))
+	}
+	seed("public-secretless", "openid", "")
+	if public := exchange(secretHost, "authorization_code", "public-secretless", 200, ""); public.AccessToken == "" || public.IDToken != "" {
+		t.Fatal("a public client got an ID token without the jwt plugin", public)
+	}
 }

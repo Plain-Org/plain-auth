@@ -44,13 +44,13 @@ func TestResourceVerifierSharedReplay(t *testing.T) {
 			}))
 			t.Cleanup(keys.Close)
 			const iss, aud = "https://issuer.example.test/api/auth", "https://api.example.test"
-			verifier := func() *op.AccessTokenVerifier {
+			verifier := func(replays op.DPoPReplayStore) *op.AccessTokenVerifier {
 				v, err := op.NewAccessTokenVerifier(op.AccessTokenVerifierOptions{Issuer: iss, Audience: []string{aud}, JWKSURL: keys.URL, Transport: keys.Client().Transport,
-					DPoP: op.DPoPOptions{ReplayStore: s}})
+					DPoP: op.DPoPOptions{ReplayStore: replays}})
 				must(err)
 				return v
 			}
-			first, second := verifier(), verifier()
+			first, second := verifier(s), verifier(s)
 			key := newDPoPKey(t)
 			claims, _ := json.Marshal(map[string]any{"iss": iss, "aud": aud, "sub": "user", "exp": time.Now().Unix() + 60, "cnf": map[string]any{"jkt": key.thumb}})
 			tokenSigner, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.ES256, Key: signing}, new(jose.SignerOptions).WithHeader("kid", "ec").WithType("at+jwt"))
@@ -60,7 +60,8 @@ func TestResourceVerifierSharedReplay(t *testing.T) {
 			token, err := object.CompactSerialize()
 			must(err)
 			sum := sha256.Sum256([]byte(token))
-			proofClaims, _ := json.Marshal(map[string]any{"htm": "GET", "htu": aud + "/posts", "iat": time.Now().Unix(), "jti": rand.Text(), "ath": base64.RawURLEncoding.EncodeToString(sum[:])})
+			issued := time.Now().Unix()
+			proofClaims, _ := json.Marshal(map[string]any{"htm": "GET", "htu": aud + "/posts", "iat": issued, "jti": rand.Text(), "ath": base64.RawURLEncoding.EncodeToString(sum[:])})
 			signedProof, err := key.signer.Sign(proofClaims)
 			must(err)
 			proof, err := signedProof.CompactSerialize()
@@ -73,6 +74,30 @@ func TestResourceVerifierSharedReplay(t *testing.T) {
 			var failure *op.ResourceFailure
 			if !errors.As(err, &failure) || failure.Code != "invalid_dpop_proof" {
 				t.Fatal("the second verifier accepted a spent proof", err)
+			}
+			// The shared store holds one reservation, kept no longer than the
+			// proof's age limit allows.
+			rows, err := s.db.QueryContext(ctx, s.bind(`SELECT "expiresAt" FROM "verification" WHERE "identifier" LIKE 'dpop-proof:%'`))
+			must(err)
+			var expiries []time.Time
+			for rows.Next() {
+				var expires time.Time
+				must(rows.Scan(&expires))
+				expiries = append(expiries, expires)
+			}
+			must(rows.Err())
+			rows.Close()
+			if len(expiries) != 1 || expiries[0].After(time.Unix(issued, 0).Add(5*time.Minute+5*time.Second)) {
+				t.Fatal("the shared store did not hold one bounded reservation", expiries)
+			}
+			// A verifier without the shared store remembers proofs only for
+			// itself, so it accepts the spent proof once.
+			alone := verifier(nil)
+			if _, err := alone.VerifyRequest(ctx, req); err != nil {
+				t.Fatal("a verifier without the shared store refused an unseen proof", err)
+			}
+			if _, err := alone.VerifyRequest(ctx, req); !errors.As(err, &failure) || failure.Code != "invalid_dpop_proof" {
+				t.Fatal("a verifier accepted a proof it had already seen", err)
 			}
 		})
 	}

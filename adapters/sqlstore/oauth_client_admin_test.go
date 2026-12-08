@@ -2,7 +2,9 @@ package sqlstore
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -577,9 +579,12 @@ func TestAdminClientBrowserSettings(t *testing.T) {
 			must(err)
 			strict, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{callback}}, SkipConsent: &yes})
 			must(err)
-			authorize := func(clientID string) *url.URL {
+			authorizeWith := func(clientID string, extra url.Values) *url.URL {
 				t.Helper()
 				q := url.Values{"response_type": {"code"}, "client_id": {clientID}, "redirect_uri": {callback}, "scope": {"reports"}, "state": {"s"}}
+				for k, v := range extra {
+					q[k] = v
+				}
 				r := httptest.NewRequest("GET", origin+"/api/auth/oauth2/authorize?"+q.Encode(), nil)
 				r.AddCookie(cookie)
 				w := httptest.NewRecorder()
@@ -588,6 +593,7 @@ func TestAdminClientBrowserSettings(t *testing.T) {
 				must(err)
 				return u
 			}
+			authorize := func(clientID string) *url.URL { return authorizeWith(clientID, nil) }
 			granted := authorize(relaxed.ClientID)
 			code := granted.Query().Get("code")
 			if granted.Host != "app.example.test" || code == "" {
@@ -604,6 +610,44 @@ func TestAdminClientBrowserSettings(t *testing.T) {
 			}
 			if refused := authorize(strict.ClientID); refused.Query().Get("code") != "" || refused.Query().Get("error") == "" {
 				t.Fatal("a client that requires PKCE got a code without it:", refused)
+			}
+			// PKCE uses S256 only, and the code redeems only with its verifier.
+			verifier := strings.Repeat("k", 64)
+			sum := sha256.Sum256([]byte(verifier))
+			if refused := authorizeWith(strict.ClientID, url.Values{"code_challenge": {verifier}, "code_challenge_method": {"plain"}}); refused.Query().Get("code") != "" || refused.Query().Get("error") != "invalid_request" {
+				t.Fatal("a plain PKCE challenge was accepted:", refused)
+			}
+			challenged := authorizeWith(strict.ClientID, url.Values{"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}})
+			if challenged.Query().Get("code") == "" {
+				t.Fatal("an S256 challenge did not get a code:", challenged)
+			}
+			redeem := func(code, verifier string) (int, string) {
+				t.Helper()
+				form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {callback}}
+				if verifier != "" {
+					form.Set("code_verifier", verifier)
+				}
+				r := httptest.NewRequest("POST", origin+"/api/auth/oauth2/token", strings.NewReader(form.Encode()))
+				r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				r.SetBasicAuth(strict.ClientID, strict.ClientSecret)
+				w := httptest.NewRecorder()
+				h.ServeHTTP(w, r)
+				return w.Code, w.Body.String()
+			}
+			if status, body := redeem(challenged.Query().Get("code"), ""); status != 400 {
+				t.Fatal("a code was redeemed without its verifier:", status, body)
+			}
+			if status, body := redeem(challenged.Query().Get("code"), strings.Repeat("w", 64)); status != 400 || !strings.Contains(body, "invalid_grant") {
+				t.Fatal("a code was redeemed with a wrong verifier:", status, body)
+			}
+			if status, body := redeem(challenged.Query().Get("code"), verifier); status != 200 || !strings.Contains(body, "access_token") {
+				t.Fatal("a code was not redeemed with its verifier:", status, body)
+			}
+			// A public client always needs PKCE, even when created without it.
+			public, err := manager.CreateClient(ctx, headers, op.ClientCreation{RegistrationMetadata: op.RegistrationMetadata{RedirectURIs: []string{callback}, TokenEndpointAuthMethod: "none"}, SkipConsent: &yes, RequirePKCE: &no})
+			must(err)
+			if refused := authorize(public.ClientID); refused.Query().Get("code") != "" || refused.Query().Get("error") == "" {
+				t.Fatal("a public client got a code without PKCE:", refused)
 			}
 			if _, err := manager.UpdateClient(ctx, headers, relaxed.ClientID, op.ClientAdminUpdate{SkipConsent: &no}); err != nil {
 				t.Fatal(err)

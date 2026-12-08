@@ -18806,9 +18806,10 @@
       "marker": "const publicView = await ok("
     },
     {
-      "label": "Pass every client management action and its client ID to the privilege callback, refuse a denied action with 401 and never let an approval stand in for ownership, on SQLite, PostgreSQL and MySQL",
+      "label": "Pass every client management action with its client ID, the signed-in user and session and the request headers to the privilege callback; refuse a denied create, read, list, update, rotate, configure-client-credentials-scopes or delete with 401; never let an approval reach another owner's client, except to set its machine scopes when update and configure-client-credentials-scopes are both approved; and without the callback allow every action but configuring machine scopes, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_privileges_test.go",
-      "marker": "t.Fatal(\"the privilege callback did not see every action and client\", got)"
+      "marker": "t.Fatal(\"another owner's client was renamed\", err)",
+      "complete": true
     },
     {
       "label": "Refuse a machine-scope change without a privilege callback while letting an owner clear the scopes, and let a scopes-only admin update change another owner's client only when update and configure-client-credentials-scopes are both approved, on SQLite, PostgreSQL and MySQL",
@@ -20132,9 +20133,10 @@
       "marker": "const sub = decodeJwt(issued.id_token).sub;"
     },
     {
-      "label": "Apply standard, extension and operator claim precedence, preserve the pairwise subject and propagate hook failures on SQLite, PostgreSQL and MySQL",
+      "label": "Answer UserInfo over GET and POST with a Bearer header or a form field; refuse a token without openid with 400 invalid_scope and a missing, revoked or expired token, an ended session or a disabled client with 401; challenge a request without a token with both schemes and a refused token with invalid_token, exposing the challenge; refuse a DPoP-bound token sent as Bearer as invalid_token and a wrong proof as invalid_dpop_proof; and return requested supported claims, omitting unsupported or unset ones, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_userinfo_test.go",
-      "marker": "func TestOAuthUserInfoClaims("
+      "marker": "t.Fatal(\"a POST did not answer as a GET\", name, w.Code, posted)",
+      "complete": true
     },
     {
       "label": "Return scope and requested claims, custom claims that cannot replace sub, and an empty name as is; refuse a token without openid with 400 invalid_scope; and answer a missing, revoked or expired token or a disabled client with 401, on SQLite, PostgreSQL and MySQL",
@@ -20432,6 +20434,12 @@
       "label": "Refuse the plain code challenge method at authorize, accepting only S256",
       "test": "plugins/oauthprovider/browser_authorization_test.go",
       "marker": "{\"code_challenge_method\", \"plain\", \"invalid_request\"}"
+    },
+    {
+      "label": "Require PKCE by default with S256 only: refuse a missing or plain challenge, redeem an S256 code only with its verifier, let an administrator exempt a confidential client, and keep requiring it for a public client created as exempt, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_client_admin_test.go",
+      "marker": "t.Fatal(\"a public client got a code without PKCE:\", refused)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L181": [
@@ -21390,9 +21398,10 @@
       "marker": "assert.equal(Object.values(payload).includes(\"private-test-override\"), false);"
     },
     {
-      "label": "Retry after callback failure and recheck the profile and metadata on three databases, including hidden fields and active-plugin isolation",
+      "label": "Pass the user, scopes and client metadata to the ID token claims callback, keep profile and email claims out of the ID token, drop and log custom values for protocol claims, stop issuance when the callback fails, always issue acr 0 even for other acr_values, deny an essential acr that does not allow 0 on the redirect with access_denied, and without the jwt plugin sign with HS256 keyed by a confidential client's secret, advertise HS256 without a key set and give a public client no ID token, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_id_token_test.go",
-      "marker": "received admin data outside the installed schema"
+      "marker": "t.Fatal(\"a public client got an ID token without the jwt plugin\", public)",
+      "complete": true
     },
     {
       "label": "With DisableJWTPlugin, sign ID tokens with HS256 keyed by the client secret on code and refresh exchanges, advertise HS256 without a key set, issue no ID token to a public client, and keep protocol and profile claims out of custom claims, on SQLite, PostgreSQL and MySQL",
@@ -53963,7 +53972,7 @@
     {
       "label": "Never list an ownerless client and refuse owner reads and updates of it, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_client_privileges_test.go",
-      "marker": "t.Fatal(\"an ownerless client was listed\", list)"
+      "marker": "t.Fatal(\"an ownerless client was listed\")"
     },
     {
       "label": "Without ClientReference a client owned only by a reference ID is not listed, read or disabled, and approved machine scopes are the one change allowed on an ownerless client, on SQLite, PostgreSQL and MySQL",
@@ -59402,9 +59411,10 @@
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L28/Discovery": [
     {
-      "label": "Publish RFC 8414 and OpenID discovery documents with the same content, let an independent relying party follow the OpenID one, and return iss with the authorization code",
+      "label": "Publish the RFC 8414 and OpenID discovery documents with the same content for an independent relying party, name the issuer on the code and on an error redirect, and name the same issuer in the protected resource metadata of an API",
       "test": "plugins/oauthprovider/openid_metadata_test.go",
-      "marker": "t.Fatal(\"unexpected relying-party callback\", callback.Path)"
+      "marker": "t.Fatal(\"an authorization error did not name the issuer\", refusal.StatusCode, refused)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/index.mdx#L29/Consent": [
@@ -59470,13 +59480,20 @@
       "label": "Build a request's DPoP target from the API's public origin and the request path, not from the request's own host",
       "test": "plugins/oauthprovider/access_token_verifier_test.go",
       "marker": "t.Fatal(\"the resource request was read wrong\", got)"
+    },
+    {
+      "label": "Check a DPoP-bound token's proof at UserInfo against the configured base URL and path, refusing a proof for the address the request reached or for one forwarding headers describe with invalid_dpop_proof and a DPoP challenge, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/oauth_userinfo_test.go",
+      "marker": "t.Fatal(\"a proof for another endpoint was accepted\", target, status, challenge, answer)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L454/`replayStore`": [
     {
-      "label": "Spend a DPoP proof once across two verifiers that share the SQL store as their replay store, on SQLite, PostgreSQL and MySQL",
+      "label": "Spend a DPoP proof once across two verifiers that share the SQL store as their replay store, keeping one reservation no longer than the proof's age limit, while a verifier without it remembers proofs only for itself, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_resource_verifier_test.go",
-      "marker": "t.Fatal(\"the second verifier accepted a spent proof\", err)"
+      "marker": "t.Fatal(\"a verifier accepted a proof it had already seen\", err)",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/tokens.mdx#L17/`none`": [

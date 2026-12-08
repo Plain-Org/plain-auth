@@ -2,12 +2,14 @@ package sqlstore
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -130,6 +132,86 @@ func TestOAuthUserInfoClaims(t *testing.T) {
 			if !errors.As(err, &problem) || problem.Code != "invalid_token" || !strings.HasPrefix(headers.Get("WWW-Authenticate"), "DPoP ") {
 				t.Fatal("missing SDK challenge", err, headers)
 			}
+			// A POST answers the same, with the token in a Bearer header or an
+			// access_token form field.
+			for name, r := range map[string]*http.Request{
+				"header": httptest.NewRequest("POST", "https://internal.test/identity/oauth2/userinfo", nil),
+				"form":   httptest.NewRequest("POST", "https://internal.test/identity/oauth2/userinfo", strings.NewReader("access_token=grant")),
+			} {
+				if name == "header" {
+					r.Header.Set("Authorization", bearer)
+				} else {
+					r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				}
+				w := httptest.NewRecorder()
+				plain.ServeHTTP(w, r)
+				var posted map[string]any
+				must(json.Unmarshal(w.Body.Bytes(), &posted))
+				if w.Code != 200 || !reflect.DeepEqual(posted, baseline) {
+					t.Fatal("a POST did not answer as a GET", name, w.Code, posted)
+				}
+			}
+			// A requested claim that is not supported is left out, and an
+			// unset picture is omitted rather than null.
+			write(`UPDATE "oauthAccessToken" SET "requestedUserInfoClaims"=? WHERE "id"='at'`, `["email_verified","locale"]`)
+			requested := get(plain, 200, bearer)
+			if _, ok := requested["locale"]; ok || requested["email_verified"] != false {
+				t.Fatal("the requested claims were not limited to supported ones", requested)
+			}
+			if _, ok := requested["picture"]; ok {
+				t.Fatal("an unset picture was returned", requested)
+			}
+			write(`UPDATE "oauthAccessToken" SET "requestedUserInfoClaims"=? WHERE "id"='at'`, `["email_verified"]`)
+			// A DPoP-bound token's proof must name the endpoint at the
+			// configured base URL, not the address the request reached or one
+			// that forwarding headers describe.
+			key := newDPoPKey(t)
+			write(`UPDATE "oauthAccessToken" SET "confirmation"=? WHERE "id"='at'`, `{"jkt":"`+key.thumb+`"}`)
+			bound := func(target string) (int, string, map[string]any) {
+				t.Helper()
+				hash := sha256.Sum256([]byte("grant"))
+				claims, err := json.Marshal(map[string]any{"htm": "GET", "htu": target, "iat": time.Now().Unix(), "jti": rand.Text(), "ath": base64.RawURLEncoding.EncodeToString(hash[:])})
+				must(err)
+				signed, err := key.signer.Sign(claims)
+				must(err)
+				proof, err := signed.CompactSerialize()
+				must(err)
+				r := httptest.NewRequest("GET", "https://internal.test/identity/oauth2/userinfo", nil)
+				r.Header.Set("Authorization", "DPoP grant")
+				r.Header.Set("DPoP", proof)
+				r.Header.Set("X-Forwarded-Host", "proxy.example.test")
+				r.Header.Set("X-Forwarded-Proto", "http")
+				w := httptest.NewRecorder()
+				plain.ServeHTTP(w, r)
+				var answer map[string]any
+				must(json.Unmarshal(w.Body.Bytes(), &answer))
+				return w.Code, w.Header().Get("WWW-Authenticate"), answer
+			}
+			if status, _, answer := bound("https://issuer.example.test/identity/oauth2/userinfo"); status != 200 || answer["sub"] != baseline["sub"] {
+				t.Fatal("a proof for the configured endpoint was refused", status, answer)
+			}
+			for _, target := range []string{"https://internal.test/identity/oauth2/userinfo", "http://proxy.example.test/identity/oauth2/userinfo"} {
+				if status, challenge, answer := bound(target); status != 401 || answer["error"] != "invalid_dpop_proof" || !strings.HasPrefix(challenge, "DPoP") {
+					t.Fatal("a proof for another endpoint was accepted", target, status, challenge, answer)
+				}
+			}
+			// The bound token sent with the Bearer scheme is an invalid token.
+			if refused := get(plain, 401, bearer); refused["error"] != "invalid_token" {
+				t.Fatal("a DPoP-bound token was accepted with the Bearer scheme", refused)
+			}
+			write(`UPDATE "oauthAccessToken" SET "confirmation"=NULL WHERE "id"='at'`)
+			// A request without a token gets both schemes, with no error code.
+			anonymous := httptest.NewRecorder()
+			plain.ServeHTTP(anonymous, httptest.NewRequest("GET", "https://internal.test/identity/oauth2/userinfo", nil))
+			if challenge := anonymous.Header().Get("WWW-Authenticate"); anonymous.Code != 401 || !strings.HasPrefix(challenge, "Bearer, DPoP algs=") || strings.Contains(challenge, "error=") {
+				t.Fatal("a request without a token was not challenged with both schemes", anonymous.Code, challenge)
+			}
+			// A token whose session has ended is refused with a challenge.
+			write(`UPDATE "session" SET "expiresAt"=? WHERE "id"='sid'`, s.date(now.Add(-time.Minute)))
+			if ended := get(plain, 401, bearer); ended["error"] != "invalid_token" {
+				t.Fatal("a token of an ended session was not refused as invalid", ended)
+			}
+			write(`UPDATE "session" SET "expiresAt"=? WHERE "id"='sid'`, until)
 			result := get(enriched, 200, bearer)
 			if len(result) != 7 || result["name"] != "Sol!" || result["first"] != "A" || result["extra"] != "operator" || result["sub"] != baseline["sub"] || result["email_verified"] != false || called != 1 ||
 				result["from_extension"] != "yes" {
