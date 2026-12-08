@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	authn "github.com/Plain-Org/plain-auth"
@@ -75,7 +76,7 @@ func (s *Service) CreateOrganization(ctx context.Context, request CreateOrganiza
 	if err = o.checkOrganizationLimit(ctx, user); err != nil {
 		return nil, err
 	}
-	return o.createOrganization(ctx, user, group, "", true)
+	return o.createOrganization(ctx, user, group, nil, nil, true)
 }
 
 func newOrganization(name, slug string, logo *string, metadata map[string]any) (Organization, error) {
@@ -94,9 +95,13 @@ func newOrganization(name, slug string, logo *string, metadata map[string]any) (
 // before hook first, then the organization, membership, default team and
 // selection together, then the after hooks. Another runtime writes between
 // its hooks, so a failing member or team hook there leaves a partial
-// organization (safety). An empty sessionID marks a trusted creation that
+// organization (safety). A nil session marks a trusted creation that
 // selects nothing.
-func (o Options) createOrganization(ctx context.Context, user authn.User, group Organization, sessionID string, keep bool) (*CreatedOrganization, error) {
+func (o Options) createOrganization(ctx context.Context, user authn.User, group Organization, session *authn.SessionResult, r *http.Request, keep bool) (*CreatedOrganization, error) {
+	sessionID := ""
+	if session != nil {
+		sessionID = session.Session.ID
+	}
 	if before := o.BeforeCreateOrganization; before != nil {
 		proposed := group
 		proposed.Metadata = bytes.Clone(group.Metadata)
@@ -120,7 +125,7 @@ func (o Options) createOrganization(ctx context.Context, user authn.User, group 
 	}
 	var defaultTeam *Team
 	if o.defaultTeamHooks() {
-		team, err := o.beforeDefaultTeam(ctx, user, group)
+		team, err := o.beforeDefaultTeam(ctx, user, group, session, r)
 		if err != nil {
 			return nil, err
 		}
@@ -183,23 +188,37 @@ func applyCreationOverride(group Organization, override ProfileUpdate) (Organiza
 }
 
 // beforeDefaultTeam proposes the default team, named after the organization,
-// to BeforeCreateTeam, which may rename it.
-func (o Options) beforeDefaultTeam(ctx context.Context, user authn.User, group Organization) (Team, error) {
+// to BeforeCreateTeam and then to Teams.CreateDefaultTeam, each of which may
+// rename it.
+func (o Options) beforeDefaultTeam(ctx context.Context, user authn.User, group Organization, session *authn.SessionResult, r *http.Request) (Team, error) {
 	team := Team{Name: group.Name, OrganizationID: group.ID}
-	before := o.BeforeCreateTeam
-	if before == nil {
-		return team, nil
+	if before := o.BeforeCreateTeam; before != nil {
+		in, err := detachedTeamChange(TeamChange{Team: team, User: &user, Organization: group})
+		if err != nil {
+			return team, err
+		}
+		override, err := before(ctx, in)
+		if err != nil {
+			return team, err
+		}
+		if override != nil && override.Name != nil {
+			team.Name = *override.Name
+		}
 	}
-	in, err := detachedTeamChange(TeamChange{Team: team, User: &user, Organization: group})
-	if err != nil {
-		return team, err
-	}
-	override, err := before(ctx, in)
-	if err != nil {
-		return team, err
-	}
-	if override != nil && override.Name != nil {
-		team.Name = *override.Name
+	if create := o.Teams.CreateDefaultTeam; create != nil {
+		creator, err := detachedUser(user)
+		if err != nil {
+			return team, err
+		}
+		proposed := group
+		proposed.Metadata = bytes.Clone(group.Metadata)
+		override, err := create(ctx, DefaultTeamInput{Organization: proposed, User: creator, Team: team, Session: session, Request: r})
+		if err != nil {
+			return team, err
+		}
+		if override != nil && override.Name != nil {
+			team.Name = *override.Name
+		}
 	}
 	return team, nil
 }

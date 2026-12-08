@@ -1,12 +1,14 @@
 package sqlstore
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -335,5 +337,126 @@ func TestTeamExplicitConfiguration(t *testing.T) {
 	}
 	if _, err := service.CreateTeam(ctx, a, group.ID, "Late"); !errors.Is(err, org.ErrUnauthenticated) {
 		t.Fatal("revoked actor retained mutation permission", err)
+	}
+}
+
+// Every TeamOptions field, across two services since some exclude others:
+// fixed team and team member limits with a custom default team and
+// removable teams, then resolved limits that see the caller's session with
+// no default team; without Teams the team routes are not served.
+func TestTeamOptionsAcrossEngines(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			defer cancel()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			coded := func(err error, status int, code string) {
+				t.Helper()
+				var api *authn.APIError
+				if !errors.As(err, &api) || api.Status != status || api.Code != code {
+					t.Fatalf("want %d %s, got %v", status, code, err)
+				}
+			}
+			store, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"organization-teams"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { store.Close() })
+			now := time.Now().UTC().Truncate(time.Millisecond)
+			account := func(id string) authn.Session {
+				t.Helper()
+				user := authn.User{ID: id, Name: id, Email: id + "@example.test", CreatedAt: now, UpdatedAt: now}
+				session := authn.StoredSession{Session: authn.Session{ID: id + "-s", Token: id + "-t", UserID: id, CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
+				must(store.CreateUser(ctx, user, "", &session))
+				return session.Session
+			}
+			ada, lin, max := account("ada"), account("lin"), account("max")
+			one := 1
+			fixed, err := org.NewService(org.Options{Store: store, Teams: &org.TeamOptions{MaximumTeams: 2, MaximumMembersPerTeam: &one, AllowRemovingAllTeams: true,
+				CreateDefaultTeam: func(_ context.Context, in org.DefaultTeamInput) (*org.TeamOverride, error) {
+					name := in.Organization.Name + " Workspace"
+					return &org.TeamOverride{Name: &name}, nil
+				}}})
+			must(err)
+			owner := organizationRoleClient(t, store, fixed, ada)
+			group, err := owner.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Fixed", Slug: "fixed", KeepCurrentActiveOrganization: true})
+			must(err)
+			for _, s := range []authn.Session{lin, max} {
+				_, err := fixed.AddMember(ctx, org.AddMemberRequest{OrganizationID: group.ID, UserID: s.UserID, Roles: []string{"member"}})
+				must(err)
+			}
+			listTeams := func(c *client.Client, id string) ([]org.Team, error) {
+				var teams []org.Team
+				err := c.Do(ctx, "GET", "/organization/list-teams?organizationId="+id, nil, &teams)
+				return teams, err
+			}
+			teams, err := listTeams(owner, group.ID)
+			must(err)
+			if len(teams) != 1 || teams[0].Name != "Fixed Workspace" {
+				t.Fatal("the custom default team was not created", teams)
+			}
+			second, err := owner.CreateTeam(ctx, "Second", group.ID)
+			must(err)
+			_, err = owner.CreateTeam(ctx, "Third", group.ID)
+			coded(err, 400, "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_TEAMS")
+			_, err = owner.AddTeamMember(ctx, client.TeamMembershipRequest{OrganizationID: group.ID, TeamID: second.ID, UserID: lin.UserID})
+			must(err)
+			_, err = owner.AddTeamMember(ctx, client.TeamMembershipRequest{OrganizationID: group.ID, TeamID: second.ID, UserID: max.UserID})
+			coded(err, 403, "TEAM_MEMBER_LIMIT_REACHED")
+			for _, team := range []string{second.ID, teams[0].ID} {
+				must(owner.RemoveTeam(ctx, team, group.ID))
+			}
+			// Resolved limits see the caller's session; there is no default team.
+			var seen []string
+			resolved, err := org.NewService(org.Options{Store: store, Teams: &org.TeamOptions{DisableDefaultTeam: true,
+				ResolveMaximumTeams: func(_ context.Context, in org.TeamLimitInput) (int, error) {
+					if in.Session != nil {
+						seen = append(seen, "teams:"+in.Session.User.ID)
+					}
+					return 1, nil
+				},
+				ResolveMaximumMembersPerTeam: func(_ context.Context, in org.TeamMemberLimitInput) (int, error) {
+					if in.Session != nil {
+						seen = append(seen, "members:"+in.Session.User.ID)
+					}
+					return 1, nil
+				}}})
+			must(err)
+			resolver := organizationRoleClient(t, store, resolved, ada)
+			bare, err := resolver.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Resolved", Slug: "resolved", KeepCurrentActiveOrganization: true})
+			must(err)
+			for _, s := range []authn.Session{lin, max} {
+				_, err := resolved.AddMember(ctx, org.AddMemberRequest{OrganizationID: bare.ID, UserID: s.UserID, Roles: []string{"member"}})
+				must(err)
+			}
+			if teams, err := listTeams(resolver, bare.ID); err != nil || len(teams) != 0 {
+				t.Fatal("a disabled default team was created", teams, err)
+			}
+			only, err := resolver.CreateTeam(ctx, "Only", bare.ID)
+			must(err)
+			_, err = resolver.CreateTeam(ctx, "Extra", bare.ID)
+			coded(err, 400, "YOU_HAVE_REACHED_THE_MAXIMUM_NUMBER_OF_TEAMS")
+			_, err = resolver.AddTeamMember(ctx, client.TeamMembershipRequest{OrganizationID: bare.ID, TeamID: only.ID, UserID: lin.UserID})
+			must(err)
+			_, err = resolver.AddTeamMember(ctx, client.TeamMembershipRequest{OrganizationID: bare.ID, TeamID: only.ID, UserID: max.UserID})
+			coded(err, 403, "TEAM_MEMBER_LIMIT_REACHED")
+			if !slices.Contains(seen, "teams:ada") || !slices.Contains(seen, "members:ada") {
+				t.Fatal("the resolvers did not see the caller's session", seen)
+			}
+			// Without Teams the team routes are not served.
+			plain, err := org.NewService(org.Options{Store: store})
+			must(err)
+			if _, err := listTeams(organizationRoleClient(t, store, plain, ada), bare.ID); err == nil {
+				t.Fatal("team routes were served without Teams")
+			} else {
+				var api *authn.APIError
+				if !errors.As(err, &api) || api.Status != 404 {
+					t.Fatal("team routes answered", err)
+				}
+			}
+		})
 	}
 }

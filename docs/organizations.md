@@ -818,6 +818,17 @@ plugin, err := organization.New(organization.Options{
 
 Creating an organization also creates a team with the organization's name, adds its creator, and selects the team on that session. `DisableDefaultTeam` skips the initial team. `keepCurrentActiveOrganization: true` preserves the creator’s current organization and team. Creating additional teams starts them empty.
 
+`Teams.CreateDefaultTeam` names the default team after `BeforeCreateTeam` has run. It receives the organization, the creator, the proposed team without an ID, and, for an HTTP request, the session and the request; both are nil for a trusted `Service.CreateOrganization`. Return a `*organization.TeamOverride` with a `Name`, or nil to keep the proposal. Returning an error cancels the creation and stores nothing. It cannot be combined with `DisableDefaultTeam`, and a custom store must implement `organization.DefaultTeamStore`.
+
+```go
+Teams: &organization.TeamOptions{CreateDefaultTeam: func(ctx context.Context, in organization.DefaultTeamInput) (*organization.TeamOverride, error) {
+    name := in.Organization.Name + " Workspace"
+    return &organization.TeamOverride{Name: &name}, nil
+}},
+```
+
+Another runtime's callback saves the team itself after the organization is stored, so a failing callback there leaves the organization without its default team. Here the callback returns the team's fields and the team is saved in the organization's transaction (safety). [Default team tests](../adapters/sqlstore/organization_default_team_hooks_test.go)
+
 Owners and admins manage teams and membership. An organization member can list their organization's teams. Reading the membership of a specific team requires membership in both that team and its organization. A user can list their own teams across organizations. An owner or admin can list another user's teams in the organization they manage.
 
 | Method | Path under the auth mount | Inputs and result |

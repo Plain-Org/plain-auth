@@ -71,10 +71,15 @@ type DefaultTeamStore interface {
 // defaultTeamHooks reports whether organization creation runs the team
 // creation hooks for the default team.
 func (o Options) defaultTeamHooks() bool {
-	return o.Teams != nil && !o.Teams.DisableDefaultTeam && (o.BeforeCreateTeam != nil || o.AfterCreateTeam != nil)
+	return o.Teams != nil && !o.Teams.DisableDefaultTeam && (o.BeforeCreateTeam != nil || o.AfterCreateTeam != nil || o.Teams.CreateDefaultTeam != nil)
 }
 
 func (o Options) validateTeamHooks() error {
+	if o.Teams != nil && o.Teams.CreateDefaultTeam != nil {
+		if _, ok := o.Store.(DefaultTeamStore); !ok {
+			return errors.New("organization: CreateDefaultTeam requires a DefaultTeamStore")
+		}
+	}
 	if !o.teamHooksConfigured() {
 		return nil
 	}

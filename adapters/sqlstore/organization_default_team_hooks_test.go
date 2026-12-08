@@ -111,3 +111,142 @@ func TestOrganizationDefaultTeamHooks(t *testing.T) {
 		})
 	}
 }
+
+// Teams.CreateDefaultTeam names the creator's default team after
+// BeforeCreateTeam, with the organization, the creator, the proposal and,
+// over HTTP, the session and request; nil keeps the proposal, an error
+// stores nothing, and the team is joined and selected unless the caller
+// keeps their selection. It cannot be combined with DisableDefaultTeam.
+func TestOrganizationCustomDefaultTeam(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "postgres", "mysql"} {
+		t.Run(dialect, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			defer cancel()
+			must := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			store, err := OpenWithOptions(ctx, dialect, organizationTestDSN(t, dialect), []string{"organization-teams"}, schema.Options{})
+			must(err)
+			t.Cleanup(func() { store.Close() })
+			count := func(q string, args ...any) int {
+				t.Helper()
+				var n int
+				must(store.db.QueryRowContext(ctx, store.bind(q), args...).Scan(&n))
+				return n
+			}
+			now := time.Now().UTC().Truncate(time.Millisecond)
+			account := func(id string) auth.Session {
+				t.Helper()
+				user := auth.User{ID: id, Name: id, Email: strings.ToLower(id) + "@example.test", CreatedAt: now, UpdatedAt: now}
+				session := auth.StoredSession{Session: auth.Session{ID: id + "-s", Token: id + "-t", UserID: id, CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(time.Hour)}}
+				must(store.CreateUser(ctx, user, "", &session))
+				return session.Session
+			}
+			ada, grace := account("Ada"), account("Grace")
+			var mu sync.Mutex
+			var events []string
+			var inputs []org.DefaultTeamInput
+			record := func(e string) { mu.Lock(); events = append(events, e); mu.Unlock() }
+			seen := func() string { mu.Lock(); defer mu.Unlock(); s := strings.Join(events, ","); events = nil; return s }
+			var keep bool
+			var fail error
+			options := org.Options{Store: store, Teams: &org.TeamOptions{CreateDefaultTeam: func(_ context.Context, in org.DefaultTeamInput) (*org.TeamOverride, error) {
+				mu.Lock()
+				inputs = append(inputs, in)
+				mu.Unlock()
+				record("custom")
+				if fail != nil {
+					return nil, fail
+				}
+				if keep {
+					return nil, nil
+				}
+				name := in.Organization.Name + " Workspace"
+				return &org.TeamOverride{Name: &name}, nil
+			}},
+				BeforeCreateTeam: func(_ context.Context, in org.TeamChange) (*org.TeamOverride, error) {
+					record("before-team")
+					name := in.Team.Name + " HQ"
+					return &org.TeamOverride{Name: &name}, nil
+				},
+				AfterCreateTeam: func(_ context.Context, in org.TeamChange) error {
+					record("after-team:" + in.Team.Name)
+					return nil
+				},
+				AfterAddMember:          func(context.Context, org.AfterMemberAddition) error { record("after-member"); return nil },
+				AfterCreateOrganization: func(context.Context, org.AfterOrganizationCreation) error { record("after-organization"); return nil },
+			}
+			service, err := org.NewService(options)
+			must(err)
+			sdk := organizationRoleClient(t, store, service, ada)
+			created, err := sdk.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Acme", Slug: "acme"})
+			must(err)
+			if got := seen(); got != "before-team,custom,after-member,after-team:Acme Workspace,after-organization" {
+				t.Fatal("unexpected default team order", got)
+			}
+			in := inputs[len(inputs)-1]
+			if in.Organization.ID != created.ID || in.Organization.Slug != "acme" || in.User.ID != ada.UserID || in.Team.Name != "Acme HQ" || in.Team.ID != "" ||
+				in.Session == nil || in.Session.Session.ID != ada.ID || in.Request == nil || !strings.HasSuffix(in.Request.URL.Path, "/organization/create") {
+				t.Fatalf("the default team creator got %+v", in)
+			}
+			var teamID string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "id" FROM "team" WHERE "organizationId"=?`), created.ID).Scan(&teamID))
+			if count(`SELECT COUNT(*) FROM "team" WHERE "organizationId"=? AND "name"='Acme Workspace'`, created.ID) != 1 ||
+				count(`SELECT COUNT(*) FROM "teamMember" WHERE "teamId"=? AND "userId"=?`, teamID, ada.UserID) != 1 ||
+				count(`SELECT COUNT(*) FROM "session" WHERE "id"=? AND "activeTeamId"=?`, ada.ID, teamID) != 1 {
+				t.Fatal("the custom default team was not saved, joined and selected")
+			}
+			// Nil keeps the proposal.
+			keep = true
+			beta, err := sdk.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Beta", Slug: "beta"})
+			must(err)
+			keep = false
+			if count(`SELECT COUNT(*) FROM "team" WHERE "organizationId"=? AND "name"='Beta HQ'`, beta.ID) != 1 {
+				t.Fatal("a nil answer did not keep the proposed name")
+			}
+			seen()
+			// An error stores nothing and keeps the selection.
+			var activeBefore *string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "activeOrganizationId" FROM "session" WHERE "id"=?`), ada.ID).Scan(&activeBefore))
+			fail = errors.New("team naming unavailable")
+			if _, err := sdk.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Gamma", Slug: "gamma"}); err == nil {
+				t.Fatal("a failing default team creator created the organization")
+			}
+			fail = nil
+			seen()
+			var activeAfter *string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "activeOrganizationId" FROM "session" WHERE "id"=?`), ada.ID).Scan(&activeAfter))
+			if count(`SELECT COUNT(*) FROM "organization" WHERE "slug"='gamma'`) != 0 || count(`SELECT COUNT(*) FROM "team" WHERE "name"='Gamma Workspace'`) != 0 ||
+				activeBefore == nil || activeAfter == nil || *activeBefore != *activeAfter {
+				t.Fatal("a failed default team left rows or changed the selection")
+			}
+			// Keeping the current selection creates the team without selecting it.
+			kept, err := sdk.CreateOrganization(ctx, client.CreateOrganizationRequest{Name: "Delta", Slug: "delta", KeepCurrentActiveOrganization: true})
+			must(err)
+			seen()
+			var delta string
+			must(store.db.QueryRowContext(ctx, store.bind(`SELECT "id" FROM "team" WHERE "organizationId"=?`), kept.ID).Scan(&delta))
+			if count(`SELECT COUNT(*) FROM "session" WHERE "id"=? AND "activeTeamId"=?`, ada.ID, delta) != 0 {
+				t.Fatal("a kept selection selected the new default team")
+			}
+			// Trusted creation has no session or request.
+			trusted, err := service.CreateOrganization(ctx, org.CreateOrganizationRequest{UserID: grace.UserID, Name: "Server", Slug: "server"})
+			must(err)
+			in = inputs[len(inputs)-1]
+			if in.Session != nil || in.Request != nil || in.User.Email != "grace@example.test" ||
+				count(`SELECT COUNT(*) FROM "team" WHERE "organizationId"=? AND "name"='Server Workspace'`, trusted.ID) != 1 ||
+				count(`SELECT COUNT(*) FROM "session" WHERE "id"=? AND "activeTeamId" IS NOT NULL`, grace.ID) != 0 {
+				t.Fatalf("a trusted creation gave the creator %+v", in)
+			}
+			// The creator cannot be combined with a disabled default team.
+			disabled := options
+			disabled.Teams = &org.TeamOptions{DisableDefaultTeam: true, CreateDefaultTeam: options.Teams.CreateDefaultTeam}
+			if _, err := org.NewService(disabled); err == nil {
+				t.Fatal("CreateDefaultTeam was accepted with DisableDefaultTeam")
+			}
+		})
+	}
+}

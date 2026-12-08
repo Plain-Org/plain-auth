@@ -28,6 +28,25 @@ type TeamOptions struct {
 	ResolveMaximumMembersPerTeam func(context.Context, TeamMemberLimitInput) (int, error)
 	DisableDefaultTeam           bool
 	AllowRemovingAllTeams        bool
+	// CreateDefaultTeam decides the creator's default team after
+	// BeforeCreateTeam. A non-nil Name replaces the proposed name, nil keeps
+	// it, and an error cancels the creation before anything is stored. The
+	// team is saved with the organization, in the same transaction, where
+	// another runtime's callback saves the team itself after the
+	// organization exists, so a failing callback there leaves it without a
+	// default team (safety). It cannot be combined with DisableDefaultTeam.
+	CreateDefaultTeam func(context.Context, DefaultTeamInput) (*TeamOverride, error)
+}
+
+// DefaultTeamInput is the default team about to be created with an
+// organization. Team is the proposal after BeforeCreateTeam, with no ID
+// yet. Session and Request are nil for a trusted Service.CreateOrganization.
+type DefaultTeamInput struct {
+	Organization Organization
+	User         authn.User
+	Team         Team
+	Session      *authn.SessionResult
+	Request      *http.Request `json:"-"`
 }
 
 // TeamMemberLimitInput describes the team a member would join and the signed-in
@@ -108,6 +127,9 @@ func (opts TeamOptions) Validate() error {
 	}
 	if opts.ResolveMaximumMembersPerTeam != nil && opts.MaximumMembersPerTeam != nil {
 		return errors.New("organization: choose a fixed team member limit or a resolver")
+	}
+	if opts.CreateDefaultTeam != nil && opts.DisableDefaultTeam {
+		return errors.New("organization: CreateDefaultTeam cannot be combined with DisableDefaultTeam")
 	}
 	return nil
 }

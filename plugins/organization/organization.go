@@ -537,7 +537,7 @@ func (o Options) create(c authn.EndpointContext, s *authn.SessionResult) (any, e
 	if err := o.checkCreationPolicy(ctx, s.User); err != nil {
 		return nil, err
 	}
-	return o.createOrganization(ctx, s.User, group, s.Session.ID, keep)
+	return o.createOrganization(ctx, s.User, group, s, c.Request, keep)
 }
 
 func (o Options) get(c authn.EndpointContext, s *authn.SessionResult) (any, error) {

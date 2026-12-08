@@ -5997,6 +5997,32 @@
       "label": "Create and select a default team for the owner, or disable automatic creation",
       "test": "adapters/sqlstore/organization_teams_test.go",
       "marker": "default team disabled"
+    },
+    {
+      "label": "Every TeamOptions field across two services: fixed team and team member limits with a custom default team and removable teams, resolved limits that see the caller's session with no default team, and no team routes without Teams, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/organization_teams_test.go",
+      "marker": "func TestTeamOptionsAcrossEngines(",
+      "complete": true
+    },
+    {
+      "label": "CreateDefaultTeam names the default team after BeforeCreateTeam with the organization, creator, proposal, session and request; nil keeps the proposal, an error stores nothing, and a kept selection does not select it, on SQLite, PostgreSQL and MySQL",
+      "test": "adapters/sqlstore/organization_default_team_hooks_test.go",
+      "marker": "func TestOrganizationCustomDefaultTeam("
+    },
+    {
+      "label": "A resolved team limit decides each creation",
+      "test": "adapters/sqlstore/organization_team_creation_test.go",
+      "marker": "func TestTeamCountResolver("
+    },
+    {
+      "label": "A resolved team member limit decides each join",
+      "test": "adapters/sqlstore/organization_team_seats_test.go",
+      "marker": "func TestResolvedTeamMemberLimits("
+    },
+    {
+      "label": "Team limits match the other runtime",
+      "test": "conformance/organization-team-limits.mjs",
+      "marker": "export async function compareTeamLimits("
     }
   ],
   "docs/content/docs/plugins/organization.mdx#L1990": [
