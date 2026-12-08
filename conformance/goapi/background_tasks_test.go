@@ -423,6 +423,62 @@ func TestDeliveryFailuresAreLoggedOverHTTP(t *testing.T) {
 	}
 }
 
+// A phone reset code for a verified number is handed to the background
+// runner once, an unknown number queues nothing, and without a reset sender
+// the request still answers as if it went out and sends nothing.
+func TestPhoneResetDeliveryHandOff(t *testing.T) {
+	store, err := sqlstore.OpenWithOptions(t.Context(), "sqlite", ":memory:", []string{"phone-number"}, schema.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	var codes, resets []auth.PhoneOTPMessage
+	queue := &taskQueue{}
+	build := func(reset func(context.Context, auth.PhoneOTPMessage) error) http.Handler {
+		t.Helper()
+		phone, err := auth.NewPhoneNumber(auth.PhoneNumberOptions{
+			SendOTP:              func(_ context.Context, m auth.PhoneOTPMessage) error { codes = append(codes, m); return nil },
+			SendPasswordResetOTP: reset,
+			SignUpOnVerification: &auth.PhoneSignUpOptions{GetTempEmail: func(n string) string { return n[1:] + "@phone.example" }},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		node, err := auth.New(auth.Options{Store: store, Secret: strings.Repeat("s", 32), BaseURL: "https://auth.example", EmailAndPassword: true, RateLimit: new(bool), BackgroundTasks: queue.Go, Plugins: []auth.Plugin{phone}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return node
+	}
+	call := func(node http.Handler, path, body string) (int, string) {
+		t.Helper()
+		r := httptest.NewRequest("POST", "https://auth.example/api/auth"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", "https://auth.example")
+		w := httptest.NewRecorder()
+		node.ServeHTTP(w, r)
+		return w.Code, w.Body.String()
+	}
+	node := build(func(_ context.Context, m auth.PhoneOTPMessage) error { resets = append(resets, m); return nil })
+	const number = "+15555550101"
+	if status, _ := call(node, "/phone-number/send-otp", `{"phoneNumber":"`+number+`"}`); status != 200 || queue.drain() != 1 || len(codes) != 1 {
+		t.Fatal("the verification code was not sent", status)
+	}
+	if status, body := call(node, "/phone-number/verify", `{"phoneNumber":"`+number+`","code":"`+codes[0].Code+`"}`); status != 200 {
+		t.Fatal("verification answered", status, body)
+	}
+	if status, _ := call(node, "/phone-number/request-password-reset", `{"phoneNumber":"`+number+`"}`); status != 200 || len(resets) != 0 || queue.drain() != 1 || len(resets) != 1 {
+		t.Fatal("the reset code was not handed to the runner", status, len(resets))
+	}
+	if status, _ := call(node, "/phone-number/request-password-reset", `{"phoneNumber":"+15555550199"}`); status != 200 || queue.drain() != 0 {
+		t.Fatal("an unknown number was handled differently")
+	}
+	silent := build(nil)
+	if status, body := call(silent, "/phone-number/request-password-reset", `{"phoneNumber":"`+number+`"}`); status != 200 || strings.TrimSpace(body) != `{"status":true}` || queue.drain() != 0 || len(resets) != 1 {
+		t.Fatal("a reset without a sender answered", status, body)
+	}
+}
+
 // Every email-change delivery, the verify-email confirmation step, the
 // email-change code and a code sent in place of the verification email log
 // a failed send over HTTP and answer as if it went out.

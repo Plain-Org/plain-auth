@@ -59,9 +59,10 @@
       - [x] Ask the provider only after a guess's verification before hooks, and count a rejected guess even when the client has gone ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L965))
       - [x] Sign a new number up through /phone-number/verify when the custom verifier accepts the code ([test](../../../conformance/goapi/database_verification_code_hooks_test.go#L976))
       - [x] A custom verifier judges password reset codes with the reset purpose: a refusal answers INVALID_OTP and counts the guess, an acceptance resets the password, and a too short password is refused before it is asked; verify and the server-only consume are covered by their own cases ([test](../../../adapters/sqlstore/phone_branches_test.go#L331))
-    - [ ] `sendPasswordResetOTP`
+    - [x] `sendPasswordResetOTP` ([test](../../../conformance/goapi/background_tasks_test.go#L429))
       - [x] Deliver reset messages only for eligible accounts ([test](../../../adapters/sqlstore/phone_accounts_test.go#L95))
       - [x] Answer 200 over HTTP when delivering a reset code to a verified number fails, and log the failure without the number ([test](../../../adapters/sqlstore/phone_delivery_test.go#L71))
+      - [x] With a background runner, a reset code for a verified number is handed off once and sent when the task runs, an unknown number queues nothing, and without a reset sender the request answers {"status":true} and sends nothing ([test](../../../conformance/goapi/background_tasks_test.go#L429))
     - [x] `expiresIn` ([test](../../../adapters/sqlstore/phone_options_test.go#L155))
       - [x] Expire a proof then remove its storage row ([test](../../../adapters/sqlstore/phone_test.go#L144))
       - [x] Store sent verification and password-reset phone codes that expire five minutes after they are issued by default, and after the configured ExpiresIn when one is set ([test](../../../adapters/sqlstore/phone_options_test.go#L155))

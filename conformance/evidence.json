@@ -11145,6 +11145,12 @@
       "label": "Answer 200 over HTTP when delivering a reset code to a verified number fails, and log the failure without the number",
       "test": "adapters/sqlstore/phone_delivery_test.go",
       "marker": "t.Fatal(\"a phone reset request answered\", status, body, sends)"
+    },
+    {
+      "label": "With a background runner, a reset code for a verified number is handed off once and sent when the task runs, an unknown number queues nothing, and without a reset sender the request answers {\"status\":true} and sends nothing",
+      "test": "conformance/goapi/background_tasks_test.go",
+      "marker": "func TestPhoneResetDeliveryHandOff(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/PhoneNumberOptions/phoneNumberValidator": [

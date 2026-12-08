@@ -102,7 +102,7 @@
       - [x] Email change by code is off by default: a signed-in request-email-change and change-email answer 400 "Change email with OTP is disabled" and mail nothing ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
     - [ ] `overrideDefaultEmailVerification`
       - [x] Route default email verification to the configured code sender ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
-      - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
+      - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L583))
       - [x] Send an email code in place of the verification link at sign-up and verify the address with that code, send nothing when no option asks, and refuse a core sign-up setting that disagrees ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
     - [x] `rateLimit` ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
       - [x] Apply the default and host-specified peer request budgets ([test](../../../adapters/sqlstore/emailotp_test.go#L357))
@@ -149,7 +149,7 @@
       - [x] Without ChangeEmail, a signed-in request-email-change and change-email each answer 400 "Change email with OTP is disabled" and mail nothing; the enabled cases are covered with and without VerifyCurrentEmail ([test](../../../adapters/sqlstore/emailotp_options_test.go#L284))
     - [ ] `overrideDefaultEmailVerification`
       - [x] Mail an eight-digit code to a new account's address at sign-up when verification is required and the override is on ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
-      - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L527))
+      - [x] Route a send-verification-email request to the code sender, logging its failed delivery under the email code rule while answering 200 ([test](../../../conformance/goapi/background_tasks_test.go#L583))
       - [x] Send an email code in place of the verification link at sign-up and verify the address with that code, send nothing when no option asks, and refuse a core sign-up setting that disagrees ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
     - [x] `rateLimit` ([test](../../../adapters/sqlstore/emailotp_options_test.go#L177))
       - [x] Answer the fourth recovery request in a minute with 429 under the default budget ([test](../../../adapters/sqlstore/emailotp_test.go#L366))
@@ -276,7 +276,7 @@
           - [ ] Parameter `type`
             - [x] Accept a code sent with type email-verification to the current address as the proof for a change request ([test](../../../client/emailotp_test.go#L82))
     - [ ] Override Default Email Verification
-      - [x] Route /send-verification-email through the email code sender when the default verification is overridden ([test](../../../conformance/goapi/background_tasks_test.go#L527))
+      - [x] Route /send-verification-email through the email code sender when the default verification is overridden ([test](../../../conformance/goapi/background_tasks_test.go#L583))
       - [x] Mail an email code to a new account on sign-up in place of the verification link when the default is overridden ([test](../../../adapters/sqlstore/emailotp_test.go#L348))
       - [x] Mail an email code in place of the verification link at sign-up and verify the address with that code ([test](../../../conformance/goapi/emailotp_signup_test.go#L45))
   - [ ] Options

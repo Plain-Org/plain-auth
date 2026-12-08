@@ -644,7 +644,7 @@
       - [x] With BackgroundTasks, organization invitation email is handed to the runner and sent with a live request copy ([test](../../adapters/sqlstore/organization_background_test.go#L19))
       - [x] Over HTTP a failed password reset, sign-in, deletion, email change or email OTP delivery is logged and the response matches a successful send; direct Go calls return the sender's error ([test](../../conformance/goapi/background_tasks_test.go#L278))
       - [x] A phone sign-in resend and reset request log a failed delivery without its text and answer as if the code was sent ([test](../../adapters/sqlstore/phone_delivery_test.go#L20))
-      - [x] Each email-change delivery, the verify-email confirmation step, the email-change code and a code sent in place of the verification email log a failed send and answer as if it went out ([test](../../conformance/goapi/background_tasks_test.go#L429))
+      - [x] Each email-change delivery, the verify-email confirmation step, the email-change code and a code sent in place of the verification email log a failed send and answer as if it went out ([test](../../conformance/goapi/background_tasks_test.go#L485))
       - [x] With a runner, the sign-in verification mail, an email code, the deletion mail and the email change mail are each handed off once with the usual answer ([test](../../conformance/goapi/background_tasks_test.go#L421))
     - [x] `skipTrailingSlashes` ([test](../../conformance/goapi/request_switches_test.go#L36))
       - [x] Serve paths with trailing slashes as the paths without them ([test](../../conformance/goapi/request_switches_test.go#L36))
