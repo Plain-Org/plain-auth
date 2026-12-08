@@ -573,13 +573,14 @@
     - [x] Handle OAuth Callback ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
       - [x] Return from the provider to the mounted callback route for the registered provider name ([test](../../../conformance/goapi/oauth_test.go#L141))
       - [x] Send the provider's callback route as redirect_uri, serve no bare callback route, and land a callback for an unconfigured provider on the error page with no session ([test](../../../conformance/goapi/oauth_state_rotation_test.go#L179))
-  - [ ] Validate OAuth User Info
+  - [x] Validate OAuth User Info ([test](../../../conformance/goapi/user_validation_test.go#L342))
     - [x] Check social sign-up, returning sign-in and email-link sign-in with the provider name and fresh profile, and send refusals to the error callback ([test](../../../conformance/goapi/user_validation_test.go#L269))
     - [x] Check sign-ups, returning sign-ins and links with the provider name and fresh profile: an ID-token refusal answers 403 with the application's code and no session, a browser refusal lands on the error URL, and a refused link leaves the identity unlinked ([test](../../../conformance/goapi/user_validation_test.go#L342))
-    - [ ] RP-Initiated Logout
+    - [x] RP-Initiated Logout ([test](../../../conformance/goapi/oauth_logout_test.go#L147))
       - [x] Clear the session and build the provider end-session URL with id_token_hint, state, client_id and the default or requested return URI, without redirecting when asked ([test](../../../conformance/goapi/oauth_logout_test.go#L78))
       - [x] Compare a hand-configured provider's end-session URL and local sign-out with the other runtime ([test](../../../conformance/social-logout.mjs#L4))
-      - [x] Sign-out ends the provider session of the most recently updated linked account, through a discovered provider's end-session endpoint or a configured one, and sets Location on a sign-out without disableRedirect ([test](../../../conformance/goapi/oauth_logout_test.go#L147))
+      - [x] Sign-out ends the local session and offers the provider session of the most recently updated linked account whose provider allows logout, through a discovered provider's end-session endpoint or a configured one, with the callback and state; it sets Location only without disableRedirect ([test](../../../conformance/goapi/oauth_logout_test.go#L147))
+      - [x] A provider with logout disabled is never offered, even when another configured provider offers it ([test](../../../conformance/goapi/oauth_logout_test.go#L95))
   - [ ] Provider Helpers
   - [ ] Configuration
     - [ ] Manual Configuration
@@ -589,11 +590,11 @@
       - [x] accountSubject ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L200))
         - [x] Map each catalog provider's profile to its stable account subject, checked apart from the local user ID ([test](../../../providers/catalog_test.go#L253))
         - [x] A UserInfo profile with a numeric id and a sub keeps the id as the provider account ID across sign-ins, and a Resolve that returns another stable field as Subject stores it and keeps reaching the same account and user when the profile's id and name change; Go sets the account subject through Resolve ([test](../../../conformance/goapi/oauth_userinfo_url_test.go#L200))
-      - [ ] discoveryUrl
+      - [x] discoveryUrl ([test](../../../providers/oidc_test.go#L362))
         - [x] Discover authorization, token and signing-key endpoints at startup and sign in with the discovered issuer, default scopes, nonce and PKCE ([test](../../../providers/enterprise_oidc_test.go#L131))
         - [x] Reject an ID token signed for another issuer by a discovered provider ([test](../../../providers/enterprise_oidc_test.go#L152))
         - [x] Reject a discovered provider's ID token whose nonce does not match ([test](../../../providers/oidc_test.go#L149))
-        - [x] A discovered provider's browser callback refuses ID tokens for another audience or issuer, with another nonce, an unknown key, an unadvertised algorithm or a past expiry, and lands on the error URL without a session ([test](../../../providers/oidc_test.go#L362))
+        - [x] Discover a provider at startup and sign in with a verified, nonce-bound ID token; refuse ID tokens for another audience or issuer, with another nonce, an unknown key, an unadvertised algorithm or a past expiry; and give no provider for discovery without verification metadata, where another runtime skips and retries it (documented difference) ([test](../../../providers/oidc_test.go#L362))
         - [x] Discovery that lacks endpoints or answers with an error gives no provider at startup, where another runtime retries at request time (documented difference) ([test](../../../providers/oidc_test.go#L207))
       - [x] requireIdTokenVerification ([test](../../../providers/oidc_test.go#L172))
         - [x] Discovery that cannot verify ID tokens is refused when the provider is built ([test](../../../providers/oidc_test.go#L172))

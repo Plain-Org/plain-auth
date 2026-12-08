@@ -434,6 +434,18 @@ func TestOpenIDConnectRefusesBadBrowserIDTokens(t *testing.T) {
 			t.Fatalf("an ID token with %s was not refused: %d %q", name, f.callback.Code, location)
 		}
 	}
+	// Discovery without verification metadata gives no provider at startup,
+	// where another runtime skips it and retries at request time
+	// (documented difference).
+	var partial *httptest.Server
+	partial = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"issuer": partial.URL, "authorization_endpoint": partial.URL + "/authorize", "token_endpoint": partial.URL + "/token"})
+	}))
+	defer partial.Close()
+	if _, err := OpenIDConnect(t.Context(), partial.URL, "client", "secret"); err == nil {
+		t.Fatal("discovery without a key set gave a provider")
+	}
 	mint = func(iss string) string { return sign(jwt.SigningMethodRS256, key, "test", claims(iss, nil)) }
 	provider, err := OpenIDConnect(t.Context(), issuer.URL, "client", "secret")
 	if err != nil {

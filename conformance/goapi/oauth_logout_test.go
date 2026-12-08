@@ -185,6 +185,8 @@ func TestProviderLogoutPicksLatestAccount(t *testing.T) {
 			return manualProfile, time.Now().Add(time.Hour), nil
 		},
 	}
+	local := manual
+	local.Config.ClientID, local.EndSessionEndpoint, local.DisableProviderLogout = "local", "https://logout.local.example/end", true
 	store, err := sqlite.Open(":memory:")
 	if err != nil {
 		t.Fatal(err)
@@ -192,7 +194,7 @@ func TestProviderLogoutPicksLatestAccount(t *testing.T) {
 	defer store.Close()
 	h := httptest.NewUnstartedServer(nil)
 	base := "http://" + h.Listener.Addr().String()
-	api, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("x", 32), Store: store, SocialProviders: map[string]auth.OAuthProvider{"oidc": discovered, "manual": manual}})
+	api, err := auth.New(auth.Options{BaseURL: base, Secret: strings.Repeat("x", 32), Store: store, SocialProviders: map[string]auth.OAuthProvider{"oidc": discovered, "manual": manual, "local": local}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,21 +219,28 @@ func TestProviderLogoutPicksLatestAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The linked account is the latest, and a plain sign-out redirects.
-	req, err := http.NewRequest("POST", base+"/api/auth/sign-out", strings.NewReader(`{}`))
-	if err != nil {
-		t.Fatal(err)
+	signOut := func(body string) (*http.Response, auth.ProviderLogoutResult) {
+		t.Helper()
+		req, err := http.NewRequest("POST", base+"/api/auth/sign-out", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", base)
+		res, err := browser.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out auth.ProviderLogoutResult
+		if err := json.NewDecoder(res.Body).Decode(&out); err != nil {
+			t.Fatal(err)
+		}
+		return res, out
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Origin", base)
-	res, err := browser.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out auth.ProviderLogoutResult
-	err = json.NewDecoder(res.Body).Decode(&out)
-	res.Body.Close()
-	if err != nil || res.StatusCode != 200 || !out.Success || !out.Redirect || res.Header.Get("Location") != out.URL {
-		t.Fatal("a sign-out without disableRedirect did not redirect", res.StatusCode, out, res.Header.Get("Location"), err)
+	res, out := signOut(`{}`)
+	if res.StatusCode != 200 || !out.Success || !out.Redirect || out.URL == "" || res.Header.Get("Location") != out.URL {
+		t.Fatal("a sign-out without disableRedirect did not redirect", res.StatusCode, out, res.Header.Get("Location"))
 	}
 	if u, err := url.Parse(out.URL); err != nil || u.Scheme+"://"+u.Host+u.Path != "https://logout.manual.example/end" || u.Query().Get("id_token_hint") != manualToken || u.Query().Has("post_logout_redirect_uri") {
 		t.Fatal("sign-out did not end the latest account's provider session", out.URL)
@@ -245,9 +254,14 @@ func TestProviderLogoutPicksLatestAccount(t *testing.T) {
 	if _, err := c.SignInSocial(t.Context(), client.SocialSignInRequest{Provider: "oidc", IDToken: &client.SocialIDToken{Token: fresh, Nonce: "n2"}}); err != nil {
 		t.Fatal(err)
 	}
-	result, err := c.SignOutProvider(t.Context(), client.ProviderSignOutRequest{DisableRedirect: true, CallbackURL: "/after", State: "s"})
-	if err != nil || !result.Success || result.Redirect {
-		t.Fatal(result, err)
+	// A newer account whose provider disables logout is passed over.
+	time.Sleep(5 * time.Millisecond)
+	if _, err := c.LinkSocial(t.Context(), client.SocialSignInRequest{Provider: "local", IDToken: &client.SocialIDToken{Token: "local.id-token.signature", Nonce: "l1"}}); err != nil {
+		t.Fatal(err)
+	}
+	res, result := signOut(`{"disableRedirect":true,"callbackURL":"/after","state":"s"}`)
+	if res.StatusCode != 200 || !result.Success || result.Redirect || res.Header.Get("Location") != "" {
+		t.Fatal("a sign-out with disableRedirect redirected", res.StatusCode, result, res.Header.Get("Location"))
 	}
 	u, err := url.Parse(result.URL)
 	if err != nil {
