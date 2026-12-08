@@ -67,6 +67,11 @@ func registrationFixtureOptions() op.Options {
 		opts.Metadata.TokenAuthMethods = []string{"private_key_jwt", "client_secret_post"}
 		opts.DPoP.SigningAlgorithms = []string{"ES256"}
 	}
+	// A browser issuer without openid publishes only the RFC 8414 document.
+	if os.Getenv("CONFORMANCE_ISSUER_METADATA") == "browser" {
+		opts.GrantTypes = []string{"authorization_code", "client_credentials", "refresh_token"}
+		opts.Scopes = []string{"reports", "extra"}
+	}
 	if mode == "directory" {
 		opts.Registration.Enabled = true
 		opts.ImmutableClientIDs = []string{"operator-managed"}

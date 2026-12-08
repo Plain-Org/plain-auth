@@ -20125,6 +20125,12 @@
       "label": "The machine issuer's whole RFC 8414 document matches the other runtime's after mapping base URLs, except the authorization fields a machine-only issuer leaves out",
       "test": "conformance/oauth-issuer-metadata.mjs",
       "marker": "assert.ok(browserOnly.every(key => key in documents.reference && !(key in documents.Go)));"
+    },
+    {
+      "label": "A browser issuer without openid publishes the same whole RFC 8414 document as the other runtime at both well-known paths, and no OpenID document",
+      "test": "conformance/oauth-issuer-metadata.mjs",
+      "marker": "the browser issuer documents differ",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/AuthServerMetadata": [

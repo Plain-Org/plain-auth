@@ -2055,6 +2055,11 @@ test("a machine client discovers its issuer and verifies a token through adverti
   await compareIssuerMetadata(t, { reference, goFixture });
 });
 
+test("a browser issuer without openid publishes its RFC 8414 document", async t => {
+  const { compareBrowserIssuerMetadata } = await import("./oauth-issuer-metadata.mjs");
+  await compareBrowserIssuerMetadata(t, { reference, goFixture });
+});
+
 test("organization selection authorizes IDs and slugs and isolates denial to one login", async t => {
   const { compareOrganizationSelection } = await import("./organization-selection.mjs");
   await compareOrganizationSelection(t, { reference, goFixture, instrument });

@@ -38,9 +38,10 @@
     - [x] Publish the browser issuer's code flow, client authentication methods and algorithms, back-channel logout flags and key set, with the jwt plugin, without it, and with a remote key set ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L550))
   - [x] `metadataResponse` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
     - [x] Serialize the value once, preserve independent multi-value headers, honor custom cache rules and serve JSON ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L36))
-  - [ ] `oauthAuthorizationServerMetadata`
+  - [x] `oauthAuthorizationServerMetadata` ([test](../../../conformance/oauth-issuer-metadata.mjs#L158))
     - [x] Discover endpoints and capabilities for the machine grant, then register a client, verify a signed token and revoke an opaque token ([test](../../../conformance/oauth-issuer-metadata.mjs#L108))
     - [x] The machine issuer's whole RFC 8414 document matches the other runtime's after mapping base URLs, except the authorization fields a machine-only issuer leaves out ([test](../../../conformance/oauth-issuer-metadata.mjs#L46))
+    - [x] A browser issuer without openid publishes the same whole RFC 8414 document as the other runtime at both well-known paths, and no OpenID document ([test](../../../conformance/oauth-issuer-metadata.mjs#L158))
   - [x] `oauthProviderAuthServerMetadata` ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L268))
     - [x] Mount both issuer discovery paths through ServeMux, chi, Gorilla Mux, Gin, Echo and Fiber and read them with GET and HEAD ([test](../../../integrations/routers/routers_test.go#L169))
     - [x] Retrieve the native issuer document, preserve escaped issuer paths and omit disabled endpoints and unavailable store capabilities ([test](../../../plugins/oauthprovider/issuer_metadata_test.go#L67))

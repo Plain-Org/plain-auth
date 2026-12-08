@@ -116,3 +116,46 @@ export async function compareIssuerMetadata(t, { reference, goFixture }) {
     });
   }
 }
+
+// An issuer that authorizes browsers but has no openid scope publishes the
+// plain RFC 8414 document at both well-known paths and no OpenID document.
+export async function compareBrowserIssuerMetadata(t, { reference, goFixture }) {
+  const grants = ["authorization_code", "client_credentials", "refresh_token"];
+  const documents = {};
+  for (const runtime of ["reference", "Go"]) {
+    await t.test(runtime, async t => {
+      const server = runtime === "reference" ? await reference(t, [
+        jwt(), oauthProvider({ loginPage: "/login", consentPage: "/consent", scopes: ["reports", "extra"], grantTypes: grants }),
+      ], { rateLimit: { enabled: false } }) : await goFixture(t, ["oauth-provider", "jwt"], { CONFORMANCE_ISSUER_METADATA: "browser" });
+      const fetch = path => server.send(new Request(server.baseURL + path));
+      const mount = server.baseURL + "/api/auth";
+      const bodies = [];
+      for (const path of ["/.well-known/oauth-authorization-server/api/auth", "/api/auth/.well-known/oauth-authorization-server"]) {
+        const r = await fetch(path);
+        assert.equal(r.status, 200);
+        assert.equal(r.headers.get("content-type"), "application/json");
+        bodies.push(await r.json());
+      }
+      assert.deepEqual(bodies[1], bodies[0]);
+      assert.equal((await fetch("/api/auth/.well-known/openid-configuration")).status, 404);
+      const doc = bodies[0];
+      assert.equal(doc.issuer, mount);
+      assert.equal(doc.authorization_endpoint, mount + "/oauth2/authorize");
+      assert.deepEqual(doc.response_types_supported, ["code"]);
+      assert.deepEqual(doc.response_modes_supported, ["query"]);
+      assert.deepEqual(doc.code_challenge_methods_supported, ["S256"]);
+      assert.equal(doc.authorization_response_iss_parameter_supported, true);
+      assert.deepEqual(doc.grant_types_supported, grants);
+      assert.deepEqual(doc.scopes_supported, ["reports", "extra"]);
+      assert.deepEqual(doc.token_endpoint_auth_methods_supported, ["client_secret_basic", "client_secret_post", "private_key_jwt"]);
+      assert.deepEqual(doc.dpop_signing_alg_values_supported, ["EdDSA", "ES256", "ES512", "PS256", "RS256"]);
+      assert.equal(doc.backchannel_logout_supported, true);
+      assert.equal(doc.backchannel_logout_session_supported, true);
+      for (const key of ["registration_endpoint", "userinfo_endpoint", "end_session_endpoint", "id_token_signing_alg_values_supported"]) {
+        assert.equal(doc[key], undefined, key);
+      }
+      documents[runtime] = JSON.parse(JSON.stringify(doc).replaceAll(server.baseURL, "BASE"));
+      if (runtime === "Go") assert.deepEqual(documents.Go, documents.reference, "the browser issuer documents differ");
+    });
+  }
+}
