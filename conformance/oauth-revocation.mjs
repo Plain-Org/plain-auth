@@ -87,7 +87,32 @@ export async function exerciseRevocation({ runtime, server, issuer, db, credenti
       .setProtectedHeader(header).sign(pair.privateKey);
   }
   db.prepare("INSERT INTO oauthResource (id,identifier,name,disabled) VALUES (?,?,?,1)").run(kid, audience, "Disabled API");
+  const sid = randomUUID();
   try {
+    // A JWT that names a session ends with it at UserInfo and introspection;
+    // one without a session keeps working.
+    db.prepare("INSERT INTO session (id,token,userId,expiresAt,createdAt,updatedAt) VALUES (?,?,?,?,?,?)")
+      .run(sid, randomUUID(), user, expires, now.toISOString(), now.toISOString());
+    const bound = await sign({ sub: user, sid, scope: "openid", aud: root + "/oauth2/userinfo" });
+    const free = await sign({ sub: user, scope: "openid", aud: root + "/oauth2/userinfo" });
+    const userInfo = token => server.send(new Request(root + "/oauth2/userinfo", { headers: { authorization: "Bearer " + token } }));
+    const inspect = async token => (await server.send(new Request(root + "/oauth2/introspect", {
+      method: "POST", headers: { "content-type": media }, body: new URLSearchParams({ ...owner, token }),
+    }))).json();
+    for (const token of [bound, free]) {
+      const res = await userInfo(token);
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).sub, user);
+      assert.equal((await inspect(token)).active, true);
+    }
+    db.prepare("UPDATE session SET expiresAt=? WHERE id=?").run("2020-01-01T00:00:00.000Z", sid);
+    const ended = await userInfo(bound);
+    assert.equal(ended.status, 401);
+    assert.equal((await ended.json()).error, "invalid_token");
+    assert.match(ended.headers.get("www-authenticate") ?? "", /^Bearer/);
+    assert.deepEqual(await inspect(bound), { active: false }, "a JWT outlived its ended session");
+    assert.equal((await userInfo(free)).status, 200);
+    assert.equal((await inspect(free)).active, true);
     const noKeyID = await sign({}, { alg: "EdDSA" });
     await problem({ ...owner, token: noKeyID, token_type_hint: "access_token" }, {}, 400, "unsupported_token_type");
     for (const claims of [{}, { aud: root + "/oauth2/userinfo" }, { aud: [audience, root + "/oauth2/userinfo"] }]) {
@@ -102,6 +127,7 @@ export async function exerciseRevocation({ runtime, server, issuer, db, credenti
       assert.equal((await revoke({ ...owner, token: noKeyID })).status, 500);
     }
   } finally {
+    db.prepare("DELETE FROM session WHERE id=?").run(sid);
     db.prepare("DELETE FROM oauthResource WHERE id=?").run(kid);
     db.prepare("DELETE FROM jwks WHERE id=?").run(kid);
     db.prepare("DELETE FROM jwks WHERE id=?").run(kid + "-other");

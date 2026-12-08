@@ -139,7 +139,7 @@
   - [ ] `POST /oauth2/revoke`
     - [x] Revoke an independently issued opaque token and confirm that the issuing server reports it inactive ([test](../../../conformance/oauth-revocation.mjs#L50))
     - [x] Revoke refresh tokens transactionally and isolate a replayed family by client and user during simultaneous requests on three SQL engines ([test](../../../adapters/sqlstore/oauth_revocation_test.go#L153))
-    - [x] Recognize independently signed live access tokens and check every resource audience before reporting unsupported token type ([test](../../../conformance/oauth-revocation.mjs#L94))
+    - [x] Recognize independently signed live access tokens and check every resource audience before reporting unsupported token type ([test](../../../conformance/oauth-revocation.mjs#L119))
     - [x] Authenticate issuance, introspection and revocation with independently signed assertions and reject replay across issuers ([test](../../../conformance/oauth-client-assertions.mjs#L5))
     - [x] Limit revocation to 30 requests a minute by default and take a configured rule ([test](../../../plugins/oauthprovider/machine_token_test.go#L192))
     - [x] Refuse a missing token and a wrong secret, refuse missing credentials and a malformed Basic header with a Basic challenge, revoke a token sent with a Bearer scheme, and revoke a refresh token's family, on both runtimes ([test](../../../conformance/oauth-revocation.mjs#L45))
@@ -1459,12 +1459,13 @@
   - [ ] Revocation
     - [x] Handle stored access and refresh tokens, linked access tokens, self-contained JWTs and repeated requests ([test](../../../conformance/oauth-revocation.mjs#L71))
     - [x] Leave a signed access token active after the refresh token that issued it is revoked, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L335))
+    - [x] A JWT access token naming a session is refused by UserInfo and reported inactive once the session ends, while one without a session keeps working, at both issuers ([test](../../../conformance/oauth-revocation.mjs#L113))
     - [x] Opaque access token ([test](../../../adapters/sqlstore/oauth_revocation_test.go#L130))
       - [x] Delete a revoked opaque access token and keep the refresh token of its grant ([test](../../../adapters/sqlstore/oauth_revocation_test.go#L130))
     - [ ] Refresh token
       - [x] Revoke a refresh token and leave the signed access tokens it issued active, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_code_resources_test.go#L335))
-    - [x] JWT access token ([test](../../../conformance/oauth-revocation.mjs#L93))
-      - [x] Refuse to revoke a signed access token that still verifies with 400 unsupported_token_type, even when it names a disabled but registered resource, and accept an expired one or one naming an unregistered resource as unknown with 200, in both runtimes ([test](../../../conformance/oauth-revocation.mjs#L93))
+    - [x] JWT access token ([test](../../../conformance/oauth-revocation.mjs#L118))
+      - [x] Refuse to revoke a signed access token that still verifies with 400 unsupported_token_type, even when it names a disabled but registered resource, and accept an expired one or one naming an unregistered resource as unknown with 200, in both runtimes ([test](../../../conformance/oauth-revocation.mjs#L118))
   - [ ] Without the JWT plugin
     - [x] Sign ID tokens with the client secret, give a public client no ID token and store secrets encrypted by default, on SQLite, PostgreSQL and MySQL ([test](../../../adapters/sqlstore/oauth_secret_id_token_test.go#L27))
   - [ ] Storage

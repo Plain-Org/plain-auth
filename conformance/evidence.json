@@ -19437,6 +19437,12 @@
       "label": "Leave a signed access token active after the refresh token that issued it is revoked, on SQLite, PostgreSQL and MySQL",
       "test": "adapters/sqlstore/oauth_code_resources_test.go",
       "marker": "t.Fatal(\"revoking the refresh token deactivated its signed access token\", status, reply)"
+    },
+    {
+      "label": "A JWT access token naming a session is refused by UserInfo and reported inactive once the session ends, while one without a session keeps working, at both issuers",
+      "test": "conformance/oauth-revocation.mjs",
+      "marker": "a JWT outlived its ended session",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/oauth-provider/reference.mdx#L401/`revoke`": [
