@@ -255,6 +255,41 @@ func TestPhoneErrorMessages(t *testing.T) {
 	}
 }
 
+// Each phone number route allows ten requests a minute from one peer, and
+// phone sign-in takes the built-in sign-in limit of three per ten seconds.
+func TestPhoneRouteRateLimits(t *testing.T) {
+	for _, dialect := range []string{"memory", "sqlite"} {
+		t.Run(dialect, func(t *testing.T) {
+			store, _ := phoneStores(t, dialect)
+			p, err := phonenumber.New(phonenumber.Options{SendOTP: func(context.Context, phonenumber.Message) error { return nil }, SendPasswordResetOTP: func(context.Context, phonenumber.Message) error { return nil }})
+			if err != nil {
+				t.Fatal(err)
+			}
+			on := true
+			a, err := auth.New(auth.Options{Store: store, BaseURL: "https://phone.example.test", Secret: strings.Repeat("p", 48), RateLimit: &on, EmailAndPassword: true, Plugins: []auth.Plugin{p}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			post := func(path string) int {
+				t.Helper()
+				r := httptest.NewRequest("POST", "https://phone.example.test/api/auth"+path, strings.NewReader(`{"phoneNumber":"+12025550161","code":"000000","otp":"000000","newPassword":"a new password here","password":"a password here"}`))
+				r.Header.Set("Content-Type", "application/json")
+				r.Header.Set("Origin", "https://phone.example.test")
+				w := httptest.NewRecorder()
+				a.ServeHTTP(w, r)
+				return w.Code
+			}
+			for path, max := range map[string]int{"/phone-number/send-otp": 10, "/phone-number/verify": 10, "/phone-number/request-password-reset": 10, "/phone-number/reset-password": 10, "/sign-in/phone-number": 3} {
+				for i := range max + 1 {
+					if status := post(path); status == 404 || i < max && status == 429 || i == max && status != 429 {
+						t.Fatalf("request %d to %s answered %d", i+1, path, status)
+					}
+				}
+			}
+		})
+	}
+}
+
 // OTPLength sets the length of verification and reset codes; zero keeps
 // six digits, and lengths outside 1 to 128 are refused.
 func TestPhoneOTPLength(t *testing.T) {

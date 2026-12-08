@@ -40693,6 +40693,12 @@
       "label": "Build the plugin with phonenumber.New and run send, verify, reset, password sign-in, linking and profile guards over HTTP",
       "test": "adapters/sqlstore/phone_accounts_test.go",
       "marker": "func TestPhoneAccounts(t *testing.T) {"
+    },
+    {
+      "label": "Each of the four phone number routes refuses the eleventh request in a minute from one peer with 429, and phone sign-in takes the built-in sign-in limit of three per ten seconds",
+      "test": "adapters/sqlstore/phone_branches_test.go",
+      "marker": "func TestPhoneRouteRateLimits(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/phone-number/PhoneNumberOptions/otpLength": [
