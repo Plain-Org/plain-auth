@@ -246,6 +246,6 @@
       - [x] Default the MCP refresh reuse window to 30 seconds ([test](../../../plugins/mcp/forward_test.go#L194))
     - [ ] `mcpOauthOptionsType.codeExpiresIn`
       - [x] Default the authorization code lifetime to ten minutes ([test](../../../plugins/oauthprovider/machine_token_test.go#L112))
-      - [x] Default authorization codes to a ten-minute lifetime in both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L130))
+      - [x] Default authorization codes to a ten-minute lifetime in both runtimes ([test](../../../conformance/oauth-browser-authorization.mjs#L154))
   - [x] Remote MCP Server ([test](../../../conformance/mcp.mjs#L38))
     - [x] Protect a remote MCP server with the issuer's keys and answer as the other runtime's handler does ([test](../../../conformance/mcp.mjs#L38))

@@ -20648,6 +20648,12 @@
       "label": "Visit a host consent page, verify the signed query independently, deny a first request or exchange a code approved for fewer scopes",
       "test": "conformance/oauth-browser-authorization.mjs",
       "marker": "async function consentPage(prompt)"
+    },
+    {
+      "label": "A client that skips consent gets a code without one while prompt=consent still opens the consent page, and denying a request whose client was disabled meanwhile lands on the error page, at both issuers",
+      "test": "conformance/oauth-browser-authorization.mjs",
+      "marker": "a client that skips consent did not get a code",
+      "complete": true
     }
   ],
   "plugin-symbol/oauth-provider/OAuthOptions/consentPage": [

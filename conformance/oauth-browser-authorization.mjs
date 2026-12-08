@@ -119,6 +119,30 @@ export async function exerciseBrowserAuthorization({ server, issuer, db }) {
   assert.equal(new URL(laterDenial.body.url).searchParams.get("error"), "access_denied");
   const retained = db.prepare("SELECT scopes FROM oauthConsent WHERE clientId=? AND userId=? AND referenceId IS NULL").get(app.client_id, owner);
   assert.deepEqual(JSON.parse(retained.scopes), ["reports", "email"]);
+  // A client that skips consent gets a code without one, but prompt=consent
+  // still opens the consent page.
+  const consentRows = db.prepare("SELECT * FROM oauthConsent WHERE clientId=? AND userId=?").all(app.client_id, owner);
+  db.prepare("DELETE FROM oauthConsent WHERE clientId=? AND userId=?").run(app.client_id, owner);
+  db.prepare("UPDATE oauthClient SET skipConsent=1 WHERE clientId=?").run(app.client_id);
+  assert.ok((await authorize()).searchParams.get("code"), "a client that skips consent did not get a code");
+  const forcedConsent = await consentPage("consent");
+  assert.equal(new URLSearchParams(forcedConsent).has("code"), false);
+  assert.ok(new URL((await decide(forcedConsent, { accept: true })).body.url).searchParams.get("code"));
+  db.prepare("UPDATE oauthClient SET skipConsent=0 WHERE clientId=?").run(app.client_id);
+  db.prepare("DELETE FROM oauthConsent WHERE clientId=? AND userId=?").run(app.client_id, owner);
+  const insertConsent = db.prepare("INSERT INTO oauthConsent(id,clientId,userId,referenceId,scopes,createdAt,updatedAt) VALUES(?,?,?,?,?,?,?)");
+  for (const row of consentRows) insertConsent.run(row.id, row.clientId, row.userId, row.referenceId, row.scopes, row.createdAt, row.updatedAt);
+  // Denying a request whose client was disabled meanwhile lands on the
+  // server's error page.
+  const pending = await consentPage("consent");
+  db.prepare("UPDATE oauthClient SET disabled=1 WHERE clientId=?").run(app.client_id);
+  const orphaned = await decide(pending, { accept: false });
+  db.prepare("UPDATE oauthClient SET disabled=0 WHERE clientId=?").run(app.client_id);
+  assert.equal(orphaned.status, 200);
+  assert.equal(orphaned.body.redirect, true);
+  const errorPage = new URL(orphaned.body.url);
+  assert.equal(errorPage.origin + errorPage.pathname, base + "/error", "a denial for a disabled client went to its callback");
+  assert.equal(errorPage.searchParams.get("error"), "access_denied");
   for (const [method, consumer] of [["GET", "self"], ["POST", "peer"]]) {
     const u = await authorize({ max_age: "3600" }, { method, fetchResult: method === "POST" });
     assert.equal(u.searchParams.get("tab"), "details");
