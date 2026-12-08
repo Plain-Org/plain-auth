@@ -176,8 +176,29 @@ func TestAuthenticatorAndBackupSettings(t *testing.T) {
 			t.Fatal(err)
 		}
 		source := h.first.SessionCookie(reg.Token, true)
+		other, err := h.first.SignInEmail(ctx, auth.SignInInput{Email: email, Password: password}, auth.RequestMeta{})
+		if err != nil {
+			t.Fatal(err)
+		}
 		setup := h.request(h.first, "two-factor/enable", map[string]string{"issuer": "Fixture", "password": password}, 200, source)
 		current := h.cookie(setup, "session_token")
+		// Enrollment is complete at once: the account is enrolled and its
+		// factor verified before any code, every earlier session has ended,
+		// and only the new session cookie is live.
+		var enabled, verified bool
+		if err := h.store.db.QueryRowContext(ctx, h.store.bind(`SELECT u."twoFactorEnabled",f."verified" FROM "user" u JOIN "twoFactor" f ON f."userId"=u."id" WHERE u."id"=?`), reg.User.ID).Scan(&enabled, &verified); err != nil || !enabled || !verified {
+			t.Fatal("skipped verification left the factor unconfirmed:", enabled, verified, err)
+		}
+		live := func(token string) bool {
+			var n int
+			if err := h.store.db.QueryRowContext(ctx, h.store.bind(`SELECT COUNT(*) FROM "session" WHERE "token"=?`), token).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n == 1
+		}
+		if live(reg.Token) || live(other.Token) || !live(h.first.VerifySignedSessionToken(current.Value)) {
+			t.Fatal("enabling did not replace every session with the new one")
+		}
 		var info struct {
 			TOTPURI     string
 			BackupCodes []string

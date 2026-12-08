@@ -87,7 +87,7 @@ An account enrolled with delivered codes can set up an authenticator while conti
 | `OTP.Store` | Accepts `plain` (default), `hashed` or `encrypted`. An application can supply `OTP.Hash` or paired `OTP.Encrypt` and `OTP.Decrypt` instead. |
 | `Lockout.MaxFailedAttempts`, `Lockout.Duration`, `Lockout.Disabled` | Configure the account-wide failure count and lockout interval or disable that counter. The challenge attempt cap still applies. |
 | `AllowPasswordless` | Allows a signed-in account without a credential password to manage its factors without one. `TOTP.AllowPasswordless` and `Backup.AllowPasswordless` override it, in either direction, for `/two-factor/get-totp-uri` and `/two-factor/generate-backup-codes`. Where a switch is on, `password` is optional, and an account with a password that leaves it out gets `INVALID_PASSWORD`. Where it is off, a missing `password` is a `VALIDATION_ERROR`. A `password` that is sent must be a string. |
-| `SkipVerificationOnEnable` | Enables authenticator enrollment immediately after the password check and replaces the existing sessions. |
+| `SkipVerificationOnEnable` | Enables authenticator enrollment immediately after the password check and replaces the existing sessions: every session of the account ends and the caller gets a new one; another runtime ends only the current one. |
 
 Trusted Go code can call `Auth.GenerateTOTP(rawSecret)` and `Auth.ViewBackupCodes(ctx, userID)`. Authorize requests for recovery material before passing the account ID to the latter operation. Both functions stay inside the Go process.
 

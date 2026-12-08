@@ -557,3 +557,57 @@ func TestTOTPProviderRefusalsAndPeriodWindow(t *testing.T) {
 		}
 	})
 }
+
+// By default ten failed proofs lock the account for fifteen minutes; with
+// the lockout disabled, failed proofs neither count nor lock, and a stored
+// lock is ignored.
+func TestTwoFactorLockoutOptions(t *testing.T) {
+	withFactorDatabases(t, twofactor.Options{}, func(h *factorHarness) {
+		t := h.t
+		lock := func(userID string) (int, sql.NullTime) {
+			t.Helper()
+			var count int
+			var until sql.NullTime
+			if err := h.store.db.QueryRowContext(t.Context(), h.store.bind(`SELECT "failedVerificationCount","lockedUntil" FROM "twoFactor" WHERE "userId"=?`), userID).Scan(&count, &until); err != nil {
+				t.Fatal(err)
+			}
+			return count, until
+		}
+		wrong := func(a *auth.Auth, u enrolledAccount, n int) {
+			t.Helper()
+			challenge := h.challenge(a, u)
+			for range n {
+				h.answer(a, "two-factor/verify-totp", map[string]any{"code": "000000"}, 401, "INVALID_CODE", challenge)
+			}
+		}
+		owner := h.enroll()
+		wrong(h.first, owner, 4)
+		wrong(h.first, owner, 4)
+		wrong(h.first, owner, 2)
+		code, err := totp.GenerateCode(owner.secret, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.answer(h.first, "two-factor/verify-totp", map[string]any{"code": code}, 429, "ACCOUNT_TEMPORARILY_LOCKED", h.challenge(h.first, owner))
+		if count, until := lock(owner.userID); count != 10 || !until.Valid || time.Until(until.Time) < 14*time.Minute+50*time.Second || time.Until(until.Time) > 15*time.Minute+time.Second {
+			t.Fatal("ten failed proofs left count", count, "and lock", until)
+		}
+
+		off := h.instance(twofactor.Options{Lockout: twofactor.LockoutOptions{Disabled: true}})
+		free := h.enroll()
+		for range 3 {
+			wrong(off, free, 4)
+		}
+		if count, until := lock(free.userID); count != 0 || until.Valid {
+			t.Fatal("failed proofs counted with the lockout disabled:", count, until)
+		}
+		if _, err := h.store.db.ExecContext(t.Context(), h.store.bind(`UPDATE "twoFactor" SET "lockedUntil"=? WHERE "userId"=?`), h.store.date(time.Now().Add(time.Hour)), free.userID); err != nil {
+			t.Fatal(err)
+		}
+		code, err = totp.GenerateCode(free.secret, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.request(off, "two-factor/verify-totp", map[string]any{"code": code}, 200, h.challenge(off, free))
+	})
+}

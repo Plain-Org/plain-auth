@@ -6385,6 +6385,12 @@
       "label": "Enable a password-confirmed authenticator and rotate the current session immediately",
       "test": "adapters/sqlstore/twofactor_delivery_test.go",
       "marker": "current := h.cookie(setup, \"session_token\")"
+    },
+    {
+      "label": "With SkipVerificationOnEnable, enable leaves the account enrolled and its factor verified before any code, ends every earlier session of the account and sets a new session cookie (another runtime ends only the current session)",
+      "test": "adapters/sqlstore/twofactor_delivery_test.go",
+      "marker": "skipped verification left the factor unconfirmed:",
+      "complete": true
     }
   ],
   "plugin-symbol/2fa/TwoFactorOptions/allowPasswordless": [
@@ -6405,6 +6411,12 @@
       "label": "Honor configured thresholds and duration and recover on successful proof after expiration",
       "test": "adapters/sqlstore/twofactor_delivery_test.go",
       "marker": "successful proof did not recover from lockout"
+    },
+    {
+      "label": "By default ten failed proofs lock the account for fifteen minutes with 429 ACCOUNT_TEMPORARILY_LOCKED; with the lockout disabled failed proofs neither count nor lock and a stored lock is ignored; a configured count and duration are covered by their own case",
+      "test": "adapters/sqlstore/twofactor_options_test.go",
+      "marker": "func TestTwoFactorLockoutOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/2fa/TwoFactorOptions/otpOptions": [
@@ -41312,6 +41324,12 @@
       "label": "Enforce the lockout by default after ten wrong codes",
       "test": "adapters/sqlstore/twofactor_test.go",
       "marker": "check(request(second, \"two-factor/verify-totp\", fmt.Sprintf(`{\"code\":%q}`, code), challenge()), 429)"
+    },
+    {
+      "label": "With the lockout disabled, twelve wrong codes over three challenges all answer 401 INVALID_CODE, nothing is counted or locked, and a stored lock does not stop a correct code",
+      "test": "adapters/sqlstore/twofactor_options_test.go",
+      "marker": "func TestTwoFactorLockoutOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/2fa.mdx#L652/`twoFactorAccountLockoutOptionsType.maxFailedAttempts`": [
@@ -41331,6 +41349,12 @@
       "label": "Store a lock that ends the configured two minutes later and accept a proof after it ends",
       "test": "adapters/sqlstore/twofactor_delivery_test.go",
       "marker": "custom lockout duration ignored"
+    },
+    {
+      "label": "The default lock lasts fifteen minutes after the tenth failed proof; a configured two-minute duration is covered by its own case",
+      "test": "adapters/sqlstore/twofactor_options_test.go",
+      "marker": "func TestTwoFactorLockoutOptions(t *testing.T) {",
+      "complete": true
     }
   ],
   "plugin-symbol/device-authorization/DeviceAuthorizationOptions": [

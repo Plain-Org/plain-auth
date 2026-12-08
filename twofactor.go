@@ -583,10 +583,14 @@ func (p *factorRequest) verify(state FactorState) (FactorChange, error) {
 		}
 	}
 	if !valid {
-		record.Failures++
-		if !p.auth.factorOptions.Lockout.Disabled && record.Failures >= p.auth.factorOptions.Lockout.MaxFailedAttempts {
-			until := p.subject.Now.Add(p.auth.factorOptions.Lockout.Duration)
-			record.LockedUntil = &until
+		// With the lockout disabled the failure counter stays as it is, as
+		// in another runtime.
+		if lockout := p.auth.factorOptions.Lockout; !lockout.Disabled {
+			record.Failures++
+			if record.Failures >= lockout.MaxFailedAttempts {
+				until := p.subject.Now.Add(lockout.Duration)
+				record.LockedUntil = &until
+			}
 		}
 		ch.SaveRecord = &record
 		ch.IncrementAttempts = p.subject.Challenge != ""
