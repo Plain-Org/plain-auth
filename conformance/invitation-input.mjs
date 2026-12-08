@@ -45,8 +45,12 @@ export async function compareInvitationInput(t, { reference, goFixture, instrume
       if (teams) assert.equal(wide.teamId, null);
       const adminGrant = ok(await issue(owner, { email: "admin@example.test", role: "admin", organizationId: group.id }));
       ok(await admin.organization.acceptInvitation({ invitationId: adminGrant.id }));
+      // A member's address cannot be invited.
+      error(await issue(owner, { email: "admin@example.test", role: "member", organizationId: group.id }), 400, "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION");
       error(await issue(admin, { email, role: ["member, owner", "admin"] }), 403, "YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE");
       const first = ok(await issue(owner, { email, role: " admin,  member ", organizationId: group.id }));
+      // A pending address is invited again only with resend.
+      error(await issue(owner, { email, role: "member", organizationId: group.id }), 400, "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION");
       const renewed = ok(await issue(admin, { email, role: ["member"], resend: true }));
       assert.equal(renewed.id, first.id);
       assert.equal(renewed.role, "admin,member");

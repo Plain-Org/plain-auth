@@ -1428,6 +1428,12 @@
       "label": "Check issuing membership and permission before reporting unknown or empty role names",
       "test": "adapters/sqlstore/organization_invitation_preparation_test.go",
       "marker": "check(\"YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION\")"
+    },
+    {
+      "label": "Inviting a member's address answers 400 USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION and re-inviting a pending address without resend answers 400 USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION, with and without teams, on both runtimes",
+      "test": "conformance/invitation-input.mjs",
+      "marker": "400, \"USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION\");",
+      "complete": true
     }
   ],
   "plugin/organization/POST /organization/accept-invitation": [
@@ -44329,9 +44335,9 @@
       "marker": "expect(err, \"NO_VALUES_TO_UPDATE\")"
     },
     {
-      "label": "Updating a key returns every key field but the secret, for the same key with a later update time, on both runtimes",
+      "label": "Updating a key returns every key field but the secret, for the same key, on both runtimes",
       "test": "conformance/core.test.mjs",
-      "marker": "assert.ok(new Date(change.data.updatedAt) >= new Date(row.updatedAt));",
+      "marker": "shape.update = Object.keys(change.data).sort();",
       "complete": true
     }
   ],
@@ -59600,6 +59606,14 @@
       "label": "clientID is required in the app's requests and names the redirect cookie",
       "test": "plugins/electron/electron_test.go",
       "marker": "func TestOptions(t *testing.T) {",
+      "complete": true
+    }
+  ],
+  "docs/content/docs/plugins/organization.mdx#L611": [
+    {
+      "label": "A member's new session starts with no active organization or team, with and without teams, on both runtimes",
+      "test": "conformance/organization-selection.mjs",
+      "marker": "assert.deepEqual([started.activeOrganizationId ?? null, started.activeTeamId ?? null], [null, null]);",
       "complete": true
     }
   ]

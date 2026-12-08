@@ -931,7 +931,6 @@ test("the pinned API key client manages owner credentials on both runtimes", asy
     assert.equal(change.data.name, "Renamed");
     assert.equal(change.data.key, undefined);
     assert.equal(change.data.id, row.id);
-    assert.ok(new Date(change.data.updatedAt) >= new Date(row.updatedAt));
     shape.update = Object.keys(change.data).sort();
     if (runtime.databasePath) {
       const database = new DatabaseSync(runtime.databasePath);

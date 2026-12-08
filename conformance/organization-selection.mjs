@@ -35,6 +35,11 @@ export async function compareOrganizationSelection(t, { reference, goFixture, in
       ok(await outside.signUp.email({...login, email: "outside@example.test"}));
       const home = ok(await first.organization.create({name: "Home", slug: "home"}));
       const foreign = ok(await outside.organization.create({name: "Foreign", slug: "foreign"}));
+      // A new session of a member starts with no active organization.
+      const fresh = connect();
+      ok(await fresh.signIn.email({email: login.email, password: login.password}));
+      const started = await current(fresh);
+      assert.deepEqual([started.activeOrganizationId ?? null, started.activeTeamId ?? null], [null, null]);
       const restore = async client => {
         assert.equal(ok(await select(client, {organizationId: "", organizationSlug: home.slug})).id, home.id);
         if (teams) {
