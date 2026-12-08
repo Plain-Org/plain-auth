@@ -20,6 +20,8 @@ type BeforeMemberAddition struct {
 
 // MemberOverride replaces fields of a proposed membership. Nil Roles keeps
 // the proposed roles; an empty slice grants membership with no roles.
+// Another runtime merges any member field its hook returns; only the roles
+// are replaceable here (simplicity).
 type MemberOverride struct {
 	Roles []string
 }

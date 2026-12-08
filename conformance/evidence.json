@@ -23843,6 +23843,12 @@
       "label": "Report an after-hook error once the role change has committed",
       "test": "adapters/sqlstore/organization_member_role_hooks_test.go",
       "marker": "// An after-hook error is returned and the new role remains."
+    },
+    {
+      "label": "The six membership hooks see the same member, account and organization at both runtimes for the creator, trusted grants, role changes and removals; a before hook's refusal changes nothing, its role replaces the requested one, and an after hook's failure keeps the change",
+      "test": "conformance/organization-member-hooks.mjs",
+      "marker": "export async function compareOrganizationMemberHooks(",
+      "complete": true
     }
   ],
   "docs/content/docs/plugins/organization.mdx#L387": [

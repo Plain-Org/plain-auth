@@ -25,6 +25,9 @@ func grantMember(database string) error {
 	}
 	options := organization.Options{Store: store, MembershipLimit: fixtureMembershipLimit()}
 	configureFixtureRoles(&options)
+	if os.Getenv("CONFORMANCE_ORG_MEMBER_HOOKS") == "1" {
+		configureMemberHooks(&options, database+".org-member-events")
+	}
 	if request.TeamID != "" {
 		options.Teams = &organization.TeamOptions{}
 	}

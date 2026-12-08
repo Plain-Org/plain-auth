@@ -440,7 +440,7 @@
         - [x] Require transactional reauthorization from custom stores only when profile hooks are enabled ([test](../../../adapters/sqlstore/organization_profile_hooks_test.go#L176))
         - [x] Give the creation hook the proposed organization and creator, and save the name, slug and metadata it returns ([test](../../../adapters/sqlstore/organization_creation_hooks_test.go#L90))
         - [x] Store nothing when the creation hook fails or returns an invalid override, and keep the organization when the after hook fails ([test](../../../adapters/sqlstore/organization_creation_hooks_test.go#L109))
-      - [ ] Member Hooks
+      - [x] Member Hooks ([test](../../../conformance/organization-member-hooks.mjs#L11))
         - [x] Run the member addition hooks for an organization's creator between the creation hooks and save the returned roles ([test](../../../adapters/sqlstore/organization_member_hooks_test.go#L85))
         - [x] Run the member addition hooks for a trusted grant with the member's profile and organization and save the returned roles ([test](../../../adapters/sqlstore/organization_member_hooks_test.go#L96))
         - [x] Keep duplicate, unknown, wrong-team and full-organization grants away from the member addition hooks ([test](../../../adapters/sqlstore/organization_member_hooks_test.go#L108))
@@ -456,6 +456,7 @@
         - [x] Cancel a role change when the before hook fails ([test](../../../adapters/sqlstore/organization_member_role_hooks_test.go#L106))
         - [x] Keep unpermitted, unknown-role and sole-owner changes away from the role hooks ([test](../../../adapters/sqlstore/organization_member_role_hooks_test.go#L116))
         - [x] Report an after-hook error once the role change has committed ([test](../../../adapters/sqlstore/organization_member_role_hooks_test.go#L127))
+        - [x] The six membership hooks see the same member, account and organization at both runtimes for the creator, trusted grants, role changes and removals; a before hook's refusal changes nothing, its role replaces the requested one, and an after hook's failure keeps the change ([test](../../../conformance/organization-member-hooks.mjs#L11))
       - [x] Invitation Hooks ([test](../../../conformance/invitation-preparation.mjs#L54))
         - [x] Deliver the signed-in actor, invitation and destination before and after an authorized decision ([test](../../../conformance/invitation-hooks.mjs#L61))
         - [x] Abort the write on a before-hook error and keep the committed status on an after-hook error ([test](../../../conformance/invitation-hooks.mjs#L66))

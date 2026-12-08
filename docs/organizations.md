@@ -756,7 +756,7 @@ Supply the exact organization and user IDs. A duplicate grant returns `USER_IS_A
 
 ### Observe new memberships
 
-`BeforeAddMember` sees the proposed membership, the user receiving it and the organization. Return an `*organization.MemberOverride` with `Roles` to replace the roles, or nil to keep them. Returning an error cancels the grant. `AfterAddMember` sees the committed membership; its error is returned and the membership remains. Both hooks run for an organization's creator, between the creation hooks, and for `AddMember`. Invitation acceptance has its own [decision hooks](#observe-invitation-decisions).
+`BeforeAddMember` sees the proposed membership, the user receiving it and the organization. Return an `*organization.MemberOverride` with `Roles` to replace the roles, or nil to keep them. Returning an error cancels the grant. `AfterAddMember` sees the committed membership; its error is returned and the membership remains. Both hooks run for an organization's creator, between the creation hooks, and for `AddMember`. An override replaces the roles only, where another runtime merges any member field the hook returns (simplicity). Invitation acceptance has its own [decision hooks](#observe-invitation-decisions). [Cross-runtime member hook test](../conformance/organization-member-hooks.mjs)
 
 ```go
 organizations, err := organization.NewService(organization.Options{
