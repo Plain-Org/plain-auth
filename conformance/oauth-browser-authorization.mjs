@@ -177,6 +177,16 @@ export async function exerciseBrowserAuthorization({ server, issuer, db }) {
   assert.equal(narrowed.status, 200);
   rejected(await authorize({ scope: "email" }), "consent_required");
   assert.ok((await authorize()).searchParams.get("code"), "the narrowed consent no longer covered its remaining scope");
+  // Consent is kept per user and per client: another user, or another
+  // client of the same user, still needs consent.
+  const second = await json("/sign-up/email", { name: "Other browser user", email: "authorize-browser-other@issuer.test", password: "browser authorization fixture" });
+  assert.equal(second.status, 200);
+  const secondCookie = second.headers.getSetCookie().map(v => v.split(";")[0]).join("; ");
+  rejected(await authorize({}, { headers: { cookie: secondCookie } }), "consent_required");
+  const sibling = await json("/oauth2/register", { redirect_uris: [callback], grant_types: ["authorization_code"],
+    scope: "reports", token_endpoint_auth_method: "none" }, { cookie });
+  assert.equal(sibling.status, 201);
+  rejected(await authorize({ client_id: (await sibling.json()).client_id }), "consent_required");
   // Once the user deletes the consent, a silent authorization needs it again.
   const grant = db.prepare("SELECT id FROM oauthConsent WHERE clientId=? AND userId=? AND referenceId IS NULL").get(app.client_id, owner);
   const removed = await json("/oauth2/delete-consent", { id: grant.id }, { cookie });
